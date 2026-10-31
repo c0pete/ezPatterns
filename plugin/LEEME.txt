@@ -1,0 +1,21 @@
+ezPatterns para Photoshop (prototipo 0.2 - panel nativo)
+=========================================================
+
+Instalar para probar
+1. Instalá "UXP Developer Tool" desde la app de Creative Cloud.
+2. Photoshop: Preferencias › Plugins › "Habilitar el modo desarrollador" y reiniciá.
+3. UXP Developer Tool › "Add Plugin" › elegí manifest.json de esta carpeta › "Load".
+   (Si ya lo tenías agregado: "Unload" y después "Load", porque cambiaron los permisos.)
+4. El panel aparece en Plugins › ezPatterns.
+
+Cómo se usa
+- El tamaño del documento es el tamaño del motivo (si no es cuadrado, se repite cada "lado corto").
+- Colores: tinta = color frontal de Photoshop, fondo = color de fondo. Cambialos en las muestras de la barra de herramientas.
+- "Aplicar en":
+    Capa «ezPatterns»  -> crea/actualiza una capa con la textura.
+    Máscara de la capa actual -> elegí una capa antes; la textura se escribe en su máscara (blanco muestra, negro oculta).
+- "Vista previa de motivo" usa el comando nativo Vista › Vista previa de motivo.
+- Deshacer: con el historial de Photoshop (cada textura es un paso).
+- "Fijar capa": deja la capa actual y el próximo cambio va a una capa nueva.
+- Fuentes (estilos Texto y ¡Pum!): las de Photoshop (incluye Adobe Fonts activadas) o Google Fonts.
+- Idioma y colores del panel: los de Photoshop.

@@ -1,0 +1,2206 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ezPatterns · Generador gratis de texturas y patrones seamless</title>
+<meta name="description" content="Crea texturas y patrones que se repiten sin costuras para Photoshop e ilustración: puntos, rayones, fotocopia, grano, riso, texto con Google Fonts y tus propias imágenes. Gratis, en el navegador, exporta PNG y motivos .pat de Photoshop.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://ezpatterns.netlify.app/">
+<link rel="alternate" hreflang="es" href="https://ezpatterns.netlify.app/">
+<link rel="alternate" hreflang="en" href="https://ezpatterns.netlify.app/en/">
+<link rel="alternate" hreflang="x-default" href="https://ezpatterns.netlify.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ezPatterns">
+<meta property="og:title" content="ezPatterns · Generador gratis de texturas y patrones seamless">
+<meta property="og:description" content="Crea texturas y patrones que se repiten sin costuras para Photoshop e ilustración: puntos, rayones, fotocopia, grano, riso, texto con Google Fonts y tus propias imágenes. Gratis, en el navegador, exporta PNG y motivos .pat de Photoshop.">
+<meta property="og:url" content="https://ezpatterns.netlify.app/">
+<meta property="og:image" content="https://ezpatterns.netlify.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ezPatterns · Generador gratis de texturas y patrones seamless">
+<meta name="twitter:description" content="Crea texturas y patrones que se repiten sin costuras para Photoshop e ilustración: puntos, rayones, fotocopia, grano, riso, texto con Google Fonts y tus propias imágenes. Gratis, en el navegador, exporta PNG y motivos .pat de Photoshop.">
+<meta name="twitter:image" content="https://ezpatterns.netlify.app/og-image.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ezPatterns", "url": "https://ezpatterns.netlify.app/", "description": "Crea texturas y patrones que se repiten sin costuras para Photoshop e ilustración: puntos, rayones, fotocopia, grano, riso, texto con Google Fonts y tus propias imágenes. Gratis, en el navegador, exporta PNG y motivos .pat de Photoshop.", "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "inLanguage": "es", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232e4bd6'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='8' cy='8' r='1.2'/%3E%3Ccircle cx='16' cy='8' r='1.9'/%3E%3Ccircle cx='24' cy='8' r='2.6'/%3E%3Ccircle cx='8' cy='16' r='1.9'/%3E%3Ccircle cx='16' cy='16' r='2.6'/%3E%3Ccircle cx='24' cy='16' r='3.3'/%3E%3Ccircle cx='8' cy='24' r='2.6'/%3E%3Ccircle cx='16' cy='24' r='3.3'/%3E%3Ccircle cx='24' cy='24' r='4'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: mesa de trabajo. Panel con pestañas (Capa 1, Capa 2, Filtros) a la izquierda, mesa de luz con el tile repetido a la derecha. */
+:root {
+  --bg: #e6e8ec;
+  --panel: #f5f6f8;
+  --ink: #15171c;
+  --muted: #5b626e;
+  --line: #d2d6dd;
+  --accent: #2e4bd6;
+  --accent-ink: #ffffff;
+  --chk-a: #ffffff;
+  --chk-b: #dcdfe5;
+  --font-display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --panel: #191c21; --ink: #e7e9ed; --muted: #9aa1ac; --line: #2b3038;
+    --accent: #8297ff; --accent-ink: #0c0f1e; --chk-a: #2a2e35; --chk-b: #22252b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --panel: #191c21; --ink: #e7e9ed; --muted: #9aa1ac; --line: #2b3038;
+  --accent: #8297ff; --accent-ink: #0c0f1e; --chk-a: #2a2e35; --chk-b: #22252b; color-scheme: dark;
+}
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px;
+  padding-left: max(24px, env(safe-area-inset-left, 0px));
+  padding-right: max(24px, env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+}
+*, *::before, *::after { box-sizing: border-box; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { height: 100%; display: flex; flex-direction: column; padding-block: 20px; gap: 12px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.brand h1 { font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: -0.02em; margin: 0; }
+.brand .sub { color: var(--muted); font-size: 13px; }
+.brand h1 { display: flex; align-items: center; gap: 9px; }
+.logo { width: 28px; height: 28px; flex: none; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.icon-btn { width: 38px; height: 38px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; cursor: pointer;
+  display: inline-grid; place-items: center; padding: 0; }
+.icon-btn:hover { border-color: var(--muted); }
+.icon-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.icon-btn.primary:hover { filter: brightness(1.08); }
+.langsel { position: relative; }
+.lang-btn { width: auto; padding: 0 8px; display: inline-flex; gap: 6px; }
+.flag { display: inline-block; width: 22px; height: 15px; border-radius: 3px; overflow: hidden; flex: none; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12); }
+.flag svg { display: block; width: 100%; height: 100%; }
+.lang-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 4px; display: flex; flex-direction: column; min-width: 150px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.15); }
+.lang-menu button { border: 0; background: transparent; border-radius: 6px; padding: 8px 10px; cursor: pointer; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 13.5px; }
+.lang-menu button:hover { background: var(--chk-b); }
+.lang-menu button[aria-checked="true"] { font-weight: 600; }
+
+.btn {
+  border: 1px solid var(--line); background: var(--panel); border-radius: 8px;
+  padding: 8px 14px; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.small { padding: 5px 10px; font-size: 13px; }
+
+.work { flex: 1; min-height: 0; display: grid; grid-template-columns: 368px minmax(0, 1fr); gap: 12px; }
+.panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  overflow-y: auto; min-height: 0; display: flex; flex-direction: column;
+}
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 2; }
+.tabw { display: flex; align-items: center; border-bottom: 2px solid transparent; min-width: 0; }
+.tabw:has(.tab[aria-selected="true"]) { border-bottom-color: var(--accent); }
+.tab { flex: 1; min-width: 0; border: 0; background: transparent; padding: 13px 8px 13px 6px; cursor: pointer; font-weight: 500; font-size: 13px; color: var(--muted); text-align: left; }
+.tab[aria-selected="true"] { color: var(--ink); }
+.eye-btn { position: relative; margin-left: 8px; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--accent);
+  display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; }
+.eye-btn:hover { background: var(--chk-b); }
+.eye-btn[aria-pressed="false"] { color: var(--muted); opacity: .6; }
+.eye-btn[aria-pressed="false"]::after { content: ''; position: absolute; width: 20px; height: 2px; background: currentColor; transform: rotate(-45deg); border-radius: 1px; }
+
+.sec { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--line); }
+.sec:last-child { border-bottom: 0; }
+.sec h2 {
+  margin: 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.sec h2 button { text-transform: none; letter-spacing: 0; }
+.help { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--muted); color: var(--muted);
+  font: 600 9.5px/1 var(--font-body); text-transform: none; letter-spacing: 0; cursor: help; margin-left: 6px; flex: none; vertical-align: 1px; user-select: none; }
+.help:hover, .help:focus-visible { color: var(--accent); border-color: var(--accent); }
+.tipbox { position: fixed; z-index: 60; max-width: 280px; background: var(--ink); color: var(--bg); font-size: 12.5px; line-height: 1.45;
+  padding: 8px 10px; border-radius: 8px; pointer-events: none; box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); }
+.sec.dim > :not(h2):not(.keep) { opacity: 0.45; pointer-events: none; }
+.hint { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.45; }
+
+.styles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.style-btn {
+  border: 1px solid var(--line); background: transparent; border-radius: 8px; padding: 4px; cursor: pointer;
+  display: flex; flex-direction: column; gap: 4px; align-items: stretch; min-width: 0;
+}
+.style-btn .thumb { aspect-ratio: 1; border-radius: 5px; background: var(--chk-b) center / cover; max-width: 100%; }
+.style-btn span { font-size: 10.5px; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.style-btn.wide { flex-direction: row; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; }
+.style-btn.wide .thumb { width: 40px; flex: none; }
+.style-btn.wide span { font-size: 12.5px; text-align: left; }
+.ctl input.txt { grid-column: 1 / -1; width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); }
+.style-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.style-btn[aria-pressed="true"] span { color: var(--accent); font-weight: 600; }
+
+.modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mode-btn { border: 1px solid var(--line); background: transparent; border-radius: 8px; padding: 8px 4px; cursor: pointer; text-align: center;
+  font-size: 12.5px; font-weight: 500; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mode-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.mode-btn[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+
+.ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+.ctl label { font-size: 13px; }
+.ctl output { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ctl input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
+.ctl.sel { grid-template-columns: 1fr 1fr; }
+.ctl select { grid-column: auto; width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); }
+.check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.check.big { font-weight: 600; }
+.brand h1 sub { font-family: var(--font-mono); font-weight: 500; font-size: 11px; letter-spacing: 0; color: var(--muted); margin-left: 3px; vertical-align: baseline; position: relative; bottom: -2px; }
+.modal .card h3 { margin: 0; font-family: var(--font-display); font-size: 18px; }
+.modal .card form { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.modal .card input.field, .modal .card textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font: inherit; font-size: 14px; }
+.modal .card textarea { min-height: 120px; resize: vertical; }
+.card-head { display: flex; justify-content: space-between; align-items: center; }
+.card-row { display: flex; justify-content: flex-end; gap: 8px; }
+.x-btn { border: 0; background: transparent; cursor: pointer; font-size: 20px; line-height: 1; color: var(--muted); padding: 2px 6px; }
+.signature { font-size: 11px; letter-spacing: 0.02em; color: var(--muted); text-align: center; margin-top: 2px; }
+.hp-field { position: absolute; left: -9999px; }
+
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 7px 0; cursor: pointer; font-family: var(--font-mono); font-size: 12px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+.colors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.color { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.color input[type="color"] { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--bg); cursor: pointer; }
+.color code { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); display: block; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); cursor: pointer; padding: 0; position: relative; overflow: hidden; }
+.swatch i { position: absolute; inset: 0; }
+.sec-acts { display: flex; gap: 6px; align-items: center; }
+.icon-dice { display: inline-grid; place-items: center; padding-inline: 6px; }
+.swatch.dice { background: var(--panel); color: var(--ink); display: grid; place-items: center; }
+.swatch.add { background: transparent; border-style: dashed; color: var(--muted); font-size: 18px; line-height: 1; display: grid; place-items: center; }
+.swatches.custom { padding-top: 8px; border-top: 1px dashed var(--line); }
+.ink-pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.ink-pair .color:last-child { justify-content: flex-start; flex-direction: row-reverse; text-align: right; }
+.icon-btn.swap { width: 30px; height: 30px; }
+.seed-row { display: flex; gap: 8px; align-items: center; }
+.seed-row input { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); font-family: var(--font-mono); font-size: 13px; }
+.tip { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin: 0; }
+.tip b { color: var(--ink); font-weight: 600; }
+
+.stage-wrap { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); }
+.toolbar { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.toolbar .spacer { flex: 1; }
+.size-sel { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-family: var(--font-mono); font-size: 13px; cursor: pointer; }
+.toolbar .info { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.zoom { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.zoom input { width: 110px; accent-color: var(--accent); }
+.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background-color: var(--chk-a);
+  background-image: conic-gradient(var(--chk-b) 25%, transparent 0 50%, var(--chk-b) 0 75%, transparent 0);
+  background-size: 16px 16px; }
+.stage .layer { position: absolute; inset: 0; background-position: center; }
+.busy { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); bottom: 10px; font-family: var(--font-mono); font-size: 11px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; color: var(--muted); }
+
+.toast-btn { background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 6px; padding: 2px 10px; cursor: pointer; font-weight: 600; }
+.toast { display: flex; align-items: center; gap: 12px; position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 8px; font-size: 13px; max-width: calc(100% - 32px); z-index: 30; }
+.modal { position: fixed; inset: 0; background: rgb(0 0 0 / 0.55); display: grid; place-items: center; z-index: 40;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.modal .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.modal .card img { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: var(--chk-b); }
+.modal .card p { margin: 0; font-size: 13px; line-height: 1.5; }
+
+
+.vt { position: relative; width: 32px; height: 32px; justify-content: center; border: 1px solid var(--line); border-radius: 8px; gap: 0; }
+.vt input, .vt span { position: absolute; opacity: 0; width: 1px; height: 1px; overflow: hidden; pointer-events: none; }
+.vt svg { display: block; }
+.vt:has(input:not(:checked)) { opacity: .45; }
+.vt:has(input:not(:checked))::after { content: ''; position: absolute; width: 22px; height: 2px; background: currentColor; transform: rotate(-45deg); border-radius: 1px; }
+.vt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.m-extra { display: none; }
+.gear-btn, .stage-float { display: none; }
+.hist { display: flex; gap: 6px; }
+.hist .icon-btn { width: 32px; height: 32px; }
+.icon-btn:disabled { opacity: .35; cursor: default; }
+.fullview { position: fixed; inset: 0; z-index: 45; background-color: var(--chk-a); background-repeat: repeat; background-position: center; }
+.fullview .x-btn { position: absolute; top: max(10px, env(safe-area-inset-top, 0px)); right: 10px; width: 40px; height: 40px; border-radius: 50%; background: var(--panel); color: var(--ink);
+  box-shadow: 0 2px 10px rgb(0 0 0 / .3); font-size: 22px; }
+@media (max-width: 820px) {
+  html, body { height: auto; }
+  body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+  .app { height: auto; padding-top: 0; gap: 8px; }
+  .top { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 8px 0; justify-content: space-between; flex-wrap: nowrap; gap: 10px; padding-inline: 10px; }
+  .brand { flex-wrap: nowrap; }
+  .brand h1 { font-size: 19px; gap: 7px; }
+  .logo { width: 24px; height: 24px; }
+  .brand .sub { display: none; }
+  .actions { gap: 6px; flex-wrap: nowrap; }
+  .icon-btn { width: 32px; height: 32px; }
+  .icon-btn > svg { width: 16px; height: 16px; }
+  .work { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .stage-wrap { order: -1; position: sticky; top: var(--hdr, 48px); z-index: 10; height: auto; min-height: 0; border-radius: 0; border-inline: 0; overflow: visible; }
+  .stage { flex: none; height: 100vw; }
+  .stage-wrap { box-shadow: 0 10px 18px -6px rgb(0 0 0 / .45); }
+  .panel { border-radius: 0; border-inline: 0; }
+  .tab { font-size: 12px; white-space: nowrap; padding: 12px 4px 12px 5px; }
+  .eye-btn { margin-left: 4px; }
+  .toolbar { display: none; }
+  .stage-wrap.cfg-open .toolbar { display: flex; position: absolute; top: 8px; left: 52px; z-index: 15; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .2); padding: 8px; }
+  .stage-float { display: flex; gap: 6px; position: absolute; top: 8px; right: 8px; z-index: 5; }
+  .stage-float .hist { gap: 6px; }
+  .stage-float .icon-btn:disabled { opacity: 1; color: var(--line); }
+  .stage-float .icon-btn, .full-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / .2); cursor: pointer; padding: 0; }
+  .gear-btn { display: grid; place-items: center; position: absolute; top: 8px; left: 8px; z-index: 5; width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / .2); cursor: pointer; padding: 0; }
+  .panel { overflow: visible; }
+  .tabs { position: relative; }
+  .icon-btn.lang-btn { width: auto; }
+  .toolbar { flex-wrap: nowrap; gap: 6px; padding: 6px 8px; }
+  .size-sel { padding: 5px 4px; font-size: 12px; }
+  .zoom { display: none; }
+  .stage { touch-action: none; }
+  .sec { padding: 10px 12px; gap: 8px; }
+  .ctl:not(.sel) { grid-template-columns: 34% minmax(0, 1fr) 42px; gap: 0 8px; }
+  .ctl:not(.sel) label { grid-column: 1; grid-row: 1; font-size: 12px; }
+  .ctl:not(.sel) input[type="range"] { grid-column: 2; grid-row: 1; margin: 0; }
+  .ctl:not(.sel) output { grid-column: 3; grid-row: 1; text-align: right; font-size: 11px; }
+  .m-extra { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .m-extra .lang-menu { top: auto; bottom: calc(100% + 6px); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2e4bd6"/><g fill="#fff"><circle cx="8" cy="8" r="1.2"/><circle cx="16" cy="8" r="1.9"/><circle cx="24" cy="8" r="2.6"/><circle cx="8" cy="16" r="1.9"/><circle cx="16" cy="16" r="2.6"/><circle cx="24" cy="16" r="3.3"/><circle cx="8" cy="24" r="2.6"/><circle cx="16" cy="24" r="3.3"/><circle cx="24" cy="24" r="4"/></g></svg>ezPatterns</h1>
+      <span class="sub" data-t="sub">Simple taller de tramas</span>
+    </div>
+    <div class="actions">
+      <div class="langsel">
+        <button type="button" class="icon-btn lang-btn" id="langBtn" aria-haspopup="true" aria-expanded="false" aria-label="Idioma / Language"><span class="flag" id="langFlag"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="lang-menu" id="langMenu" role="menu" hidden>
+          <button type="button" role="menuitemradio" id="lang-es" lang="es"><span class="flag"><svg viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg></span>Español</button>
+          <button type="button" role="menuitemradio" id="lang-en" lang="en"><span class="flag"><svg viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="2"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg></span>English</button>
+        </div>
+      </div>
+      <button class="icon-btn" id="btnContact" type="button" data-tip="Contacto"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button>
+      <button class="icon-btn" id="btnCfgSave" type="button" data-tip="Guardar ajustes (capas y filtros) en un archivo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg></button>
+      <button class="icon-btn" id="btnCfgLoad" type="button" data-tip="Cargar ajustes desde un archivo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="m9 14 3-3 3 3"/></svg></button>
+      <input type="file" id="cfgFile" accept=".json,application/json" hidden>
+      <button class="icon-btn" id="btnRestore" type="button" data-tip="Restaurar los ajustes iniciales"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+      <button class="icon-btn" id="btnCopy" type="button" data-tip="Copiar imagen. Pégala en Photoshop con Ctrl/Cmd + V."><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+      <button class="icon-btn" id="btnPat" type="button" data-tip="Descargar motivo de Photoshop .pat. Ábrelo con doble clic y aparece en Ventana › Motivos."><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v9"/><path d="m8 7.5 4 4 4-4"/><text x="12" y="22.5" text-anchor="middle" fill="currentColor" stroke="none" font-size="8.5" font-weight="700" font-family="IBM Plex Sans, Arial, sans-serif" letter-spacing=".3">PAT</text></svg></button>
+      <button class="icon-btn primary" id="btnDownload" type="button" data-tip="Descargar PNG. En Photoshop: Edición › Definir motivo, y úsalo en Relleno de motivo o Superposición de motivo."><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg></button>
+    </div>
+  </header>
+
+  <main class="work">
+    <aside class="panel">
+      <div class="tabs" role="tablist" aria-label="Secciones">
+        <div class="tabw"><button class="eye-btn" id="eye-l0" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="tab" role="tab" id="tab-l0" type="button"><span data-t="tab1">Capa 1</span></button></div>
+        <div class="tabw"><button class="eye-btn" id="eye-l1" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="tab" role="tab" id="tab-l1" type="button"><span data-t="tab2">Capa 2</span></button></div>
+        <div class="tabw"><button class="eye-btn" id="eye-fx" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="tab" role="tab" id="tab-fx" type="button"><span data-t="tab3">Filtros</span></button></div>
+      </div>
+      <div id="tabBody"></div>
+      <div class="m-extra" id="mExtra"></div>
+    </aside>
+
+    <section class="stage-wrap">
+      <div class="toolbar">
+        <select class="size-sel" id="sizes" aria-label="Tamaño del tile"></select>
+        <label class="check vt" data-tip="Previsualizar"><input type="checkbox" id="tiled"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg> <span data-t="tiled">Previsualizar</span></label>
+        <label class="check vt" data-tip="Bordes"><input type="checkbox" id="guides"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3 2.5"/></svg> <span data-t="guides">Bordes</span></label>
+        <span class="spacer"></span>
+        <label class="zoom" for="zoom">Zoom <input type="range" id="zoom" min="25" max="400" step="25"><output id="zoomOut" style="font-family:var(--font-mono);font-size:12px;color:var(--muted)"></output></label>
+        <div class="hist" id="histGroup"><button class="icon-btn" id="btnUndo" type="button" data-tip="Deshacer" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="icon-btn" id="btnRedo" type="button" data-tip="Rehacer" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button class="icon-btn" id="btnDice" type="button" data-tip="Aleatorio"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/></svg></button></div>
+      </div>
+      <div class="stage" id="stage">
+        <div class="layer" id="texLayer"></div>
+        <div class="layer" id="guidesLayer"></div>
+        <div class="stage-float" id="stageFloat"><button class="full-btn" id="fullBtn" type="button" aria-label="Ver a pantalla completa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>
+        <button class="gear-btn" id="gearBtn" type="button" aria-label="Lienzo" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        <span class="busy" id="busy" hidden data-t="busy">generando…</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="fullview" id="fullview" hidden><button class="x-btn" id="fullClose" type="button" aria-label="Cerrar">×</button></div>
+<div class="modal" id="contact" hidden>
+  <div class="card">
+    <div class="card-head"><h3 data-t="sug">Sugerencias</h3><button class="x-btn" id="contactClose" type="button" aria-label="Cerrar">×</button></div>
+    <form name="sugerencias" id="contactForm" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+      <input type="hidden" name="form-name" value="sugerencias">
+      <p class="hp-field"><label>No completar <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+      <input class="field" name="nombre" id="cName" required maxlength="80" placeholder="Nombre" aria-label="Nombre">
+      <textarea name="texto" id="cText" required maxlength="4000" placeholder="Texto" aria-label="Texto"></textarea>
+      <div class="card-row"><button class="btn primary" type="submit" data-t="send">Enviar</button></div>
+    </form>
+    <div class="signature">ezPatterns © 2026 v0.9 - Fernando Landi</div>
+  </div>
+</div>
+<div class="modal" id="confirm" hidden>
+  <div class="card">
+    <p id="confirmMsg"></p>
+    <div class="card-row"><button class="btn" id="confirmNo" type="button" data-t="cancel">Cancelar</button><button class="btn primary" id="confirmYes" type="button"></button></div>
+  </div>
+</div>
+<div class="modal" id="modal" hidden>
+  <div class="card">
+    <img id="modalImg" alt="Textura generada">
+    <p data-t="modal">La descarga directa no está disponible en esta vista. Haz clic derecho sobre la imagen (o mantenla pulsada) y elige <b>Guardar imagen</b>.</p>
+    <button class="btn" id="modalClose" type="button" data-t="close">Cerrar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const TAU = Math.PI * 2;
+
+// ---------- Idioma ----------
+// La interfaz está escrita en español; EN traduce cada texto por su original.
+const DEFAULT_LANG = 'es';
+const LANG_URLS = null; // en la web publicada: { es: '...', en: '...' } para que cada idioma tenga su propia dirección
+let LANG = DEFAULT_LANG;
+if (!LANG_URLS) { try { const l = localStorage.getItem('tramas.lang'); if (l === 'es' || l === 'en') LANG = l; } catch (e) {} }
+const EN = {
+  'Tinta y fondo al azar': 'Random ink and background',
+  'Ajustes al azar': 'Random settings', 'Desenfoque': 'Blur',
+  'Guardar ajustes (capas y filtros) en un archivo': 'Save settings (layers and filters) to a file',
+  'Cargar ajustes desde un archivo': 'Load settings from a file',
+  'Imagen por defecto': 'Default image',
+  'Ese archivo no es un archivo de ajustes de ezPatterns.': 'That file is not an ezPatterns settings file.',
+  'Esta vista no permite guardar archivos. Ábrelo desde ezpatterns.netlify.app o desde el archivo en tu PC.': 'This view cannot save files. Open it from ezpatterns.netlify.app or from the file on your PC.',
+  'Deshacer': 'Undo', 'Rehacer': 'Redo', 'Aleatorio': 'Randomize',
+  'Ver a pantalla completa': 'View full screen',
+  'Previsualizar': 'Preview', 'Bordes': 'Edges',
+  'Mostrar u ocultar la capa 1': 'Show or hide layer 1', 'Activar o desactivar los filtros': 'Turn filters on or off',
+  'Mostrar u ocultar la capa 2': 'Show or hide layer 2',
+  'Fondo': 'Background',
+  'Intercambiar tinta y fondo': 'Swap ink and background', 'Guardar los colores actuales': 'Save the current colors',
+  'En 0 el fondo es transparente y exportas solo la tinta, ideal para máscaras o modos de fusión en Photoshop.': 'At 0 the background is transparent and you export only the ink, ideal for masks or blend modes in Photoshop.',
+  'Contacto': 'Contact', 'Nombre': 'Name', 'Texto': 'Message', 'Restaurar': 'Reset', 'Cerrar': 'Close',
+  '¿Restaurar los ajustes iniciales? Se pierde lo que hiciste.': 'Reset to the default settings? Your current work will be lost.',
+  '¡Gracias! Sugerencia enviada.': 'Thanks! Suggestion sent.', 'No se pudo enviar. Prueba de nuevo en un rato.': 'Could not send it. Please try again later.',
+  'El formulario de sugerencias funciona en ezpatterns.netlify.app.': 'The suggestions form works on ezpatterns.netlify.app.',
+  'Restaurar los ajustes iniciales': 'Reset to the default settings',
+  'Copiar imagen. Pégala en Photoshop con Ctrl/Cmd + V.': 'Copy image. Paste it in Photoshop with Ctrl/Cmd + V.',
+  'Descargar motivo de Photoshop .pat. Ábrelo con doble clic y aparece en Ventana › Motivos.': 'Download Photoshop pattern .pat. Double-click it and it shows up in Window › Patterns.',
+  'Descargar PNG. En Photoshop: Edición › Definir motivo, y úsalo en Relleno de motivo o Superposición de motivo.': 'Download PNG. In Photoshop: Edit › Define Pattern, then use it in a Pattern Fill or Pattern Overlay.',
+  'Esta vista no permite guardar el archivo .pat. Ábrelo desde ezpatterns.netlify.app o desde el archivo en tu PC.': 'This view cannot save the .pat file. Open it from ezpatterns.netlify.app or from the file on your PC.',
+  'Hexagonal': 'Hexagonal', 'Trama cruzada': 'Cross-hatch', 'Corte': 'Threshold', 'Bayer': 'Bayer', 'Grietas': 'Cracks',
+  'Otra fuente de Google Fonts': 'Another Google Fonts font', 'Ladrillo': 'Brick',
+  'Espejo': 'Mirror', 'Sin cambio': 'No change', 'Modo de fusión': 'Blend mode',
+  'Fino: 1 px. Medio: 2 px. Grueso: 4 px.': 'Fine: 1 px. Medium: 2 px. Coarse: 4 px.',
+  'Añade una segunda familia de líneas, perpendicular a la primera.': 'Adds a second set of lines, perpendicular to the first.',
+  'En 0 la textura es un degradado continuo. Al subirlo se convierte en manchas de borde definido.': 'At 0 the texture is a continuous gradient. Raise it to turn it into hard-edged blotches.',
+  'Bayer: patrón ordenado, tipo pixel art. Semitono: puntos o líneas como en imprenta. Ruido: tramado difuso.': 'Bayer: ordered pattern, pixel-art style. Halftone: print-like dots or lines. Noise: diffuse dithering.',
+  'Grietas: craquelado, como pintura vieja o barro seco. Piedras: adoquines o piel de reptil. Mosaico: celdas planas de distintos tonos. Burbujas: manchas redondas.': 'Cracks: crackle, like old paint or dry mud. Stones: cobbles or reptile skin. Mosaic: flat cells in different tones. Bubbles: round blotches.',
+  'Escribe el nombre exacto de cualquier fuente de fonts.google.com y pulsa Enter.': 'Type the exact name of any font from fonts.google.com and press Enter.',
+  'Ladrillo desplaza las filas alternas media posición.': 'Brick shifts every other row by half a position.',
+  'Convierte la imagen a un solo color: las zonas oscuras se pintan con la tinta de la capa. Sin marcar, mantiene los colores originales.': 'Turns the image into a single color: dark areas are painted with the layer ink. Unchecked, it keeps the original colors.',
+  'Fundir bordes mezcla los bordes con el centro y conserva el aspecto. Espejo refleja la imagen en cuatro y queda simétrica. Sin cambio la deja tal cual y puede verse el corte.': 'Blend edges mixes the edges with the center and keeps the look. Mirror reflects the image four ways, so it becomes symmetric. No change leaves it as is and the seam may show.',
+  'Solo con la tinta aplicada. En 0 mantiene los tonos; al subirlo pasa a blanco y negro puro.': 'Only with the ink applied. At 0 it keeps the tones; raise it for pure black and white.',
+  'También puedes arrastrar una imagen sobre la vista previa. Se carga en la capa que tengas abierta.': 'You can also drag an image onto the preview. It loads into the layer you have open.',
+  'Valores bajos dan ondas amplias; valores altos, ondas más apretadas.': 'Low values give broad waves; high values, tighter waves.',
+  'Hace los contornos más mordidos y orgánicos.': 'Makes the outlines rougher and more organic.',
+  'Cambia la variación aleatoria sin tocar los ajustes.': 'Changes the random variation without touching the settings.',
+  'Normal: la capa 2 se pinta encima. Multiplicar: las tintas se mezclan, como en riso. Pantalla: aclara, útil con tinta clara. Máscara: la capa 2 recorta a la capa 1.': 'Normal: layer 2 is painted on top. Multiply: inks mix, like riso printing. Screen: lightens, useful with light ink. Mask: layer 2 clips layer 1.',
+  'Exporta solo la tinta sobre transparencia, ideal para máscaras o modos de fusión en Photoshop.': 'Exports only the ink on transparency, ideal for masks or blend modes in Photoshop.',
+  'En Photoshop: abre el PNG y ve a Edición › Definir motivo. Después úsalo en una capa de Relleno de motivo o en Estilo de capa › Superposición de motivo, con modo Multiplicar o Superponer.': 'In Photoshop: open the PNG and go to Edit › Define Pattern. Then use it in a Pattern Fill layer or in Layer Style › Pattern Overlay, with Multiply or Overlay blend mode.',
+  'Ondula la textura para que los elementos no salgan idénticos. Sigue repitiéndose sin costura.': 'Warps the texture so the elements are not identical. It still tiles seamlessly.',
+  'Puntos': 'Dots', 'Rayones': 'Scratches', 'Fotocopia': 'Photocopy', 'Grano': 'Grain', 'Punteado': 'Stipple', 'Líneas': 'Lines',
+  'Salpicadura': 'Splatter', 'Papel': 'Paper', 'Manchas': 'Blotches', 'Tramado': 'Dither', 'Celdas': 'Cells', 'Topográfico': 'Topographic',
+  'Texto': 'Text', 'Imagen': 'Image',
+  'Distribución': 'Layout', 'Cuadrícula': 'Grid', 'Hexagonal (tresbolillo)': 'Hexagonal (staggered)', 'Aleatoria': 'Random',
+  'Separación': 'Spacing', 'Desorden': 'Jitter',
+  'Cantidad': 'Amount', 'Largo': 'Length', 'Grosor': 'Thickness', 'Dirección': 'Direction',
+  'Curvatura': 'Curvature',
+  'Tóner': 'Toner', 'Aspereza': 'Roughness', 'Contraste': 'Contrast', 'Motas': 'Specks', 'Fino (1 px)': 'Fine (1 px)', 'Medio (2 px)': 'Medium (2 px)', 'Grueso (4 px)': 'Coarse (4 px)',
+  'Agrupamiento': 'Clumping', 'Densidad': 'Density',
+  'Ángulo': 'Angle', 'Horizontal': 'Horizontal', 'Vertical': 'Vertical', 'Cruzar (trama doble)': 'Cross-hatch', 'Irregularidad': 'Irregularity', 'Cortes': 'Breaks',
+  'Tamaño': 'Size', 'Gotitas': 'Droplets', 'Dispersión': 'Spread',
+  'Fibras': 'Fibers', 'Moteado': 'Mottling', 'Poro': 'Pores',
+  'Escala': 'Scale', 'Detalle': 'Detail', 'Rugosidad': 'Roughness', 'Distorsión': 'Distortion', 'Corte (0 = degradado)': 'Threshold (0 = gradient)', 'Bayer (pixel art)': 'Bayer (pixel art)', 'Semitono de puntos': 'Dot halftone', 'Semitono de líneas': 'Line halftone', 'Ruido (difuso)': 'Noise (diffuse)',
+  'Tipo': 'Type', 'Grietas (craquelado)': 'Cracks (crackle)', 'Piedras / adoquines': 'Stones / cobbles', 'Mosaico de tonos': 'Tone mosaic', 'Burbujas': 'Bubbles',
+  'Franjas alternas': 'Alternating bands',
+  'Fuente': 'Font', 'Otra fuente de Google Fonts (nombre exacto)': 'Another Google Fonts font (exact name)', 'Negrita': 'Bold',
+  'Ladrillo (filas alternas)': 'Brick (offset rows)', 'Rotación': 'Rotation', 'Solo contorno': 'Outline only',
+  'Aplicar la tinta seleccionada (en vez de los colores originales)': 'Apply the selected ink (instead of the original colors)', 'Fundir bordes': 'Blend edges', 'Espejo (simétrico)': 'Mirror (symmetric)', 'Sin cambio (puede verse el corte)': 'No change (seam may show)', 'Corte (0 = tonos continuos, solo con tinta)': 'Threshold (0 = continuous tones, ink only)',
+  'Normal': 'Normal', 'Multiplicar': 'Multiply', 'Pantalla': 'Screen', 'Máscara': 'Mask',
+  'La capa 2 se pinta encima': 'Layer 2 is painted on top', 'Las tintas se mezclan, como en riso': 'Inks mix, like riso printing',
+  'Aclara; para tinta clara': 'Lightens; for light ink', 'La capa 2 recorta a la capa 1': 'Layer 2 clips layer 1',
+  'Tinta sobre papel': 'Ink on paper', 'Blanco sobre negro': 'White on black', 'Riso azul y rosa': 'Riso blue and pink', 'Riso rosa y amarillo': 'Riso pink and yellow',
+  'Riso verde y azul': 'Riso green and blue', 'Sepia': 'Sepia', 'Tiza en pizarra': 'Chalk on blackboard', 'Marino y salmón': 'Navy and salmon',
+  'Capa 2': 'Layer 2',
+  'Estilo': 'Style', 'Con tu contenido': 'With your own content', 'Ajustes': 'Settings', 'Restablecer': 'Reset',
+  'Cambiar imagen…': 'Change image…', 'Cargar imagen…': 'Load image…', 'Ninguna imagen cargada': 'No image loaded',
+  'También puedes arrastrar una imagen sobre la vista previa. Las zonas oscuras se vuelven tinta; usa Invertir (en Tinta) para lo contrario.':
+    'You can also drag an image onto the preview. In ink mode dark areas become ink; use Invert (under Ink) for the opposite.',
+  'Deformar': 'Deform', 'Ondula la textura para que los elementos no salgan idénticos. Sigue repitiéndose sin costura.':
+    'Warps the texture so the elements are not identical. It still tiles seamlessly.',
+  'Fuerza': 'Strength',
+  'Tinta': 'Ink', 'Tinta de la capa 1': 'Layer 1 ink', 'Tinta de la capa 2': 'Layer 2 ink', 'Intensidad': 'Intensity', 'Suavizado': 'Softening', 'Invertir': 'Invert',
+  'Semilla': 'Seed', 'Otra variación': 'New variation',
+  'Quitar todos': 'Clear all', 'Filtros finales': 'Final filters', 'Se aplican a la mezcla de las dos capas. Todos respetan la repetición sin costura.':
+    'They apply to the blend of both layers. All of them keep the seamless repeat.',
+  'Sangrado de color': 'Color bleed', 'Separa los canales rojo y azul, como una impresión desregistrada. Se nota más con tintas de color.':
+    'Shifts the red and blue channels, like a misregistered print. Most visible with colored inks.',
+  'Desplazamiento': 'Offset', 'Grano de película': 'Film grain', 'Fino': 'Fine', 'Medio': 'Medium', 'Grueso': 'Coarse', 'Ruido': 'Noise', 'Ruido de color': 'Color noise',
+  'Pixelado': 'Pixelate', 'Agrupa la imagen en bloques cuadrados del tamaño elegido, como pixel art.': 'Groups the image into square blocks of the chosen size, like pixel art.',
+  'Posterizar': 'Posterize', 'Reduce los tonos a pocos niveles, para un look de serigrafía o pixel art.': 'Reduces tones to a few levels, for a screen-print or pixel-art look.',
+  'Niveles': 'Levels', 'Deshacer': 'Undo', 'Ajustes restaurados.': 'Settings restored.',
+  'No se pudo generar con estos ajustes. Prueba otro valor.': 'Could not generate with these settings. Try another value.',
+  'Ese archivo no es una imagen. Prueba con PNG, JPG o WebP.': 'That file is not an image. Try PNG, JPG or WebP.',
+  'No se pudo abrir esa imagen. Prueba con PNG, JPG o WebP.': 'Could not open that image. Try PNG, JPG or WebP.',
+  'Espera a que termine de generarse.': 'Wait until it finishes generating.', 'Ya hay una descarga pendiente de confirmar.': 'A download is already waiting for confirmation.',
+  'Copiada. Pégala en Photoshop con Ctrl/Cmd + V.': 'Copied. Paste it in Photoshop with Ctrl/Cmd + V.',
+  'Este navegador no deja copiar imágenes aquí. Usa Descargar PNG.': 'This browser does not allow copying images here. Use Download PNG.',
+  'Borde': 'Edge', 'Celda': 'Cell', 'Celdas': 'Cells', 'Curvas': 'Curves', 'Empalme': 'Seam', 'Escala': 'Scale', 'Fondo': 'Background', 'Fundido': 'Blend', 'Giro al azar': 'Random turn', 'Grosor': 'Thickness', 'Horizontal': 'Horizontal', 'Interletra': 'Tracking', 'Junta': 'Joint', 'Largo': 'Length', 'Manchas': 'Blotches', 'Mayúsculas': 'Uppercase', 'Onda': 'Wave', 'Opacidad': 'Opacity', 'Rayas': 'Streaks', 'Repeticiones': 'Repeats', 'Tamaño': 'Size', 'Tinta': 'Ink', 'Tipo': 'Type', 'Tono': 'Tone', 'Usar tinta': 'Use ink', 'Variación': 'Variation', 'Vertical': 'Vertical'
+};
+const EN_STATIC = {
+  sub: 'Simple pattern workshop', 
+  tab1: 'Layer 1', tab2: 'Layer 2', tab3: 'Filters', canvas: 'Canvas', bg: 'Background', transparent: 'Transparent background',
+  ps: 'In Photoshop', pstip: 'Open the PNG and go to <b>Edit › Define Pattern</b>. Then use it in a <b>Pattern Fill</b> layer or in <b>Layer Style › Pattern Overlay</b>, with Multiply or Overlay blend mode. With a transparent background you get only the ink, ideal for masks.',
+  tiled: 'Preview', guides: 'Edges', busy: 'generating…',
+  sug: 'Suggestions', send: 'Send', cancel: 'Cancel',
+  modal: 'Direct download is not available in this view. Right-click the image (or long-press it) and choose <b>Save image</b>.', close: 'Close',
+};
+// Textos de ayuda (se muestran en el "?"). Clave: id del control sin el prefijo de capa, o título de sección.
+const TIPS = {
+  'grain-size': 'Fino: 1 px. Medio: 2 px. Grueso: 4 px.',
+  'hatch-cross': 'Añade una segunda familia de líneas, perpendicular a la primera.',
+  'noise-thresh': 'En 0 la textura es un degradado continuo. Al subirlo se convierte en manchas de borde definido.',
+  'riso-method': 'Bayer: patrón ordenado, tipo pixel art. Semitono: puntos o líneas como en imprenta. Ruido: tramado difuso.',
+  'cells-mode': 'Grietas: craquelado, como pintura vieja o barro seco. Piedras: adoquines o piel de reptil. Mosaico: celdas planas de distintos tonos. Burbujas: manchas redondas.',
+  'text-fontCustom': 'Escribe el nombre exacto de cualquier fuente de fonts.google.com y pulsa Enter.',
+  'text-layout': 'Ladrillo desplaza las filas alternas media posición.',
+  'image-useInk': 'Convierte la imagen a un solo color: las zonas oscuras se pintan con la tinta de la capa. Sin marcar, mantiene los colores originales.',
+  'image-tile': 'Fundir bordes mezcla los bordes con el centro y conserva el aspecto. Espejo refleja la imagen en cuatro y queda simétrica. Sin cambio la deja tal cual y puede verse el corte.',
+  'image-thresh': 'Solo con la tinta aplicada. En 0 mantiene los tonos; al subirlo pasa a blanco y negro puro.',
+  'image-file': 'También puedes arrastrar una imagen sobre la vista previa. Se carga en la capa que tengas abierta.',
+  'warpScale': 'Valores bajos dan ondas amplias; valores altos, ondas más apretadas.',
+  'rough': 'Hace los contornos más mordidos y orgánicos.',
+  'seed': 'Cambia la variación aleatoria sin tocar los ajustes.',
+  'mode': 'Normal: la capa 2 se pinta encima. Multiplicar: las tintas se mezclan, como en riso. Pantalla: aclara, útil con tinta clara. Máscara: la capa 2 recorta a la capa 1.',
+  'bgAlpha': 'En 0 el fondo es transparente y exportas solo la tinta, ideal para máscaras o modos de fusión en Photoshop.',
+  'Deformar': 'Ondula la textura para que los elementos no salgan idénticos. Sigue repitiéndose sin costura.',
+  'Filtros finales': 'Se aplican a la mezcla de las dos capas. Todos respetan la repetición sin costura.',
+  'Sangrado de color': 'Separa los canales rojo y azul, como una impresión desregistrada. Se nota más con tintas de color.',
+  'Pixelado': 'Agrupa la imagen en bloques cuadrados del tamaño elegido, como pixel art.',
+  'Posterizar': 'Reduce los tonos a pocos niveles, para un look de serigrafía o pixel art.',
+};
+const tr = s => (LANG === 'en' && typeof s === 'string' && EN[s] !== undefined) ? EN[s] : s;
+const L2 = (es, en) => LANG === 'en' ? en : es;
+// Crea el "?" de ayuda; el texto se guarda en español y se traduce al mostrarlo.
+function help(text) {
+  if (!text) return null;
+  const h = document.createElement('span');
+  h.className = 'help'; h.textContent = '?'; h.tabIndex = 0; h.dataset.tip = text; h.setAttribute('role', 'img');
+  h.setAttribute('aria-label', tr(text));
+  return h;
+}
+const tipKey = id => id.replace(/^l\d-(p-)?/, '');
+let tipEl = null;
+function showTip(h) {
+  if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tipbox'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
+  tipEl.textContent = tr(h.dataset.tip); tipEl.hidden = false;
+  const r = h.getBoundingClientRect(), w = tipEl.offsetWidth, ht = tipEl.offsetHeight;
+  let x = r.left + r.width / 2 - w / 2, y = r.bottom + 8;
+  x = Math.max(8, Math.min(window.innerWidth - w - 8, x));
+  if (y + ht > window.innerHeight - 8) y = r.top - ht - 8;
+  tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+}
+const hideTip = () => { if (tipEl) tipEl.hidden = true; };
+document.addEventListener('mouseover', e => { const h = e.target.closest && e.target.closest('[data-tip]'); if (h) showTip(h); });
+document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('[data-tip]')) hideTip(); });
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('.help, .icon-btn[data-tip]')) showTip(e.target); });
+document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('.help, .icon-btn[data-tip]')) hideTip(); });
+document.addEventListener('click', e => {
+  const h = e.target.closest && e.target.closest('.help');
+  if (h) { e.preventDefault(); e.stopPropagation(); showTip(h); } else hideTip();
+}, true);
+window.addEventListener('scroll', hideTip, true);
+const mod = (a, n) => ((a % n) + n) % n;
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const ss = (a, b, x) => { const t = clamp01((x - a) / (b - a || 1e-6)); return t * t * (3 - 2 * t); };
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Ruido fBm periódico: la rejilla da la vuelta, así el borde derecho empalma con el izquierdo.
+function fbm(N, rand, base, octaves, pers = 0.5) {
+  const out = new Float32Array(N * N);
+  let amp = 1, tot = 0;
+  for (let o = 0; o < octaves; o++) {
+    const c = Math.max(1, Math.round(base * 2 ** o));
+    if (c > N / 2) break;
+    const g = new Float32Array(c * c);
+    for (let i = 0; i < g.length; i++) g[i] = rand();
+    const i0 = new Int32Array(N), i1 = new Int32Array(N), tt = new Float32Array(N);
+    for (let x = 0; x < N; x++) {
+      const f = x * c / N, i = Math.floor(f);
+      let t = f - i; t = t * t * (3 - 2 * t);
+      i0[x] = i % c; i1[x] = (i + 1) % c; tt[x] = t;
+    }
+    for (let y = 0; y < N; y++) {
+      const r0 = i0[y] * c, r1 = i1[y] * c, ty = tt[y], row = y * N;
+      for (let x = 0; x < N; x++) {
+        const a = g[r0 + i0[x]], b = g[r0 + i1[x]], cc = g[r1 + i0[x]], d = g[r1 + i1[x]], tx = tt[x];
+        const top = a + (b - a) * tx, bot = cc + (d - cc) * tx;
+        out[row + x] += amp * (top + (bot - top) * ty);
+      }
+    }
+    tot += amp; amp *= pers;
+  }
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < out.length; i++) { const v = out[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+  const k = 1 / ((mx - mn) || 1);
+  for (let i = 0; i < out.length; i++) out[i] = (out[i] - mn) * k;
+  return out;
+}
+
+// Desenfoque de caja con envoltura en los bordes (dos pasadas ≈ gaussiano).
+function boxBlur(a, N, r) {
+  const t = new Float32Array(N * N), w = 2 * r + 1;
+  for (let y = 0; y < N; y++) {
+    const row = y * N; let s = 0;
+    for (let k = -r; k <= r; k++) s += a[row + mod(k, N)];
+    for (let x = 0; x < N; x++) {
+      t[row + x] = s / w;
+      s += a[row + mod(x + r + 1, N)] - a[row + mod(x - r, N)];
+    }
+  }
+  for (let x = 0; x < N; x++) {
+    let s = 0;
+    for (let k = -r; k <= r; k++) s += t[mod(k, N) * N + x];
+    for (let y = 0; y < N; y++) {
+      a[y * N + x] = s / w;
+      s += t[mod(y + r + 1, N) * N + x] - t[mod(y - r, N) * N + x];
+    }
+  }
+}
+
+// Dibuja una forma y sus copias desplazadas ±N para que lo que sale por un borde entre por el opuesto.
+function makeWrap(N) {
+  return (x, y, r, draw) => {
+    const xs = [x], ys = [y];
+    if (x - r < 0) xs.push(x + N);
+    if (x + r > N) xs.push(x - N);
+    if (y - r < 0) ys.push(y + N);
+    if (y + r > N) ys.push(y - N);
+    for (const a of xs) for (const b of ys) draw(a, b);
+  };
+}
+
+const BAYER = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,
+  3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+
+const R = (k, label, min, max, step, def, unit = '') => ({ type: 'range', k, label, min, max, step, def, unit });
+const S = (k, label, options, def) => ({ type: 'select', k, label, options, def });
+const C = (k, label, def) => ({ type: 'check', k, label, def });
+const T = (k, label, def, live = true) => ({ type: 'text', k, label, def, live });
+
+// Fuentes de Google Fonts: se cargan al usarlas y la textura se vuelve a generar cuando llegan.
+const FONTS = ['Bebas Neue', 'Anton', 'Archivo Black', 'Bricolage Grotesque', 'Syne', 'Unbounded', 'Rubik Mono One', 'Bungee',
+  'Space Mono', 'IBM Plex Mono', 'Press Start 2P', 'Playfair Display', 'DM Serif Display', 'Abril Fatface', 'Fraunces',
+  'Shrikhand', 'Righteous', 'Monoton', 'Lobster', 'Pacifico', 'Permanent Marker', 'Caveat'];
+const FONT_STATE = {};
+function ensureFont(family) {
+  if (!family) return;
+  if (FONT_STATE[family]) return;
+  FONT_STATE[family] = 'loading';
+  const enc = encodeURIComponent(family).replace(/%20/g, '+');
+  let pendingLinks = 2, anyOk = false;
+  const done = () => {
+    if (--pendingLinks > 0) return;
+    if (!anyOk) { FONT_STATE[family] = 'failed'; toast(L2(`No encontré «${family}» en Google Fonts. Revisa el nombre exacto.`, `Couldn't find “${family}” on Google Fonts. Check the exact name.`)); return; }
+    Promise.all([document.fonts.load(`400 40px "${family}"`), document.fonts.load(`700 40px "${family}"`)])
+      .catch(() => {}).then(() => { FONT_STATE[family] = 'ready'; schedule(); });
+  };
+  for (const q of [enc, enc + ':wght@700']) {
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = `https://fonts.googleapis.com/css2?family=${q}&display=swap`;
+    l.onload = () => { anyOk = true; done(); };
+    l.onerror = () => { l.remove(); done(); };
+    document.head.appendChild(l);
+  }
+}
+
+const STYLES = [
+  {
+    id: 'dots', name: 'Puntos', params: [
+      S('layout', 'Distribución', [['grid', 'Cuadrícula'], ['hex', 'Hexagonal'], ['random', 'Aleatoria']], 'hex'),
+      R('spacing', 'Separación', 4, 96, 1, 16, ' px'),
+      R('size', 'Tamaño', 5, 140, 1, 55, ' %'),
+      R('sizeVar', 'Variación', 0, 100, 1, 0, ' %'),
+      R('jitter', 'Desorden', 0, 100, 1, 0, ' %'),
+    ],
+    gen({ ctx, N, p, rand, wrap }) {
+      const pts = []; let s;
+      if (p.layout === 'random') {
+        s = p.spacing;
+        const n = Math.round((N / s) ** 2);
+        for (let i = 0; i < n; i++) pts.push([rand() * N, rand() * N]);
+      } else {
+        const c = Math.max(1, Math.round(N / p.spacing)); s = N / c;
+        if (p.layout === 'grid') {
+          for (let y = 0; y < c; y++) for (let x = 0; x < c; x++) pts.push([(x + .5) * s, (y + .5) * s]);
+        } else {
+          let rows = Math.max(2, Math.round(N / (s * 0.866))); if (rows % 2) rows++;
+          const rh = N / rows;
+          for (let r = 0; r < rows; r++) for (let x = 0; x < c; x++) pts.push([(x + .5 + (r % 2) * .5) * s, (r + .5) * rh]);
+        }
+      }
+      ctx.beginPath();
+      for (const [x0, y0] of pts) {
+        const x = mod(x0 + (rand() - .5) * s * p.jitter / 100, N);
+        const y = mod(y0 + (rand() - .5) * s * p.jitter / 100, N);
+        const r = Math.max(0.35, s * p.size / 200 * (1 - p.sizeVar / 100 * rand()));
+        wrap(x, y, r, (a, b) => { ctx.moveTo(a + r, b); ctx.arc(a, b, r, 0, TAU); });
+      }
+      ctx.fill();
+    }
+  },
+  {
+    id: 'scratch', name: 'Rayones', params: [
+      R('count', 'Cantidad', 5, 800, 5, 140),
+      R('length', 'Largo', 10, 400, 5, 110, ' px'),
+      R('thick', 'Grosor', 0.3, 5, 0.1, 0.9, ' px'),
+      R('angle', 'Dirección', 0, 180, 1, 35, '°'),
+      R('angleVar', 'Variación', 0, 90, 1, 25, '°'),
+      R('curve', 'Curvatura', 0, 100, 1, 20, ' %'),
+      R('fade', 'Opacidad', 0, 100, 1, 60, ' %'),
+    ],
+    gen({ ctx, N, p, rand, wrap }) {
+      ctx.lineCap = 'round';
+      for (let i = 0; i < p.count; i++) {
+        const x = rand() * N, y = rand() * N;
+        const a = (p.angle + (rand() * 2 - 1) * p.angleVar) * Math.PI / 180;
+        const L = Math.min(N * 0.9, p.length * (0.3 + 0.7 * rand()));
+        const dx = Math.cos(a) * L / 2, dy = Math.sin(a) * L / 2;
+        const bend = (rand() * 2 - 1) * p.curve / 100 * L * 0.4;
+        const cx = -Math.sin(a) * bend, cy = Math.cos(a) * bend;
+        const lw = p.thick * (0.4 + 0.6 * rand());
+        ctx.globalAlpha = 1 - p.fade / 100 * rand() * 0.85;
+        ctx.lineWidth = lw;
+        wrap(x, y, L / 2 + Math.abs(bend) + lw, (X, Y) => {
+          ctx.beginPath(); ctx.moveTo(X - dx, Y - dy); ctx.quadraticCurveTo(X + cx, Y + cy, X + dx, Y + dy); ctx.stroke();
+        });
+      }
+      ctx.globalAlpha = 1;
+    }
+  },
+  {
+    id: 'photocopy', name: 'Fotocopia', params: [
+      R('toner', 'Tóner', 0, 100, 1, 42, ' %'),
+      R('grit', 'Manchas', 1, 12, 1, 5),
+      R('rough', 'Aspereza', 0, 100, 1, 60, ' %'),
+      R('contrast', 'Contraste', 0, 100, 1, 75, ' %'),
+      R('specks', 'Motas', 0, 100, 1, 40, ' %'),
+      R('streaks', 'Rayas', 0, 100, 1, 30, ' %'),
+    ],
+    gen({ ctx, N, p, rand, wrap }) {
+      const base = fbm(N, rand, p.grit * 2, 6, 0.55);
+      const t = 1 - p.toner / 100, w = 0.01 + (1 - p.contrast / 100) * 0.25, rough = p.rough / 100 * 0.5;
+      const field = new Float32Array(N * N);
+      for (let i = 0; i < field.length; i++) field[i] = ss(t - w, t + w, base[i] * (1 - rough) + rand() * rough);
+      const n = Math.round(p.specks / 100 * N * N / 260);
+      ctx.globalAlpha = 0.9; ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const x = rand() * N, y = rand() * N, r = 0.4 + rand() ** 3 * 2.6;
+        wrap(x, y, r, (a, b) => { ctx.moveTo(a + r, b); ctx.arc(a, b, r, 0, TAU); });
+      }
+      ctx.fill();
+      const ns = Math.round(p.streaks / 100 * 14);
+      for (let i = 0; i < ns; i++) {
+        const y = rand() * N, h = 0.5 + rand() * 4;
+        ctx.globalAlpha = 0.1 + rand() * 0.5;
+        if (rand() < 0.5) {
+          wrap(N / 2, y, h, (a, b) => ctx.fillRect(0, b - h / 2, N, h));
+        } else {
+          const segs = 1 + Math.floor(rand() * 4);
+          for (let k = 0; k < segs; k++) {
+            const len = 20 + rand() * N * 0.4, x = rand() * N;
+            wrap(x, y, Math.max(len / 2, h), (a, b) => ctx.fillRect(a - len / 2, b - h / 2, len, h));
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+      return field;
+    }
+  },
+  {
+    id: 'grain', name: 'Grano', params: [
+      R('amount', 'Cantidad', 0, 100, 1, 40, ' %'),
+      S('size', 'Tamaño', [['1', 'Fino'], ['2', 'Medio'], ['4', 'Grueso']], '1'),
+      R('clump', 'Agrupamiento', 0, 100, 1, 30, ' %'),
+      R('scale', 'Escala', 1, 16, 1, 6),
+    ],
+    gen({ N, p, rand }) {
+      const sz = +p.size, M = N / sz;
+      const small = new Float32Array(M * M);
+      for (let i = 0; i < small.length; i++) small[i] = rand();
+      const lo = fbm(N, rand, p.scale, 4, 0.5), cl = p.clump / 100;
+      const gamma = 2 ** ((50 - p.amount) / 18);
+      const field = new Float32Array(N * N);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x;
+        const v = small[((y / sz) | 0) * M + ((x / sz) | 0)] * (1 - cl) + lo[i] * cl;
+        field[i] = Math.pow(clamp01(v), gamma);
+      }
+      return field;
+    }
+  },
+  {
+    id: 'stipple', name: 'Punteado', params: [
+      R('density', 'Densidad', 1, 100, 1, 60, ' %'),
+      R('dot', 'Tamaño', 0.3, 5, 0.1, 1.2, ' px'),
+      R('cluster', 'Agrupamiento', 0, 100, 1, 70, ' %'),
+      R('scale', 'Escala', 1, 12, 1, 3),
+    ],
+    gen({ ctx, N, p, rand, wrap }) {
+      const f = fbm(N, rand, p.scale, 4, 0.5), cl = p.cluster / 100;
+      const n = Math.round(p.density / 100 * N * N / 28 / Math.max(1, p.dot * p.dot));
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const x = rand() * N, y = rand() * N;
+        const acc = (1 - cl) + cl * ss(0.3, 0.85, f[(y | 0) * N + (x | 0)]);
+        if (rand() > acc) continue;
+        const r = p.dot * (0.6 + 0.4 * rand());
+        wrap(x, y, r, (a, b) => { ctx.moveTo(a + r, b); ctx.arc(a, b, r, 0, TAU); });
+      }
+      ctx.fill();
+    }
+  },
+  {
+    id: 'hatch', name: 'Líneas', params: [
+      S('angle', 'Ángulo', [['0', 'Horizontal'], ['90', 'Vertical'], ['45', 'Diagonal ／'], ['135', 'Diagonal ＼']], '45'),
+      C('cross', 'Trama cruzada', false),
+      R('spacing', 'Separación', 3, 64, 1, 10, ' px'),
+      R('thick', 'Grosor', 0.3, 16, 0.1, 1.6, ' px'),
+      R('irreg', 'Irregularidad', 0, 100, 1, 25, ' %'),
+      R('breaks', 'Cortes', 0, 100, 1, 0, ' %'),
+    ],
+    gen({ ctx, N, p, rand }) {
+      ctx.lineCap = 'butt';
+      const fam = ang => {
+        const c = Math.max(1, Math.round(N / p.spacing)), s = N / c;
+        const diag = ang === 45 || ang === 135, L = diag ? N * Math.SQRT2 : N;
+        for (let i = 0; i < c; i++) {
+          const o = (i + .5) * s;
+          ctx.lineWidth = Math.max(0.2, p.thick * (1 - p.irreg / 100 * rand() * 0.7));
+          ctx.globalAlpha = 1 - p.irreg / 100 * rand() * 0.6;
+          if (p.breaks > 0) {
+            const P = L / Math.max(1, Math.round(L / 40)), g = p.breaks / 100 * 0.85;
+            ctx.setLineDash([P * (1 - g), P * g]); ctx.lineDashOffset = rand() * P;
+          } else ctx.setLineDash([]);
+          // Cada línea es infinita y periódica: dibujamos tres periodos para cubrir los bordes.
+          for (let k = -1; k <= 1; k++) {
+            ctx.beginPath();
+            if (ang === 0) { for (const dy of [-N, 0, N]) { ctx.moveTo(k * N, o + dy); ctx.lineTo(k * N + N, o + dy); } }
+            else if (ang === 90) { for (const dx of [-N, 0, N]) { ctx.moveTo(o + dx, k * N); ctx.lineTo(o + dx, k * N + N); } }
+            else if (ang === 45) { const x0 = o + k * N; ctx.moveTo(x0, 0); ctx.lineTo(x0 + N, N); }
+            else { const x0 = o + k * N; ctx.moveTo(x0, 0); ctx.lineTo(x0 - N, N); }
+            ctx.stroke();
+          }
+        }
+      };
+      const a = +p.angle; fam(a);
+      if (p.cross) fam(a === 0 ? 90 : a === 90 ? 0 : a === 45 ? 135 : 45);
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+  },
+  {
+    id: 'splatter', name: 'Salpicadura', params: [
+      R('count', 'Cantidad', 1, 200, 1, 22),
+      R('size', 'Tamaño', 2, 90, 1, 18, ' px'),
+      R('sizeVar', 'Variación', 0, 100, 1, 70, ' %'),
+      R('drops', 'Gotitas', 0, 100, 1, 60, ' %'),
+      R('spread', 'Dispersión', 0, 300, 5, 120, ' %'),
+    ],
+    gen({ ctx, N, p, rand, wrap }) {
+      const circle = (x, y, r) => { x = mod(x, N); y = mod(y, N); wrap(x, y, r, (a, b) => { ctx.moveTo(a + r, b); ctx.arc(a, b, r, 0, TAU); }); };
+      ctx.beginPath();
+      for (let i = 0; i < p.count; i++) {
+        const x = rand() * N, y = rand() * N;
+        const r = Math.max(1, p.size * (1 - p.sizeVar / 100 * rand()));
+        circle(x, y, r);
+        const lobes = 3 + Math.floor(rand() * 5);
+        for (let k = 0; k < lobes; k++) {
+          const a = rand() * TAU, d = r * (0.4 + rand() * 0.5);
+          circle(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.3 + rand() * 0.45));
+        }
+        const nd = Math.round(p.drops / 100 * (4 + rand() * 18));
+        for (let k = 0; k < nd; k++) {
+          const a = rand() * TAU, d = r * (1 + rand() * p.spread / 100);
+          circle(x + Math.cos(a) * d, y + Math.sin(a) * d, Math.max(0.5, r * (0.04 + rand() ** 2 * 0.22)));
+        }
+      }
+      ctx.fill();
+    }
+  },
+  {
+    id: 'paper', name: 'Papel', params: [
+      R('fibers', 'Fibras', 0, 100, 1, 50, ' %'),
+      R('flen', 'Largo', 4, 80, 1, 22, ' px'),
+      R('mottle', 'Moteado', 0, 100, 1, 55, ' %'),
+      R('scale', 'Escala', 1, 12, 1, 4),
+      R('grit', 'Poro', 0, 100, 1, 30, ' %'),
+    ],
+    gen({ ctx, N, p, rand, wrap }) {
+      const mott = fbm(N, rand, p.scale, 6, 0.55), field = new Float32Array(N * N);
+      const mk = p.mottle / 100 * 0.6, gk = p.grit / 100 * 0.35;
+      for (let i = 0; i < field.length; i++) field[i] = mott[i] * mk + rand() * gk;
+      const n = Math.round(p.fibers / 100 * N * N / 500);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < n; i++) {
+        const x = rand() * N, y = rand() * N, a = rand() * TAU, L = p.flen * (0.4 + 0.6 * rand());
+        const dx = Math.cos(a) * L / 2, dy = Math.sin(a) * L / 2, bend = (rand() * 2 - 1) * L * 0.3;
+        const cx = -Math.sin(a) * bend, cy = Math.cos(a) * bend;
+        ctx.lineWidth = 0.4 + rand() * 0.9; ctx.globalAlpha = 0.15 + rand() * 0.4;
+        wrap(x, y, L / 2 + Math.abs(bend) + 2, (X, Y) => {
+          ctx.beginPath(); ctx.moveTo(X - dx, Y - dy); ctx.quadraticCurveTo(X + cx, Y + cy, X + dx, Y + dy); ctx.stroke();
+        });
+      }
+      ctx.globalAlpha = 1;
+      return field;
+    }
+  },
+  {
+    id: 'noise', name: 'Manchas', params: [
+      R('scale', 'Escala', 1, 24, 1, 4),
+      R('detail', 'Detalle', 1, 8, 1, 5),
+      R('rough', 'Rugosidad', 20, 80, 1, 52, ' %'),
+      R('warp', 'Distorsión', 0, 100, 1, 25, ' %'),
+      R('thresh', 'Corte', 0, 100, 1, 0, ' %'),
+      R('soft', 'Borde', 0, 100, 1, 15, ' %'),
+    ],
+    gen({ N, p, rand }) {
+      const f = fbm(N, rand, p.scale, p.detail, p.rough / 100);
+      let v = f;
+      if (p.warp > 0) {
+        const wx = fbm(N, rand, Math.max(1, p.scale / 2), 3, 0.5), wy = fbm(N, rand, Math.max(1, p.scale / 2), 3, 0.5);
+        const amt = p.warp / 100 * N / p.scale * 0.6;
+        v = new Float32Array(N * N);
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          const i = y * N + x;
+          const sx = mod(Math.round(x + (wx[i] - .5) * amt), N), sy = mod(Math.round(y + (wy[i] - .5) * amt), N);
+          v[i] = f[sy * N + sx];
+        }
+      }
+      if (p.thresh > 0) {
+        const t = p.thresh / 100, sw = p.soft / 200 + 0.004;
+        for (let i = 0; i < v.length; i++) v[i] = ss(t - sw, t + sw, v[i]);
+      }
+      return v;
+    }
+  },
+  {
+    id: 'riso', name: 'Tramado', params: [
+      S('method', 'Tipo', [['bayer', 'Bayer'], ['halftone', 'Semitono de puntos'], ['lines', 'Semitono de líneas'], ['noise', 'Ruido']], 'halftone'),
+      S('cell', 'Celda', [['1', '1 px'], ['2', '2 px'], ['4', '4 px'], ['8', '8 px']], '2'),
+      R('scale', 'Escala', 1, 12, 1, 3),
+      R('level', 'Tinta', 0, 100, 1, 50, ' %'),
+      R('contrast', 'Contraste', 0, 100, 1, 15, ' %'),
+    ],
+    gen({ N, p, rand }) {
+      const f = fbm(N, rand, p.scale, 4, 0.5), cell = +p.cell, field = new Float32Array(N * N);
+      const k = 1 + p.contrast / 20, lv = p.level / 100 - 0.5;
+      const P = cell * 8;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x;
+        const v = clamp01((f[i] - 0.5) * k + 0.5 + lv);
+        let thr;
+        if (p.method === 'bayer') thr = (BAYER[(((y / cell) | 0) % 8) * 8 + (((x / cell) | 0) % 8)] + 0.5) / 64;
+        else if (p.method === 'noise') thr = rand();
+        else if (p.method === 'lines') thr = Math.abs((y % P) - P / 2 + 0.5) / (P / 2);
+        else { const dx = (x % P) - P / 2 + 0.5, dy = (y % P) - P / 2 + 0.5; thr = Math.sqrt(dx * dx + dy * dy) / (P * 0.7071); }
+        field[i] = v > thr ? 1 : 0;
+      }
+      return field;
+    }
+  },
+  {
+    id: 'cells', name: 'Celdas', params: [
+      S('mode', 'Tipo', [['cracks', 'Grietas'], ['stones', 'Piedras / adoquines'], ['mosaic', 'Mosaico de tonos'], ['bubbles', 'Burbujas']], 'cracks'),
+      R('count', 'Celdas', 2, 40, 1, 8),
+      R('jitter', 'Irregularidad', 0, 100, 1, 85, ' %'),
+      R('thick', 'Junta', 0.5, 16, 0.5, 2, ' px'),
+      R('vary', 'Tono', 0, 100, 1, 60, ' %'),
+    ],
+    gen({ N, p, rand }) {
+      // Voronoi sobre una rejilla con un punto por celda; las distancias dan la vuelta al tile, así que empalma.
+      const g = Math.max(2, Math.round(p.count)), s = N / g, jit = p.jitter / 100;
+      const px = new Float32Array(g * g), py = new Float32Array(g * g), tone = new Float32Array(g * g);
+      for (let i = 0; i < g * g; i++) {
+        px[i] = ((i % g) + 0.5 + (rand() - 0.5) * jit) * s;
+        py[i] = (((i / g) | 0) + 0.5 + (rand() - 0.5) * jit) * s;
+        tone[i] = rand();
+      }
+      const field = new Float32Array(N * N), th = p.thick, vary = p.vary / 100;
+      for (let y = 0; y < N; y++) {
+        const cy = Math.floor(y / s);
+        for (let x = 0; x < N; x++) {
+          const cx = Math.floor(x / s);
+          let f1 = Infinity, f2 = Infinity, id = 0;
+          for (let dj = -2; dj <= 2; dj++) {
+            const rj = cy + dj, cj = mod(rj, g), oy = (rj - cj) * s;
+            for (let di = -2; di <= 2; di++) {
+              const ri = cx + di, ci = mod(ri, g), k = cj * g + ci;
+              const dx = px[k] + (ri - ci) * s - x, dy = py[k] + oy - y, d = Math.sqrt(dx * dx + dy * dy);
+              if (d < f1) { f2 = f1; f1 = d; id = k; } else if (d < f2) f2 = d;
+            }
+          }
+          const edge = f2 - f1;
+          let v;
+          if (p.mode === 'cracks') v = 1 - ss(th * 0.5, th, edge);
+          else if (p.mode === 'stones') v = ss(th, th + 1.5, edge) * (1 - vary * 0.6 * tone[id]) * (0.7 + 0.3 * ss(0, s * 0.3, edge));
+          else if (p.mode === 'mosaic') v = ss(th * 0.5, th, edge) * (1 - vary + vary * tone[id]);
+          else v = (1 - ss(0, s * 0.5, f1)) * (1 - vary * 0.6 * tone[id]);
+          field[y * N + x] = v;
+        }
+      }
+      return field;
+    }
+  },
+  {
+    id: 'contour', name: 'Topográfico', params: [
+      S('mode', 'Tipo', [['lines', 'Líneas'], ['bands', 'Franjas alternas']], 'lines'),
+      R('scale', 'Escala', 1, 12, 1, 3),
+      R('detail', 'Detalle', 1, 6, 1, 3),
+      R('levels', 'Curvas', 3, 40, 1, 14),
+      R('thick', 'Grosor', 0.5, 8, 0.1, 1.4, ' px'),
+    ],
+    gen({ N, p, rand }) {
+      const f = fbm(N, rand, p.scale, p.detail, 0.45), Lv = p.levels, field = new Float32Array(N * N);
+      for (let y = 0; y < N; y++) {
+        const yu = mod(y - 1, N) * N, yd = ((y + 1) % N) * N, row = y * N;
+        for (let x = 0; x < N; x++) {
+          const v = f[row + x] * Lv;
+          if (p.mode === 'bands') { field[row + x] = Math.floor(v) % 2; continue; }
+          // Distancia a la curva más cercana en píxeles (valor / gradiente), para que el grosor sea parejo.
+          const gx = (f[row + (x + 1) % N] - f[row + mod(x - 1, N)]) * 0.5 * Lv, gy = (f[yd + x] - f[yu + x]) * 0.5 * Lv;
+          const fr = v - Math.floor(v), d = Math.min(fr, 1 - fr) / Math.max(1e-5, Math.sqrt(gx * gx + gy * gy));
+          field[row + x] = 1 - ss(p.thick * 0.5 - 0.5, p.thick * 0.5 + 0.5, d);
+        }
+      }
+      return field;
+    }
+  },
+  {
+    id: 'text', name: 'Texto', source: true, params: [
+      T('text', 'Texto', 'TRAMAS'),
+      S('font', 'Fuente', FONTS.map(f => [f, f]), 'Bebas Neue'),
+      T('fontCustom', 'Otra fuente de Google Fonts', '', false),
+      C('bold', 'Negrita', false),
+      C('upper', 'Mayúsculas', false),
+      S('layout', 'Distribución', [['grid', 'Cuadrícula'], ['brick', 'Ladrillo'], ['random', 'Aleatoria']], 'brick'),
+      R('size', 'Tamaño', 8, 300, 1, 48, ' px'),
+      R('gapX', 'Horizontal', 0, 300, 5, 40, ' %'),
+      R('gapY', 'Vertical', -40, 300, 5, 20, ' %'),
+      R('track', 'Interletra', -10, 60, 1, 0, ' %'),
+      R('angle', 'Rotación', -90, 90, 1, 0, '°'),
+      R('angleVar', 'Giro al azar', 0, 180, 1, 0, '°'),
+      R('sizeVar', 'Variación', 0, 90, 1, 0, ' %'),
+      C('outline', 'Solo contorno', false),
+      R('stroke', 'Grosor', 0.5, 10, 0.5, 1.5, ' px'),
+    ],
+    gen({ ctx, N, p, rand }) {
+      const fam = (p.fontCustom || '').trim() || p.font;
+      ensureFont(fam);
+      const txt = p.upper ? String(p.text).toUpperCase() : String(p.text);
+      if (!txt.trim()) return;
+      ctx.font = `${p.bold ? 700 : 400} ${p.size}px "${fam}", sans-serif`;
+      const ls = 'letterSpacing' in ctx;
+      if (ls) ctx.letterSpacing = (p.track / 100 * p.size) + 'px';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = p.stroke;
+      const w = Math.max(1, ctx.measureText(txt).width), h = p.size;
+      const cols = Math.max(1, Math.round(N / Math.max(1, w * (1 + p.gapX / 100))));
+      let rows = Math.max(1, Math.round(N / Math.max(1, h * (1 + p.gapY / 100))));
+      if (p.layout === 'brick' && rows % 2) rows = rows > 1 ? rows - 1 : 2;
+      const cw = N / cols, ch = N / rows, pts = [];
+      if (p.layout === 'random') for (let i = 0; i < cols * rows; i++) pts.push([rand() * N, rand() * N]);
+      else for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) pts.push([(c + 0.5 + (p.layout === 'brick' && r % 2 ? 0.5 : 0)) * cw, (r + 0.5) * ch]);
+      for (const [x0, y0] of pts) {
+        const a = (p.angle + (rand() * 2 - 1) * p.angleVar) * Math.PI / 180, sc = 1 - p.sizeVar / 100 * rand();
+        const x = mod(x0, N), y = mod(y0, N), rad = Math.hypot(w, h) / 2 * sc + p.stroke;
+        // Copias desplazadas ±N (o más si el texto es más grande que el tile) para que empalme.
+        const k = Math.ceil(rad / N);
+        for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++) {
+          const X = x + i * N, Y = y + j * N;
+          if (X + rad < 0 || X - rad > N || Y + rad < 0 || Y - rad > N) continue;
+          ctx.save(); ctx.translate(X, Y); ctx.rotate(a); ctx.scale(sc, sc);
+          if (p.outline) ctx.strokeText(txt, 0, 0); else ctx.fillText(txt, 0, 0);
+          ctx.restore();
+        }
+      }
+      if (ls) ctx.letterSpacing = '0px';
+    }
+  },
+  {
+    id: 'image', name: 'Imagen', source: true, params: [
+      C('useInk', 'Usar tinta', false),
+      S('tile', 'Empalme', [['blend', 'Fundir bordes'], ['mirror', 'Espejo'], ['none', 'Sin cambio']], 'blend'),
+      R('blend', 'Fundido', 5, 100, 1, 40, ' %'),
+      S('repeat', 'Repeticiones', [['1', '1 × 1'], ['2', '2 × 2'], ['4', '4 × 4'], ['8', '8 × 8']], '1'),
+      R('contrast', 'Contraste', 0, 100, 1, 50, ' %'),
+      R('bright', 'Tinta', 0, 100, 1, 50, ' %'),
+      R('thresh', 'Corte', 0, 100, 1, 0, ' %'),
+    ],
+    gen({ ctx, N, p, image }) {
+      if (!image) {
+        // Sin imagen: icono de "foto" como marcador.
+        const c = N / 2, u = N / 8;
+        ctx.lineWidth = Math.max(2, N / 64); ctx.lineJoin = 'round';
+        ctx.strokeRect(c - 2 * u, c - 1.5 * u, 4 * u, 3 * u);
+        ctx.beginPath(); ctx.arc(c + u, c - 0.6 * u, u * 0.4, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(c - 1.7 * u, c + 1.2 * u); ctx.lineTo(c - 0.5 * u, c - 0.2 * u); ctx.lineTo(c + 0.3 * u, c + 0.6 * u);
+        ctx.lineTo(c + 0.9 * u, c + 0.1 * u); ctx.lineTo(c + 1.7 * u, c + 1.2 * u); ctx.closePath(); ctx.fill();
+        return;
+      }
+      const C = Math.max(8, Math.round(N / +p.repeat));
+      // Lee la imagen recortada (cover) como tres canales 0..1; lo transparente cuenta como blanco.
+      const rgbOf = S => {
+        const c = document.createElement('canvas'); c.width = S; c.height = S;
+        const x = c.getContext('2d', { willReadFrequently: true });
+        const k = Math.max(S / image.width, S / image.height), w = image.width * k, h = image.height * k;
+        x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
+        x.drawImage(image, (S - w) / 2, (S - h) / 2, w, h);
+        const d = x.getImageData(0, 0, S, S).data, ch = [0, 1, 2].map(() => new Float32Array(S * S));
+        for (let i = 0; i < S * S; i++) for (let c2 = 0; c2 < 3; c2++) ch[c2][i] = d[i * 4 + c2] / 255;
+        return ch;
+      };
+      let ch;
+      if (p.tile === 'mirror') {
+        const H = Math.ceil(C / 2), Q = rgbOf(H);
+        ch = Q.map(q => {
+          const A = new Float32Array(C * C);
+          for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) {
+            const mx = x < H ? x : C - 1 - x, my = y < H ? y : C - 1 - y;
+            A[y * C + x] = q[Math.min(H - 1, my) * H + Math.min(H - 1, mx)];
+          }
+          return A;
+        });
+      } else {
+        ch = rgbOf(C);
+        if (p.tile === 'blend') {
+          // Mezcla la imagen con su copia desplazada medio tile, primero en horizontal y luego en vertical:
+          // cerca de los bordes manda la copia (continua al dar la vuelta) y su propio corte queda en el centro, tapado.
+          const h = C >> 1, band = Math.max(1, Math.min(h, p.blend / 100 * h));
+          const pass = (src, horiz) => {
+            const o = new Float32Array(C * C);
+            for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) {
+              const d = horiz ? Math.min(x, C - 1 - x) : Math.min(y, C - 1 - y), w = ss(0, band, d);
+              const j = horiz ? y * C + (x + h) % C : ((y + h) % C) * C + x;
+              o[y * C + x] = src[y * C + x] * w + src[j] * (1 - w);
+            }
+            return o;
+          };
+          ch = ch.map(a => pass(pass(a, true), false));
+        }
+      }
+      const k = 2 ** ((p.contrast - 50) / 25), off = (p.bright - 50) / 50 * 0.6, t = p.thresh / 100;
+      const field = new Float32Array(N * N);
+      if (!p.useInk) {
+        // Colores originales: cobertura completa y el color de cada píxel viaja aparte.
+        const color = [0, 1, 2].map(() => new Float32Array(N * N));
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          const i = y * N + x, src = (y % C) * C + (x % C);
+          for (let c2 = 0; c2 < 3; c2++) color[c2][i] = clamp01((ch[c2][src] - 0.5) * k + 0.5 - off);
+          field[i] = 1;
+        }
+        return { field, color };
+      }
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const src = (y % C) * C + (x % C);
+        const lum = 0.299 * ch[0][src] + 0.587 * ch[1][src] + 0.114 * ch[2][src];
+        let v = clamp01((1 - lum - 0.5) * k + 0.5 + off);
+        if (t > 0) v = ss(t - 0.02, t + 0.02, v);
+        field[y * N + x] = v;
+      }
+      return field;
+    }
+  },
+];
+const BY_ID = Object.fromEntries(STYLES.map(s => [s.id, s]));
+const SIZES = [256, 512, 1024, 2048];
+const MODES = [
+  ['normal', 'Normal', 'La capa 2 se pinta encima'],
+  ['multiply', 'Multiplicar', 'Las tintas se mezclan, como en riso'],
+  ['screen', 'Pantalla', 'Aclara; para tinta clara'],
+  ['mask', 'Máscara', 'La capa 2 recorta a la capa 1'],
+];
+// [fondo, tinta 1, tinta 2, nombre]
+const PALETTES = [
+  ['#f2f0eb', '#16171b', '#16171b', 'Tinta sobre papel'],
+  ['#16171b', '#ffffff', '#ffffff', 'Blanco sobre negro'],
+  ['#ffffff', '#0078bf', '#ff48b0', 'Riso azul y rosa'],
+  ['#fffaf2', '#ff48b0', '#ffd400', 'Riso rosa y amarillo'],
+  ['#f7f7f2', '#00a95c', '#0078bf', 'Riso verde y azul'],
+  ['#e8d9c0', '#5a3826', '#b5562d', 'Sepia'],
+  ['#2f3a35', '#ecebe6', '#ecebe6', 'Tiza en pizarra'],
+  ['#f4b8a4', '#1e2a78', '#1e2a78', 'Marino y salmón'],
+];
+
+const defaults = id => Object.fromEntries(BY_ID[id].params.map(q => [q.k, q.def]));
+const newLayer = (style, extra) => Object.assign({
+  style, params: {}, seed: 1234, ink: '#16171b', intensity: 100, invert: false, blur: 0, warp: 0, warpScale: 3, rough: 0,
+}, extra);
+const DEFAULT_FX = { bleed: 0, bleedAngle: 0, grain: 12, grainSize: 1, noise: 0, noiseColor: false, pixel: 1, pixelBlur: false, posterize: 1 };
+// Al empezar de cero: un patrón de texto "ezPatterns" con fuente, distribución, giro y colores al azar.
+function welcomeText() {
+  const r = Math.random, pick = a => a[Math.floor(r() * a.length)], ri = (a, b, st = 1) => a + Math.round(r() * (b - a) / st) * st;
+  const [bg, ink] = pick(PALETTES);
+  const params = { text: { text: 'ezPatterns', font: pick(FONTS), fontCustom: '', bold: r() < 0.5, upper: false,
+    layout: pick(['grid', 'brick', 'random']), size: pick([ri(14, 30), ri(30, 70), ri(70, 130)]), gapX: ri(50, 160, 5), gapY: ri(20, 120, 5), track: ri(-4, 30),
+    angle: pick([0, 0, -15, 15, -30, 30, 45, -45, ri(-90, 90)]), angleVar: r() < 0.5 ? ri(10, 120) : 0, sizeVar: r() < 0.7 ? ri(15, 80) : 0,
+    outline: r() < 0.2, stroke: 1.5 } };
+  return { bg, layer: newLayer('text', { params, seed: ri(1, 999998), ink, warp: r() < 0.6 ? ri(3, 14) : 0, warpScale: ri(1, 6), rough: ri(0, 45) }) };
+}
+const freshState = () => { const w = welcomeText(); return {
+  N: 512, bg: w.bg, bgAlpha: 100, tab: 'l0',
+  layers: [w.layer, newLayer('paper', { seed: 77, intensity: 45 })],
+  layer1On: true, layer2On: true, fxOn: true, mode: 'multiply', opacity: 100,
+  fx: { ...DEFAULT_FX }, tiled: true, guides: false, zoom: 100,
+}; };
+let state = freshState();
+// Completa y valida un estado guardado (localStorage o archivo de ajustes exportado).
+function normalizeState(saved) {
+  const base = freshState();
+  const state = Object.assign(base, saved);
+  state.fx = Object.assign({ ...DEFAULT_FX }, saved.fx || {});
+  state.layers = [0, 1].map(i => Object.assign(base.layers[i], (saved.layers || [])[i] || {}));
+  for (const L of state.layers) { if (!BY_ID[L.style]) L.style = 'dots'; L.invert = false; }
+  if (saved.bgAlpha === undefined && saved.transparent) state.bgAlpha = 0;
+  delete state.transparent;
+  if (!SIZES.includes(state.N)) state.N = 512;
+  state.zoom = Math.min(400, Math.max(25, Math.round((+state.zoom || 100) / 25) * 25));
+  if (!MODES.some(m => m[0] === state.mode)) state.mode = 'multiply';
+  return state;
+}
+try {
+  const saved = JSON.parse(localStorage.getItem('tramas.v2') || 'null');
+  if (saved && typeof saved === 'object') state = normalizeState(saved);
+} catch (e) { state = freshState(); }
+// Ajustes del estilo actual de una capa; siempre el mismo objeto (los sliders lo modifican en el sitio).
+const P = L => {
+  const cur = L.params[L.style] || (L.params[L.style] = {});
+  for (const [k, v] of Object.entries(defaults(L.style))) if (!(k in cur)) cur[k] = v;
+  return cur;
+};
+const persist = () => { try { localStorage.setItem('tramas.v2', JSON.stringify(state)); } catch (e) {} };
+const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
+const work = document.createElement('canvas');
+const wctx = work.getContext('2d', { willReadFrequently: true });
+const out = document.createElement('canvas');
+
+// Ondula la máscara con ruido periódico (muestreo bilineal con envoltura), así sigue empalmando.
+function deform(m, N, L, extra = []) {
+  if (L.warp <= 0 && L.rough <= 0) return [m, ...extra];
+  const rand = rng(L.seed * 31 + 99991);
+  const dx = new Float32Array(N * N), dy = new Float32Array(N * N);
+  const addWarp = (scale, amp) => {
+    const a = fbm(N, rand, scale, 3, 0.5), b = fbm(N, rand, scale, 3, 0.5);
+    for (let i = 0; i < dx.length; i++) { dx[i] += (a[i] - 0.5) * 2 * amp; dy[i] += (b[i] - 0.5) * 2 * amp; }
+  };
+  if (L.warp > 0) addWarp(L.warpScale, L.warp);
+  if (L.rough > 0) addWarp(Math.min(N / 8, Math.round(L.warpScale * 2 + 16)), L.rough / 100 * 3);
+  return [m, ...extra].map(src => {
+    const o = new Float32Array(N * N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x, sx = x + dx[i], sy = y + dy[i];
+      const fx = Math.floor(sx), fy = Math.floor(sy), tx = sx - fx, ty = sy - fy;
+      const x0 = mod(fx, N), y0 = mod(fy, N), x1 = (x0 + 1) % N, y1 = (y0 + 1) % N;
+      const a = src[y0 * N + x0], b = src[y0 * N + x1], c = src[y1 * N + x0], d = src[y1 * N + x1];
+      o[i] = (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty;
+    }
+    return o;
+  });
+}
+
+// Cobertura de tinta (0..1) de una capa.
+function layerMask(L, N, params, image) {
+  work.width = N; work.height = N;
+  wctx.setTransform(1, 0, 0, 1, 0, 0);
+  wctx.globalAlpha = 1; wctx.setLineDash([]);
+  wctx.fillStyle = '#000'; wctx.fillRect(0, 0, N, N);
+  wctx.fillStyle = '#fff'; wctx.strokeStyle = '#fff';
+  const idx = STYLES.findIndex(s => s.id === L.style);
+  const rand = rng(L.seed * 7919 + idx * 104729 + 17);
+  const res = BY_ID[L.style].gen({ ctx: wctx, N, p: params, rand, wrap: makeWrap(N), image });
+  const field = res && res.field ? res.field : res;
+  let color = res && res.color ? res.color : null;
+  const d = wctx.getImageData(0, 0, N, N).data;
+  let m = new Float32Array(N * N);
+  for (let i = 0; i < m.length; i++) {
+    let v = d[i * 4] / 255;
+    if (field) { const f = field[i]; if (f > v) v = f; }
+    m[i] = v;
+  }
+  [m, ...color] = deform(m, N, L, color || []);
+  if (!color.length) color = null;
+  if (L.blur > 0) for (const a of [m, ...(color || [])]) { boxBlur(a, N, L.blur); boxBlur(a, N, L.blur); }
+  const k = L.intensity / 100;
+  if (color) {
+    // Con colores propios, Invertir invierte los colores en vez de la cobertura.
+    if (L.invert) for (const a of color) for (let i = 0; i < a.length; i++) a[i] = 1 - a[i];
+    for (let i = 0; i < m.length; i++) m[i] = clamp01(m[i]) * k;
+  } else {
+    for (let i = 0; i < m.length; i++) { let v = clamp01(m[i]); if (L.invert) v = 1 - v; m[i] = v * k; }
+  }
+  m.color = color;
+  return m;
+}
+
+const BLEND = {
+  normal: (cb, cs) => cs,
+  multiply: (cb, cs) => cb * cs,
+  screen: (cb, cs) => cb + cs - cb * cs,
+};
+
+function composite(ma, mb, cfg, N) {
+  const img = new ImageData(N, N), d = img.data;
+  const A = hex(cfg.layers[0].ink).map(v => v / 255), B = hex(cfg.layers[1].ink).map(v => v / 255), G = hex(cfg.bg).map(v => v / 255);
+  const op = cfg.opacity / 100, mode = cfg.mode, blend = BLEND[mode] || BLEND.normal, g = (cfg.bgAlpha ?? 100) / 100;
+  const cb = [0, 0, 0], res = [0, 0, 0];
+  const colA = ma.color, colB = mb && mb.color;
+  for (let i = 0, j = 0; i < ma.length; i++, j += 4) {
+    if (colA) { A[0] = colA[0][i]; A[1] = colA[1][i]; A[2] = colA[2][i]; }
+    if (colB) { B[0] = colB[0][i]; B[1] = colB[1][i]; B[2] = colB[2][i]; }
+    let a = ma[i], b = 0;
+    if (mb) {
+      if (mode === 'mask') a *= 1 - op + op * mb[i];
+      else b = mb[i] * op;
+    }
+    // Fondo con su opacidad, luego la capa 1 encima y la capa 2 con su modo de fusión.
+    const a1 = a + g * (1 - a);
+    if (a1 <= 0 && b <= 0) { d[j + 3] = 0; continue; }
+    for (let c = 0; c < 3; c++) cb[c] = a1 > 0 ? (a * A[c] + g * (1 - a) * G[c]) / a1 : 0;
+    const ao = b + a1 * (1 - b);
+    for (let c = 0; c < 3; c++) res[c] = (b * (1 - a1) * B[c] + b * a1 * blend(cb[c], B[c]) + (1 - b) * a1 * cb[c]) / ao;
+    d[j] = res[0] * 255; d[j + 1] = res[1] * 255; d[j + 2] = res[2] * 255; d[j + 3] = ao * 255;
+  }
+  return img;
+}
+
+// Filtros finales. Todos usan desplazamientos con envoltura o ruido por píxel, así que no rompen el empalme.
+function applyFx(img, cfg, N) {
+  const fx = cfg.fx, d = img.data, T = (cfg.bgAlpha ?? 100) < 100;
+  const rand = rng(cfg.layers[0].seed * 13 + 4242);
+  if (fx.bleed > 0) {
+    const ang = fx.bleedAngle * Math.PI / 180;
+    const ox = Math.round(Math.cos(ang) * fx.bleed), oy = Math.round(Math.sin(ang) * fx.bleed);
+    const s = new Uint8ClampedArray(d);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const j = (y * N + x) * 4;
+      const jr = (mod(y - oy, N) * N + mod(x - ox, N)) * 4, jb = (mod(y + oy, N) * N + mod(x + ox, N)) * 4;
+      if (!T) { d[j] = s[jr]; d[j + 2] = s[jb + 2]; continue; }
+      const aR = s[jr + 3], aG = s[j + 3], aB = s[jb + 3], a = Math.max(aR, aG, aB);
+      if (!a) { d[j + 3] = 0; continue; }
+      d[j] = s[jr] * aR / a; d[j + 1] = s[j + 1] * aG / a; d[j + 2] = s[jb + 2] * aB / a; d[j + 3] = a;
+    }
+  }
+  if (fx.grain > 0) {
+    const g = new Float32Array(N * N);
+    for (let i = 0; i < g.length; i++) g[i] = rand() + rand() - 1;
+    const r = fx.grainSize - 1;
+    if (r > 0) { boxBlur(g, N, r); const k = 2 * r + 1; for (let i = 0; i < g.length; i++) g[i] *= k; }
+    const amt = fx.grain / 100 * 80;
+    for (let i = 0, j = 0; i < g.length; i++, j += 4) {
+      const l = (0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]) / 255;
+      const n = g[i] * amt * (0.35 + 2.6 * l * (1 - l));
+      d[j] += n; d[j + 1] += n; d[j + 2] += n;
+      if (T) d[j + 3] *= 1 + g[i] * fx.grain / 100 * 0.8;
+    }
+  }
+  if (fx.noise > 0) {
+    const amt = fx.noise / 100 * 90;
+    for (let j = 0; j < d.length; j += 4) {
+      const n = (rand() - 0.5) * 2 * amt;
+      if (fx.noiseColor) { d[j] += n; d[j + 1] += (rand() - 0.5) * 2 * amt; d[j + 2] += (rand() - 0.5) * 2 * amt; }
+      else { d[j] += n; d[j + 1] += n; d[j + 2] += n; }
+      if (T) d[j + 3] *= 1 + n / 255;
+    }
+  }
+  if (fx.pixel >= 2) {
+    // k celdas por lado con bordes redondeados: tamaños desiguales de a lo sumo 1px, pero el mosaico sigue repitiendo sin costuras.
+    const k = Math.max(1, Math.round(N / fx.pixel)), e = [];
+    for (let i = 0; i <= k; i++) e.push(Math.round(i * N / k));
+    const fill = (cy, cx, r, g, b, a) => {
+      for (let y = e[cy]; y < e[cy + 1]; y++) for (let x = e[cx]; x < e[cx + 1]; x++) { const j = (y * N + x) * 4; d[j] = r; d[j + 1] = g; d[j + 2] = b; d[j + 3] = a; }
+    };
+    if (fx.pixelBlur) {
+      // Desenfoque: cada bloque es el promedio de sus píxeles.
+      for (let cy = 0; cy < k; cy++) for (let cx = 0; cx < k; cx++) {
+        let r = 0, g = 0, b = 0, a = 0, n = 0, m = 0;
+        for (let y = e[cy]; y < e[cy + 1]; y++) for (let x = e[cx]; x < e[cx + 1]; x++) {
+          const j = (y * N + x) * 4, w = T ? d[j + 3] : 1;
+          r += d[j] * w; g += d[j + 1] * w; b += d[j + 2] * w; a += d[j + 3]; n += w; m++;
+        }
+        if (n > 0) { r /= n; g /= n; b /= n; }
+        fill(cy, cx, r, g, b, a / m);
+      }
+    } else {
+      // Colores plenos: paleta de la imagen (k-means, sin el grano), y cada bloque toma el color que más destaca en él
+      // respecto de cuánto aparece en toda la imagen; así un punto chico de tinta no desaparece bajo el fondo.
+      const NP = N * N, step = Math.max(1, Math.floor(NP / 24000)), pts = [];
+      for (let i = 0; i < NP; i += step) { const j = i * 4; if (!T || d[j + 3] >= 128) pts.push([d[j], d[j + 1], d[j + 2]]); }
+      const dist = (p, c) => (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2;
+      let C = [];
+      if (pts.length) {
+        const pr = rng(7331); C.push(pts[Math.floor(pr() * pts.length)].slice());
+        while (C.length < 8) {
+          let far = null, fd = -1;
+          for (let t = 0; t < 400; t++) { const p = pts[Math.floor(pr() * pts.length)]; const dd = Math.min(...C.map(c => dist(p, c))); if (dd > fd) { fd = dd; far = p; } }
+          if (fd < 30 * 30) break; C.push(far.slice());
+        }
+        for (let it = 0; it < 8; it++) {
+          const acc = C.map(() => [0, 0, 0, 0]);
+          for (const p of pts) { let bi = 0, bd = 1e9; C.forEach((c, ci) => { const dd = dist(p, c); if (dd < bd) { bd = dd; bi = ci; } }); const q = acc[bi]; q[0] += p[0]; q[1] += p[1]; q[2] += p[2]; q[3]++; }
+          C = acc.filter(q => q[3] > pts.length * 0.004).map(q => [q[0] / q[3], q[1] / q[3], q[2] / q[3], q[3]]);
+        }
+        // Une colores casi iguales (sombras del grano).
+        C.sort((a, b) => b[3] - a[3]);
+        for (let i = 0; i < C.length; i++) for (let j = C.length - 1; j > i; j--) if (dist(C[i], C[j]) < 40 * 40) C.splice(j, 1);
+        // Quita los tonos de borde: un color menos frecuente que queda entre otros dos es su mezcla (antialias), no un color propio.
+        C = C.filter((c, ci) => !C.some((a, ai) => C.some((b, bi) => {
+          if (ai === bi || ai === ci || bi === ci || a[3] < c[3] || b[3] < c[3]) return false;
+          const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L2 = v[0] ** 2 + v[1] ** 2 + v[2] ** 2; if (!L2) return false;
+          const t = ((c[0] - a[0]) * v[0] + (c[1] - a[1]) * v[1] + (c[2] - a[2]) * v[2]) / L2;
+          return t > 0.08 && t < 0.92 && dist(c, [a[0] + t * v[0], a[1] + t * v[1], a[2] + t * v[2]]) < 22 * 22;
+        })));
+      }
+      const K = C.length, clear = K; // índice extra = transparente
+      const lab = new Uint8Array(NP), glob = new Float64Array(K + 1);
+      for (let i = 0, j = 0; i < NP; i++, j += 4) {
+        let bi = clear;
+        if (K && (!T || d[j + 3] >= 128)) { let bd = 1e9; for (let ci = 0; ci < K; ci++) { const c = C[ci], dd = (d[j] - c[0]) ** 2 + (d[j + 1] - c[1]) ** 2 + (d[j + 2] - c[2]) ** 2; if (dd < bd) { bd = dd; bi = ci; } } }
+        lab[i] = bi; glob[bi]++;
+      }
+      // Con una imagen propia visible, cada bloque usa el color medio real de su grupo, para no perder los matices de la foto.
+      const local = cfg.layers.some((L, li) => L.style === 'image' && (li ? cfg.layer2On : cfg.layer1On !== false));
+      const cnt = new Float64Array(K + 1), sum = new Float64Array((K + 1) * 4);
+      for (let cy = 0; cy < k; cy++) for (let cx = 0; cx < k; cx++) {
+        cnt.fill(0); if (local) sum.fill(0);
+        for (let y = e[cy]; y < e[cy + 1]; y++) for (let x = e[cx]; x < e[cx + 1]; x++) {
+          const i = y * N + x, l = lab[i]; cnt[l]++;
+          if (local) { const j = i * 4; sum[l * 4] += d[j]; sum[l * 4 + 1] += d[j + 1]; sum[l * 4 + 2] += d[j + 2]; sum[l * 4 + 3] += d[j + 3]; }
+        }
+        let w = 0, ws = -1;
+        for (let l = 0; l <= K; l++) if (cnt[l]) { const sc = cnt[l] / glob[l]; if (sc > ws) { ws = sc; w = l; } }
+        if (w === clear) fill(cy, cx, 0, 0, 0, 0);
+        else if (local) { const n = cnt[w]; fill(cy, cx, sum[w * 4] / n, sum[w * 4 + 1] / n, sum[w * 4 + 2] / n, T ? sum[w * 4 + 3] / n : 255); }
+        else fill(cy, cx, C[w][0], C[w][1], C[w][2], 255);
+      }
+    }
+  }
+  if (fx.posterize >= 2) {
+    const L = fx.posterize - 1;
+    for (let j = 0; j < d.length; j += 4) for (let c = 0; c < 3; c++) d[j + c] = Math.round(d[j + c] / 255 * L) / L * 255;
+  }
+  return img;
+}
+
+function renderTo(canvas, cfg) {
+  const N = cfg.N;
+  const ma = cfg.layer1On === false ? new Float32Array(N * N) : layerMask(cfg.layers[0], N, P(cfg.layers[0]), IMAGES[0] || defaultImage());
+  const mb = cfg.layer2On ? layerMask(cfg.layers[1], N, P(cfg.layers[1]), IMAGES[1] || defaultImage()) : null;
+  const comp = composite(ma, mb, cfg, N), img = cfg.fxOn === false ? comp : applyFx(comp, cfg, N);
+  canvas.width = N; canvas.height = N;
+  canvas.getContext('2d').putImageData(img, 0, 0);
+}
+
+const $ = id => document.getElementById(id);
+let texURL = null, currentBlob = null, guideColor = '255 0 160';
+// Guías en magenta o cyan, la que más se distinga del color medio de la textura.
+function pickGuide() {
+  const N = out.width, d = out.getContext('2d').getImageData(0, 0, N, N).data, step = 4 * 7;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let j = 0; j < d.length; j += step) { const a = d[j + 3] / 255; r += d[j] * a + 210 * (1 - a); g += d[j + 1] * a + 210 * (1 - a); b += d[j + 2] * a + 210 * (1 - a); n++; }
+  r /= n; g /= n; b /= n;
+  const far = c => (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2;
+  return far([255, 0, 160]) >= far([0, 200, 255]) ? '255 0 160' : '0 200 255';
+}
+
+function applyView() {
+  const N = state.N, px = N * state.zoom / 100 / (window.devicePixelRatio || 1);
+  const tex = $('texLayer'), gl = $('guidesLayer');
+  tex.style.backgroundSize = `${px}px ${px}px`;
+  tex.style.backgroundRepeat = state.tiled ? 'repeat' : 'no-repeat';
+  // Con Pixelado, la vista previa no suaviza al ampliar: bloques nítidos.
+  tex.style.imageRendering = state.fxOn !== false && state.fx.pixel >= 2 ? 'pixelated' : '';
+  gl.hidden = !state.guides || !state.tiled;
+  gl.style.backgroundImage = `linear-gradient(to right, rgb(${guideColor}) 2px, transparent 2px), linear-gradient(to bottom, rgb(${guideColor}) 2px, transparent 2px)`;
+  gl.style.backgroundSize = `${px}px ${px}px`;
+  $('zoomOut').textContent = state.zoom + '%';
+}
+
+let pending = false, rendering = false;
+function schedule() {
+  recordHistory();
+  persist(); refreshTabs();
+  if (pending) return;
+  pending = true;
+  $('busy').hidden = state.N < 1024;
+  // setTimeout y no requestAnimationFrame: algunas vistas embebidas pausan rAF.
+  setTimeout(draw, 16);
+}
+function dataURLToBlob(url) {
+  const bin = atob(url.split(',')[1]), buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return new Blob([buf], { type: 'image/png' });
+}
+function draw() {
+  pending = false; rendering = true;
+  try {
+    renderTo(out, state);
+    texURL = out.toDataURL('image/png');
+    guideColor = pickGuide();
+    $('texLayer').style.backgroundImage = `url("${texURL}")`;
+    currentBlob = null;
+  } catch (e) {
+    console.error(e);
+    toast('No se pudo generar con estos ajustes. Prueba otro valor.');
+  }
+  rendering = false; $('busy').hidden = true;
+  applyView();
+}
+
+// ---------- Controles ----------
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = tr(text); return e; };
+function section(title, action) {
+  const s = el('section', 'sec'), h = el('h2'), t = el('span', null, title);
+  const hp = help(TIPS[title]); if (hp) t.appendChild(hp);
+  h.appendChild(t);
+  if (action) h.appendChild(action);
+  s.appendChild(h);
+  return s;
+}
+function rangeCtl(id, label, min, max, step, get, set, fmt) {
+  const row = el('div', 'ctl'), lab = el('label', null, label), o = el('output');
+  lab.htmlFor = id; { const hp = help(TIPS[tipKey(id)]); if (hp) lab.appendChild(hp); }
+  const i = el('input'); i.type = 'range'; i.id = id; i.min = min; i.max = max; i.step = step; i.value = get();
+  o.textContent = fmt(get());
+  i.addEventListener('input', () => { set(+i.value); o.textContent = fmt(+i.value); schedule(); });
+  row.append(lab, o, i);
+  return row;
+}
+function checkCtl(id, label, get, set, after) {
+  const l = el('label', 'check'), i = el('input');
+  i.type = 'checkbox'; i.id = id; i.checked = !!get();
+  i.addEventListener('change', () => { set(i.checked); if (after) after(); schedule(); });
+  l.append(i, ' ' + tr(label));
+  { const hp = help(TIPS[tipKey(id)]); if (hp) l.appendChild(hp); }
+  return l;
+}
+function selectCtl(id, label, options, get, set) {
+  const row = el('div', 'ctl'), lab = el('label', null, label);
+  lab.htmlFor = id; { const hp = help(TIPS[tipKey(id)]); if (hp) lab.appendChild(hp); }
+  const sel = el('select'); sel.id = id;
+  for (const [v, t] of options) { const op = el('option', null, t); op.value = v; sel.appendChild(op); }
+  sel.value = String(get());
+  sel.addEventListener('change', () => { set(sel.value); schedule(); });
+  row.classList.add('sel'); row.append(lab, sel);
+  return row;
+}
+const unit = u => v => (Number.isInteger(+v) ? String(v) : (+v).toFixed(1)) + u;
+const fmtParam = q => v => (q.step < 1 ? (+v).toFixed(1) : String(Math.round(+v))) + q.unit;
+
+const THUMBS = {};
+const IMAGES = [null, null], IMAGE_NAMES = ['', ''];
+// Imagen por defecto del estilo Imagen (sin imagen cargada o al cargar ajustes exportados): el logo de ezPatterns.
+function defaultImage() {
+  if (defaultImage.c) return defaultImage.c;
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512);
+  g.fillStyle = '#2e4bd6'; g.beginPath(); g.roundRect(64, 64, 384, 384, 84); g.fill();
+  g.fillStyle = '#fff';
+  const r = [[1.2, 1.9, 2.6], [1.9, 2.6, 3.3], [2.6, 3.3, 4]];
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) { g.beginPath(); g.arc(64 + (8 + 8 * x) * 12, 64 + (8 + 8 * y) * 12, r[y][x] * 12, 0, 7); g.fill(); }
+  return (defaultImage.c = c);
+}
+function buildLayer(host, li) {
+  const L = state.layers[li], pref = 'l' + li;
+  const parts = [];
+  if (li === 1) {
+    const s = el('section', 'sec');
+    const grid = el('div', 'modes');
+    for (const [id, name, desc] of MODES) {
+      const b = el('button', 'mode-btn', name); b.type = 'button'; b.id = 'mode-' + id;
+      b.dataset.tip = desc; b.setAttribute('aria-label', tr(name) + '. ' + tr(desc));
+      b.setAttribute('aria-pressed', String(state.mode === id));
+      b.addEventListener('click', () => {
+        state.mode = id;
+        for (const m of MODES) $('mode-' + m[0]).setAttribute('aria-pressed', String(m[0] === id));
+        schedule();
+      });
+      grid.appendChild(b);
+    }
+    s.appendChild(grid);
+    s.appendChild(rangeCtl('l1-opacity', 'Opacidad', 0, 100, 1, () => state.opacity, v => { state.opacity = v; }, unit(' %')));
+    parts.push(s);
+  }
+
+  const st = section('Estilo');
+  const grid = el('div', 'styles'), own = el('div', 'sources');
+  for (const s of STYLES) {
+    const b = el('button', 'style-btn' + (s.source ? ' wide' : '')); b.type = 'button'; b.id = `${pref}-style-${s.id}`; b.dataset.style = s.id;
+    b.setAttribute('aria-pressed', String(s.id === L.style)); b.title = tr(s.name);
+    const th = el('div', 'thumb'); if (THUMBS[s.id]) th.style.backgroundImage = `url(${THUMBS[s.id]})`;
+    b.append(th, el('span', null, s.name));
+    b.addEventListener('click', () => { L.style = s.id; buildTabBody(); schedule(); });
+    (s.source ? own : grid).appendChild(b);
+  }
+  st.appendChild(grid);
+  st.appendChild(el('p', 'hint', 'Con tu contenido'));
+  st.appendChild(own);
+  parts.push(st);
+
+  const reset = el('button', 'btn small', 'Restablecer'); reset.type = 'button';
+  reset.addEventListener('click', () => { L.params[L.style] = defaults(L.style); buildTabBody(); schedule(); });
+  const sDice = el('button', 'btn small icon-dice'); sDice.type = 'button'; sDice.dataset.tip = 'Ajustes al azar'; sDice.setAttribute('aria-label', tr('Ajustes al azar'));
+  sDice.innerHTML = DICE_ICON;
+  sDice.addEventListener('click', () => { randomizeStyle(L); buildTabBody(); schedule(); });
+  const acts = el('div', 'sec-acts'); acts.append(sDice, reset);
+  const ps = section(tr('Ajustes') + ' · ' + tr(BY_ID[L.style].name), acts);
+  if (L.style === 'image') {
+    const fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.id = `${pref}-file`; fi.hidden = true;
+    fi.addEventListener('change', () => { if (fi.files[0]) loadImage(li, fi.files[0]); });
+    const row = el('div', 'seed-row');
+    const pick = el('button', 'btn small', IMAGES[li] ? 'Cambiar imagen…' : 'Cargar imagen…'); pick.type = 'button';
+    pick.addEventListener('click', () => fi.click());
+    const name = el('span', 'hint', IMAGES[li] ? `${IMAGE_NAMES[li] || L2('imagen', 'image')} · ${IMAGES[li].width} × ${IMAGES[li].height}` : 'Imagen por defecto');
+    name.style.minWidth = '0'; name.style.overflow = 'hidden'; name.style.textOverflow = 'ellipsis'; name.style.whiteSpace = 'nowrap';
+    row.append(pick, name, help(TIPS['image-file']), fi);
+    ps.appendChild(row);
+  }
+  const p = P(L);
+  for (const q of BY_ID[L.style].params) {
+    const id = `${pref}-p-${L.style}-${q.k}`;
+    if (q.type === 'text') {
+      const row = el('div', 'ctl'), lab = el('label', null, q.label), inp = el('input');
+      lab.htmlFor = id; { const hp = help(TIPS[tipKey(id)]); if (hp) lab.appendChild(hp); } inp.type = 'text'; inp.id = id; inp.className = 'txt'; inp.value = p[q.k] ?? '';
+      if (q.k === 'fontCustom') inp.placeholder = L2('p. ej. Rubik Glitch', 'e.g. Rubik Glitch');
+      inp.addEventListener(q.live ? 'input' : 'change', () => { p[q.k] = inp.value; schedule(); });
+      row.append(lab, el('span'), inp); ps.appendChild(row);
+      continue;
+    }
+    if (q.type === 'check') ps.appendChild(checkCtl(id, q.label, () => p[q.k], v => { p[q.k] = v; }));
+    else if (q.type === 'range') ps.appendChild(rangeCtl(id, q.label, q.min, q.max, q.step, () => p[q.k], v => { p[q.k] = v; }, fmtParam(q)));
+    else ps.appendChild(selectCtl(id, q.label, q.options, () => p[q.k], v => { p[q.k] = v; }));
+  }
+  parts.push(ps);
+
+  const df = section('Deformar');
+  df.appendChild(rangeCtl(`${pref}-warp`, 'Fuerza', 0, 40, 0.5, () => L.warp, v => { L.warp = v; }, unit(' px')));
+  df.appendChild(rangeCtl(`${pref}-warpScale`, 'Onda', 1, 16, 1, () => L.warpScale, v => { L.warpScale = v; }, unit('')));
+  df.appendChild(rangeCtl(`${pref}-rough`, 'Borde', 0, 100, 1, () => L.rough, v => { L.rough = v; }, unit(' %')));
+  const sr = el('div', 'seed-row'), sl = el('label', null, 'Semilla'), si = el('input'), dice = el('button', 'btn small', 'Otra variación');
+  sl.htmlFor = `${pref}-seed`; sl.style.fontSize = '13px';
+  si.type = 'number'; si.id = `${pref}-seed`; si.min = 1; si.max = 999999; si.value = L.seed;
+  si.addEventListener('change', () => { L.seed = Math.max(1, Math.min(999999, Math.round(+si.value) || 1)); si.value = L.seed; schedule(); });
+  dice.type = 'button';
+  dice.addEventListener('click', () => { L.seed = 1 + Math.floor(Math.random() * 999998); si.value = L.seed; schedule(); });
+  sr.append(sl, si, dice, help(TIPS['seed'])); df.appendChild(sr);
+  parts.push(df);
+
+  const tk = section('Tinta');
+  const pair = el('div', 'ink-pair');
+  const colorBox = (id, label, get, set) => {
+    const cl = el('label', 'color'), ci = el('input'), cs = el('span', null, label), code = el('code', null, get().toUpperCase());
+    ci.type = 'color'; ci.id = id; ci.value = get();
+    ci.addEventListener('input', () => { set(ci.value); code.textContent = ci.value.toUpperCase(); schedule(); });
+    cs.appendChild(code); cl.append(ci, cs); return cl;
+  };
+  const swap = el('button', 'icon-btn swap'); swap.type = 'button'; swap.dataset.tip = 'Intercambiar tinta y fondo'; swap.setAttribute('aria-label', tr('Intercambiar tinta y fondo'));
+  swap.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15l-4-4"/><path d="M20 16H5l4 4"/></svg>';
+  swap.addEventListener('click', () => { [L.ink, state.bg] = [state.bg, L.ink]; buildTabBody(); schedule(); });
+  pair.append(colorBox(`${pref}-ink`, 'Tinta', () => L.ink, v => { L.ink = v; }), swap, colorBox(`${pref}-bg`, 'Fondo', () => state.bg, v => { state.bg = v; }));
+  tk.appendChild(pair);
+  tk.appendChild(rangeCtl(`${pref}-intensity`, 'Tinta', 0, 100, 1, () => L.intensity, v => { L.intensity = v; }, unit(' %')));
+  tk.appendChild(rangeCtl(`${pref}-blur`, 'Suavizado', 0, 8, 1, () => L.blur, v => { L.blur = v; }, unit(' px')));
+  tk.appendChild(rangeCtl(`${pref}-bgAlpha`, 'Fondo', 0, 100, 1, () => state.bgAlpha, v => { state.bgAlpha = v; }, unit(' %')));
+  const applyPal = ([bg, i1, i2]) => { state.bg = bg; state.layers[0].ink = i1; state.layers[1].ink = i2; buildTabBody(); schedule(); };
+  const swatch = (pal, title) => {
+    const b = el('button', 'swatch'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title);
+    const i = el('i'); i.style.background = `linear-gradient(135deg, ${pal[0]} 0 40%, ${pal[1]} 40% 70%, ${pal[2]} 70%)`;
+    b.appendChild(i); b.addEventListener('click', () => applyPal(pal)); return b;
+  };
+  const presets = el('div', 'swatches'); presets.setAttribute('aria-label', L2('Paletas: fondo, tinta 1 y tinta 2', 'Palettes: background, ink 1 and ink 2'));
+  for (const [bg, i1, i2, name] of PALETTES) presets.appendChild(swatch([bg, i1, i2], tr(name)));
+  const colDice = el('button', 'swatch dice'); colDice.type = 'button'; colDice.dataset.tip = 'Tinta y fondo al azar'; colDice.setAttribute('aria-label', tr('Tinta y fondo al azar'));
+  colDice.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg>';
+  colDice.addEventListener('click', () => { const [bg, ink] = randomColors(); state.bg = bg; L.ink = ink; buildTabBody(); schedule(); });
+  presets.appendChild(colDice);
+  const mine = el('div', 'swatches custom'); mine.setAttribute('aria-label', L2('Colores personalizados', 'Custom colors'));
+  const customs = loadCustom();
+  customs.forEach((pal, k) => {
+    const b = swatch(pal, L2('Clic para aplicar. Clic derecho para borrar.', 'Click to apply. Right-click to delete.'));
+    b.addEventListener('contextmenu', e => { e.preventDefault(); customs.splice(k, 1); saveCustom(customs); buildTabBody(); });
+    mine.appendChild(b);
+  });
+  if (customs.length < 16) {
+    const add = el('button', 'swatch add', '+'); add.type = 'button';
+    add.dataset.tip = 'Guardar los colores actuales'; add.setAttribute('aria-label', tr('Guardar los colores actuales'));
+    add.addEventListener('click', () => { customs.push([state.bg, state.layers[0].ink, state.layers[1].ink]); saveCustom(customs); buildTabBody(); });
+    mine.appendChild(add);
+  }
+  tk.append(presets, mine);
+  parts.push(tk);
+
+  host.append(...parts);
+}
+
+function buildFx(host) {
+  const F = state.fx;
+  const reset = el('button', 'btn small', 'Quitar todos'); reset.type = 'button';
+  reset.addEventListener('click', () => { Object.assign(F, DEFAULT_FX, { grain: 0 }); buildTabBody(); schedule(); });
+  const intro = section('Filtros finales', reset);
+  host.appendChild(intro);
+
+  const b = section('Sangrado de color');
+  b.appendChild(rangeCtl('fx-bleed', 'Desplazamiento', 0, 16, 1, () => F.bleed, v => { F.bleed = v; }, unit(' px')));
+  b.appendChild(rangeCtl('fx-bleedAngle', 'Ángulo', 0, 355, 5, () => F.bleedAngle, v => { F.bleedAngle = v; }, unit('°')));
+  host.appendChild(b);
+
+  const g = section('Grano de película');
+  g.appendChild(rangeCtl('fx-grain', 'Cantidad', 0, 100, 1, () => F.grain, v => { F.grain = v; }, unit(' %')));
+  g.appendChild(selectCtl('fx-grainSize', 'Tamaño', [['1', 'Fino'], ['2', 'Medio'], ['3', 'Grueso']], () => F.grainSize, v => { F.grainSize = +v; }));
+  host.appendChild(g);
+
+  const n = section('Ruido');
+  n.appendChild(rangeCtl('fx-noise', 'Cantidad', 0, 100, 1, () => F.noise, v => { F.noise = v; }, unit(' %')));
+  n.appendChild(checkCtl('fx-noiseColor', 'Ruido de color', () => F.noiseColor, v => { F.noiseColor = v; }));
+  host.appendChild(n);
+
+  const px = section('Pixelado');
+  px.appendChild(rangeCtl('fx-pixel', 'Tamaño', 1, 64, 1, () => F.pixel, v => { F.pixel = v; }, v => v < 2 ? L2('apagado', 'off') : v + ' px'));
+  px.appendChild(checkCtl('fx-pixelBlur', 'Desenfoque', () => F.pixelBlur, v => { F.pixelBlur = v; }));
+  host.appendChild(px);
+
+  const p = section('Posterizar');
+  p.appendChild(rangeCtl('fx-posterize', 'Niveles', 1, 12, 1, () => F.posterize, v => { F.posterize = v; }, v => v < 2 ? L2('apagado', 'off') : v + L2(' niveles', ' levels')));
+  host.appendChild(p);
+}
+
+function refreshTabs() {
+  for (const t of ['l0', 'l1', 'fx']) $('tab-' + t).setAttribute('aria-selected', String(state.tab === t));
+  const eyes = { l0: ['layer1On', 'Mostrar u ocultar la capa 1'], l1: ['layer2On', 'Mostrar u ocultar la capa 2'], fx: ['fxOn', 'Activar o desactivar los filtros'] };
+  for (const [t, [k, tip]] of Object.entries(eyes)) { const e = $('eye-' + t); e.setAttribute('aria-pressed', String(state[k] !== false)); e.dataset.tip = tip; e.setAttribute('aria-label', tr(tip)); }
+}
+function buildTabBody() {
+  const host = $('tabBody'); host.textContent = '';
+  if (state.tab === 'fx') buildFx(host); else buildLayer(host, state.tab === 'l1' ? 1 : 0);
+  const on = { l0: state.layer1On, l1: state.layer2On, fx: state.fxOn }[state.tab] !== false;
+  if (!on) host.querySelectorAll(':scope > .sec').forEach(s => s.classList.add('dim'));
+  refreshTabs();
+}
+for (const t of ['l0', 'l1', 'fx']) $('tab-' + t).addEventListener('click', () => { state.tab = t; persist(); buildTabBody(); });
+for (const [t, k] of [['l0', 'layer1On'], ['l1', 'layer2On'], ['fx', 'fxOn']]) $('eye-' + t).addEventListener('click', () => { state[k] = state[k] === false; if (state.tab === t) buildTabBody(); else refreshTabs(); schedule(); });
+
+function buildSizes() {
+  const host = $('sizes'); host.textContent = '';
+  for (const n of SIZES) { const o = el('option', null, `${n}x${n}`); o.value = n; host.appendChild(o); }
+  host.value = state.N;
+}
+$('sizes').addEventListener('change', e => { state.N = +e.target.value; schedule(); });
+// Fondo claro u oscuro al azar y una tinta de tono al azar que contraste con él.
+function randomColors() {
+  const r = Math.random, hsl = (h, s, l) => { s /= 100; l /= 100; const f = n => { const k = (n + h / 30) % 12, c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(c * 255).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+  const light = r() < 0.7, bh = r() * 360, ih = r() * 360;
+  const bg = light ? hsl(bh, r() * 40, 88 + r() * 9) : hsl(bh, r() * 30, 8 + r() * 10);
+  const ink = light ? hsl(ih, 40 + r() * 50, 18 + r() * 32) : hsl(ih, 40 + r() * 50, 62 + r() * 23);
+  return [bg, ink];
+}
+function loadCustom() { try { const c = JSON.parse(localStorage.getItem('tramas.custom') || '[]'); return Array.isArray(c) ? c.filter(p => Array.isArray(p) && p.length === 3) : []; } catch (e) { return []; } }
+function saveCustom(c) { try { localStorage.setItem('tramas.custom', JSON.stringify(c)); } catch (e) {} }
+function syncCanvas() {
+  $('tiled').checked = state.tiled; $('guides').checked = state.guides; $('zoom').value = state.zoom;
+}
+$('tiled').addEventListener('change', e => { state.tiled = e.target.checked; persist(); applyView(); });
+$('guides').addEventListener('change', e => { state.guides = e.target.checked; persist(); applyView(); });
+$('zoom').addEventListener('input', e => { state.zoom = +e.target.value; persist(); applyView(); });
+window.addEventListener('resize', applyView);
+// Rueda del mouse (o pellizco en el trackpad) sobre la vista previa: zoom.
+// Móvil: arriba solo restaurar, copiar y guardar; idioma, contacto y .pat bajan al final del panel.
+const mq = matchMedia('(max-width: 820px)');
+function placeActions() {
+  if (mq.matches) $('stageFloat').insertBefore($('histGroup'), $('fullBtn')); else document.querySelector('.toolbar').appendChild($('histGroup'));
+  const extra = [document.querySelector('.langsel'), $('btnContact'), $('btnCfgSave'), $('btnCfgLoad'), $('btnPat')];
+  if (mq.matches) extra.forEach(n => $('mExtra').appendChild(n));
+  else { const act = document.querySelector('.actions'); extra.slice(0, 4).forEach(n => act.insertBefore(n, $('btnRestore'))); act.insertBefore(extra[4], $('btnDownload')); }
+}
+mq.addEventListener('change', placeActions); placeActions();
+const setHdr = () => document.documentElement.style.setProperty('--hdr', document.querySelector('.top').offsetHeight + 'px');
+new ResizeObserver(setHdr).observe(document.querySelector('.top')); setHdr();
+// Móvil: la rueda dentada abre los ajustes del lienzo (tamaño, previsualizar, bordes).
+$('gearBtn').addEventListener('click', e => { e.stopPropagation(); const w = document.querySelector('.stage-wrap'); const o = w.classList.toggle('cfg-open'); $('gearBtn').setAttribute('aria-expanded', String(o)); });
+document.addEventListener('click', e => { if (!e.target.closest('.toolbar') && !e.target.closest('#gearBtn')) { document.querySelector('.stage-wrap').classList.remove('cfg-open'); $('gearBtn').setAttribute('aria-expanded', 'false'); } });
+// Móvil: la vista previa arranca cuadrada y al bajar se achica hasta 2:1; el margen inferior compensa para que el contenido no salte.
+function fitStage() {
+  const w = document.querySelector('.stage-wrap'), st = $('stage');
+  if (!mq.matches) { st.style.height = ''; w.style.marginBottom = ''; return; }
+  const full = w.offsetWidth, h = Math.max(full / 2, full - window.scrollY);
+  st.style.height = h + 'px'; w.style.marginBottom = (full - h) + 'px';
+}
+window.addEventListener('scroll', fitStage, { passive: true }); window.addEventListener('resize', fitStage);
+mq.addEventListener('change', fitStage); fitStage();
+// Ver la textura repetida a pantalla completa.
+$('fullBtn').addEventListener('click', () => {
+  if (!texURL) return;
+  const f = $('fullview'), px = state.N * state.zoom / 100 / (window.devicePixelRatio || 1);
+  f.style.backgroundImage = `url("${texURL}")`; f.style.backgroundSize = `${px}px ${px}px`; f.style.imageRendering = $('texLayer').style.imageRendering; f.hidden = false;
+});
+$('fullClose').addEventListener('click', () => { $('fullview').hidden = true; });
+// Zoom con dos dedos sobre la vista previa.
+const touches = new Map(); let pinch = null;
+const dist = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+$('stage').addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touches.size === 2) pinch = { d: dist(), z: state.zoom };
+});
+$('stage').addEventListener('pointermove', e => {
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (!pinch || touches.size !== 2) return;
+  const z = Math.min(400, Math.max(25, Math.round(pinch.z * dist() / (pinch.d || 1) / 25) * 25));
+  if (z !== state.zoom) { state.zoom = z; $('zoom').value = z; persist(); applyView(); }
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('stage').addEventListener(ev, e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; });
+let wheelAcc = 0;
+$('stage').addEventListener('wheel', e => {
+  e.preventDefault();
+  wheelAcc += e.deltaY;
+  if (Math.abs(wheelAcc) < 60) return;
+  const z = Math.min(400, Math.max(25, state.zoom + (wheelAcc < 0 ? 25 : -25)));
+  wheelAcc = 0;
+  if (z === state.zoom) return;
+  state.zoom = z; $('zoom').value = z; persist(); applyView();
+}, { passive: false });
+
+// ---------- Exportar ----------
+let toastTimer;
+function toast(msg, action, fn) {
+  const t = $('toast'); t.textContent = '';
+  t.appendChild(el('span', null, msg));
+  if (action) {
+    const b = el('button', 'toast-btn', action); b.type = 'button';
+    b.addEventListener('click', () => { t.hidden = true; fn(); });
+    t.appendChild(b);
+  }
+  t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, action ? 7000 : 3200);
+}
+
+// ---------- Imágenes del usuario ----------
+function imageToCanvas(img, max) {
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+function persistImage(li) {
+  try {
+    if (!IMAGES[li]) { localStorage.removeItem('tramas.img.' + li); return; }
+    const small = imageToCanvas(IMAGES[li], 1024);
+    localStorage.setItem('tramas.img.' + li, JSON.stringify({ name: IMAGE_NAMES[li], data: small.toDataURL('image/jpeg', 0.9) }));
+  } catch (e) {}
+}
+function loadImage(li, file) {
+  if (!file || !/^image\//.test(file.type)) { toast('Ese archivo no es una imagen. Prueba con PNG, JPG o WebP.'); return; }
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    IMAGES[li] = imageToCanvas(img, 2048); IMAGE_NAMES[li] = file.name;
+    URL.revokeObjectURL(url);
+    state.layers[li].style = 'image';
+    if (li === 1) state.layer2On = true;
+    persistImage(li); buildTabBody(); schedule();
+    toast(L2(`Imagen cargada en la capa ${li + 1}.`, `Image loaded into layer ${li + 1}.`));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('No se pudo abrir esa imagen. Prueba con PNG, JPG o WebP.'); };
+  img.src = url;
+}
+function restoreImages() {
+  for (const li of [0, 1]) {
+    try {
+      const saved = JSON.parse(localStorage.getItem('tramas.img.' + li) || 'null');
+      if (!saved || !saved.data) continue;
+      const img = new Image();
+      img.onload = () => { IMAGES[li] = imageToCanvas(img, 2048); IMAGE_NAMES[li] = saved.name || 'imagen'; buildTabBody(); schedule(); };
+      img.src = saved.data;
+    } catch (e) {}
+  }
+}
+const stage = $('stage');
+stage.addEventListener('dragover', e => { e.preventDefault(); stage.style.outline = '2px dashed var(--accent)'; stage.style.outlineOffset = '-6px'; });
+stage.addEventListener('dragleave', () => { stage.style.outline = ''; });
+stage.addEventListener('drop', e => {
+  e.preventDefault(); stage.style.outline = '';
+  const f = e.dataTransfer && e.dataTransfer.files[0];
+  if (f && /\.json$/i.test(f.name)) loadConfig(f);
+  else if (f) loadImage(state.tab === 'l1' ? 1 : 0, f);
+});
+
+// ---------- Deshacer / rehacer (10 pasos) y aleatorio ----------
+const VIEW_KEYS = ['tab', 'zoom', 'tiled', 'guides'];
+const snap = () => JSON.stringify(state, (k, v) => VIEW_KEYS.includes(k) ? undefined : v);
+let hist = [], hpos = -1, histTimer = null, restoring = false;
+function pushHistory() {
+  histTimer = null;
+  const sn = snap();
+  if (hist[hpos] === sn) return;
+  hist = hist.slice(0, hpos + 1); hist.push(sn);
+  if (hist.length > 11) hist.shift();
+  hpos = hist.length - 1; updHist(); saveHist();
+}
+function recordHistory() { if (restoring) return; clearTimeout(histTimer); histTimer = setTimeout(pushHistory, 400); }
+function saveHist() { try { sessionStorage.setItem('tramas.hist', JSON.stringify({ hist, hpos })); } catch (e) {} }
+function updHist() { $('btnUndo').disabled = hpos <= 0; $('btnRedo').disabled = hpos >= hist.length - 1; }
+function goHist(d) {
+  if (histTimer) { clearTimeout(histTimer); pushHistory(); }
+  const i = hpos + d;
+  if (i < 0 || i >= hist.length) return;
+  hpos = i; restoring = true;
+  const keep = Object.fromEntries(VIEW_KEYS.map(k => [k, state[k]]));
+  state = Object.assign(JSON.parse(hist[i]), keep);
+  rebuildAll(); restoring = false; updHist(); saveHist();
+}
+$('btnUndo').addEventListener('click', () => goHist(-1));
+$('btnRedo').addEventListener('click', () => goHist(1));
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.target.closest('input[type="text"], textarea, input:not([type])')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); goHist(-1); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); goHist(1); }
+});
+const DICE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg>';
+// Random values for every attribute of the layer's current style only (text content and casing are kept).
+function randomizeStyle(L) {
+  const r = Math.random, pick = a => a[Math.floor(r() * a.length)];
+  const cur = P(L), p = {};
+  for (const q of BY_ID[L.style].params) {
+    if (q.type === 'range') {
+      const v = q.min + r() * (q.max - q.min);
+      p[q.k] = Math.min(q.max, Math.max(q.min, Math.round(v / q.step) * q.step));
+    } else if (q.type === 'select') p[q.k] = pick(q.options)[0];
+    else if (q.type === 'check') p[q.k] = q.k === 'upper' ? !!cur[q.k] : r() < 0.5;
+    else p[q.k] = cur[q.k] ?? q.def;
+  }
+  L.params[L.style] = p;
+  L.seed = 1 + Math.floor(r() * 999998);
+}
+function randomize() {
+  const r = Math.random, pick = a => a[Math.floor(r() * a.length)];
+  const procedural = STYLES.filter(st => !st.source);
+  const [bg, i1, i2] = pick(PALETTES);
+  state.bg = bg;
+  state.layers.forEach((L, li) => {
+    L.style = pick(procedural).id; L.seed = 1 + Math.floor(r() * 999998); L.ink = li ? i2 : i1;
+    const p = L.params[L.style] = {};
+    for (const q of BY_ID[L.style].params) {
+      if (q.type === 'range') {
+        const span = (q.max - q.min) * 0.6, v = q.def + (r() - 0.5) * span;
+        p[q.k] = Math.min(q.max, Math.max(q.min, Math.round(v / q.step) * q.step));
+      } else if (q.type === 'select') p[q.k] = pick(q.options)[0];
+      else if (q.type === 'check') p[q.k] = r() < 0.3 ? !q.def : q.def;
+      else p[q.k] = q.def;
+    }
+    L.warp = r() < 0.5 ? 0 : Math.round(r() * 12); L.warpScale = 1 + Math.floor(r() * 6); L.rough = Math.round(r() * 40);
+    L.intensity = li ? 40 + Math.round(r() * 60) : 100;
+  });
+  state.mode = pick(MODES)[0]; state.opacity = 60 + Math.round(r() * 40);
+  state.fx.grain = Math.round(r() * 25); state.fx.bleed = r() < 0.3 ? 1 + Math.floor(r() * 3) : 0;
+  rebuildAll();
+}
+$('btnDice').addEventListener('click', randomize);
+
+function rebuildAll() { buildSizes(); syncCanvas(); buildTabBody(); schedule(); }
+function ask(msg, yes, fn) {
+  $('confirmMsg').textContent = tr(msg); $('confirmYes').textContent = tr(yes);
+  $('confirm').hidden = false; $('confirmYes').focus();
+  $('confirmYes').onclick = () => { $('confirm').hidden = true; fn(); };
+}
+$('confirmNo').addEventListener('click', () => { $('confirm').hidden = true; });
+$('confirm').addEventListener('click', e => { if (e.target === $('confirm')) $('confirm').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('confirm').hidden = true; $('contact').hidden = true; $('fullview').hidden = true; } });
+
+$('btnContact').addEventListener('click', () => { $('contact').hidden = false; $('cName').focus(); });
+$('contactClose').addEventListener('click', () => { $('contact').hidden = true; });
+$('contact').addEventListener('click', e => { if (e.target === $('contact')) $('contact').hidden = true; });
+$('contactForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!LANG_URLS) { toast('El formulario de sugerencias funciona en ezpatterns.netlify.app.'); return; }
+  try {
+    const r = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(e.target)).toString() });
+    if (!r.ok) throw new Error(r.status);
+    e.target.reset(); $('contact').hidden = true; toast('¡Gracias! Sugerencia enviada.');
+  } catch (err) { toast('No se pudo enviar. Prueba de nuevo en un rato.'); }
+});
+
+$('btnRestore').addEventListener('click', () => ask('¿Restaurar los ajustes iniciales? Se pierde lo que hiciste.', 'Restaurar', () => {
+  const prev = JSON.stringify(state);
+  state = freshState();
+  rebuildAll();
+  toast('Ajustes restaurados.', 'Deshacer', () => { state = JSON.parse(prev); rebuildAll(); });
+}));
+const fileName = () => {
+  const [a, b] = state.layers;
+  return `ezpatterns-${a.style}${state.layer2On ? '+' + b.style : ''}-${state.N}px-${a.seed}.png`;
+};
+let downloads = null;
+(async () => {
+  try { downloads = window.claude && window.claude.use ? await window.claude.use('downloads') : null; }
+  catch (e) { downloads = null; }
+})();
+function showFallback() {
+  if (!texURL) return;
+  $('modalImg').src = texURL;
+  $('modal').hidden = false;
+}
+$('modalClose').addEventListener('click', () => { $('modal').hidden = true; });
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) $('modal').hidden = true; });
+
+$('btnDownload').addEventListener('click', async () => {
+  if (!texURL || pending || rendering) { toast('Espera a que termine de generarse.'); return; }
+  if (!currentBlob) currentBlob = dataURLToBlob(texURL);
+  if (!downloads && !window.claude) {
+    // Abierto como archivo local: descarga normal del navegador.
+    const a = document.createElement('a'); a.href = texURL; a.download = fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    toast(L2('Descargado: ', 'Downloaded: ') + fileName()); return;
+  }
+  if (!downloads) { showFallback(); return; }
+  try {
+    await downloads.save({ filename: fileName(), data: currentBlob });
+    toast(L2('Guardado: ', 'Saved: ') + fileName());
+  } catch (e) {
+    const c = e && e.code;
+    if (c === 'declined') return;
+    if (c === 'rate_limited') toast('Ya hay una descarga pendiente de confirmar.');
+    else showFallback();
+  }
+});
+// ---------- Motivo de Photoshop (.pat) ----------
+// Formato 8BPT: un motivo RGB, canales con compresión PackBits; la transparencia va en el último canal, como en los motivos de Photoshop.
+function packbits(row) {
+  const n = row.length, o = new Uint8Array(n * 2 + 2);
+  let i = 0, k = 0;
+  while (i < n) {
+    let j = i + 1;
+    while (j < n && j - i < 128 && row[j] === row[i]) j++;
+    if (j - i >= 2) { o[k++] = 257 - (j - i); o[k++] = row[i]; i = j; continue; }
+    j = i;
+    while (j < n && j - i < 128 && !(j + 1 < n && row[j] === row[j + 1])) j++;
+    if (j === i) j = i + 1;
+    o[k++] = j - i - 1; o.set(row.subarray(i, j), k); k += j - i; i = j;
+  }
+  return o.subarray(0, k);
+}
+function patBlob(canvas, name) {
+  const W = canvas.width, H = canvas.height;
+  const px = canvas.getContext('2d').getImageData(0, 0, W, H).data;
+  let alpha = false;
+  for (let i = 3; i < px.length; i += 4) if (px[i] < 255) { alpha = true; break; }
+  const be = (bytes, ...vals) => { const b = new DataView(new ArrayBuffer(vals.length * bytes)); vals.forEach((v, i) => bytes === 4 ? b.setUint32(i * 4, v) : b.setUint16(i * 2, v)); return new Uint8Array(b.buffer); };
+  const channel = c => {
+    const row = new Uint8Array(W), rows = [], counts = new Uint8Array(H * 2);
+    let len = 0;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) row[x] = px[(y * W + x) * 4 + c];
+      const r = packbits(row).slice(); rows.push(r); len += r.length;
+      counts[y * 2] = r.length >> 8; counts[y * 2 + 1] = r.length & 255;
+    }
+    const head = new Uint8Array([...be(4, 1, 23 + H * 2 + len, 8, 0, 0, H, W), ...be(2, 8), 1]);
+    return { parts: [head, counts, ...rows], size: head.length + counts.length + len };
+  };
+  const chans = [0, 1, 2].map(channel), empty = be(4, 0);
+  const slots = [...chans.map(c => c.parts).flat()], emptyCount = 21 + 1 + (alpha ? 0 : 1);
+  let body = chans.reduce((a, c) => a + c.size, 0) + emptyCount * 4;
+  let a = null;
+  if (alpha) { a = channel(3); body += a.size; }
+  const nm = [...name].map(ch => ch.charCodeAt(0));
+  const id = (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+  const parts = [
+    new TextEncoder().encode('8BPT'), be(2, 1), be(4, 1),
+    be(4, 1, 3), be(2, H, W), be(4, nm.length + 1), be(2, ...nm, 0),
+    new Uint8Array([id.length, ...new TextEncoder().encode(id)]),
+    be(4, 3, 16 + 4 + body, 0, 0, H, W, 24),
+    ...slots, ...Array(emptyCount).fill(empty), ...(a ? a.parts : []),
+  ];
+  return new Blob(parts, { type: 'application/octet-stream' });
+}
+// ZIP sin compresión, para la vista de Claude, que no acepta .pat directamente.
+function zipBlob(name, data) {
+  const crcT = zipBlob.t || (zipBlob.t = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
+  let crc = 0xFFFFFFFF; for (let i = 0; i < data.length; i++) crc = crcT[(crc ^ data[i]) & 255] ^ (crc >>> 8); crc = (crc ^ 0xFFFFFFFF) >>> 0;
+  const fn = new TextEncoder().encode(name), n = data.length;
+  const le = (...v) => { const out = []; for (const [val, sz] of v) for (let i = 0; i < sz; i++) out.push((val >>> (8 * i)) & 255); return new Uint8Array(out); };
+  const local = le([0x04034b50, 4], [20, 2], [0, 2], [0, 2], [0, 2], [0, 2], [crc, 4], [n, 4], [n, 4], [fn.length, 2], [0, 2]);
+  const central = le([0x02014b50, 4], [20, 2], [20, 2], [0, 2], [0, 2], [0, 2], [0, 2], [crc, 4], [n, 4], [n, 4], [fn.length, 2], [0, 2], [0, 2], [0, 2], [0, 2], [0, 4], [0, 4]);
+  const cdOff = local.length + fn.length + n, cdSize = central.length + fn.length;
+  const end = le([0x06054b50, 4], [0, 2], [0, 2], [1, 2], [1, 2], [cdSize, 4], [cdOff, 4], [0, 2]);
+  return new Blob([local, fn, data, central, fn, end], { type: 'application/zip' });
+}
+$('btnPat').addEventListener('click', async () => {
+  if (!texURL || pending || rendering) { toast('Espera a que termine de generarse.'); return; }
+  const base = fileName().replace(/\.png$/, '');
+  const blob = patBlob(out, base);
+  if (!downloads && !window.claude) {
+    const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = base + '.pat';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(L2('Descargado: ', 'Downloaded: ') + base + '.pat'); return;
+  }
+  if (!downloads) { toast('Esta vista no permite guardar el archivo .pat. Ábrelo desde ezpatterns.netlify.app o desde el archivo en tu PC.'); return; }
+  try {
+    const z = zipBlob(base + '.pat', new Uint8Array(await blob.arrayBuffer()));
+    await downloads.save({ filename: base + '.zip', data: z });
+    toast(L2('Guardado: ', 'Saved: ') + base + '.zip' + L2(' (descomprímelo y abre el .pat)', ' (unzip it and open the .pat)'));
+  } catch (e) {
+    const c = e && e.code;
+    if (c === 'declined') return;
+    if (c === 'rate_limited') toast('Ya hay una descarga pendiente de confirmar.');
+    else toast('Esta vista no permite guardar el archivo .pat. Ábrelo desde ezpatterns.netlify.app o desde el archivo en tu PC.');
+  }
+});
+// ---------- Ajustes en archivo (.json) ----------
+// Guarda capas, filtros, colores y tamaño; las imágenes propias no viajan: al cargar, esas capas usan la imagen por defecto.
+async function saveBlob(name, blob, zipName) {
+  if (!downloads && !window.claude) {
+    const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(L2('Descargado: ', 'Downloaded: ') + name); return;
+  }
+  if (!downloads) { toast('Esta vista no permite guardar archivos. Ábrelo desde ezpatterns.netlify.app o desde el archivo en tu PC.'); return; }
+  try { await downloads.save({ filename: name, data: blob }); toast(L2('Guardado: ', 'Saved: ') + name); }
+  catch (e) {
+    const c = e && e.code;
+    if (c === 'declined') return;
+    if (c === 'rate_limited') { toast('Ya hay una descarga pendiente de confirmar.'); return; }
+    try {
+      await downloads.save({ filename: zipName, data: zipBlob(name, new Uint8Array(await blob.arrayBuffer())) });
+      toast(L2('Guardado: ', 'Saved: ') + zipName + L2(' (descomprímelo)', ' (unzip it)'));
+    } catch (e2) { if (!(e2 && e2.code === 'declined')) toast('Esta vista no permite guardar archivos. Ábrelo desde ezpatterns.netlify.app o desde el archivo en tu PC.'); }
+  }
+}
+$('btnCfgSave').addEventListener('click', () => {
+  const data = { app: 'ezPatterns', version: 1, settings: JSON.parse(snap()) };
+  const [a, b] = state.layers;
+  const base = `ezpatterns-ajustes-${a.style}${state.layer2On ? '+' + b.style : ''}`;
+  saveBlob(base + '.json', new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), base + '.zip');
+});
+function loadConfig(file) {
+  file.text().then(txt => {
+    const d = JSON.parse(txt), saved = d && (d.settings || d);
+    if (!saved || !Array.isArray(saved.layers)) throw new Error('bad');
+    const view = Object.fromEntries(VIEW_KEYS.map(k => [k, state[k]]));
+    state = Object.assign(normalizeState(saved), view);
+    // Las imágenes propias no están en el archivo: esas capas pasan a la imagen por defecto.
+    state.layers.forEach((L, li) => { if (L.style === 'image') { IMAGES[li] = null; IMAGE_NAMES[li] = ''; persistImage(li); } });
+    rebuildAll();
+    toast(L2('Ajustes cargados: ', 'Settings loaded: ') + file.name);
+  }).catch(() => toast('Ese archivo no es un archivo de ajustes de ezPatterns.'));
+}
+$('btnCfgLoad').addEventListener('click', () => $('cfgFile').click());
+$('cfgFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadConfig(f); e.target.value = ''; });
+$('btnCopy').addEventListener('click', () => {
+  try {
+    const item = new ClipboardItem({ 'image/png': new Promise(res => out.toBlob(res, 'image/png')) });
+    navigator.clipboard.write([item])
+      .then(() => toast('Copiada. Pégala en Photoshop con Ctrl/Cmd + V.'))
+      .catch(() => toast('Este navegador no deja copiar imágenes aquí. Usa Descargar PNG.'));
+  } catch (e) { toast('Este navegador no deja copiar imágenes aquí. Usa Descargar PNG.'); }
+});
+
+// ---------- Miniaturas de cada estilo ----------
+function buildThumbs() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const cx = c.getContext('2d');
+  let i = 0;
+  const next = () => {
+    if (i >= STYLES.length) return;
+    const s = STYLES[i++];
+    const m = layerMask(newLayer(s.id, { seed: 7 }), 256, defaults(s.id));
+    const img = new ImageData(256, 256), d = img.data;
+    for (let k = 0, j = 0; k < m.length; k++, j += 4) { const v = 238 - m[k] * 210; d[j] = v; d[j + 1] = v + 2; d[j + 2] = v + 5; d[j + 3] = 255; }
+    cx.putImageData(img, 0, 0);
+    THUMBS[s.id] = c.toDataURL('image/png');
+    document.querySelectorAll(`.style-btn[data-style="${s.id}"] .thumb`).forEach(t => { t.style.backgroundImage = `url(${THUMBS[s.id]})`; });
+    setTimeout(next, 0);
+  };
+  next();
+}
+
+function applyStatic() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-t]').forEach(e => {
+    if (e.dataset.es === undefined) e.dataset.es = e.innerHTML;
+    e.innerHTML = LANG === 'en' ? EN_STATIC[e.dataset.t] : e.dataset.es;
+  });
+  for (const id of ['cName', 'cText']) { $(id).placeholder = tr($(id).getAttribute('aria-label')); }
+  $('contactClose').setAttribute('aria-label', tr('Cerrar')); $('fullClose').setAttribute('aria-label', tr('Cerrar')); $('fullBtn').setAttribute('aria-label', tr('Ver a pantalla completa')); $('gearBtn').setAttribute('aria-label', tr('Lienzo'));
+  document.querySelectorAll('.icon-btn[data-tip]').forEach(b => b.setAttribute('aria-label', tr(b.dataset.tip)));
+  $('modalImg').alt = L2('Textura generada', 'Generated texture');
+  document.querySelector('.tabs').setAttribute('aria-label', L2('Secciones', 'Sections'));
+  $('sizes').setAttribute('aria-label', L2('Tamaño del tile', 'Tile size'));
+  for (const l of ['es', 'en']) $('lang-' + l).setAttribute('aria-checked', String(l === LANG));
+  $('langFlag').innerHTML = $('lang-' + LANG).querySelector('.flag').innerHTML;
+  document.querySelectorAll('.help[data-tip-key]').forEach(h => { h.dataset.tip = TIPS[h.dataset.tipKey]; h.setAttribute('aria-label', tr(h.dataset.tip)); });
+}
+function setLang(l) {
+  if (l === LANG) return;
+  if (LANG_URLS) {
+    // Abierto desde la carpeta netlify en la PC: ir al archivo del otro idioma (en/index.html o ../index.html).
+    if (location.protocol === 'file:') { location.href = DEFAULT_LANG === 'es' ? 'en/index.html' : '../index.html'; return; }
+    location.href = LANG_URLS[l]; return;
+  }
+  LANG = l;
+  try { localStorage.setItem('tramas.lang', l); } catch (e) {}
+  applyStatic(); buildTabBody();
+}
+const langMenu = $('langMenu'), langBtn = $('langBtn');
+const openLang = open => { langMenu.hidden = !open; langBtn.setAttribute('aria-expanded', String(open)); };
+langBtn.addEventListener('click', () => openLang(langMenu.hidden));
+document.addEventListener('click', e => { if (!e.target.closest('.langsel')) openLang(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') openLang(false); });
+for (const l of ['es', 'en']) $('lang-' + l).addEventListener('click', () => { openLang(false); setLang(l); });
+
+applyStatic();
+buildSizes(); syncCanvas(); buildTabBody(); restoreImages();
+draw();
+setTimeout(buildThumbs, 50);
+try { const h = JSON.parse(sessionStorage.getItem('tramas.hist') || 'null'); if (h && Array.isArray(h.hist) && h.hist[h.hpos] === snap()) { hist = h.hist; hpos = h.hpos; updHist(); } } catch (e) {}
+pushHistory();
+})();
+</script>
+
+</body>
+</html>
