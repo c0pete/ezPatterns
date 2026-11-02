@@ -214,3 +214,10 @@ body.narrow .rnd-btns .ibtn .rw { display: none; }
 .colrow > .colbtn { margin: 0 8px 6px 8px; flex: none; }
 .pvwarn.warnbox { margin: -4px 0 12px 26px; }
 .pvwarn.pvsmall { margin: -4px 0 12px 26px; }
+/* Encabezado: diskette (guardar motivo) y rueda dentada (configuración), solo íconos. */
+.hdrbtn { margin-right: 2px; }
+.brand .tab-ico { padding: 4px 6px; }
+.brand .tab-ico .ico { margin-right: 0; }
+/* Ficha Random con texto. */
+#tab-rnd .ico { margin-right: 5px; }
+.rndl { font-size: var(--uxp-host-font-size); }

@@ -50,15 +50,15 @@ let EN = {};
 const t = s => (LANG === 'en' ? (UI_EN[s] ?? EN[s] ?? s) : s);
 
 // ---------- Estado ----------
-let schema = null, thumbs = {}, thumbsHi = {}, thumbsDim = {}, S = null, fontSource = 'system', target = 'layer', maskLayerId = null, maskInvert = false, scalePct = 100, autoRes = true, thumbColors = false;
+let schema = null, thumbs = {}, thumbsHi = {}, thumbsDim = {}, S = null, fontSource = 'system', target = 'layer', maskLayerId = null, maskInvert = false, scalePct = 100, autoRes = true, thumbColors = true;
 const COLOR_TAGS = [['comp', 'Complementarios'], ['analog', 'Análogos'], ['mono', 'Monocromáticos'], ['sepia', 'Sepias'], ['gray', 'Escala de grises'], ['bw', 'Blanco y negro'], ['warm', 'Cálidos'], ['cold', 'Fríos'], ['hi', 'Alto contraste'], ['lo', 'Bajo contraste']];
 const WARP_TAGS = [['warp', 'Fuerza'], ['warpScale', 'Onda'], ['rough', 'Borde']];
 const FX_TAGS = [['blur', 'Desenfoque'], ['paint', 'Pintado'], ['bleed', 'Aberración cromática'], ['grain', 'Grano de película'], ['noise', 'Ruido'], ['pixel', 'Pixelado'], ['ht', 'Semitono'], ['posterize', 'Posterizar']];
 let GOPEN = {}, thumbSize = 2;
 const RND = { color: true, warp: true, fx: false, colorTags: COLOR_TAGS.map(x => x[0]), warpTags: WARP_TAGS.map(x => x[0]), fxTags: ['grain', 'bleed', 'noise', 'ht'], smart: true };
 let fg = '#000000', bg = '#ffffff', fontFamilies = null, imageName = '';
-const save = () => { try { localStorage.setItem('ezps.state', JSON.stringify(S)); localStorage.setItem('ezps.prefs', JSON.stringify({ fontSource, maskInvert, scalePct, autoRes, thumbColors, rnd: RND, gopen: GOPEN, thumbSize })); } catch (e) {} };
-try { const p = JSON.parse(localStorage.getItem('ezps.prefs') || 'null'); if (p) { fontSource = p.fontSource || 'system'; maskInvert = !!p.maskInvert; scalePct = Math.min(500, Math.max(100, Math.round((+p.scalePct || 100) / 50) * 50)); autoRes = p.autoRes !== false; thumbColors = p.thumbColors === true; if (p.gopen && typeof p.gopen === 'object') GOPEN = p.gopen; if (p.thumbSize >= 1 && p.thumbSize <= 4) thumbSize = Math.round(p.thumbSize); if (p.rnd) for (const k in RND) if (p.rnd[k] !== undefined && Array.isArray(RND[k]) === Array.isArray(p.rnd[k])) RND[k] = p.rnd[k]; } } catch (e) {}
+const save = () => { try { localStorage.setItem('ezps.state', JSON.stringify(S)); localStorage.setItem('ezps.prefs', JSON.stringify({ fontSource, maskInvert, scalePct, autoRes, thumbColors, rnd: RND, gopen: GOPEN, thumbSize, thumbCol2: thumbColors })); } catch (e) {} };
+try { const p = JSON.parse(localStorage.getItem('ezps.prefs') || 'null'); if (p) { fontSource = p.fontSource || 'system'; maskInvert = !!p.maskInvert; scalePct = Math.min(500, Math.max(100, Math.round((+p.scalePct || 100) / 50) * 50)); autoRes = p.autoRes !== false; thumbColors = p.thumbCol2 !== undefined ? p.thumbCol2 !== false : true; if (p.gopen && typeof p.gopen === 'object') GOPEN = p.gopen; if (p.thumbSize >= 1 && p.thumbSize <= 4) thumbSize = Math.round(p.thumbSize); if (p.rnd) for (const k in RND) if (p.rnd[k] !== undefined && Array.isArray(RND[k]) === Array.isArray(p.rnd[k])) RND[k] = p.rnd[k]; } } catch (e) {}
 
 const status = (msg, err = false) => { const s = $('status'); s.textContent = msg; s.className = 'status' + (err ? ' err' : ''); };
 const BY = id => schema.styles.find(s => s.id === id);
@@ -634,7 +634,7 @@ function translateStatic() {
   }
   $('update').textContent = t('Actualizar');
   $('update').style.display = liveOn ? 'none' : '';
-  $('cfgLabel').textContent = t('Configuración'); $('tab-rnd').setAttribute('title', t('Random'));
+  $('tab-cfg').setAttribute('title', t('Configuración')); $('tab-rnd').setAttribute('title', t('Random')); $('hdrsave').setAttribute('title', t('Guardar motivo'));
   $('tab-l0').textContent = t('Motivo'); $('fxLabel').textContent = t('Filtros');
 }
 
@@ -685,6 +685,7 @@ for (const tb of ['l0', 'fx', '3d', 'cfg', 'rnd']) $('tab-' + tb).addEventListen
   if (!S) return; const was = S.tab; S.tab = tb; save(); build();
   if (tb === '3d' && was !== '3d') refresh3d(50);
 });
+$('hdrsave').addEventListener('click', () => savePatternPreset());
 $('fxOn').addEventListener('change', e => { S.fxOn = e.target.checked; save(); requestRender(); });
 
 // ---------- Controles genéricos ----------
