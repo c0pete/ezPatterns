@@ -398,7 +398,7 @@ const LANG_URLS = null; // en la web publicada: { es: '...', en: '...' } para qu
 let LANG = DEFAULT_LANG;
 if (!LANG_URLS) { try { const l = localStorage.getItem('tramas.lang'); if (l === 'es' || l === 'en') LANG = l; } catch (e) {} }
 const EN = {
-  'Ondas': 'Waves', 'Camuflaje': 'Camo', 'Azulejos': 'Tiles', 'Marcos': 'Frames', 'Flores': 'Flowers', 'Espiga': 'Herringbone', 'Pata de gallo': 'Houndstooth', 'Clásica': 'Classic', 'Chica (pied-de-poule)': 'Small (pied-de-poule)', 'Espiral': 'Spiral', 'Redonda': 'Round', 'Vueltas': 'Turns', 'Alternar sentido': 'Alternate direction', 'Laberinto': 'Maze', 'Celda': 'Cell', 'Pasillos rectos': 'Straight corridors', 'Puntas redondas': 'Round ends', 'Zigzag Missoni': 'Missoni zigzag', 'Picos': 'Peaks', 'Franjas': 'Bands', 'Altura del pico': 'Peak height', 'Escalonado (llama)': 'Stepped (flame)', 'Escamas': 'Scales', 'Terrazo': 'Terrazzo', 'Polvo': 'Dust', 'Diario': 'Newspaper', 'Recortes': 'Clippings', 'Letra': 'Text size', 'Giro': 'Rotation', 'Papel': 'Paper', 'Desgaste (grunge)': 'Wear (grunge)', 'Grunge': 'Grunge', 'Cobertura': 'Coverage', 'Salpicado': 'Specks', 'Ancho de pétalo': 'Petal width', 'Tamaño del centro': 'Center size', 'Rombo': 'Diamond', 'Curva': 'Curve',
+  'Ondas': 'Waves', 'Camuflaje': 'Camo', 'Azulejos': 'Tiles', 'Marcos': 'Frames', 'Flores': 'Flowers', 'Espiga': 'Herringbone', 'Pata de gallo': 'Houndstooth', 'Clásica': 'Classic', 'Chica (pied-de-poule)': 'Small (pied-de-poule)', 'Espiral': 'Spiral', 'Redonda': 'Round', 'Continua': 'Continuous', 'Continua alternada': 'Continuous, alternating', 'Sueltas redondas': 'Separate, round', 'Sueltas cuadradas': 'Separate, square', 'Filas desplazadas': 'Offset rows', 'Punta': 'Point', 'Fino a grueso': 'Thin to thick', 'Curvar': 'Curve', 'Encajar perfecto': 'Perfect fit', 'Vueltas': 'Turns', 'Alternar sentido': 'Alternate direction', 'Laberinto': 'Maze', 'Celda': 'Cell', 'Pasillos rectos': 'Straight corridors', 'Puntas redondas': 'Round ends', 'Zigzag Missoni': 'Missoni zigzag', 'Picos': 'Peaks', 'Franjas': 'Bands', 'Altura del pico': 'Peak height', 'Escalonado (llama)': 'Stepped (flame)', 'Escamas': 'Scales', 'Terrazo': 'Terrazzo', 'Polvo': 'Dust', 'Diario': 'Newspaper', 'Recortes': 'Clippings', 'Letra': 'Text size', 'Giro': 'Rotation', 'Papel': 'Paper', 'Desgaste (grunge)': 'Wear (grunge)', 'Grunge': 'Grunge', 'Materiales': 'Materials', 'Fibra de carbono': 'Carbon fiber', 'Tejido': 'Weave', 'Sarga 2×2': 'Twill 2×2', 'Tafetán 1×1': 'Plain 1×1', 'Mecha': 'Tow', 'Separación': 'Gap', 'Brillo': 'Shine', 'Metal cepillado': 'Brushed metal', 'Lineal horizontal': 'Linear horizontal', 'Lineal vertical': 'Linear vertical', 'Perlado (engine turning)': 'Perlage (engine turning)', 'Finura': 'Fineness', 'Disco': 'Disc', 'Óxido': 'Rust', 'Granulado': 'Grain', 'Picaduras': 'Pitting', 'Pintura descascarada': 'Peeling paint', 'Madera': 'Wood', 'Vetas': 'Grain lines', 'Ondulación': 'Waviness', 'Nudos': 'Knots', 'Tablas': 'Planks', 'Poro': 'Pore', 'Concreto': 'Concrete', 'Poros': 'Pores', 'Tamaño de poro': 'Pore size', 'Arenilla': 'Grit', 'Craquelado': 'Crackle', 'Grietas grandes': 'Large cracks', 'Grietas chicas': 'Small cracks', 'Quebrado': 'Jagged', 'Escamas levantadas': 'Lifted flakes', 'Cuero': 'Leather', 'Profundidad': 'Depth', 'Arrugas': 'Wrinkles', 'Tela': 'Fabric', 'Lienzo': 'Canvas', 'Denim': 'Denim', 'Tejido de punto': 'Knit', 'Hilo': 'Thread', 'Irregularidad': 'Irregularity', 'Cartón corrugado': 'Corrugated cardboard', 'Superficie': 'Surface', 'Ondas a la vista': 'Exposed flutes', 'Relieve': 'Relief', 'Chapa antideslizante': 'Diamond plate', 'Diamante': 'Diamond', 'Lágrima': 'Teardrop', '5 barras': '5-bar', 'Desgaste': 'Wear', 'Cobertura': 'Coverage', 'Salpicado': 'Specks', 'Ancho de pétalo': 'Petal width', 'Tamaño del centro': 'Center size', 'Rombo': 'Diamond', 'Curva': 'Curve',
   'Zigzag': 'Zigzag', 'Guilloché': 'Guilloche', 'Desfase': 'Phase shift', 'Bosque': 'Woodland', 'Digital': 'Digital', 'Urbano': 'Urban', 'Tonos': 'Tones',
   'Píxel': 'Pixel', 'Ladrillo': 'Brick', 'Variación de tono': 'Tone variation', 'Proporción': 'Ratio', 'Polaroid': 'Polaroid', 'Estampilla': 'Stamp',
   'Sticker': 'Sticker', 'Cuadrado': 'Square', 'Redondez': 'Roundness', 'Lineal': 'Linear', 'Diagonal': 'Diagonal',
@@ -1368,19 +1368,52 @@ const STYLES = [
       R('size', 'Tamaño', 10, 160, 1, 70, ' %'),
       R('sizeVar', 'Variación', 0, 100, 1, 0, ' %'),
       R('rot', 'Giro al azar', 0, 100, 1, 0, ' %'),
+      R('curve', 'Curvar', -100, 100, 1, 0, ' %'),
       R('jitter', 'Desorden', 0, 100, 1, 0, ' %'),
       C('outline', 'Solo contorno', false),
       R('stroke', 'Grosor', 0.5, 16, 0.5, 2, ' px'),
     ],
     gen({ ctx, N, p, rand, wrap }) {
-      const { pts, s } = layoutPoints(N, p, rand);
+      // «Curvar»: los lados se inflan hacia afuera (positivo) o se hunden hacia el centro (negativo, formas de estrella suave).
+      const { pts, s } = layoutPoints(N, p, rand), cv = (p.curve || 0) / 100;
       ctx.beginPath();
+      // Triángulos, cuadrados y hexágonos en grilla: al 100 % tienen las medidas exactas de la grilla, así las esquinas
+      // se tocan justo con las de al lado (sin superponerse ni dejar huecos). Menos de 100 deja aire; más, se pisan.
+      if (['3', '4', '6'].includes(String(p.sides)) && p.layout !== 'random') {
+        let rh = s; if (p.layout === 'hex') { let rows = Math.max(2, Math.round(N / (s * 0.866))); if (rows % 2) rows++; rh = N / rows; }
+        const h = s / 2, n = +p.sides;
+        const shape = n === 3 ? [[0, -2 * rh / 3], [h, rh / 3], [-h, rh / 3]]
+          : n === 4 ? [[-h, -rh / 2], [h, -rh / 2], [h, rh / 2], [-h, rh / 2]]
+          : [[0, -2 * rh / 3], [h, -rh / 3], [h, rh / 3], [0, 2 * rh / 3], [-h, rh / 3], [-h, -rh / 3]];
+        for (const [x, y] of pts) {
+          const k = p.size / 100 * (1 - p.sizeVar / 100 * rand()), ang = (rand() * 2 - 1) * Math.PI * p.rot / 100, ca = Math.cos(ang), sa = Math.sin(ang);
+          const sh = shape.map(([u, v]) => [(u * ca - v * sa) * k, (u * sa + v * ca) * k]), ext = Math.max(s, rh) * k * (1 + Math.max(0, cv)) + p.stroke;
+          wrap(x, y, ext, (a, b) => {
+          ctx.moveTo(a + sh[0][0], b + sh[0][1]);
+          for (let k2 = 1; k2 <= sh.length; k2++) {
+            const [px, py] = sh[k2 - 1], [qx, qy] = sh[k2 % sh.length];
+            if (cv) { const mx = (px + qx) / 2, my = (py + qy) / 2, L = Math.hypot(qx - px, qy - py), nx = (qy - py) / L, ny = -(qx - px) / L, d = 2 * cv * L * 0.3; ctx.quadraticCurveTo(a + mx + nx * d, b + my + ny * d, a + qx, b + qy); }
+            else ctx.lineTo(a + qx, b + qy);
+          }
+          ctx.closePath();
+          });
+        }
+        if (p.outline) { ctx.lineJoin = 'miter'; ctx.lineWidth = p.stroke; ctx.stroke(); } else ctx.fill();
+        return;
+      }
       for (const [x, y] of pts) {
         const n = p.sides === 'mix' ? 3 + Math.floor(rand() * 4) : +p.sides;
         const r = Math.max(1, s * p.size / 200 * (1 - p.sizeVar / 100 * rand()));
         const rot = -Math.PI / 2 + (rand() * 2 - 1) * Math.PI * p.rot / 100;
-        wrap(x, y, r + p.stroke, (a, b) => {
-          for (let k = 0; k <= n; k++) { const t = rot + k * TAU / n; k ? ctx.lineTo(a + Math.cos(t) * r, b + Math.sin(t) * r) : ctx.moveTo(a + Math.cos(t) * r, b + Math.sin(t) * r); }
+        const edge = 2 * r * Math.sin(Math.PI / n), apo = r * Math.cos(Math.PI / n);
+        const depth = cv >= 0 ? cv * edge * 0.45 : cv * apo * 0.92;
+        wrap(x, y, r + Math.max(0, depth) + p.stroke, (a, b) => {
+          ctx.moveTo(a + Math.cos(rot) * r, b + Math.sin(rot) * r);
+          for (let k = 1; k <= n; k++) {
+            const t = rot + k * TAU / n, X = a + Math.cos(t) * r, Y = b + Math.sin(t) * r;
+            if (cv) { const tm = t - Math.PI / n, cx = a + Math.cos(tm) * (apo + 2 * depth), cy = b + Math.sin(tm) * (apo + 2 * depth); ctx.quadraticCurveTo(cx, cy, X, Y); }
+            else ctx.lineTo(X, Y);
+          }
           ctx.closePath();
         });
       }
@@ -1846,6 +1879,7 @@ const STYLES = [
       R('freq', 'Ondas', 1, 16, 1, 3),
       R('amp', 'Amplitud', 0, 100, 1, 40, ' %'),
       R('thick', 'Grosor', 0.3, 10, 0.1, 1.5, ' px'),
+      R('thickVar', 'Fino a grueso', 0, 100, 1, 0, ' %'),
       R('shift', 'Desfase', 0, 100, 1, 0, ' %'),
       C('vertical', 'Vertical', false),
     ],
@@ -1853,17 +1887,31 @@ const STYLES = [
       // Líneas onduladas o en zigzag con un número entero de ondas por tile (empalman); guilloché = dos familias cruzadas.
       const sp = N / p.lines, A = sp * p.amp / 100 * 1.6, k = TAU * p.freq / N;
       const w = v => p.type === 'zigzag' ? Math.asin(Math.sin(v)) * 2 / Math.PI : Math.sin(v);
-      const step = Math.max(1, N / (p.freq * 96));
+      const step = Math.max(1, N / (p.freq * 96)), tv = (p.thickVar || 0) / 100;
       ctx.save(); if (p.vertical) ctx.setTransform(0, 1, 1, 0, 0, 0);
       ctx.lineWidth = p.thick; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       const fam = ph0 => {
         for (let i = 0; i < p.lines; i++) {
           const y0 = (i + 0.5) * sp, ph = ph0 + i * p.shift / 100 * TAU;
           for (const dy of [-N, 0, N]) {
-            if (y0 + dy + A + p.thick < 0 || y0 + dy - A - p.thick > N) continue;
+            if (y0 + dy + A + p.thick * 2 < 0 || y0 + dy - A - p.thick * 2 > N) continue;
             ctx.beginPath();
-            for (let x = 0; x <= N + step; x += step) { const y = y0 + dy + A * w(k * x + ph); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-            ctx.stroke();
+            if (tv > 0) {
+              // Fino a grueso: la línea es una cinta que engorda en las crestas y se afina en los valles (trazo caligráfico).
+              const top = [], bot = [];
+              for (let x = -step; x <= N + 2 * step; x += step) {
+                const y = y0 + dy + A * w(k * x + ph), y2 = y0 + dy + A * w(k * (x + step * 0.5) + ph), y1 = y0 + dy + A * w(k * (x - step * 0.5) + ph);
+                const dxn = step, dyn = y2 - y1, L = Math.hypot(dxn, dyn) || 1, nx = -dyn / L, ny = dxn / L;
+                const hw = p.thick / 2 * (1 - tv * (0.5 - 0.5 * w(k * x + ph))) * (1 + tv) ;
+                top.push([x + nx * hw, y + ny * hw]); bot.push([x - nx * hw, y - ny * hw]);
+              }
+              top.forEach(([a, b], q) => q ? ctx.lineTo(a, b) : ctx.moveTo(a, b));
+              for (let q = bot.length - 1; q >= 0; q--) ctx.lineTo(bot[q][0], bot[q][1]);
+              ctx.closePath(); ctx.fill();
+            } else {
+              for (let x = 0; x <= N + step; x += step) { const y = y0 + dy + A * w(k * x + ph); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+              ctx.stroke();
+            }
           }
         }
       };
@@ -1881,17 +1929,20 @@ const STYLES = [
       R('pixel', 'Píxel', 2, 32, 1, 8, ' px'),
     ],
     gen({ N, p, rand }) {
-      // Manchas en 2 a 4 tonos de la tinta. Digital: las mismas manchas en bloques (pixeladas); urbano: más finas y cortadas.
-      const oct = 2 + Math.round(p.detail / 25), urban = p.type === 'urban';
-      const f = fbm(N, rand, urban ? p.scale * 2 : p.scale, oct, urban ? 0.65 : 0.5), field = new Float32Array(N * N);
-      const lv = v => Math.min(p.tones - 1, Math.floor(v * p.tones)) / (p.tones - 1);
+      // Como el camuflaje real: cada tono es su propia capa de manchas, y las de arriba tapan a las de abajo
+      // (se superponen en vez de quedar anidadas como curvas de nivel). Digital: las mismas manchas en bloques.
+      const oct = 2 + Math.round(p.detail / 25), urban = p.type === 'urban', T = Math.round(p.tones), field = new Float32Array(N * N);
+      const layers = [];
+      for (let t = 1; t < T; t++) layers.push(fbm(N, rand, (urban ? p.scale * 2 : p.scale) * (1 + (t - 1) * 0.35), oct, urban ? 0.65 : 0.52));
+      const cover = urban ? 0.42 : 0.5;   // cuánto ocupa cada capa
+      const val = i => { let v = 0; for (let t = 0; t < layers.length; t++) if (layers[t][i] > 1 - cover + t * 0.04) v = (t + 1) / (T - 1); return v; };
       if (p.type === 'digital') {
         const k = Math.max(1, Math.round(N / p.pixel)), b = N / k;
         for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
           const sx = Math.min(N - 1, Math.floor((Math.floor(x / b) + 0.5) * b)), sy = Math.min(N - 1, Math.floor((Math.floor(y / b) + 0.5) * b));
-          field[y * N + x] = lv(f[sy * N + sx]);
+          field[y * N + x] = val(sy * N + sx);
         }
-      } else for (let i = 0; i < field.length; i++) field[i] = lv(f[i]);
+      } else for (let i = 0; i < field.length; i++) field[i] = val(i);
       return field;
     }
   },
@@ -2092,26 +2143,45 @@ const STYLES = [
   },
   {
     id: 'spiral', name: 'Espiral', params: [
-      S('kind', 'Tipo', [['round', 'Redonda'], ['square', 'Cuadrada']], 'round'),
+      S('kind', 'Tipo', [['chain', 'Continua'], ['wave', 'Continua alternada'], ['round', 'Sueltas redondas'], ['square', 'Sueltas cuadradas']], 'chain'),
       R('reps', 'Repeticiones', 1, 12, 1, 4),
-      R('turns', 'Vueltas', 1, 12, 0.5, 4),
+      R('turns', 'Vueltas', 1, 8, 0.5, 2.5),
       R('thick', 'Grosor', 0.5, 12, 0.5, 2, ' px'),
-      C('alt', 'Alternar sentido', true),
+      C('alt', 'Filas desplazadas', true),
     ],
     gen({ ctx, N, p }) {
-      // Una espiral por celda (una sola no empalma); con «Alternar sentido» giran al revés en damero.
-      const k = Math.round(p.reps), s = N / k, R0 = s * 0.46;
+      // Continua: espirales dobles encadenadas (entra por un brazo y sale por el otro hacia la siguiente), una sola línea
+      // por fila que empalma de borde a borde. Alternada: cada espiral gira al revés que la anterior (ola).
+      const k = Math.round(p.reps), s = N / k, R0 = s / 2, T = p.turns * TAU;
       ctx.lineWidth = p.thick; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (p.kind === 'chain' || p.kind === 'wave') {
+        const a = R0 / T, steps = Math.ceil(p.turns * 70);
+        for (let row = 0; row < k; row++) {
+          const cy = (row + 0.5) * s, off = p.alt && row % 2 ? s / 2 : 0;
+          ctx.beginPath(); let first = true;
+          for (let c = -1; c <= k; c++) {
+            const cx = (c + 0.5) * s + off, flip = p.kind === 'wave' && ((c % 2) + 2) % 2 ? -1 : 1, phi = Math.PI - T;
+            // Brazo A: entra desde la izquierda hasta el centro; brazo B: sale del centro hacia la derecha (siguiente espiral).
+            const pt = (th, arm) => { const ang = th + phi + arm; return [cx + Math.cos(ang) * a * th, cy + flip * Math.sin(ang) * a * th]; };
+            for (let q = steps; q >= 0; q--) { const [X, Y] = pt(T * q / steps, 0); if (first) { ctx.moveTo(X, Y); first = false; } else ctx.lineTo(X, Y); }
+            for (let q = 1; q <= steps; q++) { const [X, Y] = pt(T * q / steps, Math.PI); ctx.lineTo(X, Y); }
+          }
+          ctx.stroke();
+        }
+        return;
+      }
+      // Sueltas: una espiral por celda.
+      const R1 = s * 0.46;
       for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) {
         const cx = (x + 0.5) * s, cy = (y + 0.5) * s, dir = p.alt && (x + y) % 2 ? -1 : 1;
         ctx.beginPath();
         if (p.kind === 'square') {
-          const n = Math.max(2, Math.round(p.turns * 4)), st = R0 / (n / 2);
+          const n = Math.max(2, Math.round(p.turns * 4)), st = R1 / (n / 2);
           let px = cx, py = cy, len = st; ctx.moveTo(px, py);
-          for (let i = 0; i < n; i++) { const d = i % 4; px += [len, 0, -len, 0][d] * (d === 1 || d === 3 ? 1 : dir) ; py += [0, len, 0, -len][d]; ctx.lineTo(px, py); if (i % 2) len += st; }
+          for (let i = 0; i < n; i++) { const d = i % 4; px += [len, 0, -len, 0][d] * dir; py += [0, len, 0, -len][d]; ctx.lineTo(px, py); if (i % 2) len += st; }
         } else {
           const steps = Math.ceil(p.turns * 90);
-          for (let i = 0; i <= steps; i++) { const t = i / steps, a = t * p.turns * TAU * dir, r = R0 * t; const X = cx + Math.cos(a) * r, Y = cy + Math.sin(a) * r; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
+          for (let i = 0; i <= steps; i++) { const t = i / steps, an = t * T * dir, rr = R1 * t; const X = cx + Math.cos(an) * rr, Y = cy + Math.sin(an) * rr; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
         }
         ctx.stroke();
       }
@@ -2189,21 +2259,31 @@ const STYLES = [
   {
     id: 'scales', name: 'Escamas', params: [
       R('cols', 'Repeticiones', 2, 30, 1, 8),
+      R('point', 'Punta', 0, 100, 1, 0, ' %'),
       R('thick', 'Grosor', 0.5, 10, 0.5, 2, ' px'),
       C('fill', 'Relleno', false),
       C('double', 'Doble línea', true),
       R('tone', 'Variación de tono', 0, 100, 1, 0, ' %'),
     ],
     gen({ ctx, N, p, rand }) {
-      // Escamas: filas de círculos medio desplazadas; cada fila tapa a la anterior. 2 filas por escama de alto.
-      const m = Math.round(p.cols), w = N / m, r = w / 2, rows = 2 * m, h = N / rows;
-      ctx.lineWidth = p.thick;
-      for (let row = -1; row <= rows; row++) for (let c = -1; c <= m; c++) {
+      // Escamas: filas medio desplazadas. Se dibujan de abajo hacia arriba, así cada fila tapa la parte de arriba de la
+      // siguiente y solo se ve el borde de abajo de cada escama. «Punta»: el borde de abajo termina en punta.
+      const m = Math.round(p.cols), w = N / m, r = w / 2, rows = 2 * m, h = N / rows, k = (p.point || 0) / 100;
+      const shape = (x, y, rr) => {
+        const P = new Path2D(), drop = rr * (1 + k * 0.55);
+        P.moveTo(x - rr, y); P.arc(x, y, rr, Math.PI, 0);   // mitad de arriba (queda tapada)
+        // mitad de abajo: semicírculo (k = 0) que se va afinando hasta una punta (k = 1)
+        P.bezierCurveTo(x + rr, y + rr * 0.55 * (1 + k * 0.4), x + rr * 0.55 * (1 - k), y + drop, x, y + drop);
+        P.bezierCurveTo(x - rr * 0.55 * (1 - k), y + drop, x - rr, y + rr * 0.55 * (1 + k * 0.4), x - rr, y);
+        P.closePath(); return P;
+      };
+      ctx.lineWidth = p.thick; ctx.lineJoin = 'round';
+      for (let row = rows + 1; row >= -1; row--) for (let c = -1; c <= m; c++) {
         const x = c * w + (((row % 2) + 2) % 2) * w / 2, y = row * h;
-        const P = new Path2D(); P.arc(x, y, r - p.thick / 2, 0, TAU);
+        const P = shape(x, y, r - p.thick / 2);
         if (p.fill) { ctx.globalAlpha = 1 - p.tone / 100 * rand() * 0.7; ctx.fillStyle = '#fff'; ctx.fill(P); ctx.globalAlpha = 1; ctx.strokeStyle = '#000'; ctx.stroke(P); }
         else { ctx.fillStyle = '#000'; ctx.fill(P); ctx.strokeStyle = '#fff'; ctx.stroke(P); }
-        if (p.double) { const Q = new Path2D(); Q.arc(x, y, r * 0.62, Math.PI * 0.08, Math.PI * 0.92); ctx.strokeStyle = p.fill ? '#000' : '#fff'; ctx.stroke(Q); }
+        if (p.double) { const Q = shape(x, y - r * 0.12, r * 0.6); ctx.save(); ctx.clip(P); ctx.strokeStyle = p.fill ? '#000' : '#fff'; ctx.beginPath(); ctx.rect(x - r, y + r * 0.1, 2 * r, 2 * r); ctx.clip(); ctx.stroke(Q); ctx.restore(); }
       }
       ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff';
     }
@@ -2316,13 +2396,314 @@ const STYLES = [
       return field;
     }
   },
+  {
+    id: 'carbon', name: 'Fibra de carbono', params: [
+      S('weave', 'Tejido', [['twill', 'Sarga 2×2'], ['plain', 'Tafetán 1×1']], 'twill'),
+      R('size', 'Mecha', 3, 60, 1, 16, ' px'),
+      R('gap', 'Separación', 0, 50, 1, 18, ' %'),
+      R('shine', 'Brillo', 0, 100, 1, 60, ' %'),
+      R('noise', 'Ruido', 0, 100, 1, 15, ' %'),
+    ],
+    gen({ N, p, rand }) {
+      // Mechas de fibra tejidas: cada celda es una mecha horizontal o vertical (según la sarga) con su caída de luz.
+      const per = p.weave === 'plain' ? 2 : 4, m = Math.max(per, Math.round(N / p.size / per) * per), c = N / m;
+      const f = new Float32Array(N * N), g = p.gap / 100, sh = p.shine / 100, nz = p.noise / 100;
+      const tn = new Float32Array(m * m); for (let i = 0; i < tn.length; i++) tn[i] = rand();
+      for (let y = 0; y < N; y++) {
+        const cy = Math.floor(y / c), fy = y / c - cy;
+        for (let x = 0; x < N; x++) {
+          const cx = Math.floor(x / c), fx = x / c - cx;
+          const hor = p.weave === 'plain' ? (cx + cy) % 2 === 0 : mod(cx + cy, 4) < 2;
+          const across = hor ? fy : fx, along = hor ? (fx + (mod(cx + cy, 4) % 2)) / 2 : (fy + (mod(cx + cy + 1, 4) % 2)) / 2;
+          const prof = Math.pow(Math.max(0, Math.sin(Math.PI * across)), 0.6), edge = ss(0, g * 0.5 + 0.02, across) * ss(0, g * 0.5 + 0.02, 1 - across);
+          const light = (1 - sh) * 0.5 + sh * (hor ? 0.35 + 0.65 * Math.abs(Math.cos(Math.PI * along)) : 0.15 + 0.5 * Math.abs(Math.sin(Math.PI * along)));
+          f[y * N + x] = clamp01(edge * (0.25 + 0.75 * prof * light) * (1 - nz * 0.5 * tn[cy * m + cx]) + (rand() - 0.5) * nz * 0.15);
+        }
+      }
+      return f;
+    }
+  },
+  {
+    id: 'brushed', name: 'Metal cepillado', params: [
+      S('kind', 'Tipo', [['h', 'Lineal horizontal'], ['v', 'Lineal vertical'], ['perlage', 'Perlado (engine turning)']], 'h'),
+      R('fine', 'Finura', 0, 100, 1, 70, ' %'),
+      R('contrast', 'Contraste', 0, 100, 1, 50, ' %'),
+      R('scratch', 'Rayones', 0, 100, 1, 25, ' %'),
+      R('size', 'Disco', 8, 200, 1, 40, ' px'),
+    ],
+    gen({ N, p, rand }) {
+      // Lineal: cada línea de píxeles con su propio tono y vetas largas. Perlado: discos superpuestos con brillo en cruz.
+      const f = new Float32Array(N * N), k = p.contrast / 100, fine = p.fine / 100;
+      if (p.kind === 'perlage') {
+        const m = Math.max(2, Math.round(N / p.size)), s = N / m, R = s * 0.72;
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          const cx = Math.floor(x / s), cy = Math.floor(y / s); let best = -1e9, val = 0.5;
+          for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+            const ox = (cx + di + 0.5) * s, oy = (cy + dj + 0.5) * s, dx = x - ox, dy = y - oy, d = Math.hypot(dx, dy);
+            if (d > R) continue;
+            const key = dj * 10 + di; if (key <= best) continue; best = key;
+            const a = Math.atan2(dy, dx), ring = Math.sin(d * (0.6 + fine * 2.4)) * 0.08;
+            val = 0.5 + k * 0.42 * Math.cos(2 * a) + ring * (1 - fine * 0.5) - 0.12 * ss(R * 0.9, R, d);
+          }
+          f[y * N + x] = clamp01(val + (rand() - 0.5) * 0.04);
+        }
+        return f;
+      }
+      const L = N, row = new Float32Array(L);
+      for (let i = 0; i < L; i++) row[i] = rand();
+      const sm = Math.max(0, Math.round((1 - fine) * 3)); if (sm) for (let it = 0; it < 2; it++) { const t = row.slice(); for (let i = 0; i < L; i++) { let a = 0; for (let d = -sm; d <= sm; d++) a += t[mod(i + d, L)]; row[i] = a / (2 * sm + 1); } }
+      const streak = fbm(N, rand, 2, 3, 0.5), along = fbm(N, rand, 3, 4, 0.5);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const across = p.kind === 'v' ? x : y, i = y * N + x, j = p.kind === 'v' ? x * N + y : i;
+        f[i] = clamp01(0.5 + k * 0.6 * (row[across] - 0.5) + 0.15 * (streak[j] - 0.5) * k + 0.08 * (along[i] - 0.5));
+      }
+      // Rayones finos en la dirección del cepillado
+      const n = Math.round(p.scratch / 100 * 60);
+      for (let s = 0; s < n; s++) {
+        const a0 = rand() * N, b0 = rand() * N, len = N * (0.1 + rand() * 0.5), lv = rand() < 0.5 ? 0.15 : 0.9;
+        for (let t = 0; t < len; t++) { const a = mod(Math.round(a0 + t), N), b = mod(Math.round(b0 + t * 0.02), N); const i = p.kind === 'v' ? a * N + b : b * N + a; f[i] = f[i] * 0.5 + lv * 0.5; }
+      }
+      return f;
+    }
+  },
+  {
+    id: 'rust', name: 'Óxido', params: [
+      R('amount', 'Cobertura', 0, 100, 1, 45, ' %'),
+      R('scale', 'Escala', 1, 12, 1, 3),
+      R('grain', 'Granulado', 0, 100, 1, 60, ' %'),
+      R('pits', 'Picaduras', 0, 100, 1, 30, ' %'),
+      R('edge', 'Borde', 0, 100, 1, 50, ' %'),
+      C('peel', 'Pintura descascarada', false),
+    ],
+    gen({ N, p, rand }) {
+      // Pintura lisa (poca tinta) y zonas de óxido granulado (mucha tinta), con un borde oscuro y picaduras.
+      // «Pintura descascarada»: el borde se ve levantado (claro y luego oscuro), como pintura que salta.
+      const f = new Float32Array(N * N), a = fbm(N, rand, p.scale, 7, 0.55), gr = fbm(N, rand, p.scale * 16, 3, 0.6), pt = fbm(N, rand, p.scale * 8, 4, 0.5);
+      const th = 1 - p.amount / 100, ew = 0.01 + p.edge / 100 * 0.06, G = p.grain / 100;
+      for (let i = 0; i < f.length; i++) {
+        const v = a[i] + (rand() - 0.5) * 0.02, inside = ss(th - ew * 0.3, th + ew * 0.3, v);
+        const rust = 0.55 + G * 0.45 * (gr[i] - 0.5) * 2 + (rand() - 0.5) * G * 0.2;
+        const paint = 0.08 + (pt[i] > 1 - p.pits / 100 * 0.25 ? 0.6 : 0) + (rand() - 0.5) * 0.03;
+        const ring = Math.exp(-Math.pow((v - th) / ew, 2));
+        let val = paint * (1 - inside) + rust * inside;
+        if (p.peel) val = val * (1 - ring) + (v < th ? 0.0 : 0.95) * ring; else val = Math.max(val, ring * 0.9);
+        f[i] = clamp01(val);
+      }
+      return f;
+    }
+  },
+  {
+    id: 'wood', name: 'Madera', params: [
+      R('rings', 'Vetas', 2, 60, 1, 14),
+      R('wave', 'Ondulación', 0, 100, 1, 40, ' %'),
+      R('knots', 'Nudos', 0, 12, 1, 2),
+      R('planks', 'Tablas', 0, 12, 1, 3),
+      R('contrast', 'Contraste', 0, 100, 1, 60, ' %'),
+      R('grain', 'Poro', 0, 100, 1, 35, ' %'),
+    ],
+    gen({ N, p, rand }) {
+      // Veta vertical: anillos a lo largo de x deformados por ruido; los nudos empujan la veta alrededor (ojos).
+      // Tablas: franjas verticales con su propio corrimiento de veta y tono, y una junta oscura.
+      const f = new Float32Array(N * N), w = fbm(N, rand, 2, 4, 0.5), w2 = fbm(N, rand, 6, 3, 0.5), por = fbm(N, rand, 40, 2, 0.5);
+      const P = Math.max(0, Math.round(p.planks)), pw = P ? N / P : N, poff = [], ptone = [];
+      for (let i = 0; i < Math.max(1, P); i++) { poff.push(rand()); ptone.push(rand()); }
+      const knots = []; for (let i = 0; i < p.knots; i++) knots.push([rand() * N, rand() * N, N * (0.015 + rand() * 0.025)]);
+      const fib = new Float32Array(N); for (let i = 0; i < N; i++) fib[i] = rand(); { const t = fib.slice(); for (let i = 0; i < N; i++) fib[i] = (t[mod(i - 1, N)] + t[i] * 2 + t[mod(i + 1, N)]) / 4; }
+      const rings = Math.round(p.rings), amp = p.wave / 100 * N / rings * 1.5, K = p.contrast / 100;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x, pl = P ? Math.min(P - 1, Math.floor(x / pw)) : 0;
+        let u = x + (w[i] - 0.5) * amp * 2 + (w2[i] - 0.5) * amp * 0.4 + poff[pl] * N / rings;
+        for (const [kx, ky, kr] of knots) {
+          let dx = x - kx, dy = y - ky; dx -= Math.round(dx / N) * N; dy -= Math.round(dy / N) * N;
+          const d2 = dx * dx + dy * dy, e = Math.exp(-d2 / (kr * kr * 9));
+          u += (dx / (Math.sqrt(d2) + 1)) * kr * 1.6 * e;
+        }
+        const t = u / N * rings, fr = t - Math.floor(t);
+        // Anillo: transición suave de madera temprana a tardía, con un borde más marcado; más fibras finas verticales.
+        const ring = 0.55 * Math.pow(fr, 2.2) + 0.45 * (0.5 - 0.5 * Math.cos(TAU * fr));
+        let v = 0.5 + K * 0.42 * (ring - 0.45) * 2;
+        v += (por[i] - 0.5) * p.grain / 100 * 0.25 + (ptone[pl] - 0.5) * 0.12 + (fib[x] - 0.5) * p.grain / 100 * 0.22;
+        if (P) { const ex = x - pl * pw; v = Math.max(v, 1 - ss(0, 1.6, Math.min(ex, pw - ex))); }
+        f[i] = clamp01(v);
+      }
+      return f;
+    }
+  },
+  {
+    id: 'concrete', name: 'Concreto', params: [
+      R('mottle', 'Manchas', 0, 100, 1, 50, ' %'),
+      R('scale', 'Escala', 1, 12, 1, 4),
+      R('pores', 'Poros', 0, 100, 1, 40, ' %'),
+      R('poreSize', 'Tamaño de poro', 0.5, 12, 0.5, 2.5, ' px'),
+      R('grain', 'Arenilla', 0, 100, 1, 50, ' %'),
+    ],
+    gen({ ctx, N, p, rand, wrap }) {
+      // Hormigón: manchas suaves, arenilla fina y poros (burbujas de aire) con borde suave.
+      const f = new Float32Array(N * N), m = fbm(N, rand, p.scale, 6, 0.55), M = p.mottle / 100, G = p.grain / 100;
+      for (let i = 0; i < f.length; i++) f[i] = clamp01(0.12 + M * 0.35 * m[i] + (rand() - 0.5) * G * 0.25);
+      const n = Math.round(p.pores / 100 * N * N / 300);
+      for (let i = 0; i < n; i++) {
+        const x = rand() * N, y = rand() * N, r = p.poreSize * (0.4 + rand() * rand() * 2);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.7, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        wrap(x, y, r, (X, Y) => { ctx.save(); ctx.translate(X, Y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.restore(); });
+      }
+      ctx.fillStyle = '#fff';
+      return f;
+    }
+  },
+  {
+    id: 'crackle', name: 'Craquelado', params: [
+      R('big', 'Grietas grandes', 2, 20, 1, 5),
+      R('small', 'Grietas chicas', 0, 60, 1, 18),
+      R('thick', 'Grosor', 0.5, 8, 0.5, 1.5, ' px'),
+      R('jag', 'Quebrado', 0, 100, 1, 50, ' %'),
+      R('lift', 'Escamas levantadas', 0, 100, 1, 30, ' %'),
+    ],
+    gen({ N, p, rand }) {
+      // Grietas en dos escalas (Voronoi que da la vuelta al tile) sobre coordenadas deformadas para que se vean quebradas.
+      const vor = g => { const px = new Float32Array(g * g), py = new Float32Array(g * g), tn = new Float32Array(g * g); const s = N / g;
+        for (let i = 0; i < g * g; i++) { px[i] = ((i % g) + 0.5 + (rand() - 0.5) * 0.9) * s; py[i] = (((i / g) | 0) + 0.5 + (rand() - 0.5) * 0.9) * s; tn[i] = rand(); }
+        return (x, y) => { const cx = Math.floor(x / s), cy = Math.floor(y / s); let f1 = 1e9, f2 = 1e9, id = 0;
+          for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ri = cx + di, rj = cy + dj, ci = mod(ri, g), cj = mod(rj, g), k = cj * g + ci; const dx = px[k] + (ri - ci) * s - x, dy = py[k] + (rj - cj) * s - y, d = Math.sqrt(dx * dx + dy * dy); if (d < f1) { f2 = f1; f1 = d; id = k; } else if (d < f2) f2 = d; }
+          return [f2 - f1, tn[id], f1]; }; };
+      const A = vor(Math.round(p.big)), B = p.small >= 2 ? vor(Math.round(p.small)) : null;
+      const wx = fbm(N, rand, 8, 4, 0.55), wy = fbm(N, rand, 8, 4, 0.55), J = p.jag / 100 * N / Math.max(4, p.big) * 0.25;
+      const f = new Float32Array(N * N), th = p.thick, L = p.lift / 100;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x, X = x + (wx[i] - 0.5) * J, Y = y + (wy[i] - 0.5) * J;
+        const [e1, t1, d1] = A(X, Y); let v = 1 - ss(th * 0.4, th, e1);
+        if (B) { const [e2] = B(X * 1.0 + 7, Y * 1.0 + 3); v = Math.max(v, (1 - ss(th * 0.25, th * 0.6, e2)) * 0.8); }
+        v = Math.max(v, L * 0.35 * t1 * ss(0, N / p.big * 0.5, d1));
+        f[i] = clamp01(v);
+      }
+      return f;
+    }
+  },
+  {
+    id: 'leather', name: 'Cuero', params: [
+      R('size', 'Poro', 3, 60, 1, 16, ' px'),
+      R('depth', 'Profundidad', 0, 100, 1, 60, ' %'),
+      R('wrinkles', 'Arrugas', 0, 100, 1, 35, ' %'),
+      R('noise', 'Ruido', 0, 100, 1, 25, ' %'),
+    ],
+    gen({ N, p, rand }) {
+      // Granos de cuero: celdas abombadas (Voronoi) con pliegues entre ellas, arrugas largas y ruido fino.
+      const g = Math.max(3, Math.round(N / p.size)), s = N / g, px = new Float32Array(g * g), py = new Float32Array(g * g);
+      for (let i = 0; i < g * g; i++) { px[i] = ((i % g) + 0.5 + (rand() - 0.5) * 0.95) * s; py[i] = (((i / g) | 0) + 0.5 + (rand() - 0.5) * 0.95) * s; }
+      const wr = fbm(N, rand, 3, 5, 0.6), D = p.depth / 100, W = p.wrinkles / 100, Z = p.noise / 100, f = new Float32Array(N * N);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const cx = Math.floor(x / s), cy = Math.floor(y / s); let f1 = 1e9, f2 = 1e9;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ri = cx + di, rj = cy + dj, ci = mod(ri, g), cj = mod(rj, g), k = cj * g + ci; const d = Math.hypot(px[k] + (ri - ci) * s - x, py[k] + (rj - cj) * s - y); if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
+        const crease = 1 - ss(0, s * 0.16, f2 - f1), i = y * N + x, dome = ss(0, s * 0.6, f1);
+        const wrk = 1 - ss(0, 0.03, Math.abs(wr[i] - 0.5));
+        f[i] = clamp01(0.15 + D * (0.55 * crease + 0.2 * dome) + W * 0.35 * wrk + (rand() - 0.5) * Z * 0.3);
+      }
+      return f;
+    }
+  },
+  {
+    id: 'fabric', name: 'Tela', params: [
+      S('kind', 'Tipo', [['canvas', 'Lienzo'], ['denim', 'Denim'], ['knit', 'Tejido de punto']], 'canvas'),
+      R('size', 'Hilo', 2, 40, 1, 10, ' px'),
+      R('contrast', 'Contraste', 0, 100, 1, 60, ' %'),
+      R('slub', 'Irregularidad', 0, 100, 1, 35, ' %'),
+    ],
+    gen({ N, p, rand }) {
+      // Hilos de trama y urdimbre con su sombreado; denim es sarga 3/1 (diagonal), el punto son «V» de lazos.
+      const f = new Float32Array(N * N), K = p.contrast / 100, Sl = p.slub / 100;
+      if (p.kind === 'knit') {
+        const m = Math.max(2, Math.round(N / (p.size * 2))), w = N / m, rows = Math.max(2, Math.round(N / (w * 0.8))), h = N / rows;
+        const tn = new Float32Array(m * rows); for (let i = 0; i < tn.length; i++) tn[i] = rand();
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          const cx = Math.floor(x / w), cy = Math.floor(y / h), u = x / w - cx, v = y / h - cy; let best = 0;
+          for (const [ox, sg] of [[0.28, 1], [0.72, -1]]) {
+            const du = u - ox, dv = v - 0.5, a = sg * 0.6, ru = du * Math.cos(a) + dv * Math.sin(a), rv = -du * Math.sin(a) + dv * Math.cos(a);
+            const e = (ru / 0.2) ** 2 + (rv / 0.55) ** 2; if (e < 1) best = Math.max(best, Math.sqrt(1 - e));
+          }
+          f[y * N + x] = clamp01(0.15 + K * 0.8 * best * (1 - Sl * 0.4 * tn[cy * m + cx]));
+        }
+        return f;
+      }
+      const per = p.kind === 'denim' ? 4 : 2, m = Math.max(per, Math.round(N / p.size / per) * per), c = N / m;
+      const warpT = new Float32Array(m), weftT = new Float32Array(m); for (let i = 0; i < m; i++) { warpT[i] = rand(); weftT[i] = rand(); }
+      for (let y = 0; y < N; y++) {
+        const cy = Math.floor(y / c), fy = y / c - cy;
+        for (let x = 0; x < N; x++) {
+          const cx = Math.floor(x / c), fx = x / c - cx;
+          const warpUp = p.kind === 'denim' ? mod(cx - cy, 4) !== 0 : (cx + cy) % 2 === 0;
+          const prof = Math.sin(Math.PI * (warpUp ? fx : fy));
+          const base = warpUp ? (p.kind === 'denim' ? 0.85 : 0.6) - Sl * 0.3 * warpT[cx] : (p.kind === 'denim' ? 0.2 : 0.45) - Sl * 0.2 * weftT[cy];
+          f[y * N + x] = clamp01(0.5 + (base - 0.5) * K * 1.6 + (prof - 0.5) * 0.35 * K + (rand() - 0.5) * 0.05);
+        }
+      }
+      return f;
+    }
+  },
+  {
+    id: 'cardboard', name: 'Cartón corrugado', params: [
+      S('kind', 'Tipo', [['surface', 'Superficie'], ['flutes', 'Ondas a la vista']], 'surface'),
+      R('flutes', 'Ondas', 2, 80, 1, 16),
+      R('depth', 'Relieve', 0, 100, 1, 40, ' %'),
+      R('fibers', 'Fibras', 0, 100, 1, 50, ' %'),
+      R('stains', 'Manchas', 0, 100, 1, 25, ' %'),
+    ],
+    gen({ ctx, N, p, rand, wrap }) {
+      // Superficie: el papel con las ondas apenas marcadas debajo. Ondas a la vista: el corrugado expuesto, con sombra fuerte.
+      const n = Math.round(p.flutes), D = p.depth / 100, st = fbm(N, rand, 3, 5, 0.55), S2 = p.stains / 100, f = new Float32Array(N * N);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const ph = x / N * n * TAU, i = y * N + x;
+        const w = p.kind === 'flutes' ? 0.5 + 0.48 * Math.sin(ph) * D * 1.5 : 0.18 + 0.12 * D * (0.5 + 0.5 * Math.sin(ph));
+        f[i] = clamp01(w + S2 * 0.3 * ss(0.55, 0.75, st[i]) + (rand() - 0.5) * 0.04);
+      }
+      const k = Math.round(p.fibers / 100 * N * N / 400); ctx.lineCap = 'round';
+      for (let i = 0; i < k; i++) {
+        const x = rand() * N, y = rand() * N, a = rand() * TAU, L = 3 + rand() * 12, dx = Math.cos(a) * L / 2, dy = Math.sin(a) * L / 2;
+        ctx.globalAlpha = 0.15 + rand() * 0.35; ctx.lineWidth = 0.4 + rand() * 0.6;
+        wrap(x, y, L, (X, Y) => { ctx.beginPath(); ctx.moveTo(X - dx, Y - dy); ctx.lineTo(X + dx, Y + dy); ctx.stroke(); });
+      }
+      ctx.globalAlpha = 1;
+      return f;
+    }
+  },
+  {
+    id: 'plate', name: 'Chapa antideslizante', params: [
+      S('kind', 'Tipo', [['diamond', 'Diamante'], ['tear', 'Lágrima'], ['bars', '5 barras']], 'diamond'),
+      R('size', 'Tamaño', 6, 120, 1, 44, ' px'),
+      R('relief', 'Relieve', 0, 100, 1, 70, ' %'),
+      R('wear', 'Desgaste', 0, 100, 1, 25, ' %'),
+    ],
+    gen({ N, p, rand }) {
+      // Relieves alargados en dos direcciones alternadas sobre chapa con ruido; la tinta es la altura.
+      const m = Math.max(2, Math.round(N / p.size / 2) * 2), s = N / m, f = new Float32Array(N * N), Rl = p.relief / 100, W = p.wear / 100;
+      const no = fbm(N, rand, 6, 5, 0.6), sc = fbm(N, rand, 30, 2, 0.5);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x; let h = 0;
+        const cx = Math.floor(x / s), cy = Math.floor(y / s);
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          const gx = cx + di, gy = cy + dj, ox = (gx + 0.5) * s, oy = (gy + 0.5) * s, a = (mod(gx + gy, 2) ? 1 : -1) * Math.PI / 4;
+          const dx = x - ox, dy = y - oy, u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
+          if (p.kind === 'bars') {
+            for (let b = -2; b <= 2; b++) { const vv = v - b * s * 0.14, e = (u / (s * 0.42)) ** 2 + (vv / (s * 0.045)) ** 2; if (e < 1) h = Math.max(h, Math.sqrt(1 - e)); }
+          } else {
+            const L = s * 0.46, Wd = s * (p.kind === 'tear' ? 0.17 : 0.13);
+            const uu = p.kind === 'tear' ? u + L * 0.25 : u, wid = p.kind === 'tear' ? Wd * (1 - 0.6 * (uu / L + 0.5)) : Wd * (1 - Math.abs(u) / L);
+            if (Math.abs(uu) < L * (p.kind === 'tear' ? 0.75 : 1) && wid > 0) { const e = (v / wid) ** 2; if (e < 1) h = Math.max(h, Math.sqrt(1 - e) * (1 - (uu / L) ** 4)); }
+          }
+        }
+        const base = 0.25 + 0.15 * (no[i] - 0.5) + W * 0.2 * (sc[i] - 0.5);
+        f[i] = clamp01(base + Rl * 0.65 * h * (1 - W * 0.4 * no[i]));
+      }
+      return f;
+    }
+  },
 ];
 
 // Cómo se muestran los estilos en el panel: cada grupo es una grilla de 5 columnas.
 const STYLE_GROUPS = [
   ['Formas básicas', ['dots', 'hatch', 'checker', 'polygons', 'arrows', 'gradient', 'waves', 'tiles', 'herringbone', 'houndstooth', 'spiral', 'maze', 'missoni', 'scales']],
   ['Motivos', ['focus', 'burst', 'sparkle', 'onomato', 'ornament', 'frames', 'flowers']],
-  ['Texturas', ['paper', 'grain', 'stipple', 'photocopy', 'scratch', 'noise', 'riso', 'cells', 'contour', 'tartan', 'kirby', 'crosshatch', 'screentone', 'speed', 'marble', 'camo', 'terrazzo', 'newspaper', 'grunge']],
+  ['Texturas', ['paper', 'grain', 'stipple', 'photocopy', 'scratch', 'noise', 'riso', 'cells', 'contour', 'tartan', 'kirby', 'crosshatch', 'screentone', 'speed']],
+  ['Materiales', ['marble', 'camo', 'terrazzo', 'newspaper', 'grunge', 'carbon', 'brushed', 'rust', 'wood', 'concrete', 'crackle', 'leather', 'fabric', 'cardboard', 'plate']],
 ];
 // Ocultos del panel pero siguen funcionando en diseños guardados: Salpicadura (la reemplaza Manchas),
 // Rayos y Semitono (ahora es un filtro, en Filtros › Semitono).
@@ -3569,7 +3950,7 @@ const THUMB_ZOOM = {
   paper: 0.24, grain: 0.16, stipple: 0.24, photocopy: 0.24, scratch: 0.32, noise: 0.44, riso: 0.48, cells: 0.28, contour: 0.28, tartan: 0.4,
   focus: 1, burst: 1, halftone: 1, speed: 0.32, sparkle: 0.32, kirby: 0.36, lightning: 0.56, screentone: 0.4, crosshatch: 0.4, onomato: 1,
   marble: 0.48, ornament: 0.48,
-  gradient: 1, waves: 0.3, camo: 0.56, tiles: 0.32, frames: 1, flowers: 1, herringbone: 0.35, houndstooth: 0.5, spiral: 0.5, maze: 0.3, missoni: 0.6, scales: 0.4, terrazzo: 0.4, newspaper: 0.6, grunge: 0.6,
+  gradient: 1, waves: 0.3, camo: 0.56, tiles: 0.32, frames: 1, flowers: 1, herringbone: 0.35, houndstooth: 0.5, spiral: 0.5, maze: 0.3, missoni: 0.6, scales: 0.4, terrazzo: 0.4, newspaper: 0.6, grunge: 0.6, carbon: 0.3, brushed: 0.5, rust: 0.6, wood: 0.6, concrete: 0.5, crackle: 0.6, leather: 0.4, fabric: 0.25, cardboard: 0.5, plate: 0.6,
   splatter: 0.4, text: 1, image: 1,
 };
 // Miniaturas: se dibujan una vez en blanco y negro y se guarda cuánta tinta tiene cada píxel; los colores se
@@ -3582,7 +3963,24 @@ function paintThumb(id) {
   const a = THUMB_MASK[id]; if (!a) return;
   const x = tintCanvas.getContext('2d'), img = x.createImageData(128, 128), d = img.data, I = THUMB_COL.ink, B = THUMB_COL.bg;
   for (let k = 0, j = 0; k < a.length; k++, j += 4) { const q = a[k] / 255; d[j] = B[0] + (I[0] - B[0]) * q; d[j + 1] = B[1] + (I[1] - B[1]) * q; d[j + 2] = B[2] + (I[2] - B[2]) * q; d[j + 3] = 255; }
-  x.putImageData(img, 0, 0); THUMBS[id] = tintCanvas.toDataURL('image/png');
+  x.putImageData(img, 0, 0); roundCorners(x);
+  const base = x.getImageData(0, 0, 128, 128);
+  // Elegida: opacidad completa (el borde blanco lo pone el panel).
+  THUMBS[id] = tintCanvas.toDataURL('image/png');
+  // Mismas miniaturas con transparencia: 60 % (no elegidas) y 10 % (bloqueadas en la versión Free).
+  // El panel de Photoshop no aplica opacidad a las imágenes, así que la transparencia va dentro del PNG.
+  for (const [k, store] of [[0.6, THUMBS_HI], [0.1, THUMBS_DIM]]) {
+    const im3 = new ImageData(new Uint8ClampedArray(base.data), 128, 128);
+    for (let j = 3; j < im3.data.length; j += 4) im3.data[j] = Math.round(im3.data[j] * k);
+    x.putImageData(im3, 0, 0); store[id] = tintCanvas.toDataURL('image/png');
+  }
+}
+const THUMBS_HI = {}, THUMBS_DIM = {};
+// Esquinas redondeadas dentro de la propia imagen (Photoshop no recorta las imágenes con el borde redondeado del botón).
+function roundCorners(x) {
+  const r = 14; x.save(); x.globalCompositeOperation = 'destination-in'; x.beginPath();
+  x.moveTo(r, 0); x.arcTo(128, 0, 128, 128, r); x.arcTo(128, 128, 0, 128, r); x.arcTo(0, 128, 0, 0, r); x.arcTo(0, 0, 128, 0, r); x.closePath();
+  x.fillStyle = '#000'; x.fill(); x.restore();
 }
 function keepThumb(id, tc, t) {
   const d = tc.getImageData(0, 0, 128, 128).data, a = new Uint8Array(128 * 128);
@@ -3602,7 +4000,15 @@ function buildThumbs() {
   const next = () => {
     if (i >= STYLES.length) return;
     const s = STYLES[i++];
-    if (s.id === 'clipart') { setTimeout(next, 0); return; }
+    if (s.id === 'clipart') {
+      // Emoji: carita de trazo fino (ojos rellenos), con los mismos colores que el resto de las miniaturas.
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, 256, 256); cx.strokeStyle = '#000'; cx.fillStyle = '#000'; cx.lineWidth = 10; cx.lineCap = 'round';
+      cx.beginPath(); cx.arc(128, 128, 84, 0, TAU); cx.stroke();
+      cx.beginPath(); cx.ellipse(100, 106, 11, 16, 0, 0, TAU); cx.ellipse(156, 106, 11, 16, 0, 0, TAU); cx.fill();
+      cx.beginPath(); cx.arc(128, 132, 46, 0.18 * Math.PI, 0.82 * Math.PI); cx.stroke();
+      tc.clearRect(0, 0, 128, 128); tc.imageSmoothingQuality = 'high'; tc.drawImage(c, 0, 0, 256, 256, 0, 0, 128, 128);
+      keepThumb(s.id, tc, t); setTimeout(next, 0); return;
+    }
     // Muy de cerca, las medidas en px se agrandan en vez de ampliar la imagen: la miniatura queda nítida.
     let z = THUMB_ZOOM[s.id] ?? 0.45;
     const prm = defaults(s.id), fz = Math.min(4, Math.max(1, 0.5 / z));
@@ -3710,7 +4116,7 @@ if (true) {
   });
   const waitThumbs = () => {
     const need = STYLES.filter(s => s.id !== 'clipart').length;
-    if (Object.keys(THUMBS).length >= need) post({ type: 'thumbs', thumbs: THUMBS }); else setTimeout(waitThumbs, 300);
+    if (Object.keys(THUMBS).length >= need) post({ type: 'thumbs', thumbs: THUMBS, hi: THUMBS_HI, dim: THUMBS_DIM }); else setTimeout(waitThumbs, 300);
   };
 
   // ---------- Mapas 3D (color base, altura, normal, rugosidad, metálico, oclusión) ----------
@@ -3775,7 +4181,8 @@ if (true) {
     else { const a = mp[id]; for (let i = 0, j = 0; i < a.length; i++, j += 4) { const v = a[i] * 255; im.data[j] = im.data[j + 1] = im.data[j + 2] = v; im.data[j + 3] = 255; } }
     x.putImageData(im, 0, 0); return c;
   };
-  const thumbOf = c => { const t = document.createElement('canvas'); t.width = t.height = 96; const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, 96, 96); return t.toDataURL('image/png'); };
+  // dim: versión al 50 % (transparente) para los mapas bloqueados de la versión Free (el panel no aplica opacidad a imágenes).
+  const thumbOf = (c, dim) => { const t = document.createElement('canvas'); t.width = t.height = 96; const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; if (dim) x.globalAlpha = 0.5; x.drawImage(c, 0, 0, 96, 96); return t.toDataURL('image/png'); };
   const load = m => { state = normalizeState(m.state); if (m.N) state.N = m.N; };
   // Photoshop puede entregar los mensajes como texto JSON o como objeto: se aceptan los dos.
   const parse = d => { if (typeof d === 'string') { try { return JSON.parse(d); } catch (e) { return null; } } return d; };
@@ -3787,7 +4194,7 @@ if (true) {
       if (m.type === 'hello') { post(schema()); if (!thumbsSent) { thumbsSent = true; waitThumbs(); } }
       else if (m.type === 'ping') post({ type: 'pong' });
       else if (m.type === 'fonts') window.__ezFontSource = m.source;
-      else if (m.type === 'thumbColors') { setThumbColors(m.ink, m.bg); if (thumbsSent && Object.keys(THUMBS).length >= STYLES.filter(x => x.id !== 'clipart').length) post({ type: 'thumbs', thumbs: THUMBS }); }
+      else if (m.type === 'thumbColors') { setThumbColors(m.ink, m.bg); if (thumbsSent && Object.keys(THUMBS).length >= STYLES.filter(x => x.id !== 'clipart').length) post({ type: 'thumbs', thumbs: THUMBS, hi: THUMBS_HI, dim: THUMBS_DIM }); }
       else if (m.type === 'render') { load(m); renderTo(out, state); post({ type: 'tile', id: m.id, n: out.width, b64: toB64(out) }); }
       else if (m.type === 'mapSource') {
         const n = m.n, bin = atob(m.b64), x = src3d.getContext('2d'); src3d.width = src3d.height = n;
@@ -3798,7 +4205,7 @@ if (true) {
         // Miniaturas de los mapas a partir de lo que se ve en el lienzo (o de la última textura generada).
         if (!SRC().width) return;
         const mp = computeMaps(m.cfg || {}), previews = {};
-        for (const id of MAP_IDS) previews[id] = thumbOf(mapCanvas(id, mp));
+        for (const id of MAP_IDS) previews[id] = thumbOf(mapCanvas(id, mp), m.dim && id !== 'basecolor');
         post({ type: 'mapsPreviewData', id: m.id, previews });
       }
       else if (m.type === 'mapTile') {

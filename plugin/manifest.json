@@ -2,11 +2,12 @@
   "manifestVersion": 5,
   "id": "com.ezpatterns.photoshop",
   "name": "ezPatterns",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "main": "index.html",
   "host": {
     "app": "PS",
-    "minVersion": "25.0.0"
+    "minVersion": "25.0",
+    "maxVersion": "99.0"
   },
   "entrypoints": [
     {
@@ -83,6 +84,14 @@
         "https://fonts.gstatic.com"
       ]
     },
-    "localFileSystem": "request"
+    "localFileSystem": "request",
+    "launchProcess": {
+      "schemes": [
+        "https"
+      ],
+      "domains": [
+        "https://exchange.adobe.com"
+      ]
+    }
   }
 }

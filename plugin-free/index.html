@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div id="top">
+    <div class="row brand">
+      <img class="logo" src="icons/plugin.png"><span class="bname">ezPatterns</span>
+      <span class="grow"></span>
+      <sp-action-button id="update" size="s">Actualizar</sp-action-button>
+      <div class="tab tab-ico" id="tab-cfg"><span id="cfgLabel" class="cfgl">Configuración</span></div>
+    </div>
+    <div class="status" id="status" style="display:none">Cargando…</div>
+    <div class="tabs">
+      <div class="tab" id="tab-l0">Motivo</div>
+      <div class="tab" id="tab-fx"><sp-checkbox id="fxOn" size="s" checked></sp-checkbox><span id="fxLabel" class="fxl">Filtros</span></div>
+      <div class="tab" id="tab-3d">3D</div>
+      <span class="grow"></span>
+      <div id="tab-rnd" class="tab rbtn" title="Random"><img class="ico" src="icons/shuffle.png"></div>
+    </div>
+  </div>
+  <div id="body"></div>
+  <!-- Motor: la web de ezPatterns, escondida. Genera las texturas y las devuelve; no se muestra. -->
+  <webview id="engine" src="plugin:/web/index.html#engine"></webview>
+  <script src="index.js"></script>
+</body>
+</html>

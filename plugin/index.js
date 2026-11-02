@@ -5,6 +5,25 @@ const uxp = require('uxp');
 const { app, core, imaging, action, constants } = require('photoshop');
 
 const LAYER_NAME = 'ezPatterns';
+// ---------- Edición: 'pro' (paga, completa) o 'free' (gratis, limitada). El armado de los .ccx cambia esta línea. ----------
+const EDITION = 'pro';
+const FREE = EDITION === 'free';
+const PRO_URL = 'https://exchange.adobe.com/';   // se reemplaza por el link de la publicación Pro cuando exista
+const FREE_STYLES = new Set(['dots', 'hatch', 'checker', 'polygons', 'arrows', 'gradient', 'waves', 'tiles', 'herringbone', 'houndstooth', 'spiral', 'maze', 'missoni', 'scales', 'paper', 'grain', 'stipple', 'noise', 'scratch']);
+const FREE_MAX = 1024;
+const styleOK = id => !FREE || FREE_STYLES.has(id);
+let lockNote = null;
+function proOnly(what) {
+  status((LANG === 'es' ? `${what}: disponible en ezPatterns Pro.` : `${what}: available in ezPatterns Pro.`), true);
+  const st = $('status'); if (st) { st.style.display = ''; clearTimeout(lockNote); lockNote = setTimeout(() => { if (typeof devMode !== 'undefined' && !devMode) st.style.display = 'none'; fitBody(); }, 4000); fitBody(); }
+  const b = $('getpro'); if (b) { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 1200); }
+}
+// Mensaje visible unos segundos aunque la línea de estado esté oculta (modo desarrollador apagado).
+function flash(msg, err = false) {
+  status(msg, err);
+  const st = $('status'); if (st) { st.style.display = ''; clearTimeout(lockNote); lockNote = setTimeout(() => { if (typeof devMode !== 'undefined' && !devMode) st.style.display = 'none'; fitBody(); }, 4500); fitBody(); }
+}
+function openPro() { try { require('uxp').shell.openExternal(PRO_URL); } catch (e) { status(PRO_URL); } }
 const $ = id => document.getElementById(id);
 const engine = $('engine');
 
@@ -20,7 +39,7 @@ const UI_EN = {
   'Invertir máscara': 'Invert mask', 'Colores frontal y de fondo de Photoshop': 'Photoshop foreground and background colors',
   'Fuentes': 'Fonts', 'Origen': 'Source', 'Photoshop (incluye Adobe Fonts)': 'Photoshop (includes Adobe Fonts)', 'Google Fonts': 'Google Fonts',
   'Buscar fuente…': 'Search font…', 'Categoría': 'Category', 'Cargar imagen…': 'Load image…', 'Cambiar imagen…': 'Change image…',
-  'Pintado': 'Painted', 'Distorsión': 'Distortion', 'Pincel': 'Brush', 'Lienzo': 'Canvas', 'Aberración cromática': 'Chromatic aberration',
+  'Pintado': 'Painted', 'Distorsión': 'Distortion', 'Pincel': 'Brush', 'Lienzo': 'Canvas', 'Redimensionar lienzo actual': 'Resize current canvas', 'Aberración cromática': 'Chromatic aberration',
   'Desplazamiento': 'Offset', 'Ángulo': 'Angle', 'Grano de película': 'Film grain', 'Cantidad': 'Amount', 'Tamaño': 'Size',
   'Fino': 'Fine', 'Medio': 'Medium', 'Grueso': 'Coarse', 'Ruido': 'Noise', 'Ruido de color': 'Color noise', 'Pixelado': 'Pixelate',
   'Semitono': 'Halftone', 'Modo': 'Mode', 'Una tinta': 'One ink', '3 colores (CMY)': '3 colors (CMY)', '4 colores (CMYK)': '4 colors (CMYK)',
@@ -31,14 +50,15 @@ let EN = {};
 const t = s => (LANG === 'en' ? (UI_EN[s] ?? EN[s] ?? s) : s);
 
 // ---------- Estado ----------
-let schema = null, thumbs = {}, S = null, fontSource = 'system', target = 'layer', maskLayerId = null, maskInvert = false, scalePct = 100, autoRes = true, thumbColors = false;
+let schema = null, thumbs = {}, thumbsHi = {}, thumbsDim = {}, S = null, fontSource = 'system', target = 'layer', maskLayerId = null, maskInvert = false, scalePct = 100, autoRes = true, thumbColors = false;
 const COLOR_TAGS = [['comp', 'Complementarios'], ['analog', 'Análogos'], ['mono', 'Monocromáticos'], ['sepia', 'Sepias'], ['gray', 'Escala de grises'], ['bw', 'Blanco y negro'], ['warm', 'Cálidos'], ['cold', 'Fríos'], ['hi', 'Alto contraste'], ['lo', 'Bajo contraste']];
 const WARP_TAGS = [['warp', 'Fuerza'], ['warpScale', 'Onda'], ['rough', 'Borde']];
 const FX_TAGS = [['blur', 'Desenfoque'], ['paint', 'Pintado'], ['bleed', 'Aberración cromática'], ['grain', 'Grano de película'], ['noise', 'Ruido'], ['pixel', 'Pixelado'], ['ht', 'Semitono'], ['posterize', 'Posterizar']];
+let GOPEN = {}, thumbSize = 2;
 const RND = { color: true, warp: true, fx: false, colorTags: COLOR_TAGS.map(x => x[0]), warpTags: WARP_TAGS.map(x => x[0]), fxTags: ['grain', 'bleed', 'noise', 'ht'], smart: true };
 let fg = '#000000', bg = '#ffffff', fontFamilies = null, imageName = '';
-const save = () => { try { localStorage.setItem('ezps.state', JSON.stringify(S)); localStorage.setItem('ezps.prefs', JSON.stringify({ fontSource, maskInvert, scalePct, autoRes, thumbColors, rnd: RND })); } catch (e) {} };
-try { const p = JSON.parse(localStorage.getItem('ezps.prefs') || 'null'); if (p) { fontSource = p.fontSource || 'system'; maskInvert = !!p.maskInvert; scalePct = Math.min(500, Math.max(100, Math.round((+p.scalePct || 100) / 50) * 50)); autoRes = p.autoRes !== false; thumbColors = p.thumbColors === true; if (p.rnd) for (const k in RND) if (p.rnd[k] !== undefined && Array.isArray(RND[k]) === Array.isArray(p.rnd[k])) RND[k] = p.rnd[k]; } } catch (e) {}
+const save = () => { try { localStorage.setItem('ezps.state', JSON.stringify(S)); localStorage.setItem('ezps.prefs', JSON.stringify({ fontSource, maskInvert, scalePct, autoRes, thumbColors, rnd: RND, gopen: GOPEN, thumbSize })); } catch (e) {} };
+try { const p = JSON.parse(localStorage.getItem('ezps.prefs') || 'null'); if (p) { fontSource = p.fontSource || 'system'; maskInvert = !!p.maskInvert; scalePct = Math.min(500, Math.max(100, Math.round((+p.scalePct || 100) / 50) * 50)); autoRes = p.autoRes !== false; thumbColors = p.thumbColors === true; if (p.gopen && typeof p.gopen === 'object') GOPEN = p.gopen; if (p.thumbSize >= 1 && p.thumbSize <= 4) thumbSize = Math.round(p.thumbSize); if (p.rnd) for (const k in RND) if (p.rnd[k] !== undefined && Array.isArray(RND[k]) === Array.isArray(p.rnd[k])) RND[k] = p.rnd[k]; } } catch (e) {}
 
 const status = (msg, err = false) => { const s = $('status'); s.textContent = msg; s.className = 'status' + (err ? ' err' : ''); };
 const BY = id => schema.styles.find(s => s.id === id);
@@ -71,7 +91,10 @@ window.addEventListener('message', e => {
     schema = m; EN = m.en || {};
     let saved = null; try { saved = JSON.parse(localStorage.getItem('ezps.state') || 'null'); } catch (e) {}
     S = saved && saved.layers ? saved : m.state;
-    S.layer2On = false; S.layer3On = false; if (!['l0', 'fx', '3d', 'cfg'].includes(S.tab)) S.tab = 'l0';
+    S.layer2On = false; S.layer3On = false; if (!['l0', 'fx', '3d', 'cfg', 'rnd'].includes(S.tab)) S.tab = 'l0';
+    S.bgOn = true;   // Fondo arranca siempre tildado
+    S.layers[0].warp = 0; S.layers[0].rough = 0;   // Deformar arranca en 0
+    if (!styleOK(S.layers[0].style)) S.layers[0].style = 'dots';
     ensureMaps();
     if (S.layers[0].blur > 0 && !(S.fx.blur > 0)) S.fx.blur = S.layers[0].blur;
     S.layers[0].blur = 0;
@@ -83,10 +106,10 @@ window.addEventListener('message', e => {
     requestRender();
   }
   else if (m.type === 'thumbs') {
-    const first = !Object.keys(thumbs).length; thumbs = m.thumbs || {};
+    const first = !Object.keys(thumbs).length; thumbs = m.thumbs || {}; thumbsHi = m.hi || {}; thumbsDim = m.dim || {};
     // La primera vez se arma el panel; después solo se cambian las imágenes (no se pierde el desplazamiento).
     if (first) { lastThumbCol = ''; sendThumbColors(); if (schema && S && S.tab === 'l0') build(); }
-    else document.querySelectorAll('.sty img[data-sid]').forEach(im => { const u = thumbs[im.getAttribute('data-sid')]; if (u) im.src = u; });
+    else document.querySelectorAll('.sty img[data-sid]').forEach(im => { const id = im.getAttribute('data-sid'), cl = im.parentNode.classList, u = cl.contains('locked') ? (thumbsDim[id] || thumbs[id]) : cl.contains('on') ? thumbs[id] : (thumbsHi[id] || thumbs[id]); if (u) im.src = u; });
   }
   else if (m.type === 'state') { const keep = S.tab; S = m.state; S.tab = keep; S.layer2On = false; S.layer3On = false; save(); build(); requestRender(); }
   else if (m.type === 'tile') onTile(m);
@@ -119,14 +142,41 @@ function readColors() {
 }
 // Miniaturas de estilos: grises (#cecece / #313131) o con los colores frontal y de fondo de Photoshop.
 let lastThumbCol = '';
+// Miniaturas grises (fondo claro, dibujo oscuro) que acompañan el tema de Photoshop: cuanto más claro el tema,
+// más brillantes. Si cambiás el tema en Preferencias › Interfaz, se adaptan solas.
+const THEME_BG = { darkest: '#1d1d1d', dark: '#323232', light: '#b8b8b8', lightest: '#f0f0f0' };
+function panelLum() {
+  try { const t = document.theme && document.theme.getCurrent && document.theme.getCurrent(); const h = THEME_BG[t]; if (h) return parseInt(h.slice(1, 3), 16) / 255; } catch (e) {}
+  try {
+    const c = getComputedStyle(document.body).backgroundColor, m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c || '');
+    if (m) return (+m[1] * 0.3 + +m[2] * 0.59 + +m[3] * 0.11) / 255;
+  } catch (e) {}
+  return 0.2;
+}
+const hexOfRGB = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+function themeThumbColors() {
+  const L = panelLum(), back = 158 + L * 82, ink = back - 128;   // tema más oscuro ≈ #a5a5a5 / #252525 · más claro ≈ #f0f0f0 / #707070
+  return [hexOfRGB([ink, ink, ink]), hexOfRGB([back, back, back])];
+}
 function sendThumbColors() {
   if (typeof post !== 'function') return;
-  const ink = thumbColors ? fg : '#313131', back = thumbColors ? bg : '#cecece', k = ink + back;
+  const th = thumbColors ? null : ['#222222', '#dddddd'];   // miniaturas: dibujo #222 sobre #ddd
+  const ink = thumbColors ? fg : th[0], back = thumbColors ? bg : th[1], k = ink + back;
   if (k === lastThumbCol) return; lastThumbCol = k;
   try { post({ type: 'thumbColors', ink, bg: back }); } catch (e) { lastThumbCol = ''; }
 }
 readColors();
-setInterval(() => { if (schema && readColors()) requestRender(); }, 800);
+// Si cambia el tema de Photoshop, las miniaturas se repintan con los colores nuevos.
+try { if (document.theme && document.theme.onUpdated) document.theme.onUpdated.addListener(() => { lastThumbCol = ''; sendThumbColors(); }); } catch (e) {}
+setInterval(() => { if (!thumbColors && Object.keys(thumbs).length) sendThumbColors(); }, 2000);
+// Los colores de Photoshop ya no regeneran la capa: se toman solo al crear un motivo nuevo, o con los botones
+// «Aplicar tinta» / «Aplicar fondo» (abajo de todo en Motivo). Acá solo se actualizan las muestras de color.
+setInterval(() => { if (schema) readColors(); }, 800);
+// Colores de la capa: los que tenía al crearse (o los que le aplicaste); si no tiene, los de Photoshop.
+const layerInk = () => (S && S.inkCol) || fg;
+const layerBg = () => (S && S.bgCol) || bg;
+let keepColsOnce = false;   // Random ×1 ya eligió colores: no pisarlos con los de Photoshop
+function willCreateLayer() { try { const d = app.activeDocument; return !(d && activeEzLayer(d, isPixelLayer)); } catch (e) { return true; } }
 
 // ---------- Pedir una textura al motor ----------
 let renderTimer = null, reqId = 0, pending = null, busy = false, liveOn = true;
@@ -162,13 +212,20 @@ function scaleState(st, f) {
 }
 function sendRender() {
   const info = docInfo();
+  if (FREE && info && Math.max(info.W, info.H) > FREE_MAX) { proOnly(LANG === 'es' ? `Documentos de más de ${FREE_MAX} px` : `Documents over ${FREE_MAX} px`); return; }
+  if (!styleOK(S.layers[0].style)) S.layers[0].style = 'dots';
   if (!info) { status(LANG === 'es' ? 'Abrí o creá un documento: su tamaño es el tamaño del motivo.' : 'Open or create a document: its size is the pattern size.'); return; }
   const st = JSON.parse(JSON.stringify(S));
   st.layer2On = false; st.layer3On = false; if (st.fx) st.fx.nm = 0;
   if (target === 'mask') {
     // Máscara: blanco = se ve la capa, negro = se oculta. La tinta de la textura muestra la capa (o la oculta, invertida).
     st.layers[0].ink = maskInvert ? '#000000' : '#ffffff'; st.bg = maskInvert ? '#ffffff' : '#000000'; st.bgAlpha = 100; st.layers[0].inkOff = false;
-  } else { st.layers[0].ink = fg; st.bg = bg; st.bgAlpha = S.bgOn === false ? 0 : 100; st.layers[0].inkOff = false; }
+  } else {
+    // Motivo nuevo (no hay capa de ezPatterns elegida): toma los colores frontal y de fondo de Photoshop.
+    if (!keepColsOnce && (willCreateLayer() || !S.inkCol)) { S.inkCol = fg; S.bgCol = bg; save(); }
+    keepColsOnce = false;
+    st.layers[0].ink = layerInk(); st.bg = layerBg(); st.bgAlpha = S.bgOn === false ? 0 : 100; st.layers[0].inkOff = false;
+  }
   scaleState(st, scaleFactor(info));
   pending = { id: ++reqId, N: info.N, big: info.big };
   status(LANG === 'es' ? 'Generando…' : 'Generating…');
@@ -219,12 +276,19 @@ function findLayer(layers, pred) {
 const isEzLayer = l => !!l && /^ezPatterns(\s|$)/i.test(String(l.name || ''));
 let LSTATE = {};
 try { LSTATE = JSON.parse(localStorage.getItem('ezps.layers') || '{}') || {}; } catch (e) { LSTATE = {}; }
-const lkey = (doc, l) => doc.id + ':' + l.id;
+// Clave de cada capa: el archivo (si está guardado) + el id de la capa, que Photoshop conserva en el PSD.
+// Así los ajustes se recuperan aunque cierres y vuelvas a abrir el documento. La clave por id de documento
+// (válida solo en esta sesión) queda de respaldo.
+const docKey = doc => { try { const p = doc.path; if (p) return 'f:' + p; } catch (e) {} return 'd:' + doc.id; };
+const lkey = (doc, l) => docKey(doc) + ':' + l.id;
+const lkeyAlt = (doc, l) => 'd:' + doc.id + ':' + l.id;
+const savedFor = (doc, l) => (l && (LSTATE[lkey(doc, l)] || LSTATE[lkeyAlt(doc, l)])) || null;
 let lastActiveKey = null;
 function rememberLayer(doc, l, st, ink, back) {
   if (!doc || !l) return;
-  const k = lkey(doc, l); lastActiveKey = k;
-  delete LSTATE[k]; LSTATE[k] = { S: JSON.parse(JSON.stringify(st || S)), scalePct, ink: ink || fg, bg: back || bg };
+  const k = lkey(doc, l), k2 = lkeyAlt(doc, l); lastActiveKey = k;
+  const rec = { S: JSON.parse(JSON.stringify(st || S)), scalePct, ink: ink || layerInk(), bg: back || layerBg() };
+  delete LSTATE[k]; LSTATE[k] = rec; if (k2 !== k) { delete LSTATE[k2]; LSTATE[k2] = rec; }
   const keys = Object.keys(LSTATE); while (keys.length > 150) delete LSTATE[keys.shift()];
   try { localStorage.setItem('ezps.layers', JSON.stringify(LSTATE)); } catch (e) {}
 }
@@ -239,13 +303,16 @@ function watchLayer() {
   const l = activeLayer(doc), k = l ? lkey(doc, l) : null;
   if (k === lastActiveKey) return;
   lastActiveKey = k;
-  const saved = k && isEzLayer(l) && LSTATE[k];
-  if (!saved) return;
+  const saved = k && isEzLayer(l) && savedFor(doc, l);
+  if (!saved) {
+    if (l && isEzLayer(l)) flash(LANG === 'es' ? `«${l.name}» no tiene ajustes guardados: los cambios van a una capa nueva, sin tocar esta.` : `“${l.name}” has no saved settings: changes go to a new layer, leaving this one untouched.`);
+    return;
+  }
   const tab = S.tab; S = JSON.parse(JSON.stringify(saved.S)); S.tab = tab;
   if (saved.scalePct) scalePct = saved.scalePct;
   clearTimeout(renderTimer); save(); build();
   // Cada capa recuerda también sus colores: se pasan a los colores frontal y de fondo de Photoshop.
-  if (saved.ink && saved.bg && (saved.ink !== fg || saved.bg !== bg)) setPSColors(saved.ink, saved.bg).catch(() => {});
+  if (!S.inkCol && saved.ink) { S.inkCol = saved.ink; S.bgCol = saved.bg; }
   status((LANG === 'es' ? 'Ajustes de «' : 'Settings of “') + l.name + (LANG === 'es' ? '»' : '”'));
 }
 setInterval(watchLayer, 600);
@@ -409,9 +476,14 @@ function stepBackIfMerging(doc) {
   try {
     const hs = doc.activeHistoryState, a = activeLayer(doc);
     if (!lastHist || !hs || lastHist.doc !== doc.id || hs.id !== lastHist.state || Date.now() - lastHist.t > MERGE_MS) return;
-    if (!a || a.id !== lastHist.layer) return;
+    if (!a || a.id !== lastHist.layer || lastHist.created) return;   // si el paso anterior creó la capa, no se junta
     const states = doc.historyStates, i = states.findIndex(s => s.id === hs.id);
-    if (i > 0) doc.activeHistoryState = states[i - 1];
+    if (i > 0) {
+      doc.activeHistoryState = states[i - 1];
+      // Volver un paso puede cambiar la capa elegida: si pasó, se deshace la vuelta y no se junta.
+      const b = activeLayer(doc);
+      if (!b || b.id !== lastHist.layer) doc.activeHistoryState = hs;
+    }
   } catch (e) {}
 }
 async function writeLayer(m) {
@@ -421,12 +493,15 @@ async function writeLayer(m) {
     if (String(doc.mode).indexOf('RGB') < 0) throw new Error(LANG === 'es' ? 'El documento tiene que estar en modo RGB.' : 'The document must be in RGB mode.');
     stepBackIfMerging(doc);
     await withHistory(ctx, doc, 'ezPatterns', async () => {
-    let layer = activeEzLayer(doc, isPixelLayer);
+    let layer = activeEzLayer(doc, isPixelLayer), created = false;
+    // Una capa de ezPatterns de la que no tenemos los ajustes (por ejemplo, de otra sesión) no se pisa: se crea una nueva.
+    if (layer && !savedFor(doc, layer)) layer = null;
     if (!layer) {
       // Una capa vacía recién creada se usa directamente (y se renombra); si tiene algo, se crea una capa nueva encima.
       const a = activeLayer(doc);
       if (a && isPixelLayer(a) && !a.isBackgroundLayer && isEmptyLayer(a)) { layer = a; try { a.name = newEzName(doc); } catch (e) {} }
       else { const name = newEzName(doc); layer = doc.createPixelLayer ? await doc.createPixelLayer({ name }) : await doc.createLayer({ name }); }
+      created = true;
     }
     if (!m.isMap && !viewMap) await unisolate(doc);
     const img = await imaging.createImageDataFromBuffer(tileTo(decode(m.b64), m.n, W, H, 4), { width: W, height: H, components: 4, colorSpace: 'RGB' });
@@ -435,7 +510,7 @@ async function writeLayer(m) {
     if (m.isMap) { await isolate(doc, layer); status(LANG === 'es' ? `Mapa en «${layer.name}» (modo normal, el resto oculto)` : `Map on “${layer.name}” (normal mode, others hidden)`); return; }
     rememberLayer(doc, layer);
     status(`${LANG === 'es' ? 'Listo' : 'Done'} · «${layer.name}» · ${m.n} px`);
-    lastHist = { doc: doc.id, layer: layer.id, t: Date.now(), state: null };
+    lastHist = { doc: doc.id, layer: layer.id, t: Date.now(), state: null, created };
     });
     try { if (lastHist) lastHist.state = doc.activeHistoryState.id; } catch (e) { lastHist = null; }
   }, { commandName: 'ezPatterns' });
@@ -553,6 +628,10 @@ if (previewCmd) syncPreview();
 
 // ---------- Barra de arriba ----------
 function translateStatic() {
+  if (FREE) {
+    const bn = document.querySelector('.bname'); if (bn) bn.textContent = 'ezPatterns Free';
+    if (!$('getpro')) { const g = mk('div', 'getpro', 'Pro'); g.id = 'getpro'; g.setAttribute('title', LANG === 'es' ? 'Pasate a ezPatterns Pro: todos los estilos, Random ×3, exportar 3D y lienzos grandes' : 'Get ezPatterns Pro: all styles, Random ×3, 3D export and large canvases'); g.addEventListener('click', openPro); const u = $('update'); u.parentNode.insertBefore(g, u); }
+  }
   $('update').textContent = t('Actualizar');
   $('update').style.display = liveOn ? 'none' : '';
   $('cfgLabel').textContent = t('Configuración'); $('tab-rnd').setAttribute('title', t('Random'));
@@ -567,6 +646,7 @@ function setLive(on) { liveOn = on; reflect('live', on); $('update').style.displ
 // Nuevo motivo: documento cuadrado del tamaño elegido (desde el menú del panel); el documento es el tile.
 const DOC_SIZES = [512, 1024, 2048, 4096];
 async function newPatternDoc(n) {
+  if (FREE && n > FREE_MAX) { proOnly(n + ' px'); return; }
   try {
     await core.executeAsModal(async () => {
       await app.createDocument({ name: `ezPatterns ${n}`, width: n, height: n, resolution: 72, mode: 'RGBColorMode', fill: 'white' });
@@ -584,7 +664,7 @@ let patReq = 0;
 function exportPatFile() {
   const info = docInfo();
   if (!info || !schema) { status(LANG === 'es' ? 'Abrí o creá un documento primero.' : 'Open or create a document first.', true); return; }
-  const st = JSON.parse(JSON.stringify(S)); st.layer2On = false; st.layer3On = false; if (st.fx) st.fx.nm = 0; st.layers[0].ink = fg; st.bg = bg; st.bgAlpha = S.bgOn === false ? 0 : 100; st.layers[0].inkOff = false;
+  const st = JSON.parse(JSON.stringify(S)); st.layer2On = false; st.layer3On = false; if (st.fx) st.fx.nm = 0; st.layers[0].ink = layerInk(); st.bg = layerBg(); st.bgAlpha = S.bgOn === false ? 0 : 100; st.layers[0].inkOff = false;
   scaleState(st, scaleFactor(info));
   status(LANG === 'es' ? 'Armando el .pat…' : 'Building the .pat…');
   post({ type: 'pat', id: ++patReq, state: st, N: info.N, name: 'ezPatterns' });
@@ -615,7 +695,7 @@ function section(host, title, actions) {
   (actions || []).forEach(a => h.appendChild(a));
   s.appendChild(h); host.appendChild(s); return s;
 }
-const changed = (rebuild = false) => { save(); if (rebuild) build(); requestRender(); };
+const changed = (rebuild = false) => { lastRandom = null; save(); if (rebuild) build(); requestRender(); };
 function slider(host, label, min, max, step, get, set, unit = '', after = null) {
   const w = mk('div', 'ctl'), s = document.createElement('sp-slider');
   s.setAttribute('min', min); s.setAttribute('max', max); s.setAttribute('step', step); s.setAttribute('value', get()); s.setAttribute('show-value', 'true');
@@ -660,12 +740,15 @@ function build() {
 }
 
 function styleTile(s, sel, onClick, src = false) {
-  const b = mk('div', 'sty' + (sel ? ' on' : ''));
-  if (s.id === 'clipart') { const im = document.createElement('img'); im.src = 'icons/emoji.png'; b.appendChild(im); }
-  else if (thumbs[s.id]) { const im = document.createElement('img'); im.src = thumbs[s.id]; im.setAttribute('data-sid', s.id); b.appendChild(im); }
+  const locked = !styleOK(s.id);
+  const b = mk('div', 'sty' + (sel ? ' on' : '') + (locked ? ' locked' : ''));
+  if (locked) { const inner = onClick; onClick = () => proOnly(t(s.name)); void inner; }
+  if (s.id === 'clipart' && !thumbs.clipart) { const im = document.createElement('img'); im.src = 'icons/emoji.png'; b.appendChild(im); }
+  else if (thumbs[s.id]) { const im = document.createElement('img'); im.src = locked ? (thumbsDim[s.id] || thumbs[s.id]) : sel ? thumbs[s.id] : (thumbsHi[s.id] || thumbs[s.id]); im.setAttribute('data-sid', s.id); b.appendChild(im); }
   else b.appendChild(mk('div', 'ph', '·'));
   b.appendChild(mk('div', 'nm', t(s.name)));
-  b.setAttribute('title', t(s.name));
+  b.setAttribute('title', t(s.name) + (locked ? ' · Pro' : ''));
+  if (locked) { const lk = document.createElement('img'); lk.className = 'lockico'; lk.src = 'icons/lock.png'; b.appendChild(lk); }
   b.addEventListener('click', onClick);
   return b;
 }
@@ -677,14 +760,25 @@ function buildPattern(host) {
   slider(sc, 'Escala', 100, 500, 50, () => scalePct, v => { scalePct = v; }, '%');
   // Grilla de estilos por grupo
   for (const [gname, ids] of schema.groups) {
-    const s = section(host, gname), g = mk('div', 'grid');
+    // Grupos plegables: «Formas básicas» arranca abierto; el resto se abre tocando el título (se recuerda).
+    const open = GOPEN[gname] ?? gname === 'Formas básicas';
+    const s = section(host, gname), g = mk('div', 'grid'), title = s.querySelector('.sec-title');
+    const arrow = document.createElement('img'); arrow.className = 'gchev'; arrow.src = open ? 'icons/chev-d.png' : 'icons/chev-r.png'; title.insertBefore(arrow, title.firstChild); title.classList.add('gtitle');
+    if (!open && ids.includes(l.style)) title.appendChild(mk('span', 'gsel', t(BY(l.style).name)));
+    title.addEventListener('click', () => { GOPEN[gname] = !open; save(); build(); });
+    if (!open) continue;
     for (const id of ids) { const st = BY(id); if (st) g.appendChild(styleTile(st, l.style === id, () => { l.style = id; changed(true); })); }
     if (gname === 'Texturas' && BY(l.style) && BY(l.style).hidden) g.appendChild(styleTile(BY(l.style), true, () => {}));
     s.appendChild(g);
   }
-  const s2 = section(host, 'Personalizado'), g2 = mk('div', 'grid src');
-  for (const st of schema.styles.filter(x => x.source && !x.hidden)) g2.appendChild(styleTile(st, l.style === st.id, () => { l.style = st.id; changed(true); }, true));
-  s2.appendChild(g2);
+  {
+    const gname = 'Personalizado', open = GOPEN[gname] ?? false, srcs = schema.styles.filter(x => x.source && !x.hidden);
+    const s2 = section(host, gname), g2 = mk('div', 'grid src'), title = s2.querySelector('.sec-title');
+    const arrow = document.createElement('img'); arrow.className = 'gchev'; arrow.src = open ? 'icons/chev-d.png' : 'icons/chev-r.png'; title.insertBefore(arrow, title.firstChild); title.classList.add('gtitle');
+    if (!open && srcs.some(x => x.id === l.style)) title.appendChild(mk('span', 'gsel', t(BY(l.style).name)));
+    title.addEventListener('click', () => { GOPEN[gname] = !open; save(); build(); });
+    if (open) { for (const st of srcs) g2.appendChild(styleTile(st, l.style === st.id, () => { l.style = st.id; changed(true); }, true)); s2.appendChild(g2); }
+  }
 
   // Ajustes del estilo
   const p = P(), st = BY(l.style);
@@ -710,20 +804,29 @@ function buildPattern(host) {
   }
 
   // Deformar
-  const df = section(host, 'Deformar');
+  const df = section(host, 'Deformar', [smallBtn('Restablecer', () => { l.warp = 0; l.warpScale = 3; l.rough = 0; changed(true); })]);
   slider(df, 'Fuerza', 0, 40, 0.5, () => l.warp, v => { l.warp = v; }, 'px');
   slider(df, 'Onda', 1, 16, 1, () => l.warpScale, v => { l.warpScale = v; });
   slider(df, 'Borde', 0, 100, 1, () => l.rough, v => { l.rough = v; }, '%');
-  const sr = mk('div', 'row seedrow');
-  const sf = document.createElement('sp-textfield'); sf.setAttribute('size', 's'); sf.setAttribute('value', String(l.seed)); sf.value = String(l.seed); sf.style.width = '68px';
-  sf.addEventListener('change', e => { l.seed = Math.max(1, Math.min(999999, Math.round(+e.target.value) || 1)); changed(); });
-  sr.appendChild(mk('span', 'lbl', t('Semilla'))); sr.appendChild(sf);
-  const rv = mk('div', 'rbtn'), ri = document.createElement('img'); ri.className = 'ico'; ri.src = 'icons/shuffle.png'; rv.appendChild(ri);
-  rv.setAttribute('title', t('Otra variación')); rv.addEventListener('click', () => { l.seed = 1 + Math.floor(Math.random() * 999998); changed(true); });
-  sr.appendChild(rv); sr.appendChild(mk('span', 'grow'));
-  // Fondo: apagado, la capa queda solo con la tinta y el fondo transparente.
-  check(sr, 'Fondo', () => S.bgOn !== false, v => { S.bgOn = v; });
-  df.appendChild(sr);
+
+  // Color: la capa guarda sus colores. «Aplicar colores» le pasa los de Photoshop (frontal = tinta, fondo = fondo);
+  // el botón de random sortea una paleta según las etiquetas de Color de la pestaña Random.
+  const cs = section(host, 'Color'), cr = mk('div', 'row colrow');
+  // Orden: casilla Fondo, Aplicar colores y, a la derecha, colores al azar.
+  check(cr, 'Fondo', () => S.bgOn !== false, v => { S.bgOn = v; });
+  const pair = mk('div', 'pspair'), sb = mk('div', 'pssw psbg'), sf2 = mk('div', 'pssw psfg');
+  sb.id = 'swBg'; sf2.id = 'swFg'; sb.style.backgroundColor = bg; sf2.style.backgroundColor = fg;
+  pair.appendChild(sb); pair.appendChild(sf2);
+  const ab = mk('div', 'ibtn colbtn'); ab.appendChild(pair); ab.appendChild(mk('span', null, t('Aplicar colores')));
+  ab.setAttribute('title', LANG === 'es' ? 'Tinta = color frontal, fondo = color de fondo de Photoshop' : 'Ink = foreground, background = Photoshop background color');
+  ab.addEventListener('click', () => { S.inkCol = fg; S.bgCol = bg; save(); requestRender(true); });
+  cr.appendChild(ab);
+  cr.appendChild(mk('span', 'grow'));
+  const rc = mk('div', 'ibtn colbtn ionly'), rci = document.createElement('img'); rci.className = 'ico'; rci.src = 'icons/shuffle.png'; rc.appendChild(rci);
+  rc.setAttribute('title', LANG === 'es' ? 'Colores al azar' : 'Random colors');
+  rc.addEventListener('click', () => { const was = RND.color; RND.color = true; const c = randomColors(); RND.color = was; S.inkCol = c.i1; S.bgCol = c.bg; save(); keepColsOnce = true; requestRender(true); });
+  cr.appendChild(rc);
+  cs.appendChild(cr);
 }
 
 // Emojis: categoría + grilla; cada toque suma o saca ese emoji.
@@ -814,7 +917,7 @@ function mapsCfg() {
   return c;
 }
 let previews = {}, mapTimer = null, mapReq = 0, viewMap = null, viewReq = 0;
-function requestMapPreviews() { clearTimeout(mapTimer); mapTimer = setTimeout(() => post({ type: 'mapsPreview', id: ++mapReq, cfg: mapsCfg() }), 200); }
+function requestMapPreviews() { clearTimeout(mapTimer); mapTimer = setTimeout(() => post({ type: 'mapsPreview', id: ++mapReq, cfg: mapsCfg(), dim: FREE }), 200); }
 function onMapPreviews(m) {
   if (m.id !== mapReq) return;
   previews = m.previews || {};
@@ -825,6 +928,7 @@ const mapChanged = () => { save(); requestMapPreviews(); if (viewMap) requestVie
 function requestViewMap() { clearTimeout(viewTimer); viewTimer = setTimeout(() => post({ type: 'mapTile', id: ++viewReq, which: viewMap, cfg: mapsCfg() }), 220); }
 let viewTimer = null;
 function setViewMap(id) {
+  if (FREE && id && id !== 'basecolor') { proOnly(LANG === 'es' ? 'Ver el mapa en el lienzo' : 'Show the map on the canvas'); return; }
   viewMap = viewMap === id || id === 'basecolor' ? null : id;
   for (const [mid] of MAPS) { const sec = $('ms-' + mid); if (sec) sec.className = 'sec' + (viewMap === mid ? ' mapsel' : ''); }
   if (viewMap) { status(LANG === 'es' ? 'Mostrando el mapa en el lienzo.' : 'Showing the map on the canvas.'); requestViewMap(); }
@@ -835,11 +939,17 @@ function mapSection(host, id, name, settings) {
   const c = document.createElement('sp-checkbox'); c.setAttribute('size', 's'); if (S.maps.sel[id]) c.setAttribute('checked', '');
   c.addEventListener('change', e => { S.maps.sel[id] = !!e.target.checked; save(); });
   h.appendChild(c); h.appendChild(mk('span', null, t(name))); h.appendChild(mk('span', 'line'));
-  h.appendChild(smallBtn('Exportar', () => exportMaps([id], false)));
+  h.appendChild(smallBtn(FREE ? 'Exportar · Pro' : 'Exportar', () => exportMaps([id], false)));
   s.appendChild(h);
   const row = mk('div', 'map'), im = document.createElement('img'); im.id = 'mt-' + id; if (previews[id]) im.src = previews[id];
-  im.setAttribute('title', LANG === 'es' ? 'Ver en el lienzo' : 'Show on canvas'); im.addEventListener('click', () => setViewMap(id));
-  const opts = mk('div', 'opts'); row.appendChild(im); row.appendChild(opts); s.appendChild(row);
+  // Free: la vista previa se ve en el panel, pero no se pasa al lienzo (desde ahí se podría guardar).
+  const lockedMap = FREE && id !== 'basecolor';
+  im.setAttribute('title', lockedMap ? (LANG === 'es' ? 'Ver en el lienzo · Pro' : 'Show on canvas · Pro') : (LANG === 'es' ? 'Ver en el lienzo' : 'Show on canvas'));
+  im.addEventListener('click', () => lockedMap ? proOnly(LANG === 'es' ? 'Ver el mapa en el lienzo' : 'Show the map on the canvas') : setViewMap(id));
+  const opts = mk('div', 'opts');
+  if (lockedMap) { const box = mk('div', 'mapbox'), lk = document.createElement('img'); lk.className = 'maplock'; lk.src = 'icons/lock.png'; box.appendChild(im); box.appendChild(lk); row.appendChild(box); }
+  else row.appendChild(im);
+  row.appendChild(opts); s.appendChild(row);
   if (settings) settings(opts);
   host.appendChild(s);
 }
@@ -860,13 +970,13 @@ function build3d(host) {
   fr.appendChild(mk('span', 'hint grow', t('Carpeta') + ': ' + (folderName || '—')));
   fr.appendChild(smallBtn('Elegir carpeta…', async () => { if (await pickFolder(true)) build(); }));
   ex.appendChild(fr);
-  const go = document.createElement('sp-button'); go.setAttribute('variant', 'primary'); go.setAttribute('size', 's'); go.textContent = t('Exportar seleccionados');
+  const go = document.createElement('sp-button'); go.setAttribute('variant', 'primary'); go.setAttribute('size', 's'); go.textContent = t('Exportar seleccionados') + (FREE ? ' · Pro' : '');
   go.addEventListener('click', () => { const ids = MAPS.map(x => x[0]).filter(id => M.sel[id]); if (ids.length) exportMaps(ids, true); else status(LANG === 'es' ? 'Marcá al menos un mapa.' : 'Select at least one map.', true); });
   ex.appendChild(go);
   // Mapas: salen de lo que se ve en el lienzo (todas las capas visibles juntas).
   const lr = mk('div', 'row'); lr.appendChild(mk('span', 'grow'));
   lr.appendChild(smallBtn('Leer lienzo', () => refresh3d(0))); ex.appendChild(lr);
-  mapSection(host, 'basecolor', 'Color base', o => o.appendChild(mk('div', 'hint', LANG === 'es' ? 'Lo que se ve en el lienzo, tal cual.' : 'What you see on the canvas, as is.')));
+  mapSection(host, 'basecolor', 'Color base');
   mapSection(host, 'height', 'Altura', o => {
     mcheck(o, 'Invertir', () => M.height.invert, v => { M.height.invert = v; });
     mslider(o, 'Suavizado', 0, 8, 1, () => M.height.blur, v => { M.height.blur = v; }, 'px');
@@ -903,9 +1013,10 @@ async function pickFolder(ask) {
 }
 let exportReq = 0, exportMode = null;
 function exportMaps(ids, toFolder) {
+  if (FREE) { proOnly(LANG === 'es' ? 'Exportar mapas 3D' : 'Export 3D maps'); return; }
   const info = docInfo();
   if (!info || !schema) { status(LANG === 'es' ? 'Abrí o creá un documento primero.' : 'Open or create a document first.', true); return; }
-  const st = JSON.parse(JSON.stringify(S)); st.layer2On = false; st.layer3On = false; if (st.fx) st.fx.nm = 0; st.layers[0].ink = fg; st.bg = bg; st.bgAlpha = S.bgOn === false ? 0 : 100; st.layers[0].inkOff = false;
+  const st = JSON.parse(JSON.stringify(S)); st.layer2On = false; st.layer3On = false; if (st.fx) st.fx.nm = 0; st.layers[0].ink = layerInk(); st.bg = layerBg(); st.bgAlpha = S.bgOn === false ? 0 : 100; st.layers[0].inkOff = false;
   scaleState(st, scaleFactor(info));
   exportMode = { id: ++exportReq, toFolder, ids };
   status(LANG === 'es' ? 'Leyendo el lienzo…' : 'Reading the canvas…');
@@ -950,7 +1061,7 @@ async function setPSColors(ink, back) {
 }
 function randomState(base) {
   const st = JSON.parse(JSON.stringify(base)), L = st.layers[0];
-  const procedural = schema.styles.filter(s => !s.source && !s.hidden);
+  const procedural = schema.styles.filter(s => !s.source && !s.hidden && styleOK(s.id));
   L.style = rpick(procedural).id; L.seed = 1 + Math.floor(rr() * 999998);
   const p = L.params[L.style] = {};
   for (const q of BY(L.style).params) {
@@ -993,7 +1104,7 @@ const hsl = (h, s, l) => {
 };
 function randomColors() {
   const tags = (RND.colorTags || []).filter(k => COLOR_TAGS.some(x => x[0] === k));
-  if (!RND.color || !tags.length) return { bg, i1: fg, i2: fg };
+  if (!RND.color || !tags.length) return { bg: layerBg(), i1: layerInk(), i2: layerInk() };
   const ri = (a, b) => a + rr() * (b - a), h = ri(0, 360), dark = rr() < 0.25, L = (light, darkL) => (dark ? darkL : light);
   const k = rpick(tags);
   const warmH = () => (rr() < 0.75 ? ri(0, 55) : ri(330, 360)), coldH = () => ri(170, 260);
@@ -1009,7 +1120,7 @@ function randomColors() {
     case 'hi': return { bg: hsl(h, ri(10, 30), L(ri(94, 98), ri(3, 7))), i1: hsl(h + ri(-20, 20), ri(70, 100), L(ri(10, 20), ri(85, 92))), i2: hsl(h + 180, ri(80, 100), L(ri(35, 45), ri(60, 70))) };
     case 'lo': { const bl = ri(55, 75); return { bg: hsl(h, ri(15, 35), bl), i1: hsl(h + ri(-15, 15), ri(20, 40), bl - ri(12, 20)), i2: hsl(h + ri(-25, 25), ri(20, 40), bl + ri(8, 14)) }; }
   }
-  return { bg, i1: fg, i2: fg };
+  return { bg: layerBg(), i1: layerInk(), i2: layerInk() };
 }
 function renderOnce(st, ink, back, bgOn, info) {
   const s = JSON.parse(JSON.stringify(st)); s.layer2On = false; s.layer3On = false; if (s.fx) s.fx.nm = 0;
@@ -1021,22 +1132,30 @@ function renderOnce(st, ink, back, bgOn, info) {
 async function randomX1() {
   if (!schema || !docInfo()) { status(LANG === 'es' ? 'Abrí o creá un documento primero.' : 'Open or create a document first.', true); return; }
   const c = randomColors(), st = randomState(S); st.tab = S.tab;
-  if (RND.color) { try { await setPSColors(c.i1, c.bg); } catch (e) { status((e && e.message) || String(e), true); } }
-  S = st; save(); requestRender(true);
+  st.inkCol = c.i1; st.bgCol = c.bg;   // los colores van a la capa, no a los de Photoshop
+  S = st; save(); keepColsOnce = true; requestRender(true); lastRandom = { kind: 'x1' };
   status(LANG === 'es' ? 'Random ×1 · ' + t(BY(S.layers[0].style).name) : 'Random ×1 · ' + t(BY(S.layers[0].style).name));
 }
+// Último Random aplicado: «Otra variación» rehace ese mismo resultado con otra semilla.
+let lastRandom = null;   // { kind: 'x1' } | { kind: 'x3', plan, c }
 async function randomX3() {
+  const c = randomColors(), plan = [
+    { st: randomState(S), ink: c.i1, bgOn: true, blend: 'NORMAL', opacity: 100 },
+    // Capas 2 y 3: siempre con fondo, nunca en modo normal y con al menos 20 % de opacidad.
+    { st: randomState(S), ink: c.i2, bgOn: true, blend: rpick(RBLEND), opacity: 40 + Math.round(rr() * 60) },
+    { st: randomState(S), ink: rr() < 0.5 ? c.i1 : c.i2, bgOn: true, blend: rpick(RBLEND), opacity: 20 + Math.round(rr() * 80) },
+  ];
+  await applyX3(plan, c);
+}
+// Arma (o rehace) las 3 capas de un plan; se usa en Random ×3 y en «Otra variación» después de un ×3.
+async function applyX3(plan, c) {
   const info = docInfo();
   if (!schema || !info) { status(LANG === 'es' ? 'Abrí o creá un documento primero.' : 'Open or create a document first.', true); return; }
   if (info.big) { status(LANG === 'es' ? 'Random ×3 no está disponible en lienzos grandes (más de 4096 × 4096 px).' : 'Random ×3 is not available on large canvases.', true); return; }
   status(LANG === 'es' ? 'Generando 3 capas…' : 'Generating 3 layers…');
-  const c = randomColors(), plan = [
-    { st: randomState(S), ink: c.i1, bgOn: true, blend: 'NORMAL', opacity: 100 },
-    { st: randomState(S), ink: c.i2, bgOn: false, blend: rpick(RBLEND), opacity: 50 + Math.round(rr() * 50) },
-    { st: randomState(S), ink: rr() < 0.5 ? c.i1 : c.i2, bgOn: false, blend: rpick(RBLEND), opacity: 40 + Math.round(rr() * 60) },
-  ];
+  lastRandom = { kind: 'x3', c, plan: plan.map(p => ({ st: JSON.parse(JSON.stringify(p.st)), ink: p.ink, bgOn: p.bgOn, blend: p.blend, opacity: p.opacity })) };
   try {
-    for (const p of plan) { p.st.bgOn = p.bgOn; p.tile = await renderOnce(p.st, p.ink, c.bg, p.bgOn, info); }
+    for (const p of plan) { p.st.bgOn = p.bgOn; p.st.inkCol = p.ink; p.st.bgCol = c.bg; p.tile = await renderOnce(p.st, p.ink, c.bg, p.bgOn, info); }
     let keepLayer = null;
     await core.executeAsModal(async (ctx) => {
       const { doc, W, H } = docInfo();
@@ -1082,7 +1201,6 @@ async function randomX3() {
     }, { commandName: 'ezPatterns · Random ×3' });
     // El panel queda con la última capa (la de arriba) y sus colores.
     const last = plan.find(p => p.layer && p.layer.id === keepLayer) || plan[2]; const tab = S.tab; S = JSON.parse(JSON.stringify(last.st)); S.tab = tab; save();
-    if (RND.color) { try { await setPSColors(last.ink, c.bg); } catch (e) {} }
     if (S.tab === '3d') refresh3d();
     if (RND.smart) { status((LANG === 'es' ? 'Listo · objeto inteligente con: ' : 'Done · smart object with: ') + plan.map(p => t(BY(p.st.layers[0].style).name)).join(' + ')); return; }
     status(LANG === 'es' ? 'Listo · 3 capas: ' + plan.map(p => t(BY(p.st.layers[0].style).name)).join(' + ') : 'Done · 3 layers: ' + plan.map(p => t(BY(p.st.layers[0].style).name)).join(' + '));
@@ -1115,19 +1233,39 @@ function buildRandom(host) {
   group('Color', 'color', 'colorTags', COLOR_TAGS);
   group('Deformar', 'warp', 'warpTags', WARP_TAGS);
   group('Filtros', 'fx', 'fxTags', FX_TAGS);
-  // Random ×3 como objeto inteligente (una sola capa) o como carpeta con 3 capas editables.
-  const so = section(host, 'Random ×3');
-  check(so, 'Como objeto inteligente', () => RND.smart, v => { RND.smart = v; save(); }, false, () => {});
-  so.appendChild(mk('div', 'hint cfg-hint', LANG === 'es' ? 'Una sola capa: se puede mover, transformar o filtrar sin romper nada. Con el objeto elegido, Random ×3 lo reemplaza por otro. Apagado: carpeta con 3 capas para retocar una por una.' : 'A single layer you can move, transform or filter non-destructively. With it selected, Random ×3 replaces it. Off: a folder with 3 editable layers.'));
+  // Random ×3 como objeto inteligente (una sola capa) o como carpeta con 3 capas editables: casilla en el título.
+  const sc = document.createElement('sp-checkbox'); sc.setAttribute('size', 's'); sc.textContent = t('Como objeto inteligente'); if (RND.smart) sc.setAttribute('checked', '');
+  sc.addEventListener('change', e => { RND.smart = !!e.target.checked; save(); });
+  const so = section(host, 'Random ×3', [sc]); so.classList.add('rnd3');
   const btns = mk('div', 'cfg-btns rnd-btns');
   const bt = (label, fn) => { const b = mk('div', 'ibtn'), im = document.createElement('img'); im.className = 'ico'; im.src = 'icons/shuffle.png'; b.appendChild(im); const [w1, w2] = label.split(' '); b.appendChild(mk('span', 'rw', w1 + ' ')); b.appendChild(mk('span', null, w2)); b.addEventListener('click', fn); btns.appendChild(b); };
-  bt('Random ×1', randomX1); bt('Random ×3', randomX3);
+  bt('Random ×1', randomX1); bt('Random ×3', FREE ? () => proOnly('Random ×3') : randomX3);
+  if (FREE) { const b3 = btns.children[1]; b3.classList.add('locked'); b3.querySelector('img').src = 'icons/lock.png'; b3.querySelector('img').classList.add('lockbtn'); sc.setAttribute('disabled', ''); }
   // Guardar motivo de lo que se ve (todas las capas), solo ícono.
   const sv = mk('div', 'ibtn ionly'), si = document.createElement('img'); si.className = 'ico'; si.src = 'icons/disk.png'; sv.appendChild(si);
   sv.setAttribute('title', LANG === 'es' ? 'Guardar motivo (lo que se ve en el lienzo)' : 'Save pattern (what you see on the canvas)');
   sv.addEventListener('click', saveVisiblePattern); btns.appendChild(sv);
-  s.appendChild(btns);
-  s.appendChild(mk('div', 'hint', LANG === 'es' ? '×1 cambia la capa elegida y mantiene su modo de fusión. ×3 arma 3 capas: la primera en modo normal y las otras solo con tinta, en modos de fusión al azar. El ícono de guardar suma a Motivos lo que se ve en el lienzo.' : '×1 changes the selected layer and keeps its blend mode. ×3 builds 3 layers: the first in normal mode, the others ink only in random blend modes. The save icon adds what you see on the canvas to Patterns.'));
+  so.appendChild(btns);
+  // Semilla (debajo de los botones): «Otra variación» rehace lo último aplicado con otra semilla, sin tocar estilo,
+  // efectos, colores ni deformación. Después de un Random ×3, rehace las 3 capas.
+  const l = L(), sr = mk('div', 'row seedrow');
+  sr.appendChild(mk('span', 'lbl', t('Semilla')));
+  const sf = document.createElement('sp-textfield'); sf.setAttribute('size', 's'); sf.setAttribute('value', String(l.seed)); sf.value = String(l.seed); sf.style.width = '68px';
+  sf.addEventListener('change', e => { L().seed = Math.max(1, Math.min(999999, Math.round(+e.target.value) || 1)); lastRandom = { kind: 'x1' }; changed(); });
+  sr.appendChild(sf);
+  const rv = mk('div', 'ibtn colbtn'), ri = document.createElement('img'); ri.className = 'ico'; ri.src = 'icons/shuffle.png'; rv.appendChild(ri); rv.appendChild(mk('span', null, t('Otra variación')));
+  rv.addEventListener('click', () => otherVariation(sf));
+  sr.appendChild(rv); so.appendChild(sr);
+}
+function otherVariation(sf) {
+  const ns = () => 1 + Math.floor(Math.random() * 999998);
+  if (lastRandom && lastRandom.kind === 'x3' && !FREE) {
+    const plan = lastRandom.plan.map(p => { const q = JSON.parse(JSON.stringify(p)); q.st.layers[0].seed = ns(); return q; });
+    applyX3(plan, lastRandom.c);
+    return;
+  }
+  L().seed = ns(); if (sf) { sf.value = String(L().seed); sf.setAttribute('value', String(L().seed)); }
+  save(); keepColsOnce = true; requestRender(true);
 }
 
 // ---------- Configuración (ficha con la rueda dentada) ----------
@@ -1144,10 +1282,17 @@ async function resizeDoc(n) {
   } catch (e) { status((e && e.message) || String(e), true); }
 }
 function buildCfg(host) {
-  const lz = section(host, 'Lienzo'), info0 = docInfo(), tags = mk('div', 'tags sizes');
+  // Tamaño de las miniaturas de estilos: 4 pasos, con una flechita debajo del paso elegido.
+  const ms = section(host, 'Miniaturas'), wrapS = mk('div', 'ctl tsz'), sl = document.createElement('sp-slider');
+  sl.setAttribute('min', 1); sl.setAttribute('max', 4); sl.setAttribute('step', 1); sl.setAttribute('value', thumbSize);
+  const marks = mk('div', 'tsmarks');
+  const drawMarks = () => { marks.innerHTML = ''; for (let i = 1; i <= 4; i++) { const d = mk('div'); if (i === thumbSize) { const im = document.createElement('img'); im.src = 'icons/chev-u.png'; d.appendChild(im); } marks.appendChild(d); } };
+  sl.addEventListener('input', e => { const v = Math.round(+e.target.value); if (v === thumbSize) return; thumbSize = v; save(); drawMarks(); fitBody(); });
+  wrapS.appendChild(sl); wrapS.appendChild(marks); drawMarks(); ms.appendChild(wrapS);
+  const lz = section(host, 'Redimensionar lienzo actual'), info0 = docInfo(), tags = mk('div', 'tags sizes');
   for (const n of [256, 512, 1024, 2048]) {
-    const on = info0 && info0.W === n && info0.H === n, tg = mk('div', 'tag' + (on ? ' on' : ''), n + 'px');
-    tg.addEventListener('click', () => askResize(n));
+    const on = info0 && info0.W === n && info0.H === n, lockedN = FREE && n > FREE_MAX, tg = mk('div', 'tag' + (on ? ' on' : '') + (lockedN ? ' locked' : ''), n + 'px');
+    tg.addEventListener('click', () => lockedN ? proOnly(n + ' px') : askResize(n));
     tags.appendChild(tg);
   }
   lz.appendChild(tags);
@@ -1182,7 +1327,7 @@ function buildCfg(host) {
   a.id = 'autores';
   const l = item('En vivo', () => liveOn, v => setLive(v), LANG === 'es' ? 'Cada cambio se aplica al instante. Apagado: los cambios esperan hasta tocar Actualizar.' : 'Every change is applied at once. Off: changes wait until you press Update.');
   l.id = 'live';
-  item('Miniaturas con tus colores', () => thumbColors, v => { thumbColors = v; save(); lastThumbCol = ''; sendThumbColors(); }, LANG === 'es' ? 'Las miniaturas de los estilos usan tus colores frontal y de fondo. Apagado: grises.' : 'Style thumbnails use your foreground and background colors. Off: gray.');
+  item('Miniaturas con tus colores', () => thumbColors, v => { thumbColors = v; save(); lastThumbCol = ''; sendThumbColors(); }, LANG === 'es' ? 'Las miniaturas de los estilos usan tus colores frontal y de fondo. Apagado: grises que acompañan el tema de Photoshop.' : 'Style thumbnails use your foreground and background colors. Off: Photoshop theme colors.');
   // Motivo: guardarlo en el panel Motivos de Photoshop o exportarlo como archivo .pat.
   const mp = section(host, 'Motivo'), btns = mk('div', 'cfg-btns');
   const bt = (label, icon, fn) => { const b = mk('div', 'ibtn'), im = document.createElement('img'); im.className = 'ico'; im.src = 'icons/' + icon; b.appendChild(im); b.appendChild(mk('span', null, t(label))); b.addEventListener('click', fn); btns.appendChild(b); };
@@ -1233,7 +1378,7 @@ function fitBody() {
   if (body.style.height !== h + 'px') body.style.height = h + 'px';
   // Panel angosto: los botones de Random muestran solo «×1» y «×3» (el ícono ya dice random).
   const W = window.innerWidth || document.documentElement.clientWidth || 400;
-  document.body.className = W < 290 ? 'narrow' : '';
+  document.body.className = (W < 290 ? 'narrow ' : '') + 'ts' + thumbSize;
 }
 window.addEventListener('resize', fitBody);
 setInterval(fitBody, 700);

@@ -1,0 +1,211 @@
+/* Colores y tamaños del tema de Photoshop (cambian solos si cambiás el tema en Preferencias › Interfaz). */
+body {
+  margin: 0; padding: 0;
+  background-color: var(--uxp-host-background-color);
+  color: var(--uxp-host-text-color);
+  font-size: var(--uxp-host-font-size);
+}
+#top { padding: 8px 10px 0 10px; border-bottom: 1px solid var(--uxp-host-border-color); }
+.row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; margin-bottom: 2px; }
+.row > * { margin-bottom: 4px; }
+.row > * { margin-right: 6px; }
+.row > *:last-child { margin-right: 0; }
+.grow { flex: 1 1 auto; }
+.status { font-size: var(--uxp-host-font-size-smaller); color: var(--uxp-host-text-color-secondary); margin: 0 0 6px 0; min-height: 14px; }
+.status.err { color: #ff6b6b; }
+
+.tabs { display: flex; flex-direction: row; align-items: center; }
+.tab { display: flex; flex-direction: row; align-items: center; padding: 6px 12px 7px 12px; cursor: pointer;
+  color: var(--uxp-host-text-color-secondary); border-bottom: 2px solid transparent; }
+.tab.on { color: var(--uxp-host-text-color); border-bottom-color: var(--uxp-host-text-color); }
+.tab sp-checkbox { margin-right: 0; }
+.tab .fxl { margin-left: 6px; }
+
+/* El área de controles se desplaza sola; su alto en px lo pone index.js (Photoshop no desplaza el panel entero). */
+html, body { height: 100%; overflow: hidden; }
+#body { padding: 8px 10px 30px 10px; overflow-y: scroll; box-sizing: border-box; height: 500px; }
+.sec { margin-bottom: 14px; }
+.sec-title { display: flex; flex-direction: row; align-items: center; margin: 4px 0 6px 0;
+  font-size: var(--uxp-host-font-size-smaller); color: var(--uxp-host-label-text-color); text-transform: uppercase; letter-spacing: 0.5px; }
+.sec-title .line { flex: 1 1 auto; height: 1px; background-color: var(--uxp-host-border-color); margin-left: 8px; }
+.sec-title sp-action-button { margin-left: 6px; }
+
+/* Grilla de estilos: 5 por fila, miniatura hasta el borde y nombre abajo. */
+.grid { display: flex; flex-direction: row; flex-wrap: wrap; }
+/* Miniaturas a la mitad: 10 por fila, sin nombre (se ve al pasar el puntero y en el título de Ajustes). */
+.sty { width: 9%; margin: 0 1% 4px 0; border: 1px solid var(--uxp-host-border-color); border-radius: 4px; cursor: pointer; overflow: hidden; }
+.sty:hover { border-color: var(--uxp-host-widget-hover-border-color); }
+.sty.on { }
+.sty img { width: 100%; display: block; }
+.sty .ph { width: 100%; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.grid:not(.src) .sty .nm { display: none; }
+.sty .nm { font-size: 9px; text-align: center; padding: 2px 2px 3px 2px; white-space: nowrap; overflow: hidden; }
+.sty.on .nm { color: #4b9cf5; }
+/* "Con tu contenido": miniatura chica a la izquierda y el nombre al lado. */
+.grid.src .sty { width: 32%; display: flex; flex-direction: row; align-items: center; }
+.grid.src .sty img, .grid.src .sty .ph { width: 34px; height: 34px; flex: none; font-size: 18px; }
+.grid.src .sty .nm { font-size: 11px; text-align: left; padding: 0 4px; }
+
+/* Emojis */
+.emo { width: 15.6%; margin: 0 1% 6px 0; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 22px;
+  border: 1px solid var(--uxp-host-border-color); border-radius: 4px; cursor: pointer; }
+.emo.on { border-color: #4b9cf5; background-color: rgba(75, 156, 245, 0.18); }
+.emo-wrap { max-height: 190px; overflow-y: scroll; }
+
+.ctl { margin-bottom: 6px; }
+.ctl sp-slider, .ctl sp-picker, .ctl sp-textfield { width: 100%; }
+.lbl { font-size: var(--uxp-host-font-size-smaller); color: var(--uxp-host-label-text-color); margin-bottom: 2px; }
+.swatches { display: flex; flex-direction: row; align-items: center; margin-bottom: 8px; }
+.sw { width: 26px; height: 26px; border: 1px solid var(--uxp-host-border-color); border-radius: 3px; margin-right: 6px; }
+.hint { font-size: var(--uxp-host-font-size-smaller); color: var(--uxp-host-text-color-secondary); }
+.fontlist { max-height: 160px; overflow-y: scroll; border: 1px solid var(--uxp-host-border-color); border-radius: 3px; margin-top: 4px; }
+.fontlist div { padding: 3px 6px; cursor: pointer; }
+.fontlist div:hover { background-color: var(--uxp-host-widget-hover-background-color); }
+.fontlist div.on { color: #4b9cf5; }
+
+/* Photoshop no aplica la transparencia a la webview: se deja de 1 px en la esquina para que no se vea. */
+#engine { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0.02; border: 0; }
+
+.ico { width: 16px; height: 16px; margin-right: 4px; }
+
+
+/* Pestaña 3D: miniatura del mapa a la izquierda y sus ajustes a la derecha. */
+.map { display: flex; flex-direction: row; align-items: flex-start; }
+.map img { width: 72px; height: 72px; flex: none; margin-right: 10px; border: 1px solid var(--uxp-host-border-color); border-radius: 3px; background-color: #777; }
+.map .opts { flex: 1 1 auto; }
+.sec-title sp-checkbox { margin-right: 4px; }
+
+/* Botón Random: elemento propio (ícono + texto), estilo botón "quiet" de Photoshop. */
+.rbtn { display: flex; flex-direction: row; align-items: center; padding: 3px 8px; border-radius: 4px; cursor: pointer; color: var(--uxp-host-text-color); }
+.rbtn:hover { background-color: var(--uxp-host-widget-hover-background-color); }
+.rbtn .ico { width: 16px; height: 16px; margin-right: 5px; }
+/* 3D: el mapa elegido se muestra en el lienzo */
+.sec.mapsel .map img { border: 2px solid #4b9cf5; }
+.sec.mapsel .sec-title span:first-of-type { color: #4b9cf5; }
+.map img { cursor: pointer; }
+
+/* Fila de arriba: casilla + texto propio, un punto más chico y pegado a la casilla. */
+.toprow sp-checkbox { margin-right: 0; }
+.toprow .cbl { font-size: var(--uxp-host-font-size-smaller); color: var(--uxp-host-text-color-secondary); margin-left: 6px; margin-right: 12px; cursor: pointer; }
+
+/* Encabezado: logotipo y nombre. */
+.brand { margin-bottom: 4px; }
+.brand .logo { width: 20px; height: 20px; margin-right: 6px; }
+.brand .bname { font-weight: bold; font-size: var(--uxp-host-font-size-larger); color: var(--uxp-host-text-color); }
+/* Fichas que son solo un ícono (configuración) y Random sin texto. */
+.tab-ico { padding: 6px 8px 7px 8px; }
+.tab-ico .ico, .rbtn .ico { margin-right: 0; opacity: 0.85; }
+.tab-ico.on .ico { opacity: 1; }
+.rbtn { padding: 4px 6px; }
+.cfg-hint { margin: -2px 0 10px 26px; }
+
+/* Configuración en la línea del logo: ícono + texto. */
+.brand .tab-ico { padding: 3px 6px; border-bottom-width: 2px; }
+.cfgl { font-size: var(--uxp-host-font-size-smaller); }
+.cfg-btns { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 4px; }
+.cfg-btns sp-button { margin: 0 6px 6px 0; }
+
+/* Botones con ícono (Guardar motivo / Exportar .pat), con el aspecto de un botón secundario de Photoshop. */
+.ibtn { display: flex; flex-direction: row; align-items: center; padding: 4px 10px; margin: 0 6px 6px 0; cursor: pointer;
+  border: 1px solid var(--uxp-host-border-color); border-radius: 12px; color: var(--uxp-host-text-color); font-size: var(--uxp-host-font-size-smaller); }
+.ibtn:hover { background-color: var(--uxp-host-widget-hover-background-color); }
+.ibtn .ico { width: 14px; height: 14px; margin-right: 6px; }
+/* Emoji: ícono de una tinta en vez de la carita a color. */
+.sty .phi { width: 100%; height: 100%; display: block; }
+.seedrow { flex-wrap: nowrap; }
+.seedrow .ctl { margin-bottom: 4px; }
+/* Ficha Random: solo el ícono, con el subrayado de ficha cuando está abierta. */
+#tab-rnd { padding: 6px 8px 7px 8px; border-radius: 0; }
+/* Botones de Random: más grandes, centrados y separados de las opciones. */
+.rnd-btns { justify-content: center; margin-top: 16px; margin-bottom: 6px; }
+.rnd-btns .ibtn { padding: 8px 18px; margin: 0 5px 6px 5px; border-radius: 16px; font-size: var(--uxp-host-font-size); }
+.rnd-btns .ibtn .ico { width: 16px; height: 16px; margin-right: 8px; }
+/* Etiquetas de Random: una al lado de la otra; marcada = rellena en azul, sin marcar = solo borde. */
+.tags { display: flex; flex-direction: row; flex-wrap: wrap; margin: 0 0 10px 22px; }
+.tag { padding: 2px 9px 3px 9px; margin: 0 5px 5px 0; border-radius: 10px; cursor: pointer;
+  font-size: var(--uxp-host-font-size-smaller); color: var(--uxp-host-text-color-secondary); border: 1px solid var(--uxp-host-border-color); }
+.tag:hover { border-color: var(--uxp-host-widget-hover-border-color); }
+.tag.on { color: #ffffff; background-color: #3a7fd5; border-color: #3a7fd5; }
+/* Encabezado de cada grupo de etiquetas: casilla a la izquierda, «Todo» y «Limpiar» a la derecha. */
+.taghead { flex-wrap: nowrap; margin-bottom: 0; }
+.taghead .ctl { margin-bottom: 4px; }
+.taglink { font-size: var(--uxp-host-font-size-smaller); color: var(--uxp-host-text-color-secondary); cursor: pointer; margin-left: 12px; margin-bottom: 4px; }
+.taglink:hover { color: var(--uxp-host-text-color); text-decoration: underline; }
+/* Botón solo ícono (guardar motivo), del mismo alto que los de Random. */
+.rnd-btns .ibtn.ionly { padding: 8px 12px; }
+.rnd-btns .ibtn.ionly .ico { margin-right: 0; }
+/* Grupo de Random apagado: etiquetas y «Todo / Limpiar» en tonos de deshabilitado y sin responder. */
+.tags.off .tag, .tags.off .tag.on { cursor: default; color: var(--uxp-host-text-color-secondary); opacity: 0.45; background-color: transparent; border-color: var(--uxp-host-border-color); }
+.tags.off .tag.on { background-color: rgba(150, 150, 150, 0.4); }
+.tags.off .tag:hover { border-color: var(--uxp-host-border-color); }
+.taghead.off .taglink { opacity: 0.4; cursor: default; text-decoration: none; }
+.tags.sizes { margin: 2px 0 6px 0; }
+.tags.sizes .tag { font-size: var(--uxp-host-font-size); padding: 3px 12px 4px 12px; }
+/* Aviso antes de redimensionar el lienzo. */
+.warnbox { margin: 4px 0 8px 0; padding: 8px 10px 4px 10px; border: 1px solid #c9a227; border-radius: 4px; background-color: rgba(201, 162, 39, 0.12);
+  font-size: var(--uxp-host-font-size-smaller); color: var(--uxp-host-text-color); }
+.warnbox > div { margin-bottom: 3px; }
+.warnbox .cfg-btns { margin-top: 6px; }
+/* Panel angosto: los tamaños de lienzo y los botones de Random se ajustan en una sola línea, sin achicar la letra. */
+.tags.sizes { flex-wrap: nowrap; }
+.tags.sizes .tag { flex: 1 1 0; text-align: center; padding: 3px 4px 4px 4px; white-space: nowrap; }
+.tags.sizes .tag:last-child { margin-right: 0; }
+.rnd-btns { flex-wrap: nowrap; }
+.rnd-btns .ibtn { flex: 0 1 auto; white-space: nowrap; padding: 8px 12px; margin: 0 3px 6px 3px; }
+.rnd-btns .ibtn .ico { margin-right: 6px; }
+.rnd-btns .ibtn.ionly { padding: 8px 10px; flex: none; }
+.rnd-btns .ibtn { padding: 8px 9px; margin: 0 2px 6px 2px; min-width: 0; }
+.rnd-btns .ibtn .ico { margin-right: 5px; flex: none; }
+body.narrow .rnd-btns .ibtn .rw { display: none; }
+.rnd-btns .ibtn .rw { white-space: pre; }
+/* Grupos de estilos plegables: flecha a la izquierda del título; plegado muestra el estilo elegido si está adentro. */
+.gtitle { cursor: pointer; }
+.gtitle:hover { color: var(--uxp-host-text-color); }
+.gchev { width: 14px; height: 14px; margin-right: 6px; flex: none; }
+.gsel { margin-left: 8px; color: #4b9cf5; text-transform: none; letter-spacing: 0; }
+/* Estilo elegido: borde azul más grueso (sin cambiar el tamaño de la miniatura) y la imagen en blanco y negro puros. */
+.sty { box-sizing: border-box; }
+.sty.on { border-width: 2px; border-color: #4b9cf5; padding: 2px; background-color: var(--uxp-host-background-color); }   /* el elegido: aire del color del panel y borde azul por fuera */
+/* Bloque Random ×3: separado de los grupos de arriba, con la casilla en la misma línea del título. */
+.sec.rnd3 { margin-top: 18px; }
+.sec.rnd3 .sec-title sp-checkbox { margin-left: 8px; text-transform: none; letter-spacing: 0; }
+/* Tamaño de las miniaturas (Configuración › Miniaturas): 4 pasos. */
+.ts1 .grid:not(.src) .sty { width: 9%; }
+.ts2 .grid:not(.src) .sty { width: 11.5%; }
+.ts3 .grid:not(.src) .sty { width: 15.6%; }
+.ts4 .grid:not(.src) .sty { width: 19%; }
+.tsz sp-slider { width: 100%; }
+.tsmarks { display: flex; flex-direction: row; justify-content: space-between; padding: 0 2px; margin-top: -2px; }
+.tsmarks div { width: 14px; height: 10px; display: flex; justify-content: center; }
+.tsmarks img { width: 10px; height: 10px; }
+/* Versión Free: lo que es solo Pro se ve atenuado con un candado. */
+.sty { position: relative; }
+.sty.locked .nm { color: var(--uxp-host-text-color-secondary); }
+.sty .lockico { position: absolute; left: 30%; top: 30%; width: 40%; height: auto; }
+.ibtn.locked, .tag.locked { opacity: 0.5; color: var(--uxp-host-text-color-secondary); border-color: rgba(128, 128, 128, 0.35); }
+.getpro { padding: 2px 10px; margin-right: 8px; border-radius: 10px; cursor: pointer; font-size: var(--uxp-host-font-size-smaller); color: #fff; background-color: #3a7fd5; }
+.getpro.flash { background-color: #f0a020; }
+.grid:not(.src) .sty img.lockico { left: 30%; top: 30%; width: 40%; height: auto; border-radius: 0; }
+.grid.src .sty img.lockico { left: 8px; top: 50%; margin-top: -9px; width: 18px; height: 18px; flex: none; border-radius: 0; }
+.mapbox { position: relative; flex: none; margin-right: 10px; }
+.mapbox img#mt-height, .mapbox img { margin-right: 0; }
+.mapbox .maplock { position: absolute; left: 24px; top: 24px; width: 26px; height: 26px; border: 0; background-color: transparent; cursor: pointer; }
+.rnd-btns .ibtn .ico.lockbtn { opacity: 0.6; }
+/* Motivo › Color: botones con la muestra del color frontal / de fondo de Photoshop. */
+.colbtns { display: flex; flex-direction: row; flex-wrap: wrap; }
+.colbtn { margin: 0 8px 6px 0; }
+.colbtn .csw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--uxp-host-border-color); margin-right: 7px; flex: none; }
+/* Color: muestra frontal/fondo superpuestas como en Photoshop, botón random y casilla Fondo en la misma línea. */
+.colrow { flex-wrap: nowrap; }
+.colrow .ctl { margin-bottom: 4px; }
+.pspair { position: relative; width: 22px; height: 22px; margin-right: 8px; flex: none; }
+.pssw { position: absolute; width: 14px; height: 14px; border: 1px solid #ffffff; box-sizing: border-box; }
+.pssw.psbg { right: 0; bottom: 0; }
+.pssw.psfg { left: 0; top: 0; }
+.colbtn.ionly { padding: 4px 8px; }
+.colbtn.ionly .ico { margin-right: 0; }
+.seedrow .colbtn { margin: 0 0 4px 8px; }
+.rnd3 .seedrow { justify-content: center; margin-top: 4px; }
+.rnd3 .seedrow .lbl { margin-right: 8px; margin-bottom: 4px; }
+.colrow > .ctl { margin-right: 12px; }
+.colrow .colbtn.ionly { margin-right: 0; }
