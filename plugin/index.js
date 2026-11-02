@@ -812,8 +812,10 @@ function buildPattern(host) {
   // Color: la capa guarda sus colores. «Aplicar colores» le pasa los de Photoshop (frontal = tinta, fondo = fondo);
   // el botón de random sortea una paleta según las etiquetas de Color de la pestaña Random.
   const cs = section(host, 'Color'), cr = mk('div', 'row colrow');
-  // Orden: casilla Fondo, Aplicar colores y, a la derecha, colores al azar.
-  check(cr, 'Fondo', () => S.bgOn !== false, v => { S.bgOn = v; });
+  // Orden: casilla Fondo a la izquierda, Aplicar colores al centro y colores al azar a la derecha.
+  const cl = mk('div', 'colside'), crr = mk('div', 'colside colright');
+  check(cl, 'Fondo', () => S.bgOn !== false, v => { S.bgOn = v; });
+  cr.appendChild(cl);
   const pair = mk('div', 'pspair'), sb = mk('div', 'pssw psbg'), sf2 = mk('div', 'pssw psfg');
   sb.id = 'swBg'; sf2.id = 'swFg'; sb.style.backgroundColor = bg; sf2.style.backgroundColor = fg;
   pair.appendChild(sb); pair.appendChild(sf2);
@@ -821,11 +823,10 @@ function buildPattern(host) {
   ab.setAttribute('title', LANG === 'es' ? 'Tinta = color frontal, fondo = color de fondo de Photoshop' : 'Ink = foreground, background = Photoshop background color');
   ab.addEventListener('click', () => { S.inkCol = fg; S.bgCol = bg; save(); requestRender(true); });
   cr.appendChild(ab);
-  cr.appendChild(mk('span', 'grow'));
   const rc = mk('div', 'ibtn colbtn ionly'), rci = document.createElement('img'); rci.className = 'ico'; rci.src = 'icons/shuffle.png'; rc.appendChild(rci);
   rc.setAttribute('title', LANG === 'es' ? 'Colores al azar' : 'Random colors');
   rc.addEventListener('click', () => { const was = RND.color; RND.color = true; const c = randomColors(); RND.color = was; S.inkCol = c.i1; S.bgCol = c.bg; save(); keepColsOnce = true; requestRender(true); });
-  cr.appendChild(rc);
+  crr.appendChild(rc); cr.appendChild(crr);
   cs.appendChild(cr);
 }
 
@@ -1077,10 +1078,15 @@ function randomState(base) {
     if (wt.has('rough')) L.rough = Math.round(rr() * 50);
   }
   const ft = (RND.fxTags || []).slice();
+  // Con «Filtros» apagado en Random, el resultado sale sin filtros (no hereda los de la pestaña Filtros).
+  if (!RND.fx || !ft.length) st.fxOn = false;
   if (RND.fx && ft.length) {
     const F = st.fx = Object.assign({}, schema.fx || {}, st.fx || {}); st.fxOn = true;
     // Cada filtro elegido tiene chance de salir (al menos uno sale siempre); los no elegidos quedan como estaban.
     const on = new Set(ft.filter(() => rr() < 0.45)); if (!on.size) on.add(rpick(ft));
+    // Los filtros que no están marcados en Random se apagan: el resultado lleva solo los elegidos.
+    const OFF = { blur: { blur: 0 }, paint: { paint: 0, brush: 0, canvas: 0 }, bleed: { bleed: 0 }, grain: { grain: 0 }, noise: { noise: 0 }, pixel: { pixel: 1 }, ht: { ht: 0 }, posterize: { posterize: 1 } };
+    for (const [k] of FX_TAGS) if (!ft.includes(k)) Object.assign(F, OFF[k]);
     const ri = (a, b) => a + Math.round(rr() * (b - a));
     for (const k of ft) {
       const y = on.has(k);
@@ -1281,6 +1287,32 @@ async function resizeDoc(n) {
     requestRender(true);
   } catch (e) { status((e && e.message) || String(e), true); }
 }
+let pvKey = '';
+function updatePreviewWarn(force = true) {
+  const el = $('pvwarn'); if (!el) return;
+  const info = docInfo(), k = info ? info.W + 'x' + info.H : '';
+  if (!force && k === pvKey) return; pvKey = k;
+  el.innerHTML = ''; el.className = 'pvwarn';
+  if (!info) { el.style.display = 'none'; return; }
+  if (info.W !== info.H) {
+    el.className = 'pvwarn warnbox'; el.style.display = '';
+    el.appendChild(mk('div', null, LANG === 'es' ? `Para que la vista previa se vea sin cortes, el documento tiene que ser cuadrado (ahora mide ${info.W} × ${info.H} px).` : `For a seamless preview the document must be square (it is ${info.W} × ${info.H} px now).`));
+    const n = FREE ? 1024 : 1024, b = mk('div', 'ibtn', LANG === 'es' ? `Redimensionar a ${n} × ${n} px` : `Resize to ${n} × ${n} px`);
+    const row = mk('div', 'cfg-btns'); row.appendChild(b); el.appendChild(row);
+    // Antes de redimensionar se confirma: al pasar a cuadrado, el documento se estira.
+    b.addEventListener('click', () => {
+      row.innerHTML = '';
+      el.appendChild(mk('div', null, LANG === 'es' ? 'El contenido se va a estirar para quedar cuadrado. Se puede deshacer con Ctrl+Z.' : 'The content will be stretched to square. You can undo it with Ctrl+Z.'));
+      const ok = mk('div', 'ibtn', LANG === 'es' ? 'Redimensionar' : 'Resize'), no = mk('div', 'ibtn', t('Cancelar'));
+      ok.addEventListener('click', () => { pvKey = ''; resizeDoc(n); }); no.addEventListener('click', () => updatePreviewWarn(true));
+      const r2 = mk('div', 'cfg-btns'); r2.appendChild(ok); r2.appendChild(no); el.appendChild(r2);
+    });
+  } else if (info.W < 256) {
+    el.className = 'pvwarn hint pvsmall'; el.style.display = '';
+    el.textContent = LANG === 'es' ? 'En documentos muy chicos algunos estilos no entran en el motivo; probá con 512 px o más.' : 'On very small documents some styles do not fit the tile; try 512 px or more.';
+  } else el.style.display = 'none';
+}
+setInterval(() => { if (S && S.tab === 'cfg') updatePreviewWarn(false); }, 1000);
 function buildCfg(host) {
   // Tamaño de las miniaturas de estilos: 4 pasos, con una flechita debajo del paso elegido.
   const ms = section(host, 'Miniaturas'), wrapS = mk('div', 'ctl tsz'), sl = document.createElement('sp-slider');
@@ -1323,6 +1355,8 @@ function buildCfg(host) {
   };
   const p = item('Previsualizar', () => previewOn, v => setPreview(v), LANG === 'es' ? 'Activa Vista › Vista preliminar de motivo: el documento se ve repetido.' : 'Turns on View › Pattern Preview: the document is shown tiled.');
   p.id = 'preview';
+  // Aviso de vista previa: documento no cuadrado (ámbar, con acceso a redimensionar) o muy chico (gris).
+  const pw = mk('div', 'pvwarn'); pw.id = 'pvwarn'; s.appendChild(pw); updatePreviewWarn();
   const a = item('Ajustar a resolución', () => autoRes, v => setAutoRes(v), LANG === 'es' ? 'La textura mide lo mismo en tamaño físico, sin importar los ppp del documento. Apagado: píxeles puros (web, 3D, redes).' : 'The texture keeps its physical size whatever the document ppi. Off: plain pixels (web, 3D, social).');
   a.id = 'autores';
   const l = item('En vivo', () => liveOn, v => setLive(v), LANG === 'es' ? 'Cada cambio se aplica al instante. Apagado: los cambios esperan hasta tocar Actualizar.' : 'Every change is applied at once. Off: changes wait until you press Update.');
