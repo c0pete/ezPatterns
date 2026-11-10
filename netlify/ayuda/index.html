@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ayuda · ezPatterns</title>
+<meta name="robots" content="index, follow">
+<style>
+  :root { --bg: #f4f5f8; --card: #ffffff; --ink: #1d1f24; --muted: #5b6070; --line: #e2e4ea; --accent: #c27300; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #16171b; --card: #1f2127; --ink: #e8e9ed; --muted: #a2a6b3; --line: #30333b; --accent: #f0a92e; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 28px 24px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 28px 0 6px; }
+  p, li { color: var(--ink); }
+  .muted { color: var(--muted); font-size: 14px; }
+  a { color: var(--accent); }
+  ol { padding-left: 22px; }
+  li { margin-bottom: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; text-decoration: none; color: var(--ink); font-weight: 700; }
+  .brand span { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 14px; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+  h3 { font-size: 15.5px; margin: 18px 0 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 8px 0; }
+  td, th { border-bottom: 1px solid var(--line); padding: 7px 6px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .toc a { margin-right: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/"><span>ez</span>ezPatterns</a>
+  <div class="card">
+    <h1>Ayuda</h1>
+    <p class="muted">ezPatterns para Adobe Photoshop · Contacto: <a href="mailto:support@ezpatterns.app">support@ezpatterns.app</a></p>
+
+    <h2>Instalación</h2>
+    <ol>
+      <li>Instalá ezPatterns Free o ezPatterns Pro desde el Marketplace de Adobe Creative Cloud (botón «Obtener» / «Comprar»).</li>
+      <li>Abrí Photoshop (versión 25 o posterior) y andá a <strong>Plugins › ezPatterns</strong>.</li>
+      <li>Si no aparece, reiniciá Photoshop.</li>
+    </ol>
+
+    <h2>Primeros pasos</h2>
+    <ol>
+      <li>Abrí o creá un documento <strong>RGB de 8 bits</strong>. Se recomienda que sea cuadrado (por ejemplo 1024 × 1024 px): el tamaño del documento es el tamaño del tile.</li>
+      <li>Tocá un estilo. ezPatterns crea una capa nueva llamada «ezPatterns» con el patrón.</li>
+      <li>Mové los controles: la misma capa se actualiza en vivo.</li>
+      <li>Para usarlo como motivo de Photoshop, tocá el diskette (Guardar motivo): se suma al panel <strong>Motivos</strong>.</li>
+    </ol>
+
+    <h2>Preguntas frecuentes</h2>
+    <h3>¿Por qué se creó una capa nueva en vez de modificar la que tenía?</h3>
+    <p>ezPatterns nunca modifica capas que no sean suyas. Cada capa de ezPatterns recuerda sus ajustes: al seleccionarla de nuevo, el panel los carga y podés seguir editándola. Si duplicás una capa, la copia hereda los ajustes de la original.</p>
+    <h3>¿Cómo cambio los colores?</h3>
+    <p>El patrón usa los colores frontal y de fondo de Photoshop al crearse. Para aplicar otros a una capa existente, elegilos en Photoshop y tocá <strong>Aplicar colores</strong>, o usá el botón de colores al azar.</p>
+    <h3>¿Se repite sin costuras?</h3>
+    <p>Sí. Todos los estilos y filtros están pensados para empalmar en los bordes. Activá <strong>Vista › Vista previa de motivo</strong> en Photoshop para verlo repetido.</p>
+    <h3>¿Qué hace Restaurar?</h3>
+    <p>Crea una capa nueva con los ajustes iniciales y sin filtros. Tu capa actual no se toca.</p>
+    <h3>¿Cómo exporto mapas 3D? (Pro)</h3>
+    <p>En la pestaña 3D elegí los mapas (color base, altura, normal, rugosidad, metálico, oclusión ambiental), una carpeta y tocá <strong>Exportar seleccionados</strong>. Los mapas salen de lo que se ve en el lienzo. Si ya hay archivos con el mismo nombre, se agrega _001, _002…</p>
+    <h3>El panel no carga o se queda en blanco</h3>
+    <p>Cerrá y volvé a abrir el panel, o reiniciá Photoshop. Si sigue igual, escribinos a <a href="mailto:support@ezpatterns.app">support@ezpatterns.app</a> con tu versión de Photoshop y sistema operativo.</p>
+
+    <h2>Free y Pro</h2>
+    <table>
+      <tr><th></th><th>Free</th><th>Pro</th></tr>
+      <tr><td>Estilos</td><td>19 (formas básicas y 5 texturas)</td><td>Todos (50 + texto, emoji e imagen)</td></tr>
+      <tr><td>Filtros</td><td>Todos (8)</td><td>Todos (8)</td></tr>
+      <tr><td>Al azar</td><td>×1</td><td>×1 y ×3</td></tr>
+      <tr><td>Exportar mapas 3D</td><td>—</td><td>✓</td></tr>
+      <tr><td>Tamaño del lienzo</td><td>hasta 1024 px</td><td>sin límite</td></tr>
+    </table>
+    <p class="muted">¿Preferís probar en el navegador? Usá la versión web gratis en <a href="/">ezpatterns.app</a>.</p>
+
+    <hr>
+    <div lang="en">
+    <h1>Help</h1>
+    <p class="muted">ezPatterns · Plugin for Adobe Photoshop · Contact: <a href="mailto:support@ezpatterns.app">support@ezpatterns.app</a></p>
+
+    <h2>Installation</h2>
+    <ol>
+      <li>Install ezPatterns Free or ezPatterns Pro from the Adobe Creative Cloud Marketplace ("Get" / "Buy" button).</li>
+      <li>Open Photoshop (version 25 or later) and go to <strong>Plugins › ezPatterns</strong>.</li>
+      <li>If it does not show up, restart Photoshop.</li>
+    </ol>
+
+    <h2>Getting started</h2>
+    <ol>
+      <li>Open or create an <strong>8-bit RGB</strong> document. A square canvas is recommended (e.g. 1024 × 1024 px): the document size is the tile size.</li>
+      <li>Click a style. ezPatterns creates a new layer named "ezPatterns" with the pattern.</li>
+      <li>Move the sliders: the same layer updates live.</li>
+      <li>To use it as a Photoshop pattern, click the disk icon (Save pattern): it is added to the <strong>Patterns</strong> panel.</li>
+    </ol>
+
+    <h2>FAQ</h2>
+    <h3>Why did it create a new layer instead of editing mine?</h3>
+    <p>ezPatterns never modifies layers it did not create. Each ezPatterns layer remembers its settings: select it again and the panel reloads them so you can keep editing. Duplicated layers inherit the settings of the original.</p>
+    <h3>How do I change the colors?</h3>
+    <p>The pattern uses Photoshop's foreground and background colors when it is created. To apply new ones to an existing layer, pick them in Photoshop and click <strong>Apply colors</strong>, or use the random colors button.</p>
+    <h3>Is it really seamless?</h3>
+    <p>Yes. All styles and filters are designed to tile at the edges. Turn on <strong>View › Pattern Preview</strong> in Photoshop to see it repeated.</p>
+    <h3>What does Reset do?</h3>
+    <p>It creates a new layer with the default settings and no filters. Your current layer is not touched.</p>
+    <h3>How do I export 3D maps? (Pro)</h3>
+    <p>In the 3D tab, select the maps (base color, height, normal, roughness, metallic, ambient occlusion), choose a folder and click <strong>Export selected</strong>. Maps are generated from the visible canvas. If files with the same name exist, _001, _002… is added.</p>
+    <h3>The panel does not load or stays blank</h3>
+    <p>Close and reopen the panel, or restart Photoshop. If it persists, write to <a href="mailto:support@ezpatterns.app">support@ezpatterns.app</a> with your Photoshop version and operating system.</p>
+
+    <h2>Free vs. Pro</h2>
+    <table>
+      <tr><th></th><th>Free</th><th>Pro</th></tr>
+      <tr><td>Styles</td><td>19 (basic shapes and 5 textures)</td><td>All (50 + text, emoji and image)</td></tr>
+      <tr><td>Filters</td><td>All (8)</td><td>All (8)</td></tr>
+      <tr><td>Random</td><td>×1</td><td>×1 and ×3</td></tr>
+      <tr><td>3D map export</td><td>—</td><td>✓</td></tr>
+      <tr><td>Canvas size</td><td>up to 1024 px</td><td>no limit</td></tr>
+    </table>
+    <p class="muted">Prefer to try it in your browser? Use the free web version at <a href="/">ezpatterns.app</a>.</p>
+    </div>
+  </div>
+  <p class="muted" style="text-align:center;margin-top:16px"><a href="/terminos/">Términos / Terms</a> · <a href="/privacidad/">Privacidad / Privacy</a> · <a href="https://www.instagram.com/cop3te/" rel="noopener">@cop3te</a></p>
+</main>
+</body>
+</html>

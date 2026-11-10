@@ -3273,15 +3273,15 @@ const fmtParam = q => v => (q.step < 1 ? (+v).toFixed(1) : String(Math.round(+v)
 const THUMBS = {};
 const IMAGES = [null, null, null], IMAGE_NAMES = ['', '', ''];
 // Imagen por defecto del estilo Imagen (sin imagen cargada o al cargar ajustes exportados): el logo de ezPatterns.
+const LOGO_SHAPES = [["#e0991c", "M233.33,504.59l6.68-11.07-136.61-3.61v131.41h10.33l5.45,14.21h118.57c4.12,0,7.46-3.34,7.46-7.46v-112.84l-11.88-10.64ZM149.03,601.58l-3.22-2.85,3.12-3.29v-54.93l57.88-1.32,6.58,4.6-64.37,57.79Z"], ["#262c30", "M238.32,482.39H98.97c-3.81,0-6.89,3.09-6.89,6.89v139.34c0,3.81,3.09,6.89,6.89,6.89h27.05l119.19-119.19v-27.05c0-3.81-3.09-6.89-6.89-6.89ZM154.55,571.14v-23.4c0-1.59,1.29-2.88,2.88-2.88h23.4c.78,0,1.18.95.62,1.5l-25.4,25.4c-.55.55-1.5.16-1.5-.62ZM203.98,523.63h-62.76c-4.36,0-7.9,3.54-7.9,7.9v62.76l-22.81,22.81v-108.38c0-4.36,3.54-7.9,7.9-7.9h108.38l-22.81,22.81Z"], ["#262c30", "M156.4,635.52 L190.36,635.52 L245.21,578.02 L245.21,545.07 L156.4,635.52Z"], ["#262c30", "M245.21,628.06v-23.1l-30.63,30.56h23.16c4.12,0,7.46-3.34,7.46-7.46Z"]];
 function defaultImage() {
   if (defaultImage.c) return defaultImage.c;
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512);
-  g.fillStyle = '#2e4bd6'; g.beginPath(); g.roundRect(64, 64, 384, 384, 84); g.fill();
-  g.fillStyle = '#fff';
-  const r = [[1.2, 1.9, 2.6], [1.9, 2.6, 3.3], [2.6, 3.3, 4]];
-  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) { g.beginPath(); g.arc(64 + (8 + 8 * x) * 12, 64 + (8 + 8 * y) * 12, r[y][x] * 12, 0, 7); g.fill(); }
+  const k = 384 / 153.13; g.setTransform(k, 0, 0, k, 64 - 92.08 * k, 64 - 482.38 * k);
+  for (const [fill, d] of LOGO_SHAPES) { g.fillStyle = fill; g.fill(new Path2D(d)); }
+  g.setTransform(1, 0, 0, 1, 0, 0);
   return (defaultImage.c = c);
 }
 function buildLayer(host, li) {
@@ -4231,6 +4231,7 @@ if (true) {
       }
       else if (m.type === 'randomize') { load(m); randomize(); post({ type: 'state', state: plain(state) }); }
       else if (m.type === 'randomizeStyle') { load(m); randomizeStyle(state.layers[m.li]); post({ type: 'state', state: plain(state) }); }
+      else if (m.type === 'clearImage') { IMAGES[m.li] = null; IMAGE_NAMES[m.li] = ''; }
       else if (m.type === 'image') {
         const img = new Image();
         img.onload = () => { IMAGES[m.li] = imageToCanvas(img, 2048); IMAGE_NAMES[m.li] = m.name; post({ type: 'imageReady', li: m.li, name: m.name, w: img.width, h: img.height }); };

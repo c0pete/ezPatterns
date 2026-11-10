@@ -20,6 +20,7 @@ body {
 .tab.on { color: var(--uxp-host-text-color); border-bottom-color: var(--uxp-host-text-color); }
 .tab sp-checkbox { margin-right: 0; }
 .tab .fxl { margin-left: 6px; }
+.tab .fxeye { width: 14px; height: 14px; margin-right: 0; cursor: pointer; }
 
 /* El área de controles se desplaza sola; su alto en px lo pone index.js (Photoshop no desplaza el panel entero). */
 html, body { height: 100%; overflow: hidden; }
@@ -28,7 +29,8 @@ html, body { height: 100%; overflow: hidden; }
 .sec-title { display: flex; flex-direction: row; align-items: center; margin: 4px 0 6px 0;
   font-size: var(--uxp-host-font-size-smaller); color: var(--uxp-host-label-text-color); text-transform: uppercase; letter-spacing: 0.5px; }
 .sec-title .line { flex: 1 1 auto; height: 1px; background-color: var(--uxp-host-border-color); margin-left: 8px; }
-.sec-title sp-action-button { margin-left: 6px; }
+.sec-title sp-action-button { margin-left: 6px; margin-right: -8px; }   /* el texto queda alineado con los números de los deslizadores */
+.fxreset { justify-content: center; margin: 4px 0 12px 0; }
 
 /* Grilla de estilos: 5 por fila, miniatura hasta el borde y nombre abajo. */
 .grid { display: flex; flex-direction: row; flex-wrap: wrap; }
@@ -91,6 +93,17 @@ html, body { height: 100%; overflow: hidden; }
 /* Encabezado: logotipo y nombre. */
 .brand { margin-bottom: 4px; }
 .brand .logo { width: 20px; height: 20px; margin-right: 6px; }
+.brand .logo.lockup { width: 108px; height: 16px; margin-right: 0; }   /* logo al 80 % */
+.brand .bname { display: none; }
+.namerow .nlbl { margin-right: 8px; flex: none; }
+.namerow sp-textfield { flex: 1 1 auto; width: auto; min-width: 60px; }
+.exprow { margin-top: 6px; }
+.exprow .ibtn { margin: 0; }
+.ibtn.primary { background-color: #1473e6; border-color: #1473e6; color: #ffffff; }
+.ibtn.primary:hover { background-color: #0d66d0; }
+.ibtn.primary .ico { opacity: 1; }
+.brand .bname .ez { color: #e0991c; }
+.brand .edtag { font-size: 6px; font-weight: bold; color: #c8c8c8; align-self: flex-start; margin-left: 1px; margin-top: 2px; letter-spacing: 0.3px; }
 .brand .bname { font-weight: bold; font-size: var(--uxp-host-font-size-larger); color: var(--uxp-host-text-color); }
 /* Fichas que son solo un ícono (configuración) y Random sin texto. */
 .tab-ico { padding: 6px 8px 7px 8px; }
@@ -214,3 +227,13 @@ body.narrow .rnd-btns .ibtn .rw { display: none; }
 .colrow > .colbtn { margin: 0 8px 6px 8px; flex: none; }
 .pvwarn.warnbox { margin: -4px 0 12px 26px; }
 .pvwarn.pvsmall { margin: -4px 0 12px 26px; }
+/* Encabezado: diskette (guardar motivo) y rueda dentada (configuración), solo íconos. */
+.hdrbtn { margin-right: 2px; }
+.brand .tab-ico { padding: 4px 6px; border-bottom-width: 0; border-radius: 4px; }   /* mismo cuadro que guardar y restaurar: los tres íconos alineados */
+.brand .tab-ico:hover, .brand .tab-ico.on { background-color: var(--uxp-host-widget-hover-background-color); }
+.brand .tab-ico .ico { margin-right: 0; }
+/* Íconos del encabezado al 90% (16px → 14px). */
+.brand .hdrbtn .ico, .brand .tab-ico .ico { width: 14px; height: 14px; }
+/* Ficha Random con texto. */
+#tab-rnd .ico { margin-right: 5px; }
+.rndl { font-size: var(--uxp-host-font-size); }

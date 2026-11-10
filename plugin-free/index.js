@@ -28,11 +28,13 @@ const $ = id => document.getElementById(id);
 const engine = $('engine');
 
 // ---------- Idioma: el de Photoshop ----------
-const LOCALE = String((uxp.host && uxp.host.uiLocale) || 'es_ES');
+// Si Photoshop no informa el idioma, el panel queda en inglés (no en español).
+const LOCALE = String((uxp.host && uxp.host.uiLocale) || 'en_US');
+try { localStorage.removeItem('ezps.lang'); } catch (e) {}   // quedó de una versión de prueba con selector de idioma
 const LANG = /^es/i.test(LOCALE) ? 'es' : 'en';
 const UI_EN = {
   'Vista preliminar de motivo': 'Pattern Preview', 'Previsualizar': 'Preview', 'Modo desarrollador': 'Developer mode', 'Capa «ezPatterns»': 'Layer “ezPatterns”', 'Máscara de la capa actual': 'Mask of the current layer',
-  'En vivo': 'Live', 'Actualizar': 'Update', 'Fijar capa': 'Keep layer', 'Nueva capa': 'New layer', 'Máscara': 'Mask', 'Nuevo documento': 'New document', 'Nuevo motivo': 'New pattern', 'Guardar motivo': 'Save pattern', 'Exportar .pat': 'Export .pat', 'Color base': 'Base color', 'Altura': 'Height', 'Normal': 'Normal', 'Rugosidad': 'Roughness', 'Metálico': 'Metallic', 'Oclusión ambiental': 'Ambient occlusion', 'Exportar': 'Export', 'Exportar seleccionados': 'Export selected', 'Elegir carpeta…': 'Choose folder…', 'Carpeta': 'Folder', 'Nombre': 'Name', 'Contraste': 'Contrast', 'Invertir': 'Invert', 'Mínimo': 'Min', 'Máximo': 'Max', 'Valor': 'Value', 'Ninguno': 'None', 'En la tinta': 'On the ink', 'Todo': 'All', 'Radio': 'Radius', 'Escala': 'Scale', 'Ajustar a la resolución': 'Match resolution', 'Ajustar a resolución': 'Match resolution', 'Motivo': 'Pattern', 'Filtros': 'Filters',
+  'En vivo': 'Live', 'Actualizar': 'Update', 'Fijar capa': 'Keep layer', 'Nueva capa': 'New layer', 'Máscara': 'Mask', 'Nuevo documento': 'New document', 'Nuevo motivo': 'New pattern', 'Guardar motivo': 'Save pattern', 'Restaurar': 'Reset', 'Restaurar filtros': 'Reset filters', 'Aplicar colores': 'Apply colors', 'Como objeto inteligente': 'As smart object', 'Cancelar': 'Cancel', 'Complementarios': 'Complementary', 'Análogos': 'Analogous', 'Monocromáticos': 'Monochromatic', 'Sepias': 'Sepia', 'Escala de grises': 'Grayscale', 'Blanco y negro': 'Black & white', 'Cálidos': 'Warm', 'Fríos': 'Cool', 'Alto contraste': 'High contrast', 'Bajo contraste': 'Low contrast', 'Color': 'Color', 'Limpiar': 'Clear', 'Miniaturas': 'Thumbnails', 'Filtros restaurados': 'Filters reset', 'Mapas': 'Maps', 'Al azar ×1': 'Random ×1', 'Al azar ×3': 'Random ×3', 'Nueva capa restaurada': 'New layer with defaults', 'Desactivar filtros': 'Turn filters off', 'Activar filtros': 'Turn filters on', 'Todo volvió a los valores iniciales': 'Everything back to defaults', 'Exportar .pat': 'Export .pat', 'Color base': 'Base color', 'Altura': 'Height', 'Normal': 'Normal', 'Rugosidad': 'Roughness', 'Metálico': 'Metallic', 'Oclusión ambiental': 'Ambient occlusion', 'Exportar': 'Export', 'Exportar seleccionados': 'Export selected', 'Elegir carpeta…': 'Choose folder…', 'Carpeta': 'Folder', 'Nombre': 'Name', 'Contraste': 'Contrast', 'Invertir': 'Invert', 'Mínimo': 'Min', 'Máximo': 'Max', 'Valor': 'Value', 'Ninguno': 'None', 'En la tinta': 'On the ink', 'Todo': 'All', 'Radio': 'Radius', 'Escala': 'Scale', 'Ajustar a la resolución': 'Match resolution', 'Ajustar a resolución': 'Match resolution', 'Motivo': 'Pattern', 'Filtros': 'Filters',
   'Con tu contenido': 'Your own content', 'Personalizado': 'Custom', 'Configuración': 'Settings', 'Ajustes': 'Settings', 'Restablecer': 'Reset', 'Al azar': 'Random',
   'Deformar': 'Distort', 'Fuerza': 'Strength', 'Onda': 'Wave', 'Borde': 'Edge', 'Semilla': 'Seed', 'Otra variación': 'Another variation',
   'Miniaturas con tus colores': 'Thumbnails in your colors', 'Tinta': 'Ink', 'Fondo': 'Background', 'Tinta visible': 'Ink visible', 'Fondo transparente': 'Transparent background', 'Desenfoque': 'Blur',
@@ -50,15 +52,17 @@ let EN = {};
 const t = s => (LANG === 'en' ? (UI_EN[s] ?? EN[s] ?? s) : s);
 
 // ---------- Estado ----------
-let schema = null, thumbs = {}, thumbsHi = {}, thumbsDim = {}, S = null, fontSource = 'system', target = 'layer', maskLayerId = null, maskInvert = false, scalePct = 100, autoRes = true, thumbColors = false;
+let schema = null, thumbs = {}, thumbsHi = {}, thumbsDim = {}, S = null, fontSource = 'system', target = 'layer', maskLayerId = null, maskInvert = false, scalePct = 100, autoRes = true, thumbColors = true;
 const COLOR_TAGS = [['comp', 'Complementarios'], ['analog', 'Análogos'], ['mono', 'Monocromáticos'], ['sepia', 'Sepias'], ['gray', 'Escala de grises'], ['bw', 'Blanco y negro'], ['warm', 'Cálidos'], ['cold', 'Fríos'], ['hi', 'Alto contraste'], ['lo', 'Bajo contraste']];
 const WARP_TAGS = [['warp', 'Fuerza'], ['warpScale', 'Onda'], ['rough', 'Borde']];
 const FX_TAGS = [['blur', 'Desenfoque'], ['paint', 'Pintado'], ['bleed', 'Aberración cromática'], ['grain', 'Grano de película'], ['noise', 'Ruido'], ['pixel', 'Pixelado'], ['ht', 'Semitono'], ['posterize', 'Posterizar']];
 let GOPEN = {}, thumbSize = 2;
 const RND = { color: true, warp: true, fx: false, colorTags: COLOR_TAGS.map(x => x[0]), warpTags: WARP_TAGS.map(x => x[0]), fxTags: ['grain', 'bleed', 'noise', 'ht'], smart: true };
 let fg = '#000000', bg = '#ffffff', fontFamilies = null, imageName = '';
-const save = () => { try { localStorage.setItem('ezps.state', JSON.stringify(S)); localStorage.setItem('ezps.prefs', JSON.stringify({ fontSource, maskInvert, scalePct, autoRes, thumbColors, rnd: RND, gopen: GOPEN, thumbSize })); } catch (e) {} };
-try { const p = JSON.parse(localStorage.getItem('ezps.prefs') || 'null'); if (p) { fontSource = p.fontSource || 'system'; maskInvert = !!p.maskInvert; scalePct = Math.min(500, Math.max(100, Math.round((+p.scalePct || 100) / 50) * 50)); autoRes = p.autoRes !== false; thumbColors = p.thumbColors === true; if (p.gopen && typeof p.gopen === 'object') GOPEN = p.gopen; if (p.thumbSize >= 1 && p.thumbSize <= 4) thumbSize = Math.round(p.thumbSize); if (p.rnd) for (const k in RND) if (p.rnd[k] !== undefined && Array.isArray(RND[k]) === Array.isArray(p.rnd[k])) RND[k] = p.rnd[k]; } } catch (e) {}
+let DEF_S = null;
+const RND_DEF = JSON.stringify(RND);
+const save = () => { try { localStorage.setItem('ezps.state', JSON.stringify(S)); localStorage.setItem('ezps.prefs', JSON.stringify({ fontSource, maskInvert, scalePct, autoRes, thumbColors, rnd: RND, gopen: GOPEN, thumbSize, thumbCol2: thumbColors })); } catch (e) {} };
+try { const p = JSON.parse(localStorage.getItem('ezps.prefs') || 'null'); if (p) { fontSource = p.fontSource || 'system'; maskInvert = !!p.maskInvert; scalePct = Math.min(500, Math.max(100, Math.round((+p.scalePct || 100) / 50) * 50)); autoRes = p.autoRes !== false; thumbColors = p.thumbCol2 !== undefined ? p.thumbCol2 !== false : true; if (p.gopen && typeof p.gopen === 'object') GOPEN = p.gopen; if (p.thumbSize >= 1 && p.thumbSize <= 4) thumbSize = Math.round(p.thumbSize); if (p.rnd) for (const k in RND) if (p.rnd[k] !== undefined && Array.isArray(RND[k]) === Array.isArray(p.rnd[k])) RND[k] = p.rnd[k]; } } catch (e) {}
 
 const status = (msg, err = false) => { const s = $('status'); s.textContent = msg; s.className = 'status' + (err ? ' err' : ''); };
 const BY = id => schema.styles.find(s => s.id === id);
@@ -88,7 +92,7 @@ window.addEventListener('message', e => {
   else if (m.type === 'schema') {
     if (schema) return;
     clearInterval(helloTimer);
-    schema = m; EN = m.en || {};
+    schema = m; EN = m.en || {}; DEF_S = JSON.stringify(m.state);
     let saved = null; try { saved = JSON.parse(localStorage.getItem('ezps.state') || 'null'); } catch (e) {}
     S = saved && saved.layers ? saved : m.state;
     S.layer2On = false; S.layer3On = false; if (!['l0', 'fx', '3d', 'cfg', 'rnd'].includes(S.tab)) S.tab = 'l0';
@@ -145,6 +149,15 @@ let lastThumbCol = '';
 // Miniaturas grises (fondo claro, dibujo oscuro) que acompañan el tema de Photoshop: cuanto más claro el tema,
 // más brillantes. Si cambiás el tema en Preferencias › Interfaz, se adaptan solas.
 const THEME_BG = { darkest: '#1d1d1d', dark: '#323232', light: '#b8b8b8', lightest: '#f0f0f0' };
+// Logo del encabezado (ícono + nombre, como imagen para que sea igual al logo) según el tema de Photoshop.
+function syncLogo() {
+  try {
+    const t = document.theme && document.theme.getCurrent && document.theme.getCurrent();
+    const src = (t === 'darkest' || t === 'dark' || !t) ? 'icons/lockup-dark.png' : 'icons/lockup.png';
+    const im = document.querySelector('.brand .logo'); if (im && im.getAttribute('src') !== src) im.setAttribute('src', src);
+  } catch (e) {}
+}
+syncLogo(); setInterval(syncLogo, 1500);
 function panelLum() {
   try { const t = document.theme && document.theme.getCurrent && document.theme.getCurrent(); const h = THEME_BG[t]; if (h) return parseInt(h.slice(1, 3), 16) / 255; } catch (e) {}
   try {
@@ -176,7 +189,8 @@ setInterval(() => { if (schema) readColors(); }, 800);
 const layerInk = () => (S && S.inkCol) || fg;
 const layerBg = () => (S && S.bgCol) || bg;
 let keepColsOnce = false;   // Random ×1 ya eligió colores: no pisarlos con los de Photoshop
-function willCreateLayer() { try { const d = app.activeDocument; return !(d && activeEzLayer(d, isPixelLayer)); } catch (e) { return true; } }
+let forceNewLayer = false;
+function willCreateLayer() { if (forceNewLayer) return true; try { const d = app.activeDocument; return !(d && activeEzLayer(d, isPixelLayer)); } catch (e) { return true; } }
 
 // ---------- Pedir una textura al motor ----------
 let renderTimer = null, reqId = 0, pending = null, busy = false, liveOn = true;
@@ -213,7 +227,7 @@ function scaleState(st, f) {
 function sendRender() {
   const info = docInfo();
   if (FREE && info && Math.max(info.W, info.H) > FREE_MAX) { proOnly(LANG === 'es' ? `Documentos de más de ${FREE_MAX} px` : `Documents over ${FREE_MAX} px`); return; }
-  if (!styleOK(S.layers[0].style)) S.layers[0].style = 'dots';
+  if (!styleOK(S.layers[0].style) && !(S.layers[0].style === 'image' && !imageName)) S.layers[0].style = 'dots';
   if (!info) { status(LANG === 'es' ? 'Abrí o creá un documento: su tamaño es el tamaño del motivo.' : 'Open or create a document: its size is the pattern size.'); return; }
   const st = JSON.parse(JSON.stringify(S));
   st.layer2On = false; st.layer3On = false; if (st.fx) st.fx.nm = 0;
@@ -282,7 +296,26 @@ try { LSTATE = JSON.parse(localStorage.getItem('ezps.layers') || '{}') || {}; } 
 const docKey = doc => { try { const p = doc.path; if (p) return 'f:' + p; } catch (e) {} return 'd:' + doc.id; };
 const lkey = (doc, l) => docKey(doc) + ':' + l.id;
 const lkeyAlt = (doc, l) => 'd:' + doc.id + ':' + l.id;
-const savedFor = (doc, l) => (l && (LSTATE[lkey(doc, l)] || LSTATE[lkeyAlt(doc, l)])) || null;
+const savedFor = (doc, l) => (l && (LSTATE[lkey(doc, l)] || LSTATE[lkeyAlt(doc, l)] || inheritFromOriginal(doc, l))) || null;
+// Capa duplicada («ezPatterns copia», «ezPatterns copy 2»…): Photoshop le da otro id, así que no tiene ajustes propios.
+// Se busca la capa original por el nombre y la copia hereda sus ajustes, para poder editarla directamente.
+const COPY_RE = /^(.*?)\s+(copia|copy|kopie|copie|copiar)(\s+\d+)?$/i;
+function inheritFromOriginal(doc, l) {
+  if (!doc || !isEzLayer(l)) return null;
+  let name = String(l.name || ''), m, n = 0;
+  while ((m = COPY_RE.exec(name)) && n++ < 6) {
+    name = m[1];
+    const base = findLayer(doc.layers, x => x.name === name && x.id !== l.id);
+    const rec = base && (LSTATE[lkey(doc, base)] || LSTATE[lkeyAlt(doc, base)]);
+    if (rec) {
+      const c = JSON.parse(JSON.stringify(rec)), k = lkey(doc, l), k2 = lkeyAlt(doc, l);
+      LSTATE[k] = c; if (k2 !== k) LSTATE[k2] = c;
+      try { localStorage.setItem('ezps.layers', JSON.stringify(LSTATE)); } catch (e) {}
+      return c;
+    }
+  }
+  return null;
+}
 let lastActiveKey = null;
 function rememberLayer(doc, l, st, ink, back) {
   if (!doc || !l) return;
@@ -384,7 +417,7 @@ async function captureComposite() {
     } finally {
       if (hid) { let ok = false; if (susp != null) { try { await ctx.hostControl.resumeHistory(susp, false); ok = true; } catch (e) {} } if (!ok || !ml.visible) { try { ml.visible = true; } catch (e) {} } }
     }
-  }, { commandName: 'ezPatterns · leer lienzo' });
+  }, { commandName: LANG === 'es' ? 'ezPatterns · leer lienzo' : 'ezPatterns · read canvas' });
   return payload;
 }
 // Guardar motivo de lo que se ve en el lienzo (no de una capa sola).
@@ -396,7 +429,7 @@ async function saveVisiblePattern() {
   try {
     status(LANG === 'es' ? 'Leyendo el lienzo…' : 'Reading the canvas…');
     const m = await captureComposite(); if (!m) throw new Error(LANG === 'es' ? 'No se pudo leer el lienzo.' : 'Could not read the canvas.');
-    await core.executeAsModal(async () => { await definePattern(m, name, info.res); }, { commandName: 'ezPatterns · guardar motivo' });
+    await core.executeAsModal(async () => { await definePattern(m, name, info.res); }, { commandName: LANG === 'es' ? 'ezPatterns · guardar motivo' : 'ezPatterns · save pattern' });
     status((LANG === 'es' ? 'Motivo guardado en el panel Motivos: «' : 'Pattern saved to the Patterns panel: “') + name + (LANG === 'es' ? '».' : '”.'));
   } catch (e) { status((e && e.message) || String(e), true); }
 }
@@ -426,19 +459,19 @@ async function writeMapLayer(m) {
       try { if (doc.layers[0] && doc.layers[0].id !== ml.id) ml.move(doc.layers[0], constants.ElementPlacement.PLACEBEFORE); } catch (e) {}
     }
     const img = await imaging.createImageDataFromBuffer(tileTo(decode(m.b64), m.n, W, H, 4), { width: W, height: H, components: 4, colorSpace: 'RGB' });
-    try { await imaging.putPixels({ documentID: doc.id, layerID: ml.id, imageData: img, replace: true, commandName: 'ezPatterns · mapa 3D' }); } finally { img.dispose(); }
+    try { await imaging.putPixels({ documentID: doc.id, layerID: ml.id, imageData: img, replace: true, commandName: LANG === 'es' ? 'ezPatterns · mapa 3D' : 'ezPatterns · 3D map' }); } finally { img.dispose(); }
     try { ml.blendMode = constants.BlendMode.NORMAL; ml.opacity = 100; ml.visible = true; } catch (e) {}
     if (prev && prev.id !== ml.id) { try { await action.batchPlay([{ _obj: 'select', _target: [{ _ref: 'layer', _id: prev.id }], makeVisible: false }], {}); } catch (e) {} }
     status(LANG === 'es' ? 'Mapa en el lienzo (capa «' + MAP_LAYER + '»)' : 'Map on the canvas (layer “' + MAP_LAYER + '”)');
     });
-  }, { commandName: 'ezPatterns · mapa 3D' });
+  }, { commandName: LANG === 'es' ? 'ezPatterns · mapa 3D' : 'ezPatterns · 3D map' });
 }
 async function removeMapLayer() {
   try {
     await core.executeAsModal(async () => {
       let doc = null; try { doc = app.activeDocument; } catch (e) {} if (!doc) return;
       const ml = findLayer(doc.layers, l => l.name === MAP_LAYER); if (ml) await ml.delete();
-    }, { commandName: 'ezPatterns · quitar mapa' });
+    }, { commandName: LANG === 'es' ? 'ezPatterns · quitar mapa' : 'ezPatterns · remove map' });
   } catch (e) {}
 }
 const tileWaiters = {};
@@ -491,14 +524,15 @@ async function writeLayer(m) {
     const info = docInfo(); if (!info) return;
     const { doc, W, H } = info;
     if (String(doc.mode).indexOf('RGB') < 0) throw new Error(LANG === 'es' ? 'El documento tiene que estar en modo RGB.' : 'The document must be in RGB mode.');
-    stepBackIfMerging(doc);
+    const forceNew = forceNewLayer && !m.isMap; if (forceNew) forceNewLayer = false;
+    if (!forceNew) stepBackIfMerging(doc);
     await withHistory(ctx, doc, 'ezPatterns', async () => {
-    let layer = activeEzLayer(doc, isPixelLayer), created = false;
+    let layer = forceNew ? null : activeEzLayer(doc, isPixelLayer), created = false;
     // Una capa de ezPatterns de la que no tenemos los ajustes (por ejemplo, de otra sesión) no se pisa: se crea una nueva.
     if (layer && !savedFor(doc, layer)) layer = null;
     if (!layer) {
       // Una capa vacía recién creada se usa directamente (y se renombra); si tiene algo, se crea una capa nueva encima.
-      const a = activeLayer(doc);
+      const a = forceNew ? null : activeLayer(doc);
       if (a && isPixelLayer(a) && !a.isBackgroundLayer && isEmptyLayer(a)) { layer = a; try { a.name = newEzName(doc); } catch (e) {} }
       else { const name = newEzName(doc); layer = doc.createPixelLayer ? await doc.createPixelLayer({ name }) : await doc.createLayer({ name }); }
       created = true;
@@ -545,7 +579,7 @@ async function writeMask(m) {
 // Se arma un documento temporal del tamaño del tile, se pegan los píxeles, se define el motivo y se cierra sin guardar.
 async function definePattern(m, name, res) {
   const prev = app.activeDocument;
-  const tmp = await app.createDocument({ name: 'ezPatterns (temporal)', width: m.n, height: m.n, resolution: res || 72, mode: 'RGBColorMode', fill: 'transparent' });
+  const tmp = await app.createDocument({ name: LANG === 'es' ? 'ezPatterns (temporal)' : 'ezPatterns (temp)', width: m.n, height: m.n, resolution: res || 72, mode: 'RGBColorMode', fill: 'transparent' });
   let layer = tmp.activeLayers && tmp.activeLayers[0];
   if (!layer || layer.isBackgroundLayer) layer = tmp.createPixelLayer ? await tmp.createPixelLayer({ name: 'tile' }) : await tmp.createLayer({ name: 'tile' });
   const img = await imaging.createImageDataFromBuffer(decode(m.b64), { width: m.n, height: m.n, components: 4, colorSpace: 'RGB' });
@@ -629,16 +663,17 @@ if (previewCmd) syncPreview();
 // ---------- Barra de arriba ----------
 function translateStatic() {
   if (FREE) {
-    const bn = document.querySelector('.bname'); if (bn) bn.textContent = 'ezPatterns Free';
-    if (!$('getpro')) { const g = mk('div', 'getpro', 'Pro'); g.id = 'getpro'; g.setAttribute('title', LANG === 'es' ? 'Pasate a ezPatterns Pro: todos los estilos, Random ×3, exportar 3D y lienzos grandes' : 'Get ezPatterns Pro: all styles, Random ×3, 3D export and large canvases'); g.addEventListener('click', openPro); const u = $('update'); u.parentNode.insertBefore(g, u); }
+    const bn = document.querySelector('.bname'); 
+    if (bn && !$('edtag')) { const e = mk('span', 'edtag', 'FREE'); e.id = 'edtag'; bn.parentNode.insertBefore(e, bn.nextSibling); }
+    if (!$('getpro')) { const g = mk('div', 'getpro', 'Pro'); g.id = 'getpro'; g.setAttribute('title', LANG === 'es' ? 'Pasate a ezPatterns Pro: todos los estilos, Al azar ×3, exportar 3D y lienzos grandes' : 'Get ezPatterns Pro: all styles, Random ×3, 3D export and large canvases'); g.addEventListener('click', openPro); const u = $('update'); u.parentNode.insertBefore(g, u); }
   }
   $('update').textContent = t('Actualizar');
   $('update').style.display = liveOn ? 'none' : '';
-  $('cfgLabel').textContent = t('Configuración'); $('tab-rnd').setAttribute('title', t('Random'));
+  $('tab-cfg').setAttribute('title', t('Configuración')); $('tab-rnd').setAttribute('title', t('Al azar')); $('rndLabel').textContent = t('Al azar'); $('hdrsave').setAttribute('title', t('Guardar motivo')); $('hdrreset').setAttribute('title', t('Restaurar'));
   $('tab-l0').textContent = t('Motivo'); $('fxLabel').textContent = t('Filtros');
 }
 
-try { $('randomLabel').textContent = t('Random'); } catch (e) {}
+
 $('update').addEventListener('click', () => requestRender(true));
 function setAutoRes(on) { autoRes = on; reflect('autores', on); save(); requestRender(); }
 function setLive(on) { liveOn = on; reflect('live', on); $('update').style.display = liveOn ? 'none' : ''; if (liveOn) requestRender(); }
@@ -680,12 +715,34 @@ async function savePat(m) {
 }
 
 for (const tb of ['l0', 'fx', '3d', 'cfg', 'rnd']) $('tab-' + tb).addEventListener('click', ev => {
-  if (ev.target.tagName === 'SP-CHECKBOX') return;
+  if (ev.target.id === 'fxOn') return;
   if (tb !== '3d' && viewMap) { viewMap = null; removeMapLayer(); }
   if (!S) return; const was = S.tab; S.tab = tb; save(); build();
   if (tb === '3d' && was !== '3d') refresh3d(50);
 });
-$('fxOn').addEventListener('change', e => { S.fxOn = e.target.checked; save(); requestRender(); });
+$('hdrsave').addEventListener('click', () => savePatternPreset());
+// Restaurar: crea una capa nueva con los valores iniciales (estilo Imagen con el ícono de ezPatterns, sin filtros); la capa actual no se toca.
+function resetAll() {
+  if (!S || !DEF_S) return;
+  if (viewMap) { viewMap = null; removeMapLayer(); }
+  const tab = S.tab === '3d' ? 'l0' : S.tab;
+  S = JSON.parse(DEF_S); S.tab = tab;
+  S.layer2On = false; S.layer3On = false; S.bgOn = true;
+  S.layers[0].warp = 0; S.layers[0].rough = 0; S.layers[0].blur = 0;
+  S.layers[0].style = 'image'; S.layers[0].params.image = defaultsOf('image');   // la imagen por defecto: el ícono de ezPatterns
+  imageName = ''; post({ type: 'clearImage', li: 0 });
+  forceNewLayer = true;   // no toca la capa actual: crea una nueva
+  S.fxOn = false;   // sin filtros
+  if (S.fx) for (const k of ['ht', 'bleed', 'grain', 'noise', 'paint', 'brush', 'canvas', 'nm', 'blur']) if (typeof S.fx[k] === 'number') S.fx[k] = 0;
+  if (S.fx) { S.fx.pixel = 1; S.fx.posterize = 1; }
+  S.inkCol = null; S.bgCol = null;   // toma de nuevo los colores frente/fondo de Photoshop
+  const r = JSON.parse(RND_DEF); for (const k in r) RND[k] = r[k];
+  ensureMaps(); keepColsOnce = false;
+  changed(true); flash(t('Nueva capa restaurada'));
+}
+$('hdrreset').addEventListener('click', resetAll);
+const syncFxEye = () => { const on = !S || S.fxOn !== false, e = $('fxOn'); e.src = on ? 'icons/eye.png' : 'icons/eye-off.png'; e.setAttribute('title', on ? t('Desactivar filtros') : t('Activar filtros')); };
+$('fxOn').addEventListener('click', ev => { ev.stopPropagation(); if (!S) return; S.fxOn = S.fxOn === false; syncFxEye(); save(); requestRender(); });
 
 // ---------- Controles genéricos ----------
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -734,7 +791,7 @@ function build() {
   $('tab-3d').className = 'tab' + (S.tab === '3d' ? ' on' : '');
   $('tab-cfg').className = 'tab tab-ico' + (S.tab === 'cfg' ? ' on' : '');
   $('tab-rnd').className = 'tab rbtn' + (S.tab === 'rnd' ? ' on' : '');
-  if (S.fxOn === false) $('fxOn').removeAttribute('checked'); else $('fxOn').setAttribute('checked', '');
+  syncFxEye();
   const host = $('body'); host.innerHTML = '';
   if (S.tab === 'fx') buildFx(host); else if (S.tab === '3d') build3d(host); else if (S.tab === 'cfg') buildCfg(host); else if (S.tab === 'rnd') buildRandom(host); else buildPattern(host);
 }
@@ -743,6 +800,8 @@ function styleTile(s, sel, onClick, src = false) {
   const locked = !styleOK(s.id);
   const b = mk('div', 'sty' + (sel ? ' on' : '') + (locked ? ' locked' : ''));
   if (locked) { const inner = onClick; onClick = () => proOnly(t(s.name)); void inner; }
+  // Elegir un estilo (aunque sea el mismo) toma los colores actuales de frente y fondo de Photoshop.
+  else { const inner = onClick; onClick = () => { try { readColors(); } catch (e) {} if (S) { S.inkCol = fg; S.bgCol = bg; } keepColsOnce = false; inner(); }; }
   if (s.id === 'clipart' && !thumbs.clipart) { const im = document.createElement('img'); im.src = 'icons/emoji.png'; b.appendChild(im); }
   else if (thumbs[s.id]) { const im = document.createElement('img'); im.src = locked ? (thumbsDim[s.id] || thumbs[s.id]) : sel ? thumbs[s.id] : (thumbsHi[s.id] || thumbs[s.id]); im.setAttribute('data-sid', s.id); b.appendChild(im); }
   else b.appendChild(mk('div', 'ph', '·'));
@@ -784,11 +843,11 @@ function buildPattern(host) {
   const p = P(), st = BY(l.style);
   const ps = section(host, t('Ajustes') + ' · ' + t(st.name), [
     smallBtn('Al azar', () => post({ type: 'randomizeStyle', state: S, li: 0 })),
-    smallBtn('Restablecer', () => { l.params[l.style] = defaultsOf(l.style); changed(true); }),
+    smallBtn('Restaurar', () => { l.params[l.style] = defaultsOf(l.style); changed(true); }),
   ]);
   if (l.style === 'image') {
     const row = mk('div', 'row');
-    row.appendChild(smallBtn(imageName ? 'Cambiar imagen…' : 'Cargar imagen…', loadImage));
+    row.appendChild(smallBtn(imageName ? 'Cambiar imagen…' : 'Cargar imagen…', FREE ? () => proOnly(t('Cargar imagen…').replace('…', '')) : loadImage));
     if (imageName) row.appendChild(mk('span', 'hint', imageName));
     ps.appendChild(row);
   }
@@ -804,7 +863,7 @@ function buildPattern(host) {
   }
 
   // Deformar
-  const df = section(host, 'Deformar', [smallBtn('Restablecer', () => { l.warp = 0; l.warpScale = 3; l.rough = 0; changed(true); })]);
+  const df = section(host, 'Deformar', [smallBtn('Restaurar', () => { l.warp = 0; l.warpScale = 3; l.rough = 0; changed(true); })]);
   slider(df, 'Fuerza', 0, 40, 0.5, () => l.warp, v => { l.warp = v; }, 'px');
   slider(df, 'Onda', 1, 16, 1, () => l.warpScale, v => { l.warpScale = v; });
   slider(df, 'Borde', 0, 100, 1, () => l.rough, v => { l.rough = v; }, '%');
@@ -962,21 +1021,23 @@ function build3d(host) {
   ensureMaps(); const M = S.maps;
   if (!srcLoaded) refresh3d(50);
   // Exportación general
-  const ex = section(host, 'Exportar');
-  const nf = mk('div', 'ctl'); nf.appendChild(mk('div', 'lbl', t('Nombre')));
-  const nfi = document.createElement('sp-textfield'); nfi.setAttribute('size', 's'); nfi.setAttribute('value', M.name);
+  // Título «Exportar» con «Actualizar» (vuelve a leer el lienzo) a la derecha; Nombre en una línea; Elegir carpeta (izq.) y Exportar seleccionados (der.).
+  const rb = smallBtn('Actualizar', () => refresh3d(0)); rb.setAttribute('title', LANG === 'es' ? 'Volver a leer el lienzo para actualizar los mapas' : 'Read the canvas again to refresh the maps');
+  const ex = section(host, 'Exportar', [rb]);
+  const nf = mk('div', 'row namerow'); nf.appendChild(mk('span', 'lbl nlbl', t('Nombre')));
+  const nfi = document.createElement('sp-textfield'); nfi.setAttribute('size', 's'); nfi.setAttribute('value', M.name); nfi.className = 'grow';
   nfi.addEventListener('input', e => { M.name = e.target.value.trim() || 'ezPatterns'; save(); }); nf.appendChild(nfi); ex.appendChild(nf);
   let folderName = ''; try { folderName = localStorage.getItem('ezps.folderName') || ''; } catch (e) {}
-  const fr = mk('div', 'row');
-  fr.appendChild(mk('span', 'hint grow', t('Carpeta') + ': ' + (folderName || '—')));
-  fr.appendChild(smallBtn('Elegir carpeta…', async () => { if (await pickFolder(true)) build(); }));
-  ex.appendChild(fr);
-  const go = document.createElement('sp-button'); go.setAttribute('variant', 'primary'); go.setAttribute('size', 's'); go.textContent = t('Exportar seleccionados') + (FREE ? ' · Pro' : '');
+  const fr = mk('div', 'row exprow');
+  const ib = (label, icon, cls) => { const b = mk('div', 'ibtn' + (cls ? ' ' + cls : '')), im = document.createElement('img'); im.className = 'ico'; im.src = 'icons/' + icon; b.appendChild(im); b.appendChild(mk('span', null, label)); return b; };
+  const cf = ib(t('Elegir carpeta…'), 'folder.png'); cf.addEventListener('click', async () => { if (await pickFolder(true)) build(); });
+  if (folderName) cf.setAttribute('title', folderName);
+  fr.appendChild(cf); fr.appendChild(mk('span', 'grow'));
+  const go = ib(t('Exportar seleccionados') + (FREE ? ' · Pro' : ''), FREE ? 'lock.png' : 'export-w.png', 'primary');
   go.addEventListener('click', () => { const ids = MAPS.map(x => x[0]).filter(id => M.sel[id]); if (ids.length) exportMaps(ids, true); else status(LANG === 'es' ? 'Marcá al menos un mapa.' : 'Select at least one map.', true); });
-  ex.appendChild(go);
-  // Mapas: salen de lo que se ve en el lienzo (todas las capas visibles juntas).
-  const lr = mk('div', 'row'); lr.appendChild(mk('span', 'grow'));
-  lr.appendChild(smallBtn('Leer lienzo', () => refresh3d(0))); ex.appendChild(lr);
+  fr.appendChild(go); ex.appendChild(fr);
+  // Separador: lo de arriba es cómo se exporta; lo de abajo, qué mapas salen.
+  section(host, 'Mapas');
   mapSection(host, 'basecolor', 'Color base');
   mapSection(host, 'height', 'Altura', o => {
     mcheck(o, 'Invertir', () => M.height.invert, v => { M.height.invert = v; });
@@ -1031,10 +1092,18 @@ async function onMapsExport(m) {
   if (!exportMode || m.id !== exportMode.id) return;
   const { toFolder, ids } = exportMode; exportMode = null;
   const fs = uxp.storage.localFileSystem, bin = uxp.storage.formats.binary, base = (S.maps.name || 'ezPatterns').replace(/[\\/:*?"<>|]+/g, '-');
-  const fname = id => `${base}_${MAPS.find(x => x[0] === id)[2]}.png`;
+  let suf = '';
+  const fname = id => `${base}${suf}_${MAPS.find(x => x[0] === id)[2]}.png`;
+  const exists = async (folder, name) => { try { await folder.getEntry(name); return true; } catch (e) { return false; } };
   try {
     if (toFolder) {
       const folder = await pickFolder(false); if (!folder) { status(LANG === 'es' ? 'Exportación cancelada.' : 'Export cancelled.'); return; }
+      // Si ya hay archivos con ese nombre, no se pisan: el juego entero lleva _001, _002…
+      for (let n = 0; n < 1000; n++) {
+        suf = n ? '_' + String(n).padStart(3, '0') : '';
+        let taken = false; for (const id of ids) if (await exists(folder, fname(id))) { taken = true; break; }
+        if (!taken) break;
+      }
       for (const id of ids) { const file = await folder.createFile(fname(id), { overwrite: true }); await file.write(decode(m.files[id]).buffer, { format: bin }); }
       status((LANG === 'es' ? `Exportados ${ids.length} mapas de ${m.n} px en ` : `Exported ${ids.length} maps (${m.n} px) to `) + (folder.nativePath || folder.name));
     } else {
@@ -1057,7 +1126,7 @@ async function setPSColors(ink, back) {
   await core.executeAsModal(async () => {
     const f = new app.SolidColor(); f.rgb.hexValue = ink.replace('#', ''); app.foregroundColor = f;
     const b = new app.SolidColor(); b.rgb.hexValue = back.replace('#', ''); app.backgroundColor = b;
-  }, { commandName: 'ezPatterns · colores' });
+  }, { commandName: LANG === 'es' ? 'ezPatterns · colores' : 'ezPatterns · colors' });
   fg = ink; bg = back; sendThumbColors && thumbColors && sendThumbColors();
 }
 function randomState(base) {
@@ -1140,7 +1209,7 @@ async function randomX1() {
   const c = randomColors(), st = randomState(S); st.tab = S.tab;
   st.inkCol = c.i1; st.bgCol = c.bg;   // los colores van a la capa, no a los de Photoshop
   S = st; save(); keepColsOnce = true; requestRender(true); lastRandom = { kind: 'x1' };
-  status(LANG === 'es' ? 'Random ×1 · ' + t(BY(S.layers[0].style).name) : 'Random ×1 · ' + t(BY(S.layers[0].style).name));
+  status(t('Al azar ×1') + ' · ' + t(BY(S.layers[0].style).name));
 }
 // Último Random aplicado: «Otra variación» rehace ese mismo resultado con otra semilla.
 let lastRandom = null;   // { kind: 'x1' } | { kind: 'x3', plan, c }
@@ -1157,7 +1226,7 @@ async function randomX3() {
 async function applyX3(plan, c) {
   const info = docInfo();
   if (!schema || !info) { status(LANG === 'es' ? 'Abrí o creá un documento primero.' : 'Open or create a document first.', true); return; }
-  if (info.big) { status(LANG === 'es' ? 'Random ×3 no está disponible en lienzos grandes (más de 4096 × 4096 px).' : 'Random ×3 is not available on large canvases.', true); return; }
+  if (info.big) { status(LANG === 'es' ? 'Al azar ×3 no está disponible en lienzos grandes (más de 4096 × 4096 px).' : 'Random ×3 is not available on large canvases.', true); return; }
   status(LANG === 'es' ? 'Generando 3 capas…' : 'Generating 3 layers…');
   lastRandom = { kind: 'x3', c, plan: plan.map(p => ({ st: JSON.parse(JSON.stringify(p.st)), ink: p.ink, bgOn: p.bgOn, blend: p.blend, opacity: p.opacity })) };
   try {
@@ -1165,7 +1234,7 @@ async function applyX3(plan, c) {
     let keepLayer = null;
     await core.executeAsModal(async (ctx) => {
       const { doc, W, H } = docInfo();
-      await withHistory(ctx, doc, 'ezPatterns · Random ×3', async () => {
+      await withHistory(ctx, doc, 'ezPatterns · Al azar ×3', async () => {
       await unisolate(doc);
       // Si estás dentro de una carpeta de Random ×3 (o la tenés elegida), se regeneran sus capas en vez de crear otra.
       const a = activeLayer(doc), isRG = l => !!l && !!l.layers && RGROUP_RX.test(String(l.name || ''));
@@ -1204,7 +1273,7 @@ async function applyX3(plan, c) {
       const k = plan.find(p => p.layer.id === keepLayer); if (k) lastActiveKey = lkey(doc, k.layer);
       });
       lastHist = null;
-    }, { commandName: 'ezPatterns · Random ×3' });
+    }, { commandName: LANG === 'es' ? 'ezPatterns · Al azar ×3' : 'ezPatterns · Random ×3' });
     // El panel queda con la última capa (la de arriba) y sus colores.
     const last = plan.find(p => p.layer && p.layer.id === keepLayer) || plan[2]; const tab = S.tab; S = JSON.parse(JSON.stringify(last.st)); S.tab = tab; save();
     if (S.tab === '3d') refresh3d();
@@ -1213,7 +1282,7 @@ async function applyX3(plan, c) {
   } catch (e) { status((e && e.message) || String(e), true); console.error(e); }
 }
 function buildRandom(host) {
-  const s = section(host, 'Random');
+  const s = section(host, 'Al azar');
   // Cada grupo: casilla (lo activa) y debajo sus etiquetas; una etiqueta marcada se ve rellena.
   const group = (label, k, tagsKey, list) => {
     const head = mk('div', 'row taghead'); s.appendChild(head);
@@ -1242,10 +1311,10 @@ function buildRandom(host) {
   // Random ×3 como objeto inteligente (una sola capa) o como carpeta con 3 capas editables: casilla en el título.
   const sc = document.createElement('sp-checkbox'); sc.setAttribute('size', 's'); sc.textContent = t('Como objeto inteligente'); if (RND.smart) sc.setAttribute('checked', '');
   sc.addEventListener('change', e => { RND.smart = !!e.target.checked; save(); });
-  const so = section(host, 'Random ×3', [sc]); so.classList.add('rnd3');
+  const so = section(host, 'Al azar ×3', [sc]); so.classList.add('rnd3');
   const btns = mk('div', 'cfg-btns rnd-btns');
-  const bt = (label, fn) => { const b = mk('div', 'ibtn'), im = document.createElement('img'); im.className = 'ico'; im.src = 'icons/shuffle.png'; b.appendChild(im); const [w1, w2] = label.split(' '); b.appendChild(mk('span', 'rw', w1 + ' ')); b.appendChild(mk('span', null, w2)); b.addEventListener('click', fn); btns.appendChild(b); };
-  bt('Random ×1', randomX1); bt('Random ×3', FREE ? () => proOnly('Random ×3') : randomX3);
+  const bt = (label, fn) => { const b = mk('div', 'ibtn'), im = document.createElement('img'); im.className = 'ico'; im.src = 'icons/shuffle.png'; b.appendChild(im); const lb = t(label), sp = lb.lastIndexOf(' '); b.appendChild(mk('span', 'rw', lb.slice(0, sp + 1))); b.appendChild(mk('span', null, lb.slice(sp + 1))); b.addEventListener('click', fn); btns.appendChild(b); };
+  bt('Al azar ×1', randomX1); bt('Al azar ×3', FREE ? () => proOnly(t('Al azar ×3')) : randomX3);
   if (FREE) { const b3 = btns.children[1]; b3.classList.add('locked'); b3.querySelector('img').src = 'icons/lock.png'; b3.querySelector('img').classList.add('lockbtn'); sc.setAttribute('disabled', ''); }
   // Guardar motivo de lo que se ve (todas las capas), solo ícono.
   const sv = mk('div', 'ibtn ionly'), si = document.createElement('img'); si.className = 'ico'; si.src = 'icons/disk.png'; sv.appendChild(si);
@@ -1281,7 +1350,7 @@ async function resizeDoc(n) {
   if (!info) { status(LANG === 'es' ? 'Abrí o creá un documento primero.' : 'Open or create a document first.', true); return; }
   if (info.W === n && info.H === n) return;
   try {
-    await core.executeAsModal(async () => { await info.doc.resizeImage(n, n); }, { commandName: 'ezPatterns · tamaño ' + n });
+    await core.executeAsModal(async () => { await info.doc.resizeImage(n, n); }, { commandName: (LANG === 'es' ? 'ezPatterns · tamaño ' : 'ezPatterns · size ') + n });
     status((LANG === 'es' ? 'Lienzo: ' : 'Canvas: ') + n + ' × ' + n + ' px');
     if (S.tab === 'cfg') build();
     requestRender(true);
@@ -1374,9 +1443,9 @@ function buildCfg(host) {
 // ---------- Filtros ----------
 function buildFx(host) {
   const F = S.fx, off = v => (v < 2 ? t('apagado') : v);
-  // Cada filtro tiene «Restablecer» en su título: vuelve sus valores a los de fábrica.
+  // Cada filtro tiene «Restaurar» en su título: vuelve sus valores a los de fábrica.
   const D = Object.assign({ blur: 0 }, schema.fx || {});
-  const sec = (title, keys) => section(host, title, [smallBtn('Restablecer', () => { for (const k of keys) F[k] = D[k] ?? 0; changed(true); })]);
+  const sec = (title, keys) => section(host, title, [smallBtn('Restaurar', () => { for (const k of keys) F[k] = D[k] ?? 0; changed(true); })]);
   let s = sec('Desenfoque', ['blur']);
   slider(s, 'Desenfoque', 0, 8, 1, () => F.blur || 0, v => { F.blur = v; }, 'px');
   s = sec('Pintado', ['paint', 'brush', 'canvas']);
@@ -1401,6 +1470,16 @@ function buildFx(host) {
   picker(s, 'Forma', [['dot', 'Puntos'], ['line', 'Líneas']], () => F.htShape, v => { F.htShape = v; });
   s = sec('Posterizar', ['posterize']);
   slider(s, 'Niveles', 1, 12, 1, () => F.posterize, v => { F.posterize = v; });
+  // Al final: restaurar todos los filtros de una vez (quedan en cero, sin efecto).
+  const rw = mk('div', 'cfg-btns fxreset'), rb = mk('div', 'ibtn'), ri = document.createElement('img');
+  ri.className = 'ico'; ri.src = 'icons/reset.png'; rb.appendChild(ri); rb.appendChild(mk('span', null, t('Restaurar filtros')));
+  rb.addEventListener('click', () => {
+    for (const k of ['blur', 'paint', 'brush', 'canvas', 'bleed', 'bleedAngle', 'grain', 'noise', 'ht']) F[k] = 0;
+    F.pixel = 1; F.posterize = 1; F.pixelBlur = false; F.noiseColor = false;
+    F.grainSize = D.grainSize ?? 1; F.htMode = D.htMode ?? 'cmy'; F.htShape = D.htShape ?? 'dot';
+    changed(true); flash(t('Filtros restaurados'));
+  });
+  rw.appendChild(rb); host.appendChild(rw);
   void off;
 }
 
