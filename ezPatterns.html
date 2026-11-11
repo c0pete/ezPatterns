@@ -26,7 +26,11 @@
 <meta name="twitter:image" content="https://ezpatterns.app/og-image.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ezPatterns", "url": "https://ezpatterns.app/", "description": "Crea texturas y patrones que se repiten sin costuras para Photoshop e ilustración: puntos, rayones, fotocopia, grano, riso, texto con Google Fonts y tus propias imágenes. Gratis, en el navegador, exporta PNG y motivos .pat de Photoshop.", "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "inLanguage": "es", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='92.08 482.38 153.13 153.15'%3E%3Cpath d='M233.33,504.59l6.68-11.07-136.61-3.61v131.41h10.33l5.45,14.21h118.57c4.12,0,7.46-3.34,7.46-7.46v-112.84l-11.88-10.64ZM149.03,601.58l-3.22-2.85,3.12-3.29v-54.93l57.88-1.32,6.58,4.6-64.37,57.79Z' fill='%23e0991c'/%3E %3Cg%3E %3Cpath d='M238.32,482.39H98.97c-3.81,0-6.89,3.09-6.89,6.89v139.34c0,3.81,3.09,6.89,6.89,6.89h27.05l119.19-119.19v-27.05c0-3.81-3.09-6.89-6.89-6.89ZM154.55,571.14v-23.4c0-1.59,1.29-2.88,2.88-2.88h23.4c.78,0,1.18.95.62,1.5l-25.4,25.4c-.55.55-1.5.16-1.5-.62ZM203.98,523.63h-62.76c-4.36,0-7.9,3.54-7.9,7.9v62.76l-22.81,22.81v-108.38c0-4.36,3.54-7.9,7.9-7.9h108.38l-22.81,22.81Z' fill='%23262c30'/%3E %3Cpolygon points='156.4 635.52 190.36 635.52 245.21 578.02 245.21 545.07 156.4 635.52' fill='%23262c30'/%3E %3Cpath d='M245.21,628.06v-23.1l-30.63,30.56h23.16c4.12,0,7.46-3.34,7.46-7.46Z' fill='%23262c30'/%3E %3C/g%3E%3C/svg%3E">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -534,7 +538,7 @@ const EN = {
   'Franjas alternas': 'Alternating bands',
   'Fuente': 'Font', 'Otra fuente de Google Fonts (nombre exacto)': 'Another Google Fonts font (exact name)', 'Negrita': 'Bold',
   'Ladrillo (filas alternas)': 'Brick (offset rows)', 'Rotación': 'Rotation', 'Solo contorno': 'Outline only',
-  'Aplicar la tinta seleccionada (en vez de los colores originales)': 'Apply the selected ink (instead of the original colors)', 'Fundir bordes': 'Blend edges', 'Espejo (simétrico)': 'Mirror (symmetric)', 'Sin cambio (puede verse el corte)': 'No change (seam may show)', 'Corte (0 = tonos continuos, solo con tinta)': 'Threshold (0 = continuous tones, ink only)',
+  'Aplicar la tinta seleccionada (en vez de los colores originales)': 'Apply the selected ink (instead of the original colors)', 'Fundir bordes': 'Blend edges', 'Modo ladrillo': 'Brick mode', 'Acomoda la imagen como ladrillos: cada fila corrida media imagen, con la junta fundida al 50 %. Usa el Fundido para el ancho de la mezcla.': 'Lays the image out like bricks: each row shifted by half an image, with the joint blended at 50 %. Use Blend to set how wide the mix is.', 'Espejo (simétrico)': 'Mirror (symmetric)', 'Sin cambio (puede verse el corte)': 'No change (seam may show)', 'Corte (0 = tonos continuos, solo con tinta)': 'Threshold (0 = continuous tones, ink only)',
   'Normal': 'Normal', 'Multiplicar': 'Multiply', 'Pantalla': 'Screen', 'Máscara': 'Mask',
   'La capa 2 se pinta encima': 'Layer 2 is painted on top', 'Las tintas se mezclan, como en riso': 'Inks mix, like riso printing',
   'Aclara; para tinta clara': 'Lightens; for light ink', 'La capa 2 recorta a la capa 1': 'Layer 2 clips layer 1',
@@ -585,6 +589,7 @@ const TIPS = {
   'text-layout': 'Ladrillo desplaza las filas alternas media posición.',
   'image-useInk': 'Convierte la imagen a un solo color: las zonas oscuras se pintan con la tinta de la capa. Sin marcar, mantiene los colores originales.',
   'image-keepAspect': 'Usa la forma de la imagen: el lado más largo toma el tamaño elegido y el otro se ajusta (800 × 600 en 1024 da 1024 × 768). Sin marcar, la imagen se recorta al cuadrado.',
+  'image-brick': 'Acomoda la imagen como ladrillos: cada fila corrida media imagen, con la junta fundida al 50 %. Usa el Fundido para el ancho de la mezcla.',
   'image-tile': 'Fundir bordes mezcla los bordes con el centro y conserva el aspecto. Espejo refleja la imagen en cuatro y queda simétrica. Sin cambio la deja tal cual y puede verse el corte.',
   'image-thresh': 'Solo con la tinta aplicada. En 0 mantiene los tonos; al subirlo pasa a blanco y negro puro.',
   'image-file': 'También puedes arrastrar una imagen sobre la vista previa. Se carga en la capa que tengas abierta.',
@@ -1384,6 +1389,7 @@ const STYLES = [
     id: 'image', name: 'Imagen', source: true, params: [
       C('useInk', 'Usar tinta', false),
       Object.assign(C('keepAspect', 'Mantener proporción', false), { inline: true }),
+      C('brick', 'Modo ladrillo', false),
       S('tile', 'Empalme', [['blend', 'Fundir bordes'], ['mirror', 'Espejo'], ['none', 'Sin cambio']], 'blend'),
       R('blend', 'Fundido', 5, 100, 1, 40, ' %'),
       S('repeat', 'Repeticiones', [['1', '1 × 1'], ['2', '2 × 2'], ['4', '4 × 4'], ['8', '8 × 8']], '1'),
@@ -1402,7 +1408,8 @@ const STYLES = [
         ctx.lineTo(c + 0.9 * u, c + 0.1 * u); ctx.lineTo(c + 1.7 * u, c + 1.2 * u); ctx.closePath(); ctx.fill();
         return;
       }
-      const C = Math.max(8, Math.round(N / +p.repeat));
+      // Modo ladrillo: dos filas por repetición (así el tile empalma), con la fila de abajo corrida media imagen.
+      const C = p.brick ? Math.max(8, 2 * Math.round(N / (4 * +p.repeat))) : Math.max(8, Math.round(N / +p.repeat));
       // Lee la imagen recortada (cover) como tres canales 0..1; lo transparente cuenta como blanco.
       const rgbOf = S => {
         const c = document.createElement('canvas'); c.width = S; c.height = S;
@@ -1441,23 +1448,39 @@ const STYLES = [
             }
             return o;
           };
-          ch = ch.map(a => pass(pass(a, true), false));
+          ch = ch.map(a => p.brick ? a : pass(pass(a, true), false));
+          if (p.brick) ch = ch.map(a => pass(a, true));
         }
       }
+      if (p.brick && p.tile !== 'none') {
+        // Ladrillo: la fila de abajo está corrida medio tile, así que el borde inferior se funde al 50 % con una copia
+        // corrida también en horizontal; el borde superior, con la copia sin correr. Los cortes de la copia quedan en el centro.
+        const h = C >> 1, band = Math.max(1, Math.min(h, p.blend / 100 * h));
+        ch = ch.map(src => {
+          const o = new Float32Array(C * C);
+          for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) {
+            const w = ss(0, band, Math.min(y, C - 1 - y));
+            const j = y < h ? (y + h) * C + x : (y - h) * C + (x + h) % C;
+            o[y * C + x] = src[y * C + x] * w + src[j] * (1 - w);
+          }
+          return o;
+        });
+      }
+      const at = (x, y) => (y % C) * C + ((p.brick && Math.floor(y / C) % 2 ? x + (C >> 1) : x) % C);
       const k = 2 ** ((p.contrast - 50) / 25), off = (p.bright - 50) / 50 * 0.6, t = p.thresh / 100;
       const field = new Float32Array(N * N);
       if (!p.useInk) {
         // Colores originales: cobertura completa y el color de cada píxel viaja aparte.
         const color = [0, 1, 2].map(() => new Float32Array(N * N));
         for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-          const i = y * N + x, src = (y % C) * C + (x % C);
+          const i = y * N + x, src = at(x, y);
           for (let c2 = 0; c2 < 3; c2++) color[c2][i] = clamp01((ch[c2][src] - 0.5) * k + 0.5 - off);
           field[i] = 1;
         }
         return { field, color };
       }
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-        const src = (y % C) * C + (x % C);
+        const src = at(x, y);
         const lum = 0.299 * ch[0][src] + 0.587 * ch[1][src] + 0.114 * ch[2][src];
         let v = clamp01((1 - lum - 0.5) * k + 0.5 + off);
         if (t > 0) v = ss(t - 0.02, t + 0.02, v);
