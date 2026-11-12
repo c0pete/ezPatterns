@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script>(function(){if(!/^\/p(\/|$)/.test(location.pathname)&&!/[?&]pin\b/.test(location.search))return;try{if(localStorage.getItem('ezp.p')==='1')return}catch(e){}var d=document.documentElement;d.classList.add('pgate');addEventListener('DOMContentLoaded',function(){var i=document.createElement('input');i.type='password';i.id='pgate';i.autocomplete='off';i.setAttribute('enterkeyhint','go');document.body.appendChild(i);i.focus();i.addEventListener('keydown',function(e){if(e.key!=='Enter')return;e.preventDefault();if(i.value.trim().toLowerCase()==='fer'){try{localStorage.setItem('ezp.p','1')}catch(x){}d.classList.remove('pgate');i.remove()}else location.replace('/')})})})();</script>
-<style>.pgate body>*:not(#pgate){visibility:hidden!important}#pgate{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:200px;font-size:16px;padding:10px 14px;border:1px solid #8888;border-radius:8px;background:transparent;color:inherit;z-index:2147483647;outline:none}</style>
+<script>(function(){if(!/^\/p(\/|$)/.test(location.pathname)&&!/[?&]pin\b/.test(location.search))return;document.documentElement.classList.add('pmode');try{if(localStorage.getItem('ezp.p')==='1')return}catch(e){}var d=document.documentElement;d.classList.add('pgate');var tm=setTimeout(function(){location.replace('/')},10000);addEventListener('DOMContentLoaded',function(){var i=document.createElement('input');i.type='password';i.id='pgate';i.autocomplete='off';i.setAttribute('enterkeyhint','go');document.body.appendChild(i);i.focus();i.addEventListener('keydown',function(e){if(e.key!=='Enter')return;e.preventDefault();if(i.value.trim().toLowerCase()==='fer'){clearTimeout(tm);try{localStorage.setItem('ezp.p','1')}catch(x){}d.classList.remove('pgate');i.remove()}else location.replace('/')})})})();</script>
+<style>.pgate body>*:not(#pgate){visibility:hidden!important}html.pmode .stage .layer{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);height:100%;width:auto;aspect-ratio:2/3;background-position:0 0}html.pmode .stage #texLayer{box-shadow:0 0 0 1px #0004,0 6px 24px #0005}#logoLayer{pointer-events:none;overflow:hidden}#logoLayer img{position:absolute;left:50%;transform:translateX(-50%);bottom:7.8125%;max-width:100%}html.pmode #btnDl{background:#e60023;border-color:#e60023;color:#fff}#pgate{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:200px;font-size:16px;padding:10px 14px;border:1px solid #8888;border-radius:8px;background:transparent;color:inherit;z-index:2147483647;outline:none}</style>
 <meta name="p:domain_verify" content="ea512c01a2fbff2e4d2fd6916f796a64"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ezPatterns · Generador gratis de texturas y patrones seamless</title>
@@ -404,6 +404,7 @@ button, input, select { font: inherit; color: inherit; }
         <select class="size-sel" id="sizes" aria-label="Tamaño del tile"></select>
         <label class="check vt" data-tip="Previsualizar"><input type="checkbox" id="tiled"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg> <span data-t="tiled">Previsualizar</span></label>
         <label class="check vt" data-tip="Bordes" data-kb="G"><input type="checkbox" id="guides"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3 2.5"/></svg> <span data-t="guides">Bordes</span></label>
+        <label class="check vt" id="logoChk" data-tip="Ver logo" hidden><input type="checkbox" id="logoPrev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><rect x="8" y="14" width="8" height="3" rx="1"/></svg> <span>Logo</span></label>
         <span class="spacer"></span>
         <label class="zoom" for="zoom">Zoom <input type="range" id="zoom" min="25" max="400" step="25"><output id="zoomOut" style="font-family:var(--font-mono);font-size:12px;color:var(--muted)"></output></label>
         <div class="hist" id="histGroup"><button class="icon-btn" id="btnUndo" type="button" data-tip="Deshacer" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="icon-btn" id="btnRedo" type="button" data-tip="Rehacer" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button class="icon-btn" id="btnDice" type="button" data-tip="Aleatorio" data-kb="R"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/></svg><span>Random</span></button></div>
@@ -411,6 +412,7 @@ button, input, select { font: inherit; color: inherit; }
       <div class="stage" id="stage">
         <div class="layer" id="texLayer"></div>
         <div class="layer" id="guidesLayer"></div>
+        <div class="layer" id="logoLayer" hidden></div>
         <div class="stage-float" id="stageFloat"><button class="full-btn" id="fullBtn" type="button" aria-label="Ver a pantalla completa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>
         <button class="gear-btn" id="gearBtn" type="button" aria-label="Lienzo" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
         <span class="busy" id="busy" hidden data-t="busy">generando…</span>
@@ -4266,7 +4268,9 @@ function pickGuide() {
 }
 
 function applyView() {
-  const z = state.zoom / 100 / (window.devicePixelRatio || 1), [W, H] = outSize(state), px = W * z, py = H * z;
+  const z = state.zoom / 100 / (window.devicePixelRatio || 1), [W, H] = outSize(state);
+  // En /p/ la vista previa es el pin 1024x1536 a escala: el tile se ve igual que en la imagen exportada.
+  const k = document.documentElement.classList.contains('pmode') ? $('texLayer').clientHeight / 1536 * state.zoom / 100 : z, px = W * k, py = H * k;
   const tex = $('texLayer'), gl = $('guidesLayer');
   tex.style.backgroundSize = `${px}px ${py}px`;
   tex.style.backgroundRepeat = state.tiled ? 'repeat' : 'no-repeat';
@@ -4964,12 +4968,20 @@ $('btnDownload').addEventListener('click', async () => {
 // Exporta la trama repetida en 1024x1536 (2:3), con la misma escala que el zoom de la vista previa.
 // Se entra con contraseña (ver el script del <head>). Oculta Descargar PNG y .pat; Copiar copia el pin 1024x1536.
 const PIN_MODE = /^\/p(\/|$)/.test(location.pathname) || /[?&]pin\b/.test(location.search);
-if (PIN_MODE) { $('btnPin').hidden = false; $('btnPinLogo').hidden = false; $('btnDownload').hidden = true; $('btnPat').hidden = true; }
+if (PIN_MODE) {
+  $('logoChk').hidden = false;
+  $('logoPrev').addEventListener('change', e => {
+    const lay = $('logoLayer'); lay.hidden = !e.target.checked;
+    if (e.target.checked && !lay.firstChild) { const im = new Image(); im.onload = () => { im.style.width = Math.min(100, im.naturalWidth / 1024 * 100) + '%'; }; im.src = '/logo-p.png?v=' + Date.now(); lay.appendChild(im); }
+  });
+  new ResizeObserver(() => applyView()).observe($('stage'));
+}
+if (PIN_MODE) { document.documentElement.classList.add('pmode'); $('btnPin').hidden = false; $('btnPinLogo').hidden = false; $('btnDownload').hidden = true; $('btnPat').hidden = true; }
 const PIN_W = 1024, PIN_H = 1536;
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 let pinLogo = null;
 const getPinLogo = async () => pinLogo || (pinLogo = await loadImg('/logo-p.png?v=' + Date.now()));
-// Arma la imagen 1024x1536. Con logo: /logo-p.png a tamaño natural, pegado al borde derecho y a 180 px del borde inferior.
+// Arma la imagen 1024x1536. Con logo: /logo-p.png a tamaño natural, centrado y a 120 px del borde inferior.
 async function pinBlob(withLogo) {
   const tex = await loadImg(texURL);
   const c = document.createElement('canvas'); c.width = PIN_W; c.height = PIN_H;
@@ -4983,7 +4995,7 @@ async function pinBlob(withLogo) {
       const L = await getPinLogo(); g.imageSmoothingEnabled = true;
       let w = L.naturalWidth, h = L.naturalHeight;
       if (w > PIN_W) { h = h * PIN_W / w; w = PIN_W; }
-      g.drawImage(L, PIN_W - w, PIN_H - 180 - h, w, h);
+      g.drawImage(L, (PIN_W - w) / 2, PIN_H - 120 - h, w, h);
     } catch (e) { toast('No se encontró logo-p.png'); }
   }
   return new Promise(r => c.toBlob(r, 'image/png'));
