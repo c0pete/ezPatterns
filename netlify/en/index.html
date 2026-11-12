@@ -299,7 +299,8 @@ button, input, select { font: inherit; color: inherit; }
 .rnd-menu { width: 290px; max-width: calc(100vw - 24px); padding: 12px; }
 .rnd-head { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .rnd-head:first-child { margin-top: 0; }
-.rnd-head.rnd-sub { margin: 8px 0 5px; text-transform: none; letter-spacing: 0; }
+.rnd-head.rnd-sub { text-transform: none; letter-spacing: 0; }
+.rnd-head:not(:first-child) { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .rnd-menu .rnd-tag.rnd-layer { font-weight: 700; font-size: 12px; }
 .rnd-tags.off, .rnd-links.off { opacity: .35; pointer-events: none; }
 .rnd-menu { max-height: min(75vh, 560px); overflow-y: auto; }
@@ -307,7 +308,7 @@ button, input, select { font: inherit; color: inherit; }
 .rnd-menu .rnd-link { border: 0; background: none; padding: 0; font-size: 11.5px; text-transform: none; letter-spacing: 0; color: var(--accent); cursor: pointer; font-weight: 600; }
 .rnd-menu .rnd-link:hover { background: none; text-decoration: underline; }
 .rnd-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.rnd-menu .rnd-tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; background: transparent; color: var(--muted); cursor: pointer; }
+.rnd-menu .rnd-tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 11.5px; background: transparent; color: var(--muted); cursor: pointer; }
 .rnd-menu .rnd-tag[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 #btnDice { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); }
 .icon-btn:disabled { opacity: .35; cursor: default; }
@@ -4872,7 +4873,7 @@ function randomizeStyle(L) {
   L.seed = 1 + Math.floor(r() * 999998);
 }
 // Qué cambia Random: se elige con la llave inglesa al lado del botón (se recuerda en este navegador), como en el plugin.
-// Por capa: activarla y elegir de qué grupos de estilos sortea. Personalizado = Texto, Emoji o la imagen cargada en esa capa.
+// Por capa: de qué grupos de estilos sortea (Nada = la capa no cambia). Personalizado = Texto, Emoji o la imagen cargada en esa capa.
 const RND_GROUPS = [['basic', 'Formas básicas', 'Basic shapes'], ['motifs', 'Motivos', 'Motifs'], ['tex', 'Texturas', 'Textures'], ['mat', 'Materiales', 'Materials'], ['custom', 'Personalizado', 'Custom']];
 const RND_GEN = [['warp', 'Deformación', 'Distortion'], ['colors', 'Colores', 'Colors'], ['blend', 'Mezcla', 'Blending']];
 const RND_FXT = [['blur', 'Desenfoque', 'Blur'], ['paint', 'Pintado', 'Painted'], ['bleed', 'Aberración', 'Aberration'], ['grain', 'Grano', 'Grain'], ['noise', 'Ruido', 'Noise'],
@@ -4886,8 +4887,7 @@ function randomize() {
   const r = Math.random, pick = a => a[Math.floor(r() * a.length)], ri = (a, b) => a + Math.round(r() * (b - a));
   if (RND.colors) { const [bg, i1, i2] = pick(PALETTES); state.bg = bg; state.layers.forEach((L, li) => { L.ink = li === 1 ? i2 : i1; }); }
   state.layers.forEach((L, li) => {
-    if (!RND['l' + li]) return;
-    // Estilos posibles según los grupos marcados de esta capa.
+    // Estilos posibles (sin grupos marcados, la capa no cambia) según los grupos marcados de esta capa.
     const pool = [];
     for (const g of RND['g' + li] || []) {
       if (g === 'custom') { pool.push('text', 'clipart'); if (IMAGES[li]) pool.push('image'); }
@@ -4961,13 +4961,10 @@ function randomize() {
     return [box, lk];
   };
   const head = (txt, links, cls) => { const h = el('div', 'rnd-head' + (cls ? ' ' + cls : '')); if (typeof txt === 'string') h.appendChild(el('span', null, txt)); else h.appendChild(txt); if (links) h.appendChild(links); m.appendChild(h); return h; };
-  head(L2('Capas', 'Layers'));
   for (const li of [0, 1, 2]) {
+    // Con «Nada» la capa queda fuera de Random.
     const [box, lk] = tagList('g' + li, RND_GROUPS);
-    const sync = () => { box.classList.toggle('off', !RND['l' + li]); lk.classList.toggle('off', !RND['l' + li]); };
-    const lt = tag(L2('Capa ', 'Layer ') + (li + 1), () => !!RND['l' + li], () => { RND['l' + li] = !RND['l' + li]; }, 'rnd-layer');
-    lt.onToggle = sync;
-    head(lt, lk, 'rnd-sub'); m.appendChild(box); sync();
+    head(L2('Capa ', 'Layer ') + (li + 1), lk, 'rnd-sub'); m.appendChild(box);
   }
   head(L2('General', 'General'));
   const gen = el('div', 'rnd-tags'); m.appendChild(gen);
