@@ -5130,9 +5130,27 @@ function deliverPin(blob, withLogo) {
     navigator.share({ files: [file] }).catch(e => { if (e && e.name === 'NotAllowedError') toast('Imagen lista', 'Guardar', () => navigator.share({ files: [file] }).catch(() => {})); });
     return;
   }
-  const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name;
+  const url = URL.createObjectURL(blob);
+  // Safari en Mac: la descarga automática puede no hacer nada. Se muestra la imagen con un enlace de descarga real
+  // (el clic del usuario sobre el enlace siempre descarga) y, si no, clic derecho › Guardar imagen como.
+  if (IS_SAFARI) { showPinModal(url, name); return; }
+  const a = document.createElement('a'); a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   toast('Descargado: ' + name);
+}
+const IS_SAFARI = /^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(navigator.userAgent);
+function showPinModal(url, name) {
+  let m = $('pinModal');
+  if (!m) {
+    m = el('div', 'modal'); m.id = 'pinModal';
+    m.innerHTML = '<div class="card"><img id="pinModalImg" alt="" style="max-height:60vh;object-fit:contain"><a class="btn primary" id="pinModalDl" style="justify-content:center;text-align:center;text-decoration:none">Descargar PNG</a><p>Si no se descarga: clic derecho sobre la imagen › <b>Guardar imagen como…</b></p><button class="btn" type="button" id="pinModalClose">Cerrar</button></div>';
+    document.body.appendChild(m);
+    const close = () => { m.hidden = true; const u = $('pinModalImg').src; if (u.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(u), 1000); };
+    $('pinModalClose').addEventListener('click', close);
+    m.addEventListener('click', e => { if (e.target === m) close(); });
+    $('pinModalDl').addEventListener('click', () => setTimeout(close, 300));
+  }
+  $('pinModalImg').src = url; const a = $('pinModalDl'); a.href = url; a.download = name; m.hidden = false;
 }
 async function exportPin(withLogo) {
   if (!texURL || pending || rendering) { toast('Espera a que termine de generarse.'); return; }
@@ -5143,8 +5161,9 @@ async function exportPin(withLogo) {
   pinCache[withLogo] = { key: texURL, blob };
   toast('Imagen lista', 'Descargar', () => deliverPin(blob, withLogo));
 }
-$('btnPin').addEventListener('click', () => exportPin(false));
-$('btnPinLogo').addEventListener('click', () => exportPin(true));
+const runPin = w => exportPin(w).catch(e => { console.error(e); toast('No se pudo exportar: ' + (e && e.message || e)); });
+$('btnPin').addEventListener('click', () => runPin(false));
+$('btnPinLogo').addEventListener('click', () => runPin(true));
 // ---------- Motivo de Photoshop (.pat) ----------
 // Formato 8BPT: un motivo RGB, canales con compresión PackBits; la transparencia va en el último canal, como en los motivos de Photoshop.
 function packbits(row) {
