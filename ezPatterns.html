@@ -5089,10 +5089,20 @@ if (PIN_MODE) { document.documentElement.classList.add('pmode'); $('btnPin').hid
 const PIN_W = 1024, PIN_H = 1536;
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 let pinLogo = null;
-const getPinLogo = async () => pinLogo || (pinLogo = await loadImg('/logo-p.png?v=' + Date.now()));
+// Safari marca el lienzo como «inseguro» con algunas imágenes cargadas por URL y bloquea toBlob.
+// Por eso el logo se baja como archivo y se convierte en ImageBitmap, y la trama se toma del lienzo ya dibujado.
+const getPinLogo = async () => {
+  if (pinLogo) return pinLogo;
+  const res = await fetch('/logo-p.png?v=' + Date.now(), { cache: 'no-store' });
+  if (!res.ok) throw new Error('logo ' + res.status);
+  const bl = await res.blob();
+  if (window.createImageBitmap) pinLogo = await createImageBitmap(bl);
+  else { const u = URL.createObjectURL(bl); pinLogo = await loadImg(u); }
+  return pinLogo;
+};
 // Arma la imagen 1024x1536. Con logo: /logo-p.png a tamaño natural, centrado y a 120 px del borde inferior.
 async function pinBlob(withLogo, silent) {
-  const tex = await loadImg(texURL);
+  const tex = out;
   const c = document.createElement('canvas'); c.width = PIN_W; c.height = PIN_H;
   const g = c.getContext('2d');
   g.imageSmoothingEnabled = !(state.fxOn !== false && state.fx.pixel >= 2);
@@ -5101,7 +5111,7 @@ async function pinBlob(withLogo, silent) {
   if (withLogo) {
     try {
       const L = await getPinLogo(); g.imageSmoothingEnabled = true;
-      let w = L.naturalWidth, h = L.naturalHeight;
+      let w = L.naturalWidth || L.width, h = L.naturalHeight || L.height;
       if (w > PIN_W) { h = h * PIN_W / w; w = PIN_W; }
       g.drawImage(L, (PIN_W - w) / 2, PIN_H - 120 - h, w, h);
     } catch (e) { if (!silent) toast('No se encontró logo-p.png'); }
