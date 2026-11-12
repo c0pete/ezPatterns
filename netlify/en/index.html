@@ -5108,10 +5108,12 @@ const getPinLogo = async () => {
   return pinLogo;
 };
 // Arma la imagen 1024x1536. Con logo: /logo-p.png a tamaño natural, centrado y a 120 px del borde inferior.
-async function pinBlob(withLogo, silent) {
+// jpg: true = JPG calidad 0.92 (descargas de Pinterest, fondo blanco donde haya transparencia); false = PNG (copiar).
+async function pinBlob(withLogo, silent, jpg) {
   const tex = out;
   const c = document.createElement('canvas'); c.width = PIN_W; c.height = PIN_H;
   const g = c.getContext('2d');
+  if (jpg) { g.fillStyle = '#fff'; g.fillRect(0, 0, PIN_W, PIN_H); }
   g.imageSmoothingEnabled = !(state.fxOn !== false && state.fx.pixel >= 2);
   const pat = g.createPattern(tex, 'repeat');
   g.fillStyle = pat; g.fillRect(0, 0, PIN_W, PIN_H);
@@ -5123,7 +5125,7 @@ async function pinBlob(withLogo, silent) {
       g.drawImage(L, (PIN_W - w) / 2, PIN_H - 120 - h, w, h);
     } catch (e) { if (!silent) toast('No se encontró logo-p.png'); }
   }
-  return new Promise(r => c.toBlob(r, 'image/png'));
+  return new Promise(r => jpg ? c.toBlob(r, 'image/jpeg', 0.92) : c.toBlob(r, 'image/png'));
 }
 // Safari (Mac e iPhone) solo deja descargar o compartir si ocurre en el mismo clic, sin esperas.
 // Por eso las dos versiones se preparan de antemano cada vez que cambia la trama, y el clic las entrega al instante.
@@ -5134,13 +5136,13 @@ function pinPrep() {
   pinPrepT = setTimeout(async () => {
     const key = texURL;
     for (const w of [false, true]) {
-      try { const bl = await pinBlob(w, true); if (texURL === key) pinCache[w] = { key, blob: bl }; } catch (e) {}
+      try { const bl = await pinBlob(w, true, true); if (texURL === key) pinCache[w] = { key, blob: bl }; } catch (e) {}
     }
   }, 250);
 }
 function deliverPin(blob, withLogo) {
-  const name = fileName().replace(/-[^-]*px-/, '-pin' + (withLogo ? '-logo' : '') + '-');
-  const file = new File([blob], name, { type: 'image/png' });
+  const name = fileName().replace(/-[^-]*px-/, '-pin' + (withLogo ? '-logo' : '') + '-').replace(/\.png$/, '.jpg');
+  const file = new File([blob], name, { type: 'image/jpeg' });
   // Celular: abre el menú de compartir (Guardar imagen, Pinterest, etc.). PC: descarga normal.
   if (mq.matches && navigator.canShare && navigator.canShare({ files: [file] })) {
     navigator.share({ files: [file] }).catch(e => { if (e && e.name === 'NotAllowedError') toast('Imagen lista', 'Guardar', () => navigator.share({ files: [file] }).catch(() => {})); });
@@ -5159,7 +5161,7 @@ function showPinModal(url, name) {
   let m = $('pinModal');
   if (!m) {
     m = el('div', 'modal'); m.id = 'pinModal';
-    m.innerHTML = '<div class="card pin-card"><img id="pinModalImg" alt=""><div class="pin-btns"><button class="btn" type="button" id="pinModalClose">Cerrar</button><a class="btn primary" id="pinModalDl">Descargar PNG</a></div></div>';
+    m.innerHTML = '<div class="card pin-card"><img id="pinModalImg" alt=""><div class="pin-btns"><button class="btn" type="button" id="pinModalClose">Cerrar</button><a class="btn primary" id="pinModalDl">Descargar JPG</a></div></div>';
     document.body.appendChild(m);
     const close = () => { m.hidden = true; const u = $('pinModalImg').src; if (u.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(u), 1000); };
     $('pinModalClose').addEventListener('click', close);
@@ -5173,7 +5175,7 @@ async function exportPin(withLogo) {
   const c = pinCache[withLogo];
   if (c && c.key === texURL) { deliverPin(c.blob, withLogo); return; }
   // Todavía no estaba lista: se arma y se ofrece un botón para descargarla con un clic nuevo.
-  const blob = await pinBlob(withLogo);
+  const blob = await pinBlob(withLogo, false, true);
   pinCache[withLogo] = { key: texURL, blob };
   toast('Imagen lista', 'Descargar', () => deliverPin(blob, withLogo));
 }
@@ -5304,7 +5306,7 @@ $('btnCfgLoad').addEventListener('click', () => $('cfgFile').click());
 $('cfgFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadConfig(f); e.target.value = ''; });
 $('btnCopy').addEventListener('click', () => {
   try {
-    const item = new ClipboardItem({ 'image/png': PIN_MODE ? (pinCache[false] && pinCache[false].key === texURL ? Promise.resolve(pinCache[false].blob) : pinBlob(false)) : new Promise(res => out.toBlob(res, 'image/png')) });
+    const item = new ClipboardItem({ 'image/png': PIN_MODE ? pinBlob(false) : new Promise(res => out.toBlob(res, 'image/png')) });
     navigator.clipboard.write([item])
       .then(() => toast('Copiada. Pégala en Photoshop con Ctrl/Cmd + V.'))
       .catch(() => toast('Este navegador no deja copiar imágenes aquí. Usa Descargar PNG.'));
