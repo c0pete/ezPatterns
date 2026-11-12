@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script>(function(){if(!/^\/p(\/|$)/.test(location.pathname)&&!/[?&]pin\b/.test(location.search))return;document.documentElement.classList.add('pmode');try{if(localStorage.getItem('ezp.p')==='1')return}catch(e){}var d=document.documentElement;d.classList.add('pgate');var tm=setTimeout(function(){location.replace('/')},10000);addEventListener('DOMContentLoaded',function(){var i=document.createElement('input');i.type='password';i.id='pgate';i.autocomplete='off';i.setAttribute('enterkeyhint','go');document.body.appendChild(i);i.focus();i.addEventListener('keydown',function(e){if(e.key!=='Enter')return;e.preventDefault();if(i.value.trim().toLowerCase()==='fer'){clearTimeout(tm);try{localStorage.setItem('ezp.p','1')}catch(x){}d.classList.remove('pgate');i.remove()}else location.replace('/')})})})();</script>
+<script>(function(){if(!/^\/p(\/|$)/.test(location.pathname)&&!/[?&]pin\b/.test(location.search))return;document.documentElement.classList.add('pmode');var d=document.documentElement;d.classList.add('pgate');var tm=setTimeout(function(){location.replace('/')},10000);addEventListener('DOMContentLoaded',function(){var i=document.createElement('input');i.type='password';i.id='pgate';i.autocomplete='off';i.setAttribute('enterkeyhint','go');document.body.appendChild(i);i.focus();i.addEventListener('keydown',function(e){if(e.key!=='Enter')return;e.preventDefault();if(i.value.trim().toLowerCase()==='fer'){clearTimeout(tm);d.classList.remove('pgate');i.remove()}else location.replace('/')})})})();</script>
 <style>.pgate body>*:not(#pgate){visibility:hidden!important}#logoLayer{pointer-events:none;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);outline:2px dashed #fff;box-shadow:0 0 0 2px #000,0 0 0 9999px #0009}#logoLayer img{position:absolute;left:50%;transform:translateX(-50%);bottom:7.8125%;max-width:100%}html.pmode #btnDl{background:#e60023;border-color:#e60023;color:#fff}#pgate{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:200px;font-size:16px;padding:10px 14px;border:1px solid #8888;border-radius:8px;background:transparent;color:inherit;z-index:2147483647;outline:none}</style>
 <meta name="p:domain_verify" content="ea512c01a2fbff2e4d2fd6916f796a64"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -290,6 +290,17 @@ button, input, select { font: inherit; color: inherit; }
 .gear-btn, .stage-float { display: none; }
 .hist { display: flex; gap: 6px; }
 .hist .icon-btn { width: 32px; height: 32px; }
+.dice-grp { position: relative; display: inline-flex; align-items: stretch; height: 32px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; }
+.dice-grp:hover { border-color: var(--muted); }
+.dice-grp > .icon-btn { border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important; height: 100% !important; }
+.dice-grp > #btnDiceCfg { width: 30px !important; display: grid; place-items: center; padding: 0; color: var(--muted); }
+.dice-grp > #btnDiceCfg:hover, .dice-grp > #btnDiceCfg[aria-expanded="true"] { color: var(--ink); }
+.dice-sep { width: 1px; background: var(--line); margin: 6px 0; }
+.rnd-menu { width: 230px; padding: 12px; }
+.rnd-menu p { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.rnd-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.rnd-menu .rnd-tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; background: transparent; color: var(--muted); cursor: pointer; }
+.rnd-menu .rnd-tag[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 #btnDice { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); }
 .icon-btn:disabled { opacity: .35; cursor: default; }
 .fullview { position: fixed; inset: 0; z-index: 45; background-color: var(--chk-a); background-repeat: repeat; background-position: center; }
@@ -319,6 +330,9 @@ button, input, select { font: inherit; color: inherit; }
     border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .2); padding: 8px; }
   .stage-float { display: flex; gap: 6px; position: absolute; top: 8px; right: 8px; z-index: 5; }
   .stage-float .hist { gap: 6px; }
+  .stage-float .dice-grp { height: 36px; border-radius: 18px; box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
+  .stage-float .dice-grp > #btnDice { padding-left: 12px; }
+  .stage-float .dice-grp > #btnDiceCfg { width: 34px !important; }
   .stage-float .icon-btn:disabled { opacity: 1; color: var(--line); }
   .stage-float .icon-btn, .full-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
     border: 1px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / .2); cursor: pointer; padding: 0; }
@@ -407,7 +421,7 @@ button, input, select { font: inherit; color: inherit; }
         <label class="check vt" id="logoChk" data-tip="Ver logo" hidden><input type="checkbox" id="logoPrev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><rect x="8" y="14" width="8" height="3" rx="1"/></svg> <span>Logo</span></label>
         <span class="spacer"></span>
         <label class="zoom" for="zoom">Zoom <input type="range" id="zoom" min="25" max="400" step="25"><output id="zoomOut" style="font-family:var(--font-mono);font-size:12px;color:var(--muted)"></output></label>
-        <div class="hist" id="histGroup"><button class="icon-btn" id="btnUndo" type="button" data-tip="Deshacer" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="icon-btn" id="btnRedo" type="button" data-tip="Rehacer" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button class="icon-btn" id="btnDice" type="button" data-tip="Aleatorio" data-kb="R"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/></svg><span>Random</span></button></div>
+        <div class="hist" id="histGroup"><button class="icon-btn" id="btnUndo" type="button" data-tip="Deshacer" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="icon-btn" id="btnRedo" type="button" data-tip="Rehacer" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><div class="dice-grp" id="diceGrp"><button class="icon-btn" id="btnDice" type="button" data-tip="Aleatorio" data-kb="R"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/></svg><span>Random</span></button><span class="dice-sep" aria-hidden="true"></span><button class="icon-btn" id="btnDiceCfg" type="button" data-tip="Qué cambia Random" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></button><div class="cfg-menu rnd-menu" id="rndMenu" hidden></div></div></div>
       </div>
       <div class="stage" id="stage">
         <div class="layer" id="texLayer"></div>
@@ -4848,13 +4862,24 @@ function randomizeStyle(L) {
   L.params[L.style] = p;
   L.seed = 1 + Math.floor(r() * 999998);
 }
+// Qué cambia Random: se elige con la llave inglesa al lado del botón (se recuerda en este navegador).
+const RND_TAGS = [['l0', 'Capa 1', 'Layer 1'], ['l1', 'Capa 2', 'Layer 2'], ['l2', 'Capa 3', 'Layer 3'], ['colors', 'Colores', 'Colors'], ['blend', 'Mezcla', 'Blending'], ['fx', 'Filtros', 'Filters']];
+let RND = Object.fromEntries(RND_TAGS.map(t => [t[0], true]));
+try { Object.assign(RND, JSON.parse(localStorage.getItem('tramas.rnd') || '{}')); } catch (e) {}
+// Filtros extra que Random puede sumar (uno a la vez, valores moderados).
+const RND_FX = [
+  r => ({ pixel: 3 + Math.floor(r() * 8) }), r => ({ scan: 30 + Math.round(r() * 50), scanSize: 3 + Math.floor(r() * 5) }),
+  r => ({ ht: 4 + Math.floor(r() * 9) }), r => ({ posterize: 3 + Math.floor(r() * 5) }), r => ({ noise: 10 + Math.round(r() * 30) }),
+  r => ({ paint: 20 + Math.round(r() * 40) }), r => ({ thermal: 70 + Math.round(r() * 30) }), r => ({ blur: 1 })
+];
 function randomize() {
+  if (!RND_TAGS.some(t => RND[t[0]])) { toast(L2('Elegí qué cambia Random con la llave.', 'Choose what Random changes with the wrench.')); return; }
   const r = Math.random, pick = a => a[Math.floor(r() * a.length)];
   const procedural = STYLES.filter(st => !st.source && !HIDDEN_STYLES.has(st.id));
-  const [bg, i1, i2] = pick(PALETTES);
-  state.bg = bg;
+  if (RND.colors) { const [bg, i1, i2] = pick(PALETTES); state.bg = bg; state.layers.forEach((L, li) => { L.ink = li === 1 ? i2 : i1; }); }
   state.layers.forEach((L, li) => {
-    L.style = pick(procedural).id; L.seed = 1 + Math.floor(r() * 999998); L.ink = li === 1 ? i2 : i1;
+    if (!RND['l' + li]) return;
+    L.style = pick(procedural).id; L.seed = 1 + Math.floor(r() * 999998);
     const p = L.params[L.style] = {};
     for (const q of BY_ID[L.style].params) {
       if (q.type === 'range') {
@@ -4867,11 +4892,32 @@ function randomize() {
     L.warp = r() < 0.5 ? 0 : Math.round(r() * 12); L.warpScale = 1 + Math.floor(r() * 6); L.rough = Math.round(r() * 40);
     L.intensity = li ? 40 + Math.round(r() * 60) : 100;
   });
-  state.mode = pick(MODES)[0]; state.opacity = 60 + Math.round(r() * 40);
-  state.layers[2].mode = pick(MODES.filter(m => m[0] !== 'mask'))[0]; state.layers[2].opacity = 50 + Math.round(r() * 50);
-  state.fx.grain = Math.round(r() * 25); state.fx.bleed = r() < 0.3 ? 1 + Math.floor(r() * 3) : 0;
+  if (RND.blend) {
+    state.mode = pick(MODES)[0]; state.opacity = 60 + Math.round(r() * 40);
+    state.layers[2].mode = pick(MODES.filter(m => m[0] !== 'mask'))[0]; state.layers[2].opacity = 50 + Math.round(r() * 50);
+  }
+  if (RND.fx) {
+    // Arranca de cero para que no queden fijos filtros de antes (Píxel, Scanlines…).
+    Object.assign(state.fx, DEFAULT_FX);
+    state.fx.grain = Math.round(r() * 25); state.fx.bleed = r() < 0.3 ? 1 + Math.floor(r() * 3) : 0;
+    if (r() < 0.35) Object.assign(state.fx, pick(RND_FX)(r));
+  }
   rebuildAll();
 }
+(function buildRndMenu() {
+  const m = $('rndMenu'), b = $('btnDiceCfg');
+  m.appendChild(el('p', null, L2('Qué cambia Random:', 'What Random changes:')));
+  const box = el('div', 'rnd-tags'); m.appendChild(box);
+  for (const [k, es, en] of RND_TAGS) {
+    const t = el('button', 'rnd-tag', L2(es, en)); t.type = 'button'; t.setAttribute('aria-pressed', String(!!RND[k]));
+    t.addEventListener('click', () => { RND[k] = !RND[k]; t.setAttribute('aria-pressed', String(RND[k])); try { localStorage.setItem('tramas.rnd', JSON.stringify(RND)); } catch (e) {} });
+    box.appendChild(t);
+  }
+  const open = o => { m.hidden = !o; b.setAttribute('aria-expanded', String(o)); };
+  b.addEventListener('click', e => { e.stopPropagation(); open(m.hidden); });
+  document.addEventListener('click', e => { if (!e.target.closest('#diceGrp')) open(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
+})();
 $('btnDice').addEventListener('click', randomize);
 // ---------- Atajos de teclado (como en Photoshop cuando se puede) ----------
 // X tinta/fondo · G guías · R al azar · 1-4 pestañas · + / - / 0 zoom · F pantalla completa · Ctrl/Cmd+C copiar · Ctrl/Cmd+S PNG · Ctrl/Cmd+Shift+S .pat
