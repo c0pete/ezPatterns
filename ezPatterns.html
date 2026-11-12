@@ -5107,7 +5107,7 @@ const getPinLogo = async () => {
   return pinLogo;
 };
 // Arma la imagen 1024x1536. Con logo: /logo-p.png a tamaño natural, centrado y a 120 px del borde inferior.
-// jpg: true = JPG calidad 0.92 (descargas de Pinterest, fondo blanco donde haya transparencia); false = PNG (copiar).
+// jpg: true = JPG calidad 0.85 (descargas de Pinterest, fondo blanco donde haya transparencia); false = PNG (copiar).
 async function pinBlob(withLogo, silent, jpg) {
   const tex = out;
   const c = document.createElement('canvas'); c.width = PIN_W; c.height = PIN_H;
@@ -5124,7 +5124,7 @@ async function pinBlob(withLogo, silent, jpg) {
       g.drawImage(L, (PIN_W - w) / 2, PIN_H - 120 - h, w, h);
     } catch (e) { if (!silent) toast('No se encontró logo-p.png'); }
   }
-  return new Promise(r => jpg ? c.toBlob(r, 'image/jpeg', 0.92) : c.toBlob(r, 'image/png'));
+  return new Promise(r => jpg ? c.toBlob(r, 'image/jpeg', 0.85) : c.toBlob(r, 'image/png'));
 }
 // Safari (Mac e iPhone) solo deja descargar o compartir si ocurre en el mismo clic, sin esperas.
 // Por eso las dos versiones se preparan de antemano cada vez que cambia la trama, y el clic las entrega al instante.
