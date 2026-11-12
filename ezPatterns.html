@@ -277,6 +277,12 @@ button, input, select { font: inherit; color: inherit; }
 .modal .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 12px; }
 .modal .card img { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: var(--chk-b); }
 .modal .card p { margin: 0; font-size: 13px; line-height: 1.5; }
+.modal .pin-card { padding: 0; gap: 0; overflow: hidden; width: min(92vw, calc(80vh * 2 / 3)); max-width: none; }
+.modal .pin-card img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border: 0; border-radius: 0; }
+.modal .pin-btns { display: flex; }
+.modal .pin-btns .btn { border-radius: 0; justify-content: center; text-align: center; text-decoration: none; margin: 0; box-sizing: border-box; min-width: 0; }
+.modal .pin-btns #pinModalClose { flex: 0 0 30%; }
+.modal .pin-btns #pinModalDl { flex: 0 0 70%; }
 
 
 .vt { position: relative; width: 32px; height: 32px; justify-content: center; border: 1px solid var(--line); border-radius: 8px; gap: 0; }
@@ -5089,24 +5095,36 @@ if (PIN_MODE) { document.documentElement.classList.add('pmode'); $('btnPin').hid
 const PIN_W = 1024, PIN_H = 1536;
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 let pinLogo = null;
-const getPinLogo = async () => pinLogo || (pinLogo = await loadImg('/logo-p.png?v=' + Date.now()));
+// Safari marca el lienzo como «inseguro» con algunas imágenes cargadas por URL y bloquea toBlob.
+// Por eso el logo se baja como archivo y se convierte en ImageBitmap, y la trama se toma del lienzo ya dibujado.
+const getPinLogo = async () => {
+  if (pinLogo) return pinLogo;
+  const res = await fetch('/logo-p.png?v=' + Date.now(), { cache: 'no-store' });
+  if (!res.ok) throw new Error('logo ' + res.status);
+  const bl = await res.blob();
+  if (window.createImageBitmap) pinLogo = await createImageBitmap(bl);
+  else { const u = URL.createObjectURL(bl); pinLogo = await loadImg(u); }
+  return pinLogo;
+};
 // Arma la imagen 1024x1536. Con logo: /logo-p.png a tamaño natural, centrado y a 120 px del borde inferior.
-async function pinBlob(withLogo, silent) {
-  const tex = await loadImg(texURL);
+// jpg: true = JPG calidad 0.85 (descargas de Pinterest, fondo blanco donde haya transparencia); false = PNG (copiar).
+async function pinBlob(withLogo, silent, jpg) {
+  const tex = out;
   const c = document.createElement('canvas'); c.width = PIN_W; c.height = PIN_H;
   const g = c.getContext('2d');
+  if (jpg) { g.fillStyle = '#fff'; g.fillRect(0, 0, PIN_W, PIN_H); }
   g.imageSmoothingEnabled = !(state.fxOn !== false && state.fx.pixel >= 2);
   const pat = g.createPattern(tex, 'repeat');
   g.fillStyle = pat; g.fillRect(0, 0, PIN_W, PIN_H);
   if (withLogo) {
     try {
       const L = await getPinLogo(); g.imageSmoothingEnabled = true;
-      let w = L.naturalWidth, h = L.naturalHeight;
+      let w = L.naturalWidth || L.width, h = L.naturalHeight || L.height;
       if (w > PIN_W) { h = h * PIN_W / w; w = PIN_W; }
       g.drawImage(L, (PIN_W - w) / 2, PIN_H - 120 - h, w, h);
     } catch (e) { if (!silent) toast('No se encontró logo-p.png'); }
   }
-  return new Promise(r => c.toBlob(r, 'image/png'));
+  return new Promise(r => jpg ? c.toBlob(r, 'image/jpeg', 0.85) : c.toBlob(r, 'image/png'));
 }
 // Safari (Mac e iPhone) solo deja descargar o compartir si ocurre en el mismo clic, sin esperas.
 // Por eso las dos versiones se preparan de antemano cada vez que cambia la trama, y el clic las entrega al instante.
@@ -5117,33 +5135,52 @@ function pinPrep() {
   pinPrepT = setTimeout(async () => {
     const key = texURL;
     for (const w of [false, true]) {
-      try { const bl = await pinBlob(w, true); if (texURL === key) pinCache[w] = { key, blob: bl }; } catch (e) {}
+      try { const bl = await pinBlob(w, true, true); if (texURL === key) pinCache[w] = { key, blob: bl }; } catch (e) {}
     }
   }, 250);
 }
 function deliverPin(blob, withLogo) {
-  const name = fileName().replace(/-[^-]*px-/, '-pin' + (withLogo ? '-logo' : '') + '-');
-  const file = new File([blob], name, { type: 'image/png' });
+  const name = fileName().replace(/-[^-]*px-/, '-pin' + (withLogo ? '-logo' : '') + '-').replace(/\.png$/, '.jpg');
+  const file = new File([blob], name, { type: 'image/jpeg' });
   // Celular: abre el menú de compartir (Guardar imagen, Pinterest, etc.). PC: descarga normal.
   if (mq.matches && navigator.canShare && navigator.canShare({ files: [file] })) {
     navigator.share({ files: [file] }).catch(e => { if (e && e.name === 'NotAllowedError') toast('Imagen lista', 'Guardar', () => navigator.share({ files: [file] }).catch(() => {})); });
     return;
   }
-  const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name;
+  const url = URL.createObjectURL(blob);
+  // Safari en Mac: la descarga automática puede no hacer nada. Se muestra la imagen con un enlace de descarga real
+  // (el clic del usuario sobre el enlace siempre descarga) y, si no, clic derecho › Guardar imagen como.
+  if (IS_SAFARI) { showPinModal(url, name); return; }
+  const a = document.createElement('a'); a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   toast('Descargado: ' + name);
+}
+const IS_SAFARI = /^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(navigator.userAgent);
+function showPinModal(url, name) {
+  let m = $('pinModal');
+  if (!m) {
+    m = el('div', 'modal'); m.id = 'pinModal';
+    m.innerHTML = '<div class="card pin-card"><img id="pinModalImg" alt=""><div class="pin-btns"><button class="btn" type="button" id="pinModalClose">Cerrar</button><a class="btn primary" id="pinModalDl">Descargar JPG</a></div></div>';
+    document.body.appendChild(m);
+    const close = () => { m.hidden = true; const u = $('pinModalImg').src; if (u.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(u), 1000); };
+    $('pinModalClose').addEventListener('click', close);
+    m.addEventListener('click', e => { if (e.target === m) close(); });
+    $('pinModalDl').addEventListener('click', () => setTimeout(close, 300));
+  }
+  $('pinModalImg').src = url; const a = $('pinModalDl'); a.href = url; a.download = name; m.hidden = false;
 }
 async function exportPin(withLogo) {
   if (!texURL || pending || rendering) { toast('Espera a que termine de generarse.'); return; }
   const c = pinCache[withLogo];
   if (c && c.key === texURL) { deliverPin(c.blob, withLogo); return; }
   // Todavía no estaba lista: se arma y se ofrece un botón para descargarla con un clic nuevo.
-  const blob = await pinBlob(withLogo);
+  const blob = await pinBlob(withLogo, false, true);
   pinCache[withLogo] = { key: texURL, blob };
   toast('Imagen lista', 'Descargar', () => deliverPin(blob, withLogo));
 }
-$('btnPin').addEventListener('click', () => exportPin(false));
-$('btnPinLogo').addEventListener('click', () => exportPin(true));
+const runPin = w => exportPin(w).catch(e => { console.error(e); toast('No se pudo exportar: ' + (e && e.message || e)); });
+$('btnPin').addEventListener('click', () => runPin(false));
+$('btnPinLogo').addEventListener('click', () => runPin(true));
 // ---------- Motivo de Photoshop (.pat) ----------
 // Formato 8BPT: un motivo RGB, canales con compresión PackBits; la transparencia va en el último canal, como en los motivos de Photoshop.
 function packbits(row) {
@@ -5268,7 +5305,7 @@ $('btnCfgLoad').addEventListener('click', () => $('cfgFile').click());
 $('cfgFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadConfig(f); e.target.value = ''; });
 $('btnCopy').addEventListener('click', () => {
   try {
-    const item = new ClipboardItem({ 'image/png': PIN_MODE ? (pinCache[false] && pinCache[false].key === texURL ? Promise.resolve(pinCache[false].blob) : pinBlob(false)) : new Promise(res => out.toBlob(res, 'image/png')) });
+    const item = new ClipboardItem({ 'image/png': PIN_MODE ? pinBlob(false) : new Promise(res => out.toBlob(res, 'image/png')) });
     navigator.clipboard.write([item])
       .then(() => toast('Copiada. Pégala en Photoshop con Ctrl/Cmd + V.'))
       .catch(() => toast('Este navegador no deja copiar imágenes aquí. Usa Descargar PNG.'));
