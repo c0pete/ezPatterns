@@ -378,6 +378,8 @@ button, input, select { font: inherit; color: inherit; }
           <button type="button" role="menuitem" id="btnDownload"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span data-t="mpng">Descargar PNG</span><kbd class="kb" data-kb="Mod+S"></kbd></button>
           <button type="button" role="menuitem" id="btnPat"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v9"/><path d="m8 7.5 4 4 4-4"/><text x="12" y="22.5" text-anchor="middle" fill="currentColor" stroke="none" font-size="8.5" font-weight="700" font-family="IBM Plex Sans, Arial, sans-serif" letter-spacing=".3">PAT</text></svg><span data-t="mpat">Descargar .pat</span><kbd class="kb" data-kb="Mod+Shift+S"></kbd></button>
           <button type="button" role="menuitem" id="btnCopy"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg><span data-t="mcopy">Copiar imagen</span><kbd class="kb" data-kb="Mod+C"></kbd></button>
+          <button type="button" role="menuitem" id="btnPin" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 12h6"/></svg><span>Pinterest</span></button>
+          <button type="button" role="menuitem" id="btnPinLogo" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 12h6"/></svg><span>Pinterest + logo</span></button>
         </div>
       </div>
     </div>
@@ -4956,6 +4958,52 @@ $('btnDownload').addEventListener('click', async () => {
     else showFallback();
   }
 });
+// ---------- Modo Pinterest (solo en /p/) ----------
+// Exporta la trama repetida en 1024x1536 (2:3), con la misma escala que el zoom de la vista previa.
+// "Pinterest + logo" pone encima /logo.png: si mide 1024x1536 se usa tal cual (posición libre);
+// si tiene otro tamaño va centrado al 40% del ancho. Sin logo.png usa /favicon.svg.
+const PIN_MODE = /^\/p(\/|$)/.test(location.pathname) || new URLSearchParams(location.search).has('pin');
+if (PIN_MODE) { $('btnPin').hidden = false; $('btnPinLogo').hidden = false; }
+const PIN_W = 1024, PIN_H = 1536;
+let pinLogo = null;
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+async function getPinLogo() {
+  if (pinLogo) return pinLogo;
+  try { pinLogo = await loadImg('/logo.png?v=' + Date.now()); } catch (e) { pinLogo = await loadImg('/favicon.svg'); }
+  return pinLogo;
+}
+async function exportPin(withLogo) {
+  if (!texURL || pending || rendering) { toast('Espera a que termine de generarse.'); return; }
+  const tex = await loadImg(texURL);
+  const c = document.createElement('canvas'); c.width = PIN_W; c.height = PIN_H;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = !(state.fxOn !== false && state.fx.pixel >= 2);
+  const s = state.zoom / 100, pat = g.createPattern(tex, 'repeat');
+  pat.setTransform(new DOMMatrix([s, 0, 0, s, 0, 0]));
+  g.fillStyle = pat; g.fillRect(0, 0, PIN_W, PIN_H);
+  if (withLogo) {
+    try {
+      const L = await getPinLogo(); g.imageSmoothingEnabled = true;
+      const lw = L.naturalWidth || L.width, lh = L.naturalHeight || L.height;
+      if (lw === PIN_W && lh === PIN_H) g.drawImage(L, 0, 0);
+      else { const w = PIN_W * 0.4, h = w * lh / lw; g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 24; g.drawImage(L, (PIN_W - w) / 2, (PIN_H - h) / 2, w, h); }
+    } catch (e) { toast('No se encontró logo.png'); }
+  }
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const name = fileName().replace(/-[^-]*px-/, '-pin' + (withLogo ? '-logo' : '') + '-');
+  const file = new File([blob], name, { type: 'image/png' });
+  // Celular: abre el menú de compartir (Guardar imagen, Pinterest, etc.). PC: descarga normal.
+  if (mq.matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); }
+    catch (e) { if (e && e.name === 'NotAllowedError') toast('Imagen lista', 'Guardar', () => navigator.share({ files: [file] }).catch(() => {})); }
+    return;
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast('Descargado: ' + name);
+}
+$('btnPin').addEventListener('click', () => exportPin(false));
+$('btnPinLogo').addEventListener('click', () => exportPin(true));
 // ---------- Motivo de Photoshop (.pat) ----------
 // Formato 8BPT: un motivo RGB, canales con compresión PackBits; la transparencia va en el último canal, como en los motivos de Photoshop.
 function packbits(row) {
