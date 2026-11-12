@@ -298,6 +298,10 @@ button, input, select { font: inherit; color: inherit; }
 .rnd-menu { width: 290px; max-width: calc(100vw - 24px); padding: 12px; }
 .rnd-head { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .rnd-head:first-child { margin-top: 0; }
+.rnd-head.rnd-sub { margin: 8px 0 5px; text-transform: none; letter-spacing: 0; }
+.rnd-menu .rnd-tag.rnd-layer { font-weight: 700; font-size: 12px; }
+.rnd-tags.off, .rnd-links.off { opacity: .35; pointer-events: none; }
+.rnd-menu { max-height: min(75vh, 560px); overflow-y: auto; }
 .rnd-links { display: flex; gap: 10px; }
 .rnd-menu .rnd-link { border: 0; background: none; padding: 0; font-size: 11.5px; text-transform: none; letter-spacing: 0; color: var(--accent); cursor: pointer; font-weight: 600; }
 .rnd-menu .rnd-link:hover { background: none; text-decoration: underline; }
@@ -336,6 +340,7 @@ button, input, select { font: inherit; color: inherit; }
   .stage-float .dice-grp { height: 36px; border-radius: 18px; box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
   .stage-float .dice-grp > #btnDice { padding-left: 12px; }
   .stage-float .dice-grp > #btnDiceCfg { width: 34px !important; }
+  .stage-float .rnd-menu { position: fixed; top: calc(var(--hdr, 48px) + 56px); left: 12px; right: 12px; width: auto; max-width: none; max-height: calc(100vh - var(--hdr, 48px) - 80px); }
   .stage-float .icon-btn:disabled { opacity: 1; color: var(--line); }
   .stage-float .icon-btn, .full-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
     border: 1px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / .2); cursor: pointer; padding: 0; }
@@ -4866,19 +4871,32 @@ function randomizeStyle(L) {
   L.seed = 1 + Math.floor(r() * 999998);
 }
 // Qué cambia Random: se elige con la llave inglesa al lado del botón (se recuerda en este navegador), como en el plugin.
-const RND_MAIN = [['l0', 'Capa 1', 'Layer 1'], ['l1', 'Capa 2', 'Layer 2'], ['l2', 'Capa 3', 'Layer 3'], ['warp', 'Deformación', 'Distortion'], ['colors', 'Colores', 'Colors'], ['blend', 'Mezcla', 'Blending']];
+// Por capa: activarla y elegir de qué grupos de estilos sortea. Personalizado = Texto, Emoji o la imagen cargada en esa capa.
+const RND_GROUPS = [['basic', 'Formas básicas', 'Basic shapes'], ['motifs', 'Motivos', 'Motifs'], ['tex', 'Texturas', 'Textures'], ['mat', 'Materiales', 'Materials'], ['custom', 'Personalizado', 'Custom']];
+const RND_GEN = [['warp', 'Deformación', 'Distortion'], ['colors', 'Colores', 'Colors'], ['blend', 'Mezcla', 'Blending']];
 const RND_FXT = [['blur', 'Desenfoque', 'Blur'], ['paint', 'Pintado', 'Painted'], ['bleed', 'Aberración', 'Aberration'], ['grain', 'Grano', 'Grain'], ['noise', 'Ruido', 'Noise'],
   ['pixel', 'Pixelado', 'Pixelate'], ['ht', 'Semitono', 'Halftone'], ['thermal', 'Térmica', 'Thermal'], ['scan', 'Scanlines', 'Scanlines'], ['posterize', 'Posterizar', 'Posterize']];
-let RND = { l0: true, l1: true, l2: true, warp: true, colors: true, blend: true, fx: ['grain', 'bleed', 'noise', 'ht'] };
-try { const o = JSON.parse(localStorage.getItem('tramas.rnd2') || 'null'); if (o) Object.assign(RND, o); } catch (e) {}
-const saveRnd = () => { try { localStorage.setItem('tramas.rnd2', JSON.stringify(RND)); } catch (e) {} };
+const RND_GDEF = ['basic', 'motifs', 'tex', 'mat'];
+let RND = { l0: true, l1: true, l2: true, g0: RND_GDEF.slice(), g1: RND_GDEF.slice(), g2: RND_GDEF.slice(), warp: true, colors: true, blend: true, fx: ['grain', 'bleed', 'noise', 'ht'] };
+try { const o = JSON.parse(localStorage.getItem('tramas.rnd3') || 'null'); if (o) Object.assign(RND, o); } catch (e) {}
+const saveRnd = () => { try { localStorage.setItem('tramas.rnd3', JSON.stringify(RND)); } catch (e) {} };
+const RND_POOL = { basic: 0, motifs: 1, tex: 2, mat: 3 };
 function randomize() {
   const r = Math.random, pick = a => a[Math.floor(r() * a.length)], ri = (a, b) => a + Math.round(r() * (b - a));
-  const procedural = STYLES.filter(st => !st.source && !HIDDEN_STYLES.has(st.id));
   if (RND.colors) { const [bg, i1, i2] = pick(PALETTES); state.bg = bg; state.layers.forEach((L, li) => { L.ink = li === 1 ? i2 : i1; }); }
   state.layers.forEach((L, li) => {
     if (!RND['l' + li]) return;
-    L.style = pick(procedural).id; L.seed = 1 + Math.floor(r() * 999998);
+    // Estilos posibles según los grupos marcados de esta capa.
+    const pool = [];
+    for (const g of RND['g' + li] || []) {
+      if (g === 'custom') { pool.push('text', 'clipart'); if (IMAGES[li]) pool.push('image'); }
+      else if (g in RND_POOL) pool.push(...STYLE_GROUPS[RND_POOL[g]][1].filter(id => BY_ID[id] && !HIDDEN_STYLES.has(id)));
+    }
+    if (!pool.length) return;
+    const sid = pick(pool);
+    if (BY_ID[sid].source) { L.style = sid; randomizeStyle(L); }   // texto, emoji o imagen: se conserva el contenido
+    else {
+    L.style = sid; L.seed = 1 + Math.floor(r() * 999998);
     const p = L.params[L.style] = {};
     for (const q of BY_ID[L.style].params) {
       if (q.type === 'range') {
@@ -4887,6 +4905,7 @@ function randomize() {
       } else if (q.type === 'select') p[q.k] = pick(q.options)[0];
       else if (q.type === 'check') p[q.k] = r() < 0.3 ? !q.def : q.def;
       else p[q.k] = q.def;
+    }
     }
     // Deformación apagada: la capa sale sin deformar.
     if (RND.warp) { L.warp = r() < 0.5 ? 0 : Math.round(r() * 12); L.warpScale = 1 + Math.floor(r() * 6); L.rough = Math.round(r() * 40); }
@@ -4921,24 +4940,39 @@ function randomize() {
 }
 (function buildRndMenu() {
   const m = $('rndMenu'), b = $('btnDiceCfg');
-  const tag = (label, isOn, toggle) => {
-    const t = el('button', 'rnd-tag', label); t.type = 'button'; t.setAttribute('aria-pressed', String(isOn()));
-    t.addEventListener('click', () => { toggle(); t.setAttribute('aria-pressed', String(isOn())); saveRnd(); });
-    return t;
+  const tag = (label, isOn, toggle, cls) => {
+    const t = el('button', 'rnd-tag' + (cls ? ' ' + cls : ''), label); t.type = 'button';
+    t.sync = () => t.setAttribute('aria-pressed', String(isOn()));
+    t.addEventListener('click', () => { if (t.closest('.rnd-tags.off')) return; toggle(); t.sync(); saveRnd(); if (t.onToggle) t.onToggle(); });
+    t.sync(); return t;
   };
-  const head = (txt, links) => { const h = el('div', 'rnd-head'); h.appendChild(el('span', null, txt)); if (links) h.appendChild(links); m.appendChild(h); };
+  // Lista de etiquetas guardada en RND[key] (array), con Todo / Nada.
+  const tagList = (key, list) => {
+    const box = el('div', 'rnd-tags');
+    const tags = list.map(([k, es, en]) => tag(L2(es, en), () => RND[key].includes(k), () => { const i = RND[key].indexOf(k); if (i >= 0) RND[key].splice(i, 1); else RND[key].push(k); }));
+    tags.forEach(t => box.appendChild(t));
+    const lk = el('span', 'rnd-links');
+    for (const [txt, on] of [[L2('Todo', 'All'), true], [L2('Nada', 'None'), false]]) {
+      const a = el('button', 'rnd-link', txt); a.type = 'button';
+      a.addEventListener('click', () => { if (box.classList.contains('off')) return; RND[key] = on ? list.map(x => x[0]) : []; saveRnd(); tags.forEach(t => t.sync()); });
+      lk.appendChild(a);
+    }
+    return [box, lk];
+  };
+  const head = (txt, links, cls) => { const h = el('div', 'rnd-head' + (cls ? ' ' + cls : '')); if (typeof txt === 'string') h.appendChild(el('span', null, txt)); else h.appendChild(txt); if (links) h.appendChild(links); m.appendChild(h); return h; };
   head(L2('Capas', 'Layers'));
-  let box = el('div', 'rnd-tags'); m.appendChild(box);
-  for (const [k, es, en] of RND_MAIN.slice(0, 4)) box.appendChild(tag(L2(es, en), () => !!RND[k], () => { RND[k] = !RND[k]; }));
+  for (const li of [0, 1, 2]) {
+    const [box, lk] = tagList('g' + li, RND_GROUPS);
+    const sync = () => { box.classList.toggle('off', !RND['l' + li]); lk.classList.toggle('off', !RND['l' + li]); };
+    const lt = tag(L2('Capa ', 'Layer ') + (li + 1), () => !!RND['l' + li], () => { RND['l' + li] = !RND['l' + li]; }, 'rnd-layer');
+    lt.onToggle = sync;
+    head(lt, lk, 'rnd-sub'); m.appendChild(box); sync();
+  }
   head(L2('General', 'General'));
-  box = el('div', 'rnd-tags'); m.appendChild(box);
-  for (const [k, es, en] of RND_MAIN.slice(4)) box.appendChild(tag(L2(es, en), () => !!RND[k], () => { RND[k] = !RND[k]; }));
-  const lk = el('span', 'rnd-links'), fxBox = el('div', 'rnd-tags');
-  const setAll = on => { RND.fx = on ? RND_FXT.map(x => x[0]) : []; saveRnd(); fxBox.querySelectorAll('.rnd-tag').forEach(t => t.setAttribute('aria-pressed', String(on))); };
-  for (const [txt, on] of [[L2('Todo', 'All'), true], [L2('Ninguno', 'None'), false]]) { const a = el('button', 'rnd-link', txt); a.type = 'button'; a.addEventListener('click', () => setAll(on)); lk.appendChild(a); }
-  head(L2('Filtros', 'Filters'), lk);
-  m.appendChild(fxBox);
-  for (const [k, es, en] of RND_FXT) fxBox.appendChild(tag(L2(es, en), () => RND.fx.includes(k), () => { const i = RND.fx.indexOf(k); if (i >= 0) RND.fx.splice(i, 1); else RND.fx.push(k); }));
+  const gen = el('div', 'rnd-tags'); m.appendChild(gen);
+  for (const [k, es, en] of RND_GEN) gen.appendChild(tag(L2(es, en), () => !!RND[k], () => { RND[k] = !RND[k]; }));
+  const [fxBox, fxLinks] = tagList('fx', RND_FXT);
+  head(L2('Filtros', 'Filters'), fxLinks); m.appendChild(fxBox);
   const open = o => { m.hidden = !o; b.setAttribute('aria-expanded', String(o)); };
   b.addEventListener('click', e => { e.stopPropagation(); open(m.hidden); });
   document.addEventListener('click', e => { if (!e.target.closest('#diceGrp')) open(false); });
