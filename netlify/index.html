@@ -278,6 +278,12 @@ button, input, select { font: inherit; color: inherit; }
 .modal .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 12px; }
 .modal .card img { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: var(--chk-b); }
 .modal .card p { margin: 0; font-size: 13px; line-height: 1.5; }
+.modal .pin-card { padding: 0; gap: 0; overflow: hidden; width: min(92vw, calc(80vh * 2 / 3)); max-width: none; }
+.modal .pin-card img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border: 0; border-radius: 0; }
+.modal .pin-btns { display: flex; }
+.modal .pin-btns .btn { border-radius: 0; justify-content: center; text-align: center; text-decoration: none; margin: 0; box-sizing: border-box; min-width: 0; }
+.modal .pin-btns #pinModalClose { flex: 0 0 30%; }
+.modal .pin-btns #pinModalDl { flex: 0 0 70%; }
 
 
 .vt { position: relative; width: 32px; height: 32px; justify-content: center; border: 1px solid var(--line); border-radius: 8px; gap: 0; }
@@ -5153,7 +5159,7 @@ function showPinModal(url, name) {
   let m = $('pinModal');
   if (!m) {
     m = el('div', 'modal'); m.id = 'pinModal';
-    m.innerHTML = '<div class="card"><img id="pinModalImg" alt="" style="max-height:60vh;object-fit:contain"><a class="btn primary" id="pinModalDl" style="justify-content:center;text-align:center;text-decoration:none">Descargar PNG</a><p>Si no se descarga: clic derecho sobre la imagen › <b>Guardar imagen como…</b></p><button class="btn" type="button" id="pinModalClose">Cerrar</button></div>';
+    m.innerHTML = '<div class="card pin-card"><img id="pinModalImg" alt=""><div class="pin-btns"><button class="btn" type="button" id="pinModalClose">Cerrar</button><a class="btn primary" id="pinModalDl">Descargar PNG</a></div></div>';
     document.body.appendChild(m);
     const close = () => { m.hidden = true; const u = $('pinModalImg').src; if (u.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(u), 1000); };
     $('pinModalClose').addEventListener('click', close);
