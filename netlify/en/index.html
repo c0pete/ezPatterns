@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>(function(){if(!/^\/p(\/|$)/.test(location.pathname)&&!/[?&]pin\b/.test(location.search))return;try{if(localStorage.getItem('ezp.p')==='1')return}catch(e){}var d=document.documentElement;d.classList.add('pgate');addEventListener('DOMContentLoaded',function(){var i=document.createElement('input');i.type='password';i.id='pgate';i.autocomplete='off';i.setAttribute('enterkeyhint','go');document.body.appendChild(i);i.focus();i.addEventListener('keydown',function(e){if(e.key!=='Enter')return;e.preventDefault();if(i.value.trim().toLowerCase()==='fer'){try{localStorage.setItem('ezp.p','1')}catch(x){}d.classList.remove('pgate');i.remove()}else location.replace('/')})})})();</script>
+<style>.pgate body>*:not(#pgate){visibility:hidden!important}#pgate{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:200px;font-size:16px;padding:10px 14px;border:1px solid #8888;border-radius:8px;background:transparent;color:inherit;z-index:2147483647;outline:none}</style>
 <meta name="p:domain_verify" content="ea512c01a2fbff2e4d2fd6916f796a64"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ezPatterns · Free seamless texture and pattern generator</title>
@@ -4873,7 +4875,7 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
   if (mod) {
     if (k === 'c' && !e.shiftKey && !String(window.getSelection() || '')) { e.preventDefault(); $('btnCopy').click(); }
-    else if (k === 's') { e.preventDefault(); $(e.shiftKey ? 'btnPat' : 'btnDownload').click(); }
+    else if (k === 's') { e.preventDefault(); if (!PIN_MODE) $(e.shiftKey ? 'btnPat' : 'btnDownload').click(); }
     return;
   }
   if (k === 'x') {
@@ -4960,20 +4962,15 @@ $('btnDownload').addEventListener('click', async () => {
 });
 // ---------- Modo Pinterest (solo en /p/) ----------
 // Exporta la trama repetida en 1024x1536 (2:3), con la misma escala que el zoom de la vista previa.
-// "Pinterest + logo" pone encima /logo.png: si mide 1024x1536 se usa tal cual (posición libre);
-// si tiene otro tamaño va centrado al 40% del ancho. Sin logo.png usa /favicon.svg.
-const PIN_MODE = /^\/p(\/|$)/.test(location.pathname) || new URLSearchParams(location.search).has('pin');
-if (PIN_MODE) { $('btnPin').hidden = false; $('btnPinLogo').hidden = false; }
+// Se entra con contraseña (ver el script del <head>). Oculta Descargar PNG y .pat; Copiar copia el pin 1024x1536.
+const PIN_MODE = /^\/p(\/|$)/.test(location.pathname) || /[?&]pin\b/.test(location.search);
+if (PIN_MODE) { $('btnPin').hidden = false; $('btnPinLogo').hidden = false; $('btnDownload').hidden = true; $('btnPat').hidden = true; }
 const PIN_W = 1024, PIN_H = 1536;
-let pinLogo = null;
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-async function getPinLogo() {
-  if (pinLogo) return pinLogo;
-  try { pinLogo = await loadImg('/logo.png?v=' + Date.now()); } catch (e) { pinLogo = await loadImg('/favicon.svg'); }
-  return pinLogo;
-}
-async function exportPin(withLogo) {
-  if (!texURL || pending || rendering) { toast('Espera a que termine de generarse.'); return; }
+let pinLogo = null;
+const getPinLogo = async () => pinLogo || (pinLogo = await loadImg('/logo-p.png?v=' + Date.now()));
+// Arma la imagen 1024x1536. Con logo: /logo-p.png a tamaño natural, pegado al borde derecho y a 180 px del borde inferior.
+async function pinBlob(withLogo) {
   const tex = await loadImg(texURL);
   const c = document.createElement('canvas'); c.width = PIN_W; c.height = PIN_H;
   const g = c.getContext('2d');
@@ -4984,12 +4981,16 @@ async function exportPin(withLogo) {
   if (withLogo) {
     try {
       const L = await getPinLogo(); g.imageSmoothingEnabled = true;
-      const lw = L.naturalWidth || L.width, lh = L.naturalHeight || L.height;
-      if (lw === PIN_W && lh === PIN_H) g.drawImage(L, 0, 0);
-      else { const w = PIN_W * 0.4, h = w * lh / lw; g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 24; g.drawImage(L, (PIN_W - w) / 2, (PIN_H - h) / 2, w, h); }
-    } catch (e) { toast('No se encontró logo.png'); }
+      let w = L.naturalWidth, h = L.naturalHeight;
+      if (w > PIN_W) { h = h * PIN_W / w; w = PIN_W; }
+      g.drawImage(L, PIN_W - w, PIN_H - 180 - h, w, h);
+    } catch (e) { toast('No se encontró logo-p.png'); }
   }
-  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+async function exportPin(withLogo) {
+  if (!texURL || pending || rendering) { toast('Espera a que termine de generarse.'); return; }
+  const blob = await pinBlob(withLogo);
   const name = fileName().replace(/-[^-]*px-/, '-pin' + (withLogo ? '-logo' : '') + '-');
   const file = new File([blob], name, { type: 'image/png' });
   // Celular: abre el menú de compartir (Guardar imagen, Pinterest, etc.). PC: descarga normal.
@@ -5128,7 +5129,7 @@ $('btnCfgLoad').addEventListener('click', () => $('cfgFile').click());
 $('cfgFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadConfig(f); e.target.value = ''; });
 $('btnCopy').addEventListener('click', () => {
   try {
-    const item = new ClipboardItem({ 'image/png': new Promise(res => out.toBlob(res, 'image/png')) });
+    const item = new ClipboardItem({ 'image/png': PIN_MODE ? pinBlob(false) : new Promise(res => out.toBlob(res, 'image/png')) });
     navigator.clipboard.write([item])
       .then(() => toast('Copiada. Pégala en Photoshop con Ctrl/Cmd + V.'))
       .catch(() => toast('Este navegador no deja copiar imágenes aquí. Usa Descargar PNG.'));
