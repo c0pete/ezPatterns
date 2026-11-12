@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>(function(){if(!/^\/p(\/|$)/.test(location.pathname)&&!/[?&]pin\b/.test(location.search))return;document.documentElement.classList.add('pmode');try{if(localStorage.getItem('ezp.p')==='1')return}catch(e){}var d=document.documentElement;d.classList.add('pgate');var tm=setTimeout(function(){location.replace('/')},10000);addEventListener('DOMContentLoaded',function(){var i=document.createElement('input');i.type='password';i.id='pgate';i.autocomplete='off';i.setAttribute('enterkeyhint','go');document.body.appendChild(i);i.focus();i.addEventListener('keydown',function(e){if(e.key!=='Enter')return;e.preventDefault();if(i.value.trim().toLowerCase()==='fer'){clearTimeout(tm);try{localStorage.setItem('ezp.p','1')}catch(x){}d.classList.remove('pgate');i.remove()}else location.replace('/')})})})();</script>
-<style>.pgate body>*:not(#pgate){visibility:hidden!important}html.pmode .stage .layer{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);height:100%;width:auto;aspect-ratio:2/3;background-position:0 0}html.pmode .stage #texLayer{box-shadow:0 0 0 1px #0004,0 6px 24px #0005}#logoLayer{pointer-events:none;overflow:hidden}#logoLayer img{position:absolute;left:50%;transform:translateX(-50%);bottom:7.8125%;max-width:100%}html.pmode #btnDl{background:#e60023;border-color:#e60023;color:#fff}#pgate{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:200px;font-size:16px;padding:10px 14px;border:1px solid #8888;border-radius:8px;background:transparent;color:inherit;z-index:2147483647;outline:none}</style>
+<style>.pgate body>*:not(#pgate){visibility:hidden!important}#logoLayer{pointer-events:none;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);outline:2px dashed #fff;box-shadow:0 0 0 2px #000,0 0 0 9999px #0009}#logoLayer img{position:absolute;left:50%;transform:translateX(-50%);bottom:7.8125%;max-width:100%}html.pmode #btnDl{background:#e60023;border-color:#e60023;color:#fff}#pgate{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:200px;font-size:16px;padding:10px 14px;border:1px solid #8888;border-radius:8px;background:transparent;color:inherit;z-index:2147483647;outline:none}</style>
 <meta name="p:domain_verify" content="ea512c01a2fbff2e4d2fd6916f796a64"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ezPatterns · Free seamless texture and pattern generator</title>
@@ -412,7 +412,7 @@ button, input, select { font: inherit; color: inherit; }
       <div class="stage" id="stage">
         <div class="layer" id="texLayer"></div>
         <div class="layer" id="guidesLayer"></div>
-        <div class="layer" id="logoLayer" hidden></div>
+        <div class="layer" id="logoLayer" hidden><img id="logoImg" alt="" hidden></div>
         <div class="stage-float" id="stageFloat"><button class="full-btn" id="fullBtn" type="button" aria-label="Ver a pantalla completa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>
         <button class="gear-btn" id="gearBtn" type="button" aria-label="Lienzo" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
         <span class="busy" id="busy" hidden data-t="busy">generando…</span>
@@ -4269,8 +4269,7 @@ function pickGuide() {
 
 function applyView() {
   const z = state.zoom / 100 / (window.devicePixelRatio || 1), [W, H] = outSize(state);
-  // En /p/ la vista previa es el pin 1024x1536 a escala: el tile se ve igual que en la imagen exportada.
-  const k = document.documentElement.classList.contains('pmode') ? $('texLayer').clientHeight / 1536 * state.zoom / 100 : z, px = W * k, py = H * k;
+  const px = W * z, py = H * z;
   const tex = $('texLayer'), gl = $('guidesLayer');
   tex.style.backgroundSize = `${px}px ${py}px`;
   tex.style.backgroundRepeat = state.tiled ? 'repeat' : 'no-repeat';
@@ -4280,6 +4279,12 @@ function applyView() {
   gl.style.backgroundImage = `linear-gradient(to right, rgb(${guideColor}) 2px, transparent 2px), linear-gradient(to bottom, rgb(${guideColor}) 2px, transparent 2px)`;
   gl.style.backgroundSize = `${px}px ${py}px`;
   $('zoomOut').textContent = state.zoom + '%';
+  // En /p/: marco del pin 1024x1536 a tamaño real (con el zoom) y la trama alineada a su esquina, igual que en la exportación.
+  if (document.documentElement.classList.contains('pmode')) {
+    const st = $('stage'), fw = 1024 * z, fh = 1536 * z, x0 = (st.clientWidth - fw) / 2, y0 = (st.clientHeight - fh) / 2;
+    const f = $('logoLayer'); f.hidden = false; f.style.width = fw + 'px'; f.style.height = fh + 'px';
+    tex.style.backgroundPosition = gl.style.backgroundPosition = `${x0}px ${y0}px`;
+  }
   // El menú de tamaño muestra el tamaño real (p. ej. 1024x768 con «Mantener proporción»).
   for (const o of $('sizes').options) { const [w, h] = outSize({ ...state, N: +o.value }); o.textContent = `${w}x${h}`; }
 }
@@ -4965,14 +4970,14 @@ $('btnDownload').addEventListener('click', async () => {
   }
 });
 // ---------- Modo Pinterest (solo en /p/) ----------
-// Exporta la trama repetida en 1024x1536 (2:3), con la misma escala que el zoom de la vista previa.
+// Exporta la trama repetida en 1024x1536 (2:3) a tamaño real del tile; el zoom solo cambia la vista.
 // Se entra con contraseña (ver el script del <head>). Oculta Descargar PNG y .pat; Copiar copia el pin 1024x1536.
 const PIN_MODE = /^\/p(\/|$)/.test(location.pathname) || /[?&]pin\b/.test(location.search);
 if (PIN_MODE) {
   $('logoChk').hidden = false;
   $('logoPrev').addEventListener('change', e => {
-    const lay = $('logoLayer'); lay.hidden = !e.target.checked;
-    if (e.target.checked && !lay.firstChild) { const im = new Image(); im.onload = () => { im.style.width = Math.min(100, im.naturalWidth / 1024 * 100) + '%'; }; im.src = '/logo-p.png?v=' + Date.now(); lay.appendChild(im); }
+    const im = $('logoImg'); im.hidden = !e.target.checked;
+    if (e.target.checked && !im.src) { im.onload = () => { im.style.width = Math.min(100, im.naturalWidth / 1024 * 100) + '%'; }; im.src = '/logo-p.png?v=' + Date.now(); }
   });
   new ResizeObserver(() => applyView()).observe($('stage'));
 }
@@ -4987,8 +4992,7 @@ async function pinBlob(withLogo) {
   const c = document.createElement('canvas'); c.width = PIN_W; c.height = PIN_H;
   const g = c.getContext('2d');
   g.imageSmoothingEnabled = !(state.fxOn !== false && state.fx.pixel >= 2);
-  const s = state.zoom / 100, pat = g.createPattern(tex, 'repeat');
-  pat.setTransform(new DOMMatrix([s, 0, 0, s, 0, 0]));
+  const pat = g.createPattern(tex, 'repeat');
   g.fillStyle = pat; g.fillRect(0, 0, PIN_W, PIN_H);
   if (withLogo) {
     try {
