@@ -8,7 +8,7 @@ const LAYER_NAME = 'ezPatterns';
 // ---------- Edición: 'pro' (paga, completa) o 'free' (gratis, limitada). El armado de los .ccx cambia esta línea. ----------
 const EDITION = 'free';
 const FREE = EDITION === 'free';
-const PRO_URL = 'https://exchange.adobe.com/';   // se reemplaza por el link de la publicación Pro cuando exista
+const PRO_URL = 'https://exchange.adobe.com/apps/cc/a4db52fb/ezpatterns-pro';
 const FREE_STYLES = new Set(['dots', 'hatch', 'checker', 'polygons', 'arrows', 'gradient', 'waves', 'tiles', 'herringbone', 'houndstooth', 'spiral', 'maze', 'missoni', 'scales', 'paper', 'grain', 'stipple', 'noise', 'scratch']);
 const FREE_MAX = 1024;
 const styleOK = id => !FREE || FREE_STYLES.has(id);
