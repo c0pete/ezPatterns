@@ -281,9 +281,16 @@ button, input, select { font: inherit; color: inherit; }
 .modal .pin-card { padding: 0; gap: 0; overflow: hidden; width: min(92vw, calc(80vh * 2 / 3)); max-width: none; }
 .modal .pin-card img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border: 0; border-radius: 0; }
 .modal .pin-btns { display: flex; }
+.modal #pinBtns { margin-top: 2px; }
 .modal .pin-btns .btn { border-radius: 0; justify-content: center; text-align: center; text-decoration: none; margin: 0; box-sizing: border-box; min-width: 0; }
 .modal .pin-card { position: relative; }
 .modal .pin-card.form-open { width: min(92vw, calc((100vh - 280px) * 2 / 3)); }
+.modal .pin-card.sq { width: min(92vw, calc(100vh - 220px), 560px); }
+.modal .pin-card.sq img { aspect-ratio: 1 / 1; }
+.modal .pin-card.wait img { opacity: .5; }
+.modal .pin-card.wait .pin-btns .btn { pointer-events: none; opacity: .6; }
+.modal .pin-logo { position: absolute; top: 8px; left: 8px; z-index: 1; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; background: rgb(0 0 0 / .55); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.modal .pin-logo input { margin: 0; accent-color: #e60023; }
 .modal .pin-btns > .btn { flex: 1 1 50%; }
 .modal .pin-red { background: #e60023; border-color: #e60023; color: #fff; }
 .modal .pin-red.off { opacity: .45; pointer-events: none; }
@@ -432,7 +439,6 @@ button, input, select { font: inherit; color: inherit; }
           <button type="button" role="menuitem" id="btnPat"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v9"/><path d="m8 7.5 4 4 4-4"/><text x="12" y="22.5" text-anchor="middle" fill="currentColor" stroke="none" font-size="8.5" font-weight="700" font-family="IBM Plex Sans, Arial, sans-serif" letter-spacing=".3">PAT</text></svg><span data-t="mpat">Descargar .pat</span><kbd class="kb" data-kb="Mod+Shift+S"></kbd></button>
           <button type="button" role="menuitem" id="btnCopy"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg><span data-t="mcopy">Copiar imagen</span><kbd class="kb" data-kb="Mod+C"></kbd></button>
           <button type="button" role="menuitem" id="btnPin" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 12h6"/></svg><span>Pinterest</span></button>
-          <button type="button" role="menuitem" id="btnPinLogo" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 12h6"/></svg><span>Pinterest + logo</span></button>
           <button type="button" role="menuitem" id="btnPinList" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Lista de pins</span></button>
         </div>
       </div>
@@ -5114,7 +5120,7 @@ if (PIN_MODE) {
   });
   new ResizeObserver(() => applyView()).observe($('stage'));
 }
-if (PIN_MODE) { document.documentElement.classList.add('pmode'); $('btnPin').hidden = false; $('btnPinLogo').hidden = false; $('btnPinList').hidden = false; $('btnDownload').hidden = true; $('btnPat').hidden = true; }
+if (PIN_MODE) { document.documentElement.classList.add('pmode'); $('btnPin').hidden = false; $('btnPinList').hidden = false; $('btnDownload').hidden = true; $('btnPat').hidden = true; }
 const PIN_W = 1024, PIN_H = 1536;
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 let pinLogo = null;
@@ -5131,20 +5137,20 @@ const getPinLogo = async () => {
 };
 // Arma la imagen 1024x1536. Con logo: /logo-p.png a tamaño natural, centrado y a 120 px del borde inferior.
 // jpg: true = JPG calidad 0.85 (descargas de Pinterest, fondo blanco donde haya transparencia); false = PNG (copiar).
-async function pinBlob(withLogo, silent, jpg) {
+async function pinBlob(withLogo, silent, jpg, H = PIN_H) {
   const tex = out;
-  const c = document.createElement('canvas'); c.width = PIN_W; c.height = PIN_H;
+  const c = document.createElement('canvas'); c.width = PIN_W; c.height = H;
   const g = c.getContext('2d');
-  if (jpg) { g.fillStyle = '#fff'; g.fillRect(0, 0, PIN_W, PIN_H); }
+  if (jpg) { g.fillStyle = '#fff'; g.fillRect(0, 0, PIN_W, H); }
   g.imageSmoothingEnabled = !(state.fxOn !== false && state.fx.pixel >= 2);
   const pat = g.createPattern(tex, 'repeat');
-  g.fillStyle = pat; g.fillRect(0, 0, PIN_W, PIN_H);
+  g.fillStyle = pat; g.fillRect(0, 0, PIN_W, H);
   if (withLogo) {
     try {
       const L = await getPinLogo(); g.imageSmoothingEnabled = true;
       let w = L.naturalWidth || L.width, h = L.naturalHeight || L.height;
       if (w > PIN_W) { h = h * PIN_W / w; w = PIN_W; }
-      g.drawImage(L, (PIN_W - w) / 2, PIN_H - 120 - h, w, h);
+      g.drawImage(L, (PIN_W - w) / 2, H - 120 - h, w, h);
     } catch (e) { if (!silent) toast('No se encontró logo-p.png'); }
   }
   return new Promise(r => jpg ? c.toBlob(r, 'image/jpeg', 0.85) : c.toBlob(r, 'image/png'));
@@ -5163,10 +5169,11 @@ function pinPrep() {
   }, 250);
 }
 function deliverPin(blob, withLogo) {
-  const name = fileName().replace(/-[^-]*px-/, '-pin' + (withLogo ? '-logo' : '') + '-').replace(/\.png$/, '.jpg');
-  // Siempre se muestra la vista previa: Descargar (nombre automático) o Pin (nombre del set + fila en la lista).
-  showPinModal(URL.createObjectURL(blob), name, blob);
+  // Siempre se muestra la vista previa: Descargar (1024x1536) o Pin (1024x1024 a la nube), con o sin logo.
+  showPinModal(blob, withLogo);
 }
+const pinName = (logo, sq) => fileName().replace(/-[^-]*px-/, '-pin' + (sq ? '-sq' : '') + (logo ? '-logo' : '') + '-').replace(/\.png$/, '.jpg');
+let pinLogoOn = (() => { try { return localStorage.getItem('tramas.pinlogo') === '1'; } catch (e) { return false; } })();
 const IS_SAFARI = /^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(navigator.userAgent);
 // ---------- Sets de pins en la nube (Cloudflare KV): nombre-pt-0001.jpg + lista para la carga masiva de Pinterest ----------
 const PINS_KEY = 'tramas.pins', PINKEY_KEY = 'tramas.pinkey';
@@ -5251,17 +5258,37 @@ function pinsCSV(rows, full) {
   return [head.join(','), ...lines].join('\n') + '\n';
 }
 function pinsUpdateMenu() { const b = $('btnPinList'); if (b) b.querySelector('span').textContent = L2('Lista de pins', 'Pin list') + (PIN_ROWS ? ' (' + PIN_ROWS.length + ')' : ''); }
-function showPinModal(url, name, blob) {
+function showPinModal(blob, withLogo) {
   let m = $('pinModal');
   if (!m) {
     m = el('div', 'modal'); m.id = 'pinModal';
-    m.innerHTML = '<div class="card pin-card"><button class="pin-x" type="button" id="pinModalClose" aria-label="Cerrar">×</button><img id="pinModalImg" alt="">'
+    m.innerHTML = '<div class="card pin-card"><button class="pin-x" type="button" id="pinModalClose" aria-label="Cerrar">×</button><label class="pin-logo"><input type="checkbox" id="pinLogoChk"> Logo</label><img id="pinModalImg" alt="">'
       + '<div class="pin-btns" id="pinBtns"><a class="btn" id="pinModalDl">Descargar JPG</a><button class="btn primary pin-red" type="button" id="pinModalPin">Pin</button></div>'
       + '<form class="pin-form" id="pinForm" hidden><label><span>Set</span><input class="field" id="pinSet" autocomplete="off" spellcheck="false" placeholder="ej. rosa"></label>'
       + '<label><span>Tablero</span><input class="field" id="pinBoard" list="pinBoards" autocomplete="off" spellcheck="false"></label><datalist id="pinBoards"></datalist>'
       + '<div class="pin-btns"><button class="btn" type="button" id="pinBack">Volver</button><button class="btn primary pin-red" type="button" id="pinSave">Subir a la nube</button></div></form></div>';
     document.body.appendChild(m);
-    const close = () => { m.hidden = true; const u = $('pinModalImg').src; if (u.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(u), 1000); };
+    const close = () => { m.hidden = true; const us = m._urls || []; m._urls = []; setTimeout(() => us.forEach(u => URL.revokeObjectURL(u)), 1000); };
+    // Muestra la versión pedida (con/sin logo, vertical/cuadrada). Se arma una sola vez y queda lista antes del clic.
+    m._set = async (logo, sq) => {
+      m._logo = logo; m._sq = sq; $('pinLogoChk').checked = logo;
+      m.firstChild.classList.toggle('sq', sq);
+      const k = (logo ? 1 : 0) + '' + (sq ? 1 : 0), tk = texURL;
+      let b = m._blobs[k];
+      if (!b) {
+        const c = !sq && pinCache[logo];
+        if (c && c.key === tk) b = c.blob;
+        else { m.firstChild.classList.add('wait'); try { b = await pinBlob(logo, false, true, sq ? PIN_W : PIN_H); } finally { m.firstChild.classList.remove('wait'); } }
+        m._blobs[k] = b;
+      }
+      if (m._logo !== logo || m._sq !== sq) return;
+      const u = URL.createObjectURL(b); m._urls.push(u);
+      m._blob = b; $('pinModalImg').src = u; const a = $('pinModalDl'); a.href = u; a.download = pinName(logo, sq);
+    };
+    $('pinLogoChk').addEventListener('change', () => {
+      pinLogoOn = $('pinLogoChk').checked; try { localStorage.setItem('tramas.pinlogo', pinLogoOn ? '1' : '0'); } catch (e) {}
+      m._set(pinLogoOn, m._sq);
+    });
     m._close = close;
     $('pinModalClose').addEventListener('click', close);
     m.addEventListener('click', e => { if (e.target === m) close(); });
@@ -5288,17 +5315,18 @@ function showPinModal(url, name, blob) {
     $('pinModalPin').addEventListener('click', () => { fillBoards();
       if (!PIN_ROWS && pinKey(false)) pinApi('').then(d => { PIN_ROWS = d.rows || []; fillBoards(); pinsUpdateMenu(); }).catch(() => {});
       $('pinBtns').hidden = true; $('pinForm').hidden = false; m.firstChild.classList.add('form-open'); $('pinBoard').dataset.touched = '';
+      m._set(m._logo, true);
       $('pinSet').value = PINS.last || '';
       const s = PINS.sets[slugSet(PINS.last)]; $('pinBoard').value = (s && s.customBoard) || m._meta.board;
       refresh(); $('pinSet').focus(); $('pinSet').select();
     });
-    $('pinBack').addEventListener('click', () => { m.firstChild.classList.remove('form-open'); $('pinForm').hidden = true; $('pinBtns').hidden = false; });
+    $('pinBack').addEventListener('click', () => { m.firstChild.classList.remove('form-open'); $('pinForm').hidden = true; $('pinBtns').hidden = false; m._set(m._logo, false); });
     $('pinForm').addEventListener('submit', e => e.preventDefault());
     for (const id of ['pinSet', 'pinBoard']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('pinSave').click(); } });
     $('pinSave').addEventListener('click', async () => {
       const set = slugSet($('pinSet').value), sv = $('pinSave');
       if (!set) { $('pinSet').focus(); return; }
-      if (sv.classList.contains('busy')) return;
+      if (sv.classList.contains('busy') || m.firstChild.classList.contains('wait')) return;
       const board = $('pinBoard').value.trim() || m._meta.board, S = PINS.sets[set] || (PINS.sets[set] = { n: 0 });
       sv.classList.add('busy', 'off'); sv.textContent = 'Subiendo…';
       try {
@@ -5311,9 +5339,9 @@ function showPinModal(url, name, blob) {
       finally { sv.classList.remove('busy', 'off'); sv.textContent = 'Subir a la nube'; }
     });
   }
-  m._blob = blob; m._meta = pinMeta();
+  m._meta = pinMeta(); m._blobs = { [(withLogo ? 1 : 0) + '0']: blob }; m._urls = m._urls || [];
   $('pinForm').hidden = true; $('pinBtns').hidden = false; m.firstChild.classList.remove('form-open');
-  $('pinModalImg').src = url; const a = $('pinModalDl'); a.href = url; a.download = name; m.hidden = false;
+  m._set(withLogo, false); m.hidden = false;
 }
 // Lista acumulada: ver, bajar CSV (Pinterest o completo), vaciar.
 function showPinList() {
@@ -5375,8 +5403,7 @@ async function exportPin(withLogo) {
   toast('Imagen lista', 'Descargar', () => deliverPin(blob, withLogo));
 }
 const runPin = w => exportPin(w).catch(e => { console.error(e); toast('No se pudo exportar: ' + (e && e.message || e)); });
-$('btnPin').addEventListener('click', () => runPin(false));
-$('btnPinLogo').addEventListener('click', () => runPin(true));
+$('btnPin').addEventListener('click', () => runPin(pinLogoOn));
 $('btnPinList').addEventListener('click', showPinList);
 if (PIN_MODE) pinsUpdateMenu();
 // ---------- Motivo de Photoshop (.pat) ----------
