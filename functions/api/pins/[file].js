@@ -1,11 +1,11 @@
 import { json, check, FILE_RE, boardName, META_FIELDS } from '../../_lib.js';
-// DELETE /api/pins/rosa-pt-0001.jpg → borra la imagen de la nube (la numeración del set sigue)
+// DELETE /api/pins/rosa-pt-0001.jpg → borra la imagen de la nube (la numeración del set sigue).
+// El diseño (d:<código>) NO se borra: el link del pin en Pinterest tiene que seguir abriendo el mismo patrón.
 export async function onRequestDelete({ request, env, params }) {
   const bad = check(request, env); if (bad) return bad;
   if (!FILE_RE.test(params.file)) return json({ error: 'Nombre inválido.' }, 400);
   await env.PINS.delete('img:' + params.file);
   await env.PINS.delete('meta:' + params.file);
-  await env.PINS.delete('d:' + params.file.replace(/\.jpg$/, ''));
   return json({ ok: true });
 }
 // PATCH /api/pins/rosa-pt-0001.jpg  { title, description, board, keywords, alt, link } → corrige los datos del pin
