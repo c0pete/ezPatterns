@@ -301,16 +301,26 @@ button, input, select { font: inherit; color: inherit; }
 .modal .pin-form label span { flex: 0 0 56px; }
 .modal .pin-form label .field { flex: 1; min-width: 0; }
 .modal .pin-form .pin-btns { margin: 4px -12px 0; }
-.modal .pin-list { max-width: 560px; max-height: 86vh; }
-.modal .pin-rows { overflow: auto; display: flex; flex-direction: column; gap: 6px; min-height: 60px; max-height: 46vh; }
-.modal .pin-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
-.modal .pin-row-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12px; }
-.modal .pin-row-t span { opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.modal .pin-del { padding: 2px 10px; }
-.modal .card img.pin-thumb { width: 36px; height: 54px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); background: var(--chk-b); flex: none; }
-.modal .pin-row-t a { font-weight: 700; color: inherit; text-decoration: none; }
+.modal .pin-list { max-width: 680px; max-height: 88vh; }
+.modal .pin-list-head { display: flex; align-items: center; gap: 10px; }
+.modal .pin-list-head h3 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modal .pin-list-head #pinListN { font-size: 12px; opacity: .65; white-space: nowrap; }
+.modal .pin-up { padding: 4px 10px; }
+.modal .pin-grid { overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; min-height: 80px; max-height: 58vh; padding: 2px; }
+.modal .pin-folder { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.modal .pin-folder:hover { border-color: #e60023; }
+.modal .pin-folder b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modal .pin-folder span { font-size: 11px; opacity: .65; }
+.modal .pin-cover { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--chk-b); }
+.modal .card .pin-cover img { width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; display: block; }
+.modal .pin-item { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.modal .card .pin-item img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; display: block; }
+.modal .pin-item span { font-size: 11px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modal .pin-item .pin-del { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgb(0 0 0 / .6); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; display: grid; place-items: center; opacity: 0; transition: opacity .15s; }
+.modal .pin-item:hover .pin-del, .modal .pin-item .pin-del:focus { opacity: 1; }
+@media (hover: none) { .modal .pin-item .pin-del { opacity: 1; } }
+.modal .pin-empty { opacity: .7; grid-column: 1 / -1; }
 .modal .pin-red.busy { opacity: .7; }
-.modal .pin-empty { opacity: .7; }
 .modal .pin-list-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 
 
@@ -5350,49 +5360,77 @@ function showPinList() {
   let m = $('pinListModal');
   if (!m) {
     m = el('div', 'modal'); m.id = 'pinListModal';
-    m.innerHTML = '<div class="card pin-list"><h3>Pins en la nube <span id="pinListN"></span></h3><div class="pin-rows" id="pinRows"></div>'
+    m.innerHTML = '<div class="card pin-list"><div class="pin-list-head"><button class="btn pin-up" type="button" id="pinUp" hidden>‹ Tableros</button><h3 id="pinListTitle">Tableros</h3><span id="pinListN"></span></div>'
+      + '<div class="pin-grid" id="pinRows"></div>'
       + '<div class="pin-list-btns"><button class="btn primary pin-red" type="button" id="pinCsv">Bajar CSV Pinterest</button><button class="btn" type="button" id="pinCsvFull" title="Con nombre de archivo, alt text y fecha. No es para subir a Pinterest.">CSV con detalles</button>'
       + '<button class="btn" type="button" id="pinClear">Vaciar</button><button class="btn" type="button" id="pinListClose">Cerrar</button></div></div>';
     document.body.appendChild(m);
     const close = () => { m.hidden = true; };
     $('pinListClose').addEventListener('click', close);
     m.addEventListener('click', e => { if (e.target === m) close(); });
+    // Carpeta abierta (nombre del tablero) o null = vista de todos los tableros. CSV y Vaciar actúan sobre lo que se ve.
+    m._board = null;
+    const shown = () => (PIN_ROWS || []).filter(r => m._board === null || (r.board || 'Sin tablero') === m._board);
+    $('pinUp').addEventListener('click', () => { m._board = null; render(); });
     // El CSV se arma con la lista ya cargada, así el clic descarga al instante (Safari no deja esperar).
     const dl = full => {
-      if (!PIN_ROWS || !PIN_ROWS.length) { toast('La lista está vacía.'); return; }
-      const name = `pins-${full ? 'detalles-' : 'pinterest-'}${new Date().toISOString().slice(0, 10)}.csv`;
-      const url = URL.createObjectURL(new Blob([pinsCSV(PIN_ROWS, full)], { type: 'text/csv;charset=utf-8' }));
+      const rows = shown();
+      if (!rows.length) { toast('No hay pins acá.'); return; }
+      const tag = m._board ? slugSet(m._board) + '-' : '';
+      const name = `pins-${full ? 'detalles-' : 'pinterest-'}${tag}${new Date().toISOString().slice(0, 10)}.csv`;
+      const url = URL.createObjectURL(new Blob([pinsCSV(rows, full)], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000); toast('Descargado: ' + name);
     };
     $('pinCsv').addEventListener('click', () => dl(false));
     $('pinCsvFull').addEventListener('click', () => dl(true));
+    const del = async r => { await pinApi('/' + encodeURIComponent(r.file), { method: 'DELETE' }); PIN_ROWS.splice(PIN_ROWS.indexOf(r), 1); };
     $('pinClear').addEventListener('click', async () => {
-      if (!PIN_ROWS || !PIN_ROWS.length || !confirm(`¿Borrar de la nube los ${PIN_ROWS.length} pins? Hacelo después de cargarlos en Pinterest. La numeración de cada set sigue.`)) return;
-      try { for (const r of PIN_ROWS.slice()) { await pinApi('/' + encodeURIComponent(r.file), { method: 'DELETE' }); PIN_ROWS.splice(PIN_ROWS.indexOf(r), 1); render(); } }
-      catch (e) { toast('No se pudo borrar: ' + e.message); }
+      const rows = shown(), where = m._board ? `del tablero "${m._board}"` : 'de todos los tableros';
+      if (!rows.length || !confirm(`¿Borrar de la nube los ${rows.length} pins ${where}? Hacelo después de cargarlos en Pinterest. La numeración de cada set sigue.`)) return;
+      try { for (const r of rows) { await del(r); render(); } } catch (e) { toast('No se pudo borrar: ' + e.message); }
+      if (!shown().length) m._board = null;
       pinsUpdateMenu(); render();
     });
     m._render = render;
     function render(msg) {
-      $('pinListN').textContent = PIN_ROWS ? '(' + PIN_ROWS.length + ')' : '';
       const box = $('pinRows'); box.textContent = '';
-      if (msg || !PIN_ROWS || !PIN_ROWS.length) { box.appendChild(el('p', 'pin-empty', msg || 'Todavía no hay pins. Usá el botón Pin en la vista previa.')); return; }
-      PIN_ROWS.slice().reverse().forEach(r => {
-        const row = el('div', 'pin-row');
-        const im = el('img', 'pin-thumb'); im.loading = 'lazy'; im.src = '/pins/' + r.file; im.alt = '';
-        const t = el('div', 'pin-row-t'); const b = el('a', null, r.file); b.href = '/pins/' + r.file; b.target = '_blank'; t.appendChild(b); t.appendChild(el('span', null, (r.title || '') + ' · ' + (r.board || '')));
-        const x = el('button', 'btn pin-del'); x.type = 'button'; x.textContent = '×'; x.title = 'Borrar de la nube';
+      const inFolder = m._board !== null;
+      $('pinUp').hidden = !inFolder; $('pinListTitle').textContent = inFolder ? m._board : 'Tableros';
+      $('pinCsv').textContent = inFolder ? 'Bajar CSV de este tablero' : 'Bajar CSV Pinterest';
+      $('pinClear').textContent = inFolder ? 'Vaciar tablero' : 'Vaciar todo';
+      if (msg || !PIN_ROWS || !PIN_ROWS.length) { $('pinListN').textContent = ''; box.appendChild(el('p', 'pin-empty', msg || 'Todavía no hay pins. Usá el botón Pin en la vista previa.')); return; }
+      if (!inFolder) {
+        // Una carpeta por tablero, con las últimas 4 imágenes de muestra.
+        const groups = new Map();
+        for (const r of PIN_ROWS) { const b = r.board || 'Sin tablero'; if (!groups.has(b)) groups.set(b, []); groups.get(b).push(r); }
+        $('pinListN').textContent = `${groups.size} tablero${groups.size === 1 ? '' : 's'} · ${PIN_ROWS.length} pins`;
+        [...groups.keys()].sort((a, b) => a.localeCompare(b)).forEach(b => {
+          const rows = groups.get(b), card = el('button', 'pin-folder'); card.type = 'button';
+          const cov = el('div', 'pin-cover');
+          rows.slice(-4).reverse().forEach(r => { const im = el('img'); im.loading = 'lazy'; im.src = '/pins/' + r.file; im.alt = ''; cov.appendChild(im); });
+          card.append(cov, el('b', null, b), el('span', null, rows.length + (rows.length === 1 ? ' pin' : ' pins')));
+          card.addEventListener('click', () => { m._board = b; render(); });
+          box.appendChild(card);
+        });
+        return;
+      }
+      const rows = shown();
+      $('pinListN').textContent = rows.length + (rows.length === 1 ? ' pin' : ' pins');
+      rows.slice().reverse().forEach(r => {
+        const it = el('div', 'pin-item');
+        const a = el('a'); a.href = '/pins/' + r.file; a.target = '_blank'; a.title = r.title || '';
+        const im = el('img'); im.loading = 'lazy'; im.src = '/pins/' + r.file; im.alt = r.alt || ''; a.appendChild(im);
+        const x = el('button', 'pin-del'); x.type = 'button'; x.textContent = '×'; x.title = 'Borrar de la nube';
         x.addEventListener('click', async () => {
           if (!confirm('¿Borrar ' + r.file + ' de la nube?')) return;
-          try { await pinApi('/' + encodeURIComponent(r.file), { method: 'DELETE' }); PIN_ROWS.splice(PIN_ROWS.indexOf(r), 1); pinsUpdateMenu(); render(); }
-          catch (e) { toast('No se pudo borrar: ' + e.message); }
+          try { await del(r); if (!shown().length) m._board = null; pinsUpdateMenu(); render(); } catch (e) { toast('No se pudo borrar: ' + e.message); }
         });
-        row.append(im, t, x); box.appendChild(row);
+        it.append(a, x, el('span', null, r.file.replace(/\.jpg$/, ''))); box.appendChild(it);
       });
     }
   }
-  m._render('Cargando…'); m.hidden = false;
+  m._board = null; m._render('Cargando…'); m.hidden = false;
   pinApi('').then(d => { PIN_ROWS = d.rows || []; pinsUpdateMenu(); m._render(); }).catch(e => m._render('No se pudo leer la nube: ' + e.message));
 }
 async function exportPin(withLogo) {
