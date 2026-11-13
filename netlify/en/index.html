@@ -290,9 +290,10 @@ button, input, select { font: inherit; color: inherit; }
 .modal .pin-x { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgb(0 0 0 / .55); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 1; }
 .modal .pin-x:hover { background: rgb(0 0 0 / .8); }
 .modal .pin-form { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 0; margin: 0; }
-.modal .pin-form label, .modal .pin-base { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
+.modal .pin-form label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
+.modal .pin-form label span { flex: 0 0 56px; }
+.modal .pin-form label .field { flex: 1; min-width: 0; }
 .modal .pin-form .pin-btns { margin: 4px -12px 0; }
-.modal .pin-file { font: 12px/1.4 ui-monospace, Menlo, monospace; opacity: .75; }
 .modal .pin-list { max-width: 560px; max-height: 86vh; }
 .modal .pin-rows { overflow: auto; display: flex; flex-direction: column; gap: 6px; min-height: 60px; max-height: 46vh; }
 .modal .pin-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
@@ -5169,7 +5170,7 @@ function deliverPin(blob, withLogo) {
 const IS_SAFARI = /^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(navigator.userAgent);
 // ---------- Sets de pins en la nube (Cloudflare KV): nombre-pt-0001.jpg + lista para la carga masiva de Pinterest ----------
 const PINS_KEY = 'tramas.pins', PINKEY_KEY = 'tramas.pinkey';
-const pinsLoad = () => { try { const d = JSON.parse(localStorage.getItem(PINS_KEY)); if (d && d.sets) return { sets: d.sets, last: d.last || '' }; } catch (e) {} return { sets: {}, last: '' }; };
+const pinsLoad = () => { try { const d = JSON.parse(localStorage.getItem(PINS_KEY)); if (d && d.sets) return { sets: d.sets, last: d.last || '', boards: d.boards || [] }; } catch (e) {} return { sets: {}, last: '', boards: [] }; };
 let PINS = pinsLoad(), PIN_ROWS = null;
 const pinsSave = () => { try { localStorage.setItem(PINS_KEY, JSON.stringify(PINS)); } catch (e) {} };
 // La clave de la nube se pide una vez y queda guardada en este navegador.
@@ -5230,19 +5231,24 @@ function pinMeta() {
   const col = c1.toLowerCase(), col2 = c2 && c2 !== c1 ? c2.toLowerCase() : '';
   const title = `${c1} ${styleEN(state.layers[0].style)} Seamless Pattern`;
   const description = `Seamless ${col}${col2 ? ' and ' + col2 : ''} ${main} pattern${extra.length ? ' with ' + extra.join(' and ') + ' texture' : ''}. Perfect for wallpapers, fabric, wrapping paper, stationery and digital backgrounds. Create your own free at ezpatterns.app`;
-  const keywords = [...new Set(['seamless pattern', col + ' pattern', main + ' pattern', ...extra.map(x => x + ' texture'), 'pattern design', 'background', 'wallpaper', 'repeat pattern', 'ezpatterns'])].join(', ');
+  // Los mismos temas que sugiere Pinterest (máximo 10), con los dos colores principales de la trama.
+  const keywords = [...new Set(['Pattern', 'Pattern Design', 'Pattern Illustration', c1, c2 || 'White', 'Graphic Design', 'Texture', 'Digital Background', 'Phone Wallpaper', 'Phone Background'])].slice(0, 10).join(', ');
   const alt = `${c1}${col2 ? ' and ' + col2 : ''} seamless ${main} pattern tile${extra.length ? ' with ' + extra.join(' and ') + ' texture' : ''}`;
   return { title, description, board: `${c1} Patterns`, keywords, alt, link: 'https://ezpatterns.app' };
 }
 function pinsCSV(rows, full) {
-  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  // Formato de la plantilla de Pinterest: UTF-8 sin BOM, comillas solo donde hacen falta, sin saltos de línea dentro de un campo.
+  const q = v => { const t = String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim(); return /[",]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const head = full ? ['Filename', 'Title', 'Media URL', 'Pinterest board', 'Thumbnail', 'Description', 'Link', 'Publish date', 'Keywords', 'Alt text', 'Set', 'Date']
     : ['Title', 'Media URL', 'Pinterest board', 'Thumbnail', 'Description', 'Link', 'Publish date', 'Keywords'];
+  // Pinterest rechaza títulos repetidos en el mismo archivo: al repetido se le suma un número (Pink Burst Seamless Pattern 2).
+  const seen = {}, site = /^(localhost|127\.)/.test(location.hostname) ? location.origin : 'https://ezpatterns.app';
   const lines = rows.map(r => {
-    const base = [r.title, location.origin + '/pins/' + r.file, r.board, '', r.description, r.link, '', r.keywords];
+    let title = r.title || 'Seamless Pattern'; const k = title.toLowerCase(); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) title += ' ' + seen[k];
+    const base = [title, site + '/pins/' + r.file, r.board, '', r.description, r.link, '', r.keywords];
     return (full ? [r.file, ...base, r.alt, r.set, r.date] : base).map(q).join(',');
   });
-  return '\ufeff' + [head.map(q).join(','), ...lines].join('\r\n') + '\r\n';
+  return [head.join(','), ...lines].join('\n') + '\n';
 }
 function pinsUpdateMenu() { const b = $('btnPinList'); if (b) b.querySelector('span').textContent = L2('Lista de pins', 'Pin list') + (PIN_ROWS ? ' (' + PIN_ROWS.length + ')' : ''); }
 function showPinModal(url, name, blob) {
@@ -5251,9 +5257,8 @@ function showPinModal(url, name, blob) {
     m = el('div', 'modal'); m.id = 'pinModal';
     m.innerHTML = '<div class="card pin-card"><button class="pin-x" type="button" id="pinModalClose" aria-label="Cerrar">×</button><img id="pinModalImg" alt="">'
       + '<div class="pin-btns" id="pinBtns"><a class="btn" id="pinModalDl">Descargar JPG</a><button class="btn primary pin-red" type="button" id="pinModalPin">Pin</button></div>'
-      + '<form class="pin-form" id="pinForm" hidden><label>Set<input class="field" id="pinSet" autocomplete="off" spellcheck="false" placeholder="ej. rosa"></label>'
-      + '<label>Tablero<input class="field" id="pinBoard" autocomplete="off" spellcheck="false"></label>'
-      + '<div class="pin-file" id="pinFileName"></div>'
+      + '<form class="pin-form" id="pinForm" hidden><label><span>Set</span><input class="field" id="pinSet" autocomplete="off" spellcheck="false" placeholder="ej. rosa"></label>'
+      + '<label><span>Tablero</span><input class="field" id="pinBoard" list="pinBoards" autocomplete="off" spellcheck="false"></label><datalist id="pinBoards"></datalist>'
       + '<div class="pin-btns"><button class="btn" type="button" id="pinBack">Volver</button><button class="btn primary pin-red" type="button" id="pinSave">Subir a la nube</button></div></form></div>';
     document.body.appendChild(m);
     const close = () => { m.hidden = true; const u = $('pinModalImg').src; if (u.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(u), 1000); };
@@ -5270,17 +5275,21 @@ function showPinModal(url, name, blob) {
     // El nombre del archivo se arma mientras se escribe, así el clic en Guardar descarga directo (Safari no deja esperar).
     const refresh = () => {
       const set = slugSet($('pinSet').value), sv = $('pinSave');
-      if (!set) { $('pinFileName').textContent = 'Escribí un nombre para el set'; sv.classList.add('off'); return; }
-      const n = ((PINS.sets[set] || {}).n || 0) + 1;
-      $('pinFileName').textContent = 'Se guarda como ' + pinFile(set, n) + ' (el número lo pone la nube)'; sv.classList.remove('off');
+      sv.classList.toggle('off', !set);
     };
     m._refresh = refresh;
-    $('pinSet').addEventListener('input', () => { const s = PINS.sets[slugSet($('pinSet').value)]; if (s && s.board && !$('pinBoard').dataset.touched) $('pinBoard').value = s.board; refresh(); });
+    $('pinSet').addEventListener('input', () => { const s = PINS.sets[slugSet($('pinSet').value)]; if (!$('pinBoard').dataset.touched) $('pinBoard').value = (s && s.customBoard) || m._meta.board; refresh(); });
     $('pinBoard').addEventListener('input', () => { $('pinBoard').dataset.touched = '1'; });
-    $('pinModalPin').addEventListener('click', () => {
+    const fillBoards = () => {
+      const all = new Set([...(PINS.boards || []), ...(PIN_ROWS || []).map(r => r.board), m._meta.board].filter(Boolean));
+      const dl = $('pinBoards'); dl.textContent = '';
+      [...all].sort((a, b) => a.localeCompare(b)).forEach(b => { const o = document.createElement('option'); o.value = b; dl.appendChild(o); });
+    };
+    $('pinModalPin').addEventListener('click', () => { fillBoards();
+      if (!PIN_ROWS && pinKey(false)) pinApi('').then(d => { PIN_ROWS = d.rows || []; fillBoards(); pinsUpdateMenu(); }).catch(() => {});
       $('pinBtns').hidden = true; $('pinForm').hidden = false; m.firstChild.classList.add('form-open'); $('pinBoard').dataset.touched = '';
       $('pinSet').value = PINS.last || '';
-      const s = PINS.sets[slugSet(PINS.last)]; $('pinBoard').value = (s && s.board) || m._meta.board;
+      const s = PINS.sets[slugSet(PINS.last)]; $('pinBoard').value = (s && s.customBoard) || m._meta.board;
       refresh(); $('pinSet').focus(); $('pinSet').select();
     });
     $('pinBack').addEventListener('click', () => { m.firstChild.classList.remove('form-open'); $('pinForm').hidden = true; $('pinBtns').hidden = false; });
@@ -5295,7 +5304,7 @@ function showPinModal(url, name, blob) {
       try {
         const meta = Object.assign({}, m._meta, { board });
         const r = await pinApi('?set=' + encodeURIComponent(set) + '&min=' + (S.n || 0), { method: 'POST', body: m._blob, headers: { 'content-type': 'image/jpeg', 'x-pin-meta': encodeURIComponent(JSON.stringify(meta)) } });
-        S.n = r.n; S.board = board; PINS.last = set; pinsSave();
+        S.n = r.n; delete S.board; PINS.boards = [...new Set([...(PINS.boards || []), board])]; if (board !== m._meta.board) S.customBoard = board; else delete S.customBoard; PINS.last = set; pinsSave();
         if (PIN_ROWS) PIN_ROWS.push(Object.assign(meta, { file: r.file, set }));
         pinsUpdateMenu(); toast('Subido: ' + r.file); close();
       } catch (e) { toast('No se pudo subir: ' + e.message); }
@@ -5312,7 +5321,7 @@ function showPinList() {
   if (!m) {
     m = el('div', 'modal'); m.id = 'pinListModal';
     m.innerHTML = '<div class="card pin-list"><h3>Pins en la nube <span id="pinListN"></span></h3><div class="pin-rows" id="pinRows"></div>'
-      + '<div class="pin-list-btns"><button class="btn primary pin-red" type="button" id="pinCsv">Bajar CSV Pinterest</button><button class="btn" type="button" id="pinCsvFull">CSV completo</button>'
+      + '<div class="pin-list-btns"><button class="btn primary pin-red" type="button" id="pinCsv">Bajar CSV Pinterest</button><button class="btn" type="button" id="pinCsvFull" title="Con nombre de archivo, alt text y fecha. No es para subir a Pinterest.">CSV con detalles</button>'
       + '<button class="btn" type="button" id="pinClear">Vaciar</button><button class="btn" type="button" id="pinListClose">Cerrar</button></div></div>';
     document.body.appendChild(m);
     const close = () => { m.hidden = true; };
@@ -5321,7 +5330,7 @@ function showPinList() {
     // El CSV se arma con la lista ya cargada, así el clic descarga al instante (Safari no deja esperar).
     const dl = full => {
       if (!PIN_ROWS || !PIN_ROWS.length) { toast('La lista está vacía.'); return; }
-      const name = `pins-${full ? 'completo-' : ''}${new Date().toISOString().slice(0, 10)}.csv`;
+      const name = `pins-${full ? 'detalles-' : 'pinterest-'}${new Date().toISOString().slice(0, 10)}.csv`;
       const url = URL.createObjectURL(new Blob([pinsCSV(PIN_ROWS, full)], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000); toast('Descargado: ' + name);
