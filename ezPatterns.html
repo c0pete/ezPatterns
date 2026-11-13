@@ -5284,6 +5284,16 @@ function pinMeta() {
   const alt = `${c1}${col2 ? ' and ' + col2 : ''} seamless ${main} pattern tile${extra.length ? ' with ' + extra.join(' and ') + ' texture' : ''}`;
   return { title, description, board: `${c1} Patterns`, keywords, alt, link: 'https://ezpatterns.app' };
 }
+// Pinterest no acepta el mismo link en dos pins de una carga: cada pin lleva su link con UTM propio (también sirve para medir visitas).
+function pinLink(r) {
+  let u; try { u = new URL(r.link || 'https://ezpatterns.app'); } catch (e) { u = new URL('https://ezpatterns.app'); }
+  const q = u.searchParams;
+  if (!q.has('utm_source')) q.set('utm_source', 'pinterest');
+  if (!q.has('utm_medium')) q.set('utm_medium', 'pin');
+  if (!q.has('utm_campaign')) q.set('utm_campaign', slugSet(boardName(r.board)) || 'pins');
+  q.set('utm_content', String(r.file || '').replace(/\.jpg$/, ''));
+  return u.href;
+}
 function pinsCSV(rows, full) {
   // Formato de la plantilla de Pinterest: UTF-8 sin BOM, comillas solo donde hacen falta, sin saltos de línea dentro de un campo.
   const q = v => { const t = String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim(); return /[",]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
@@ -5293,7 +5303,7 @@ function pinsCSV(rows, full) {
   const seen = {}, site = /^(localhost|127\.)/.test(location.hostname) ? location.origin : 'https://ezpatterns.app';
   const lines = rows.map(r => {
     let title = r.title || 'Seamless Pattern'; const k = title.toLowerCase(); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) title += ' ' + seen[k];
-    const base = [title, site + '/pins/' + r.file, boardName(r.board), '', r.description, r.link, '', r.keywords];
+    const base = [title, site + '/pins/' + r.file, boardName(r.board), '', r.description, pinLink(r), '', r.keywords];
     return (full ? [r.file, ...base, r.alt, r.set, r.date] : base).map(q).join(',');
   });
   return [head.join(','), ...lines].join('\n') + '\n';
@@ -5590,6 +5600,8 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.9.11', d: '2026-11-13 10:57', items: [
+    { p: true, es: 'CSV de Pinterest: cada pin lleva un link único (ezpatterns.app con utm_content = nombre del archivo), Pinterest rechazaba los links repetidos.' } ] },
   { v: '0.9.10', d: '2026-11-13 01:47', items: [
     { p: true, es: 'Pin: solo se escribe el set (minúsculas) y al lado se ve el tablero que queda (yellow → Yellow Patterns). Sugiere los sets ya usados y arranca con el color de la imagen.' } ] },
   { v: '0.9.9', d: '2026-11-13 01:39', items: [
