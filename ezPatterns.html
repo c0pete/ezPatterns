@@ -285,7 +285,8 @@ button, input, select { font: inherit; color: inherit; }
 .modal .pin-card { position: relative; }
 .modal .pin-card.form-open { width: min(92vw, calc((100vh - 280px) * 2 / 3)); }
 .modal .pin-card.sq { width: min(92vw, calc(100vh - 220px), 560px); }
-.modal .pin-card.sq img { aspect-ratio: 1 / 1; }
+.modal .pin-card.sq img { aspect-ratio: 1 / 1; object-position: center bottom; }
+.modal #pinModalDl { color: inherit; }
 .modal .pin-card.wait img { opacity: .5; }
 .modal .pin-card.wait .pin-btns .btn { pointer-events: none; opacity: .6; }
 .modal .pin-logo { position: absolute; top: 8px; left: 8px; z-index: 1; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; background: rgb(0 0 0 / .55); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -5272,17 +5273,19 @@ function showPinModal(blob, withLogo) {
     m._set = async (logo, sq) => {
       m._logo = logo; m._sq = sq; $('pinLogoChk').checked = logo;
       m.firstChild.classList.toggle('sq', sq);
-      const k = (logo ? 1 : 0) + '' + (sq ? 1 : 0), tk = texURL;
+      // La imagen siempre es 1024x1536; el cuadrado del paso Pin es solo la vista previa.
+      const k = (logo ? 1 : 0) + '0', tk = texURL;
       let b = m._blobs[k];
       if (!b) {
-        const c = !sq && pinCache[logo];
+        const c = pinCache[logo];
         if (c && c.key === tk) b = c.blob;
-        else { m.firstChild.classList.add('wait'); try { b = await pinBlob(logo, false, true, sq ? PIN_W : PIN_H); } finally { m.firstChild.classList.remove('wait'); } }
+        else { m.firstChild.classList.add('wait'); try { b = await pinBlob(logo, false, true); } finally { m.firstChild.classList.remove('wait'); } }
         m._blobs[k] = b;
       }
       if (m._logo !== logo || m._sq !== sq) return;
+      if (m._blob === b) return;
       const u = URL.createObjectURL(b); m._urls.push(u);
-      m._blob = b; $('pinModalImg').src = u; const a = $('pinModalDl'); a.href = u; a.download = pinName(logo, sq);
+      m._blob = b; $('pinModalImg').src = u; const a = $('pinModalDl'); a.href = u; a.download = pinName(logo, false);
     };
     $('pinLogoChk').addEventListener('change', () => {
       pinLogoOn = $('pinLogoChk').checked; try { localStorage.setItem('tramas.pinlogo', pinLogoOn ? '1' : '0'); } catch (e) {}
@@ -5338,7 +5341,7 @@ function showPinModal(blob, withLogo) {
       finally { sv.classList.remove('busy', 'off'); sv.textContent = 'Subir a la nube'; }
     });
   }
-  m._meta = pinMeta(); m._blobs = { [(withLogo ? 1 : 0) + '0']: blob }; m._urls = m._urls || [];
+  m._meta = pinMeta(); m._blob = null; m._blobs = { [(withLogo ? 1 : 0) + '0']: blob }; m._urls = m._urls || [];
   $('pinForm').hidden = true; $('pinBtns').hidden = false; m.firstChild.classList.remove('form-open');
   m._set(withLogo, false); m.hidden = false;
 }
