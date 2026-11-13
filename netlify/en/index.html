@@ -458,6 +458,7 @@ button, input, select { font: inherit; color: inherit; }
         <div class="cfg-menu" id="cfgMenu" role="menu" hidden>
           <button type="button" role="menuitem" id="btnCfgLoad"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="m9 14 3-3 3 3"/></svg><span data-t="mload">Cargar ajustes</span></button>
           <button type="button" role="menuitem" id="btnCode"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/></svg><span data-t="mcode">Abrir código</span></button>
+          <button type="button" role="menuitem" id="btnShare"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span data-t="mshare">Compartir diseño</span></button>
           <button type="button" role="menuitem" id="btnCfgSave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg><span data-t="msave">Guardar ajustes</span></button>
           <button type="button" role="menuitem" id="btnRestore"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span data-t="mrestore">Restaurar</span></button>
           <div class="cfg-lang"><button type="button" id="mlang-es" lang="es"><span class="flag"><svg viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg></span>Español</button><button type="button" id="mlang-en" lang="en"><span class="flag"><svg viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="2"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg></span>English</button></div>
@@ -674,7 +675,7 @@ const EN = {
   'Borde': 'Edge', 'Celda': 'Cell', 'Celdas': 'Cells', 'Curvas': 'Curves', 'Empalme': 'Seam', 'Escala': 'Scale', 'Fondo': 'Background', 'Fundido': 'Blend', 'Giro al azar': 'Random turn', 'Grosor': 'Thickness', 'Horizontal': 'Horizontal', 'Interletra': 'Tracking', 'Junta': 'Joint', 'Largo': 'Length', 'Manchas': 'Blotches', 'Mayúsculas': 'Uppercase', 'Onda': 'Wave', 'Opacidad': 'Opacity', 'Rayas': 'Streaks', 'Repeticiones': 'Repeats', 'Tamaño': 'Size', 'Tinta': 'Ink', 'Tipo': 'Type', 'Tono': 'Tone', 'Usar tinta': 'Use ink', 'Variación': 'Variation', 'Vertical': 'Vertical'
 };
 const EN_STATIC = {
-  sub: 'Procedural patterns', psget: 'Plugin for Photoshop', mload: 'Load settings', mcode: 'Open code', mpng: 'Download PNG', mpat: 'Download .pat', mcopy: 'Copy image', msave: 'Save settings', mrestore: 'Reset', mhelp: 'Help', mterms: 'Terms', mpriv: 'Privacy',
+  sub: 'Procedural patterns', psget: 'Plugin for Photoshop', mload: 'Load settings', mcode: 'Open code', mshare: 'Share design', mpng: 'Download PNG', mpat: 'Download .pat', mcopy: 'Copy image', msave: 'Save settings', mrestore: 'Reset', mhelp: 'Help', mterms: 'Terms', mpriv: 'Privacy',
   tab1: 'Layer 1', tab2: 'Layer 2', tab3: 'Filters', tab4: 'Layer 3', canvas: 'Canvas', bg: 'Background', transparent: 'Transparent background',
   ps: 'In Photoshop', pstip: 'Open the PNG and go to <b>Edit › Define Pattern</b>. Then use it in a <b>Pattern Fill</b> layer or in <b>Layer Style › Pattern Overlay</b>, with Multiply or Overlay blend mode. With a transparent background you get only the ink, ideal for masks.',
   tiled: 'Preview', guides: 'Edges', busy: 'generating…',
@@ -5291,11 +5292,13 @@ function pinLink(r) {
   let u; try { u = new URL(r.link || 'https://ezpatterns.app'); } catch (e) { u = new URL('https://ezpatterns.app'); }
   const q = u.searchParams, code = String(r.file || '').replace(/\.jpg$/, '');
   // d = código del diseño: la web abre el mismo patrón (solo pins guardados con sus ajustes).
-  if (r.design && !q.has('d')) { const rest = [...q]; [...q.keys()].forEach(k => q.delete(k)); q.set('d', code); rest.forEach(([k, v]) => q.append(k, v)); }
+  if (r.design && !r.code && !q.has('d')) { const rest = [...q]; [...q.keys()].forEach(k => q.delete(k)); q.set('d', code); rest.forEach(([k, v]) => q.append(k, v)); }
   if (!q.has('utm_source')) q.set('utm_source', 'pinterest');
   if (!q.has('utm_medium')) q.set('utm_medium', 'pin');
   if (!q.has('utm_campaign')) q.set('utm_campaign', slugSet(boardName(r.board)) || 'pins');
   q.set('utm_content', code);
+  // c = código autocontenido; va primero y sin re-escapar (URLSearchParams cambiaría ~ y %).
+  if (r.code) { q.delete('c'); const qs = q.toString(); u.search = ''; return u.href + '?c=' + r.code + (qs ? '&' + qs : ''); }
   return u.href;
 }
 function pinsCSV(rows, full) {
@@ -5307,7 +5310,7 @@ function pinsCSV(rows, full) {
   const seen = {}, site = /^(localhost|127\.)/.test(location.hostname) ? location.origin : 'https://ezpatterns.app';
   const lines = rows.map(r => {
     let title = r.title || 'Seamless Pattern'; const k = title.toLowerCase(); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) title += ' ' + seen[k];
-    const desc = r.design ? `${(r.description || '').slice(0, 470)} Pattern code: ${r.file.replace(/\.jpg$/, '')}` : r.description;
+    const pc = r.code || (r.design ? r.file.replace(/\.jpg$/, '') : ''), desc = pc ? `${(r.description || '').slice(0, Math.max(0, 484 - pc.length))} Pattern code: ${pc}` : r.description;
     const base = [title, site + '/pins/' + r.file, boardName(r.board), '', desc, pinLink(r), '', r.keywords];
     return (full ? [r.file, ...base, r.alt, r.set, r.date] : base).map(q).join(',');
   });
@@ -5390,7 +5393,7 @@ function showPinModal(blob, withLogo) {
       const board = setBoard(set), S = PINS.sets[set] || (PINS.sets[set] = { n: 0 });
       sv.classList.add('busy', 'off'); sv.textContent = 'Subiendo…';
       try {
-        const meta = Object.assign({}, m._meta, { board });
+        const meta = Object.assign({}, m._meta, { board, code: m._code });
         const r = await pinApi('?set=' + encodeURIComponent(set) + '&min=' + (S.n || 0), { method: 'POST', body: m._blob, headers: { 'content-type': 'image/jpeg', 'x-pin-meta': encodeURIComponent(JSON.stringify(meta)) } });
         S.n = r.n; delete S.board; delete S.customBoard; PINS.boards = [...new Set([...(PINS.boards || []), board])]; PINS.last = set; pinsSave();
         // Se guardan los ajustes del diseño: el código del pin (yellow-pt-0001) lo vuelve a generar igual.
@@ -5402,7 +5405,7 @@ function showPinModal(blob, withLogo) {
       finally { sv.classList.remove('busy', 'off'); sv.textContent = 'Subir a la nube'; }
     });
   }
-  m._meta = pinMeta(); m._design = JSON.parse(snap()); m._blob = null; m._blobs = { [(withLogo ? 1 : 0) + '0']: blob }; m._urls = m._urls || [];
+  m._meta = pinMeta(); m._design = JSON.parse(snap()); m._code = designCode(); m._blob = null; m._blobs = { [(withLogo ? 1 : 0) + '0']: blob }; m._urls = m._urls || [];
   $('pinForm').hidden = true; $('pinBtns').hidden = false; m.firstChild.classList.remove('form-open');
   m._set(withLogo, false); m.hidden = false;
 }
@@ -5608,6 +5611,9 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.11.0', d: '2026-11-13 11:45', items: [
+    { es: 'Compartir diseño: copia un link con el código del patrón (ezp1~…) que vuelve a generarlo exacto, sin guardar nada en el servidor. Abrir código acepta el código o el link.', en: 'Share design: copies a link with the pattern code (ezp1~…) that recreates it exactly, nothing stored on a server. Open code accepts the code or the link.' },
+    { p: true, es: 'Los pins nuevos usan ese código en el link (?c=) y en la descripción.' } ] },
   { v: '0.10.1', d: '2026-11-13 11:26', items: [
     { p: true, es: 'Borrar o vaciar pins ya no borra su código de diseño: el link en Pinterest sigue abriendo el mismo patrón.' } ] },
   { v: '0.10.0', d: '2026-11-13 11:08', items: [
@@ -5796,24 +5802,109 @@ function loadConfig(file) {
   }).catch(() => toast('Ese archivo no es un archivo de ajustes de ezPatterns.'));
 }
 $('btnCfgLoad').addEventListener('click', () => $('cfgFile').click());
-// ---------- Código de diseño (yellow-pt-0001): ezpatterns.app/?d=código o menú Abrir código ----------
+// ---------- Código de diseño autocontenido: ezp1~g_bFFFFFF~c1ns_s48213_sl8~f_gr20 ----------
+// No necesita servidor: el código lleva los ajustes. Secciones separadas por ~ y campos por _; solo va lo que cambia respecto del valor por defecto.
+// g = general · c1/c2/c3 = capa (c1 + abreviatura del estilo; capa ausente = apagada) · f = filtros (ausente = apagados).
+// Valores: número tal cual · color en HEX mayúscula · sí/no = 1/0 · texto = . + texto escapado. Lo que no tiene abreviatura viaja como @nombre=valor.
+// IMPORTANTE: las abreviaturas son permanentes. Lo nuevo (estilos, sliders, filtros) se agrega AL FINAL con una abreviatura libre; nunca cambiar ni reutilizar una.
+// Y al tocar un estilo existente, un ajuste nuevo debe arrancar con un valor por defecto que lo deje igual que antes, así los códigos viejos siguen dando lo mismo.
+const CODE_V = 'ezp1';
+const abbrMap = s => Object.fromEntries(s.trim().split(/\s+/).map(p => p.split(':')));
+const AB_STYLE = abbrMap('dots:do scratch:sc photocopy:ph grain:gr stipple:st hatch:ha splatter:sp paper:pa noise:ns riso:ri cells:ce contour:co focus:fo burst:bu halftone:hl speed:sd text:te image:im checker:ch polygons:po arrows:ar tartan:ta sparkle:sr kirby:ki lightning:li screentone:sn crosshatch:cr onomato:on clipart:cl marble:ma ornament:or gradient:gd waves:wa camo:ca tiles:ti frames:fr flowers:fl herringbone:he houndstooth:ho spiral:sl maze:mz missoni:mi scales:ss terrazzo:tr newspaper:ne grunge:gn carbon:cb brushed:br rust:ru wood:wo concrete:cn crackle:cc leather:le fabric:fa cardboard:cd plate:pl animal:an letters:lt rosette:ro arabic:ab folk:fk greek:gk chinese:cs psyche:ps holo:hol glitch:gl win98:wi nineties:ni');
+const AB_PARAM = abbrMap('layout:la spacing:sp size:si sizeVar:sv jitter:ji count:co length:le thick:th angle:an angleVar:av curve:cu fade:fa toner:to grit:gr rough:ro contrast:cn specks:sc streaks:st amount:am clump:cl scale:sl density:de dot:do cluster:cs cross:cr irreg:ir breaks:br drops:dr spread:sr fibers:fi flen:fl mottle:mo detail:dt warp:wa thresh:tr soft:so method:me cell:ce level:lv mode:md vary:va levels:ll center:ct centerVar:cv reach:re spikes:sk depth:dp reps:rp outline:ou stroke:se double:db grad:gd grid:gi max:ma min:mi flip:fp lengthVar:lev tips:ti text:te font:fo fontCustom:fc bold:bo upper:up mchars:mc gapX:ga gapY:gp track:tc useInk:ui keepAspect:ka brick:bc tile:tl blend:bl repeat:rt bright:bg turn:tu fill:fil round:rn holes:ho sides:sd rot:rot kind:ki bands:ba mirror:mr twill:tw thread:td points:po thin:tn dust:du rings:ri kinks:kn amp:ap branches:bn screen:sn layers:ly words:wo shapes:sh order:or dir:di veins:ve turb:tb sharp:sa cloud:cd petals:pe extras:ex type:ty steps:ss lines:li freq:fr thickVar:tv shift:sf vertical:vr tones:ts pixel:pi ratio:ra joint:jo tone:ton shape:sha pwidth:pw irr:irr csize:cz turns:tur alt:al straight:sg roundCap:rc teeth:tt cols:col point:pn line:ln paper:pa wear:we scratch:scr weave:wv gap:gap shine:shi noise:no fine:fn grain:gn pits:pt edge:ed peel:pl wave:wav knots:kt planks:pk pores:pr poreSize:ps big:bi small:sm jag:ja lift:lf wrinkles:wr slub:sb flutes:ft stains:sta relief:rl chars:ch italic:it form:fm pearls:pea curls:cur corners:cor nest:ne link:lk stitch:sti dens:dn hooks:hk border:bd weight:wg borders:bs slant:sla pal:pal smooth:smo cycles:cy hue:hu rgbSplit:rs inactive:in bgk:bk shadow:sw fills:fs');
+const AB_FX = abbrMap('blur:bl nm:nm nmBlur:nb nmInvert:ni nmFormat:nf ht:ht htMode:hm htShape:hs bleed:bd bleedAngle:ba grain:gr grainSize:gs noise:no noiseColor:nc pixel:pi pixelBlur:pb posterize:po scan:sc scanSize:ss scanGlow:sg scanRGB:sn scanCells:scc scanBlur:sb thermal:th thermalPal:tp thermalBlur:tb thermalInvert:ti paint:pa brush:br canvas:ca');
+const AB_LAYER = { seed: 's', ink: 'k', intensity: 'n', blur: 'b', warp: 'w', warpScale: 'x', rough: 'r', mode: 'm', opacity: 'o' };
+const AB_GLOBAL = { N: 'n', bg: 'b', bgAlpha: 'a', mode: 'm', opacity: 'o' };
+const CODE_G0 = { N: 512, bg: '#ffffff', bgAlpha: 100, mode: 'multiply', opacity: 100 };
+const CODE_L0 = Object.assign(newLayer('dots'), { mode: 'normal', opacity: 100 });
+const invMap = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [v, k]));
+const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+const encVal = (v, def) => typeof v === 'boolean' ? (v ? '1' : '0')
+  : typeof v === 'number' ? String(v)
+  : isHex(v) && (def === undefined || isHex(def)) ? v.slice(1).toUpperCase()
+  : '.' + encodeURIComponent(String(v)).replace(/[_~]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+const decVal = (v, def) => {
+  if (v[0] === '.') return decodeURIComponent(v.slice(1));
+  if (typeof def === 'boolean') return v === '1';
+  if (isHex(def) || (def === undefined && /^[0-9A-F]{6}$/.test(v) && /[A-F]/.test(v))) return '#' + v.toLowerCase();
+  const n = Number(v); if (v === '' || Number.isNaN(n)) throw new Error('valor ' + v); return n;
+};
+const encFields = (obj, defs, ab, keys) => keys.filter(k => k in obj && obj[k] !== defs[k]).map(k => (ab[k] || '@' + k + '=') + encVal(obj[k], defs[k]));
+function designCode(s = state) {
+  const out = [CODE_V], g = encFields(s, CODE_G0, AB_GLOBAL, Object.keys(CODE_G0));
+  if (g.length) out.push(['g', ...g].join('_'));
+  s.layers.forEach((L, i) => {
+    if (!s['layer' + (i + 1) + 'On']) return;
+    const defs = defaults(L.style), p = L.params[L.style] || {};
+    out.push(['c' + (i + 1) + (AB_STYLE[L.style] || '@' + L.style), ...encFields(L, CODE_L0, AB_LAYER, Object.keys(AB_LAYER)), ...encFields(p, defs, AB_PARAM, Object.keys(defs))].join('_'));
+  });
+  if (s.fxOn) out.push(['f', ...encFields(s.fx, DEFAULT_FX, AB_FX, Object.keys(DEFAULT_FX))].join('_'));
+  return out.join('~');
+}
+function parseCode(code) {
+  const parts = String(code).trim().split('~');
+  if (parts[0] !== CODE_V) throw new Error('versión');
+  const s = Object.assign({}, CODE_G0, { layer1On: false, layer2On: false, layer3On: false, fxOn: false, fx: { ...DEFAULT_FX }, layers: [0, 1, 2].map(() => newLayer('dots')) });
+  const IG = invMap(AB_GLOBAL), IL = invMap(AB_LAYER), IP = invMap(AB_PARAM), IF = invMap(AB_FX), IS = invMap(AB_STYLE);
+  const field = (f, ...revs) => {
+    if (f[0] === '@') { const i = f.indexOf('='); if (i < 2) throw new Error('campo ' + f); return [f.slice(1, i), f.slice(i + 1), -1]; }
+    const m = /^([a-z]+)(.*)$/.exec(f), r = m ? revs.findIndex(rv => rv[m[1]]) : -1;
+    if (r < 0) throw new Error('campo ' + f);
+    return [revs[r][m[1]], m[2], r];
+  };
+  for (const sec of parts.slice(1)) {
+    const [head, ...fs] = sec.split('_');
+    if (head === 'g') for (const f of fs) { const [k, v] = field(f, IG); s[k] = decVal(v, CODE_G0[k]); }
+    else if (head === 'f') { s.fxOn = true; for (const f of fs) { const [k, v] = field(f, IF); s.fx[k] = decVal(v, DEFAULT_FX[k]); } }
+    else {
+      const h = /^c([123])(.+)$/.exec(head); if (!h) throw new Error('sección ' + head);
+      const style = h[2][0] === '@' ? h[2].slice(1) : IS[h[2]]; if (!BY_ID[style]) throw new Error('estilo ' + h[2]);
+      const L = newLayer(style), defs = defaults(style), p = { ...defs };
+      for (const f of fs) { const [k, v, r] = field(f, IL, IP); if (r === 0) L[k] = decVal(v, CODE_L0[k]); else p[k] = decVal(v, defs[k]); }
+      L.params = { [style]: p }; s.layers[h[1] - 1] = L; s['layer' + h[1] + 'On'] = true;
+    }
+  }
+  return s;
+}
+// Link para compartir: siempre al sitio público (en local, al mismo servidor para probar).
+const codeLink = code => (/^(localhost|127\.)/.test(location.hostname) ? location.origin : 'https://ezpatterns.app') + '/?c=' + code;
+// ---------- Código de diseño guardado (yellow-pt-0001): ezpatterns.app/?d=código ----------
 const CODE_RE = /^[a-z0-9-]{1,40}-pt-\d{4,}$/;
+function applyDesign(saved) {
+  const view = Object.fromEntries(VIEW_KEYS.map(k => [k, state[k]]));
+  state = Object.assign(normalizeState(saved), view);
+  state.layers.forEach((L, li) => { if (L.style === 'image') { IMAGES[li] = null; IMAGE_NAMES[li] = ''; persistImage(li); } });
+  rebuildAll();
+}
 async function openCode(code) {
-  code = String(code || '').trim().toLowerCase().replace(/\.jpg$/, '');
+  code = String(code || '').trim();
+  // Código autocontenido (o un link que lo trae): se arma el diseño sin preguntarle nada al servidor.
+  const at = code.indexOf(CODE_V + '~');
+  if (at >= 0 || code === CODE_V) {
+    const c = code.slice(Math.max(0, at)).replace(/[&#\s].*$/, '');
+    try { applyDesign(parseCode(c)); toast(L2('Diseño abierto desde el código', 'Design opened from the code')); }
+    catch (e) { console.warn(e); toast(L2('Ese código no se pudo leer (' + e.message + ').', 'That code could not be read (' + e.message + ').')); }
+    return;
+  }
+  code = code.toLowerCase().replace(/\.jpg$/, '');
   if (!CODE_RE.test(code)) { toast(L2('Ese código no es válido. Ejemplo: yellow-pt-0001', 'That code is not valid. Example: yellow-pt-0001')); return; }
   try {
     const res = await fetch('/api/design/' + encodeURIComponent(code));
     const d = res.ok ? await res.json() : null;
     if (!d || !d.state || !Array.isArray(d.state.layers)) throw new Error('404');
-    const view = Object.fromEntries(VIEW_KEYS.map(k => [k, state[k]]));
-    state = Object.assign(normalizeState(d.state), view);
-    state.layers.forEach((L, li) => { if (L.style === 'image') { IMAGES[li] = null; IMAGE_NAMES[li] = ''; persistImage(li); } });
-    rebuildAll();
+    applyDesign(d.state);
     toast(L2('Diseño abierto: ', 'Design opened: ') + code);
   } catch (e) { toast(L2('No encontré el diseño ', 'Design not found: ') + code); }
 }
-$('btnCode').addEventListener('click', () => { const c = prompt(L2('Código del diseño (ej. yellow-pt-0001):', 'Design code (e.g. yellow-pt-0001):')); if (c) openCode(c); });
-{ const c = new URLSearchParams(location.search).get('d'); if (c) openCode(c); }
+$('btnCode').addEventListener('click', () => { const c = prompt(L2('Pegá el código o el link del diseño:', 'Paste the design code or link:')); if (c) openCode(c); });
+$('btnShare').addEventListener('click', () => {
+  const link = codeLink(designCode());
+  const fallback = () => prompt(L2('Copiá este link:', 'Copy this link:'), link);
+  try { navigator.clipboard.writeText(link).then(() => toast(L2('Link del diseño copiado', 'Design link copied')), fallback); } catch (e) { fallback(); }
+});
+// ?c= se lee tal cual (sin decodificar), porque el código ya trae sus propios escapes.
+{ const m = /[?&]c=([^&#]*)/.exec(location.search), d = new URLSearchParams(location.search).get('d');
+  if (m) openCode(m[1].includes('~') ? m[1] : decodeURIComponent(m[1])); else if (d) openCode(d); }
 $('cfgFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadConfig(f); e.target.value = ''; });
 $('btnCopy').addEventListener('click', () => {
   try {
