@@ -5622,6 +5622,8 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.12.1', d: '2026-11-13 15:27', items: [
+    { es: 'Compartir da un link corto (ezpatterns.app/s/…) que en X, Facebook, WhatsApp y otras redes muestra la imagen de tu patrón.', en: 'Share gives a short link (ezpatterns.app/s/…) that shows your pattern image on X, Facebook, WhatsApp and other networks.' } ] },
   { v: '0.12.0', d: '2026-11-13 15:17', items: [
     { es: 'El botón de descargas pasa a ser Compartir: vista previa, texto, link con ícono de copiar, íconos de redes, y Descargar imagen / Copiar imagen / Descargar .pat en la misma ventana.', en: 'The download button is now Share: preview, text, link with a copy icon, social icons, and Download image / Copy image / Download .pat in the same window.' } ] },
   { v: '0.11.2', d: '2026-11-13 12:04', items: [
@@ -5983,6 +5985,23 @@ function showShare() {
     const du = c.toDataURL('image/jpeg', 0.9), bin = atob(du.split(',')[1]), u8 = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     m._file = new File([u8], 'ezpatterns.jpg', { type: 'image/jpeg' }); $('shareImg').src = du;
+  } catch (e) { console.warn(e); }
+  shortLink(m, link);
+}
+// Link corto con vista previa propia (ezpatterns.app/s/id): sube una imagen 1200x630 del patrón para X, Facebook, WhatsApp…
+// Si falla (sin conexión, límite diario del plan gratis), queda el link largo, que abre el mismo diseño.
+const SHORT_CACHE = {};
+function shortLink(m, link) {
+  const code = link.slice(link.indexOf('?c=') + 3), key = LANG + '|' + code;
+  const apply = id => { if ($('shareLink').value === link) { $('shareLink').value = link.slice(0, link.indexOf('?c=')).replace(/\/en\/$/, '/') + 's/' + id; m._upd(); } };
+  if (SHORT_CACHE[key]) { apply(SHORT_CACHE[key]); return; }
+  try {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 630; const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1200, 630); g.fillStyle = g.createPattern(out, 'repeat'); g.fillRect(0, 0, 1200, 630);
+    const bin = atob(c.toDataURL('image/jpeg', 0.82).split(',')[1]), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    fetch('/api/share', { method: 'POST', body: u8, headers: { 'content-type': 'image/jpeg', 'x-share-code': code, 'x-share-lang': LANG } })
+      .then(r => r.ok ? r.json() : null).then(d => { if (d && d.id) { SHORT_CACHE[key] = d.id; apply(d.id); } }).catch(() => {});
   } catch (e) { console.warn(e); }
 }
 // ?c= se lee tal cual (sin decodificar), porque el código ya trae sus propios escapes.
