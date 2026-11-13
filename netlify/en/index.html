@@ -5235,14 +5235,15 @@ function pinMeta() {
   return { title, description, board: `${c1} Patterns`, keywords, alt, link: 'https://ezpatterns.app' };
 }
 function pinsCSV(rows, full) {
-  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  // Formato de la plantilla de Pinterest: UTF-8 sin BOM, comillas solo donde hacen falta, sin saltos de línea dentro de un campo.
+  const q = v => { const t = String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim(); return /[",]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const head = full ? ['Filename', 'Title', 'Media URL', 'Pinterest board', 'Thumbnail', 'Description', 'Link', 'Publish date', 'Keywords', 'Alt text', 'Set', 'Date']
     : ['Title', 'Media URL', 'Pinterest board', 'Thumbnail', 'Description', 'Link', 'Publish date', 'Keywords'];
   const lines = rows.map(r => {
     const base = [r.title, location.origin + '/pins/' + r.file, r.board, '', r.description, r.link, '', r.keywords];
     return (full ? [r.file, ...base, r.alt, r.set, r.date] : base).map(q).join(',');
   });
-  return '\ufeff' + [head.map(q).join(','), ...lines].join('\r\n') + '\r\n';
+  return [head.join(','), ...lines].join('\n') + '\n';
 }
 function pinsUpdateMenu() { const b = $('btnPinList'); if (b) b.querySelector('span').textContent = L2('Lista de pins', 'Pin list') + (PIN_ROWS ? ' (' + PIN_ROWS.length + ')' : ''); }
 function showPinModal(url, name, blob) {
