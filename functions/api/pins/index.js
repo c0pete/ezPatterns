@@ -1,4 +1,4 @@
-import { json, check, listAll } from '../../_lib.js';
+import { json, check, listAll, boardName, META_FIELDS } from '../../_lib.js';
 // GET  /api/pins                 → lista de pins guardados (con sus datos para el CSV)
 // POST /api/pins?set=rosa[&min=3] → sube un JPG; el servidor le da el número: rosa-pt-0001.jpg
 export async function onRequestGet({ request, env }) {
@@ -19,7 +19,8 @@ export async function onRequestPost({ request, env }) {
   let meta = {};
   try { meta = JSON.parse(decodeURIComponent(request.headers.get('x-pin-meta') || '%7B%7D')); } catch (e) {}
   const row = {};
-  for (const [k, max] of [['title', 100], ['description', 500], ['board', 80], ['keywords', 400], ['alt', 300], ['link', 200]]) if (meta[k]) row[k] = String(meta[k]).slice(0, max);
+  for (const [k, max] of META_FIELDS) if (meta[k]) row[k] = String(meta[k]).slice(0, max);
+  if (row.board) row.board = boardName(row.board);
   // Siguiente número: el mayor entre el contador, los archivos que ya hay y el que manda el navegador.
   let n = Math.max(0, +(await env.PINS.get('n:' + set)) || 0, +url.searchParams.get('min') || 0);
   for (const k of await listAll(env.PINS, `img:${set}-pt-`)) { const m = k.name.match(/-pt-(\d+)\.jpg$/); if (m) n = Math.max(n, +m[1]); }
