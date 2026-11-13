@@ -5532,9 +5532,7 @@ function showPinList() {
       const vk = (m._board || '') + '|' + (PIN_ROWS || []).length; if (m._vk !== vk) { m._vk = vk; m._zipReset(); }
       const inFolder = m._board !== null;
       $('pinUp').hidden = !inFolder; $('pinListTitle').textContent = inFolder ? m._board : 'Tableros'; $('pinRen').hidden = !inFolder || !!m._edit;
-      $('pinCsv').textContent = inFolder ? 'Bajar CSV de este tablero' : 'Bajar CSV Pinterest';
-      $('pinClear').textContent = inFolder ? 'Vaciar tablero' : 'Vaciar todo';
-      if (!$('pinZip').dataset.ready) $('pinZip').textContent = $('pinZip').dataset.label = inFolder ? 'Guardar ZIP del tablero' : 'Guardar ZIP de todo';
+      if (!$('pinZip').dataset.ready) $('pinZip').textContent = $('pinZip').dataset.label = 'Guardar ZIP';
       if (msg || !PIN_ROWS || !PIN_ROWS.length) { $('pinListN').textContent = ''; box.appendChild(el('p', 'pin-empty', msg || 'Todavía no hay pins. Usá el botón Pin en la vista previa.')); return; }
       if (!inFolder) {
         // Una carpeta por tablero, con las últimas 4 imágenes de muestra.
@@ -5586,6 +5584,8 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.9.9', d: '2026-11-13 01:39', items: [
+    { p: true, es: 'Lista de pins: botones más cortos (Guardar ZIP, Vaciar), entran en una sola línea.' } ] },
   { v: '0.9.8', d: '2026-11-13 01:35', items: [
     { p: true, es: 'Lista de pins: tocá un pin para corregir título, tablero, descripción, keywords, alt text o link (se guarda en la nube y el CSV sale corregido).' },
     { p: true, es: 'Botón Renombrar en cada tablero, para cambiarle el nombre a todos sus pins.' },
