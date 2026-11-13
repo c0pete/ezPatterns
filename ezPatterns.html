@@ -115,6 +115,14 @@ button, input, select { font: inherit; color: inherit; }
 .icon-btn.dl-btn { width: auto; padding: 0 8px 0 10px; display: inline-flex; align-items: center; gap: 4px; }
 .cfg-foot { border-top: 1px solid var(--line); margin-top: 4px; padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 4px; }
 .cfg-links { display: flex; gap: 6px; font-size: 12px; color: var(--muted); }
+.cfg-links .ver-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--muted); cursor: pointer; }
+.cfg-links .ver-btn:hover { color: var(--accent-text); text-decoration: underline; }
+.modal .ver-card { max-width: 460px; max-height: 80vh; }
+.modal .ver-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.modal .ver-list { overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.modal .ver-title { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.modal .ver-title span { font-size: 11px; color: var(--muted); }
+.modal .ver-list ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.45; }
 .cfg-links a { color: var(--muted); text-decoration: none; } .cfg-links a:hover { color: var(--accent-text); text-decoration: underline; }
 .lang-btn { width: auto; padding: 0 8px; display: inline-flex; gap: 6px; }
 .flag { display: inline-block; width: 22px; height: 15px; border-radius: 3px; overflow: hidden; flex: none; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12); }
@@ -441,7 +449,7 @@ button, input, select { font: inherit; color: inherit; }
           <div class="cfg-lang"><button type="button" id="mlang-es" lang="es"><span class="flag"><svg viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg></span>Español</button><button type="button" id="mlang-en" lang="en"><span class="flag"><svg viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="2"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg></span>English</button></div>
           <div class="cfg-foot">
             <div class="cfg-links"><a href="/ayuda/" target="_blank" rel="noopener" data-t="mhelp">Ayuda</a><span aria-hidden="true">·</span><a href="/terminos/" target="_blank" rel="noopener" data-t="mterms">Términos</a><span aria-hidden="true">·</span><a href="/privacidad/" target="_blank" rel="noopener" data-t="mpriv">Privacidad</a></div>
-            <div class="cfg-links"><a href="https://www.instagram.com/cop3te/" target="_blank" rel="noopener">@cop3te</a><span aria-hidden="true">·</span><span>© 2026</span></div>
+            <div class="cfg-links"><a href="https://www.instagram.com/cop3te/" target="_blank" rel="noopener">@cop3te</a><span aria-hidden="true">·</span><span>© 2026</span><span aria-hidden="true">·</span><button type="button" class="ver-btn" id="btnVersion">v0.9</button></div>
           </div>
         </div>
       </div>
@@ -5513,6 +5521,61 @@ async function exportPin(withLogo) {
 const runPin = w => exportPin(w).catch(e => { console.error(e); toast('No se pudo exportar: ' + (e && e.message || e)); });
 $('btnPin').addEventListener('click', () => runPin(pinLogoOn));
 $('btnPinList').addEventListener('click', showPinList);
+// ---------- Versión y novedades ----------
+// Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
+// p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
+const CHANGELOG = [
+  { v: '0.9.7', d: '2026-11-13 01:15', items: [
+    { p: true, es: 'Lista de pins: botón Guardar ZIP (imágenes + CSV), de todo o de un tablero.' },
+    { p: true, es: 'Vaciar pregunta si querés guardar una copia en ZIP antes de borrar.' },
+    { es: 'Número de versión en Configuración, con esta lista de novedades.', en: 'Version number in Settings, with this list of changes.' } ] },
+  { v: '0.9.6', d: '2026-11-13 00:58', items: [
+    { p: true, es: 'Lista de pins agrupada en carpetas por tablero, con CSV y vaciar por tablero.' } ] },
+  { v: '0.9.5', d: '2026-11-13 00:39', items: [
+    { p: true, es: 'Una sola descarga Pinterest con check de Logo en la vista previa.' },
+    { p: true, es: 'Vista previa cuadrada al hacer Pin (la imagen sigue siendo 1024x1536).' } ] },
+  { v: '0.9.4', d: '2026-11-12 23:31', items: [
+    { p: true, es: 'CSV de Pinterest: títulos únicos, tablero por color, keywords con los temas de Pinterest.' },
+    { p: true, es: 'El campo Tablero sugiere los tableros ya usados.' } ] },
+  { v: '0.9.3', d: '2026-11-12 22:18', items: [
+    { p: true, es: 'Pin sube la imagen a la nube (rosa-pt-0001.jpg) y arma el CSV para la carga masiva de Pinterest.' } ] },
+  { v: '0.9.2', d: '2026-11-12 19:13', items: [
+    { p: true, es: 'Vista previa con descarga para Safari; exportación Pinterest en JPG calidad 0.85.' } ] },
+  { v: '0.9.1', d: '2026-11-12 14:45', items: [
+    { p: true, es: 'Arreglo de la descarga en Safari (Mac).' } ] },
+  { v: '0.9.0', d: '2026-11-12 03:53', items: [
+    { es: 'Random configurable: llave inglesa con tags por capa, generales y filtros.', en: 'Configurable Random: wrench menu with tags per layer, general options and filters.' } ] },
+];
+const APP_VERSION = CHANGELOG[0].v;
+(function versionInfo() {
+  const fmt = d => { const [y, mo, da] = d.slice(0, 10).split('-'); return `${da}/${mo}/${y} ${d.slice(11)}`; };
+  const tip = L2('Última actualización: ', 'Last update: ') + fmt(CHANGELOG[0].d);
+  const b = $('btnVersion'); if (b) { b.textContent = 'v' + APP_VERSION; b.title = tip; }
+  const sig = document.querySelector('.signature'); if (sig) sig.textContent = `ezPatterns © 2026 v${APP_VERSION} - Fernando Landi`;
+  if (!b) return;
+  b.addEventListener('click', () => {
+    let m = $('verModal');
+    if (!m) {
+      m = el('div', 'modal'); m.id = 'verModal';
+      const card = el('div', 'card ver-card'), head = el('div', 'ver-head');
+      head.append(el('h3', null, L2('Novedades', "What's new")));
+      const x = el('button', 'btn'); x.type = 'button'; x.textContent = L2('Cerrar', 'Close'); x.addEventListener('click', () => { m.hidden = true; }); head.append(x);
+      const list = el('div', 'ver-list');
+      for (const r of CHANGELOG) {
+        const its = r.items.filter(i => PIN_MODE || !i.p).map(i => LANG === 'en' && i.en ? i.en : i.es);
+        if (!its.length) continue;
+        const sec = el('section'), h = el('div', 'ver-title');
+        h.append(el('b', null, 'v' + r.v), el('span', null, fmt(r.d)));
+        const ul = el('ul'); its.forEach(t => ul.appendChild(el('li', null, t)));
+        sec.append(h, ul); list.appendChild(sec);
+      }
+      card.append(head, list); m.appendChild(card); document.body.appendChild(m);
+      m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) m.hidden = true; });
+    }
+    m.hidden = false;
+  });
+})();
 if (PIN_MODE) pinsUpdateMenu();
 // ---------- Motivo de Photoshop (.pat) ----------
 // Formato 8BPT: un motivo RGB, canales con compresión PackBits; la transparencia va en el último canal, como en los motivos de Photoshop.
