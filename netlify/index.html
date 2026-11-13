@@ -336,6 +336,17 @@ button, input, select { font: inherit; color: inherit; }
 .modal .pin-ask { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border: 1px solid #e60023; border-radius: 10px; }
 .modal .pin-ask p { margin: 0; font-size: 13px; }
 .modal .pin-list-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.modal .pin-ren { padding: 4px 10px; }
+.modal .pin-item .pin-open { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; }
+.modal .pin-item .pin-open:hover img { outline: 2px solid #e60023; outline-offset: 1px; }
+.modal .pin-edit { display: flex; gap: 12px; overflow: auto; max-height: 64vh; }
+.modal .card .pin-edit > img { flex: 0 0 120px; width: 120px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; align-self: flex-start; }
+.modal .pin-edit .pin-form { flex: 1; min-width: 0; padding: 0; }
+.modal .pin-edit .pin-form label { align-items: flex-start; }
+.modal .pin-edit .pin-form label span { flex-basis: 74px; padding-top: 7px; }
+.modal .pin-edit textarea.field { min-height: 76px; resize: vertical; font: inherit; }
+.modal .pin-edit .pin-note { margin: 0; font-size: 12px; opacity: .7; }
+@media (max-width: 520px) { .modal .pin-edit { flex-direction: column; } .modal .card .pin-edit > img { width: 90px; flex-basis: auto; } }
 
 
 .vt { position: relative; width: 32px; height: 32px; justify-content: center; border: 1px solid var(--line); border-radius: 8px; gap: 0; }
@@ -5218,6 +5229,8 @@ async function pinApi(path, opts = {}) {
   if (!res.ok) throw new Error(data.error || ('Error ' + res.status));
   return data;
 }
+// Tablero prolijo: espacios simples y cada palabra con mayúscula inicial, así "pink patterns" y "Pink  Patterns" son el mismo tablero.
+function boardName(b) { return String(b || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[\s\-\/(])(\p{L})/gu, (m, a, c) => a + c.toUpperCase()); }
 const slugSet = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const pinFile = (set, n) => `${set}-pt-${String(n).padStart(4, '0')}.jpg`;
 // Nombre de color en inglés a partir de un color RGB.
@@ -5276,7 +5289,7 @@ function pinsCSV(rows, full) {
   const seen = {}, site = /^(localhost|127\.)/.test(location.hostname) ? location.origin : 'https://ezpatterns.app';
   const lines = rows.map(r => {
     let title = r.title || 'Seamless Pattern'; const k = title.toLowerCase(); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) title += ' ' + seen[k];
-    const base = [title, site + '/pins/' + r.file, r.board, '', r.description, r.link, '', r.keywords];
+    const base = [title, site + '/pins/' + r.file, boardName(r.board), '', r.description, r.link, '', r.keywords];
     return (full ? [r.file, ...base, r.alt, r.set, r.date] : base).map(q).join(',');
   });
   return [head.join(','), ...lines].join('\n') + '\n';
@@ -5334,7 +5347,7 @@ function showPinModal(blob, withLogo) {
     $('pinSet').addEventListener('input', () => { const s = PINS.sets[slugSet($('pinSet').value)]; if (!$('pinBoard').dataset.touched) $('pinBoard').value = (s && s.customBoard) || m._meta.board; refresh(); });
     $('pinBoard').addEventListener('input', () => { $('pinBoard').dataset.touched = '1'; });
     const fillBoards = () => {
-      const all = new Set([...(PINS.boards || []), ...(PIN_ROWS || []).map(r => r.board), m._meta.board].filter(Boolean));
+      const all = new Set([...(PINS.boards || []), ...(PIN_ROWS || []).map(r => r.board), m._meta.board].map(boardName).filter(Boolean));
       const dl = $('pinBoards'); dl.textContent = '';
       [...all].sort((a, b) => a.localeCompare(b)).forEach(b => { const o = document.createElement('option'); o.value = b; dl.appendChild(o); });
     };
@@ -5353,12 +5366,12 @@ function showPinModal(blob, withLogo) {
       const set = slugSet($('pinSet').value), sv = $('pinSave');
       if (!set) { $('pinSet').focus(); return; }
       if (sv.classList.contains('busy') || m.firstChild.classList.contains('wait')) return;
-      const board = $('pinBoard').value.trim() || m._meta.board, S = PINS.sets[set] || (PINS.sets[set] = { n: 0 });
+      const board = boardName($('pinBoard').value) || boardName(m._meta.board), S = PINS.sets[set] || (PINS.sets[set] = { n: 0 });
       sv.classList.add('busy', 'off'); sv.textContent = 'Subiendo…';
       try {
         const meta = Object.assign({}, m._meta, { board });
         const r = await pinApi('?set=' + encodeURIComponent(set) + '&min=' + (S.n || 0), { method: 'POST', body: m._blob, headers: { 'content-type': 'image/jpeg', 'x-pin-meta': encodeURIComponent(JSON.stringify(meta)) } });
-        S.n = r.n; delete S.board; PINS.boards = [...new Set([...(PINS.boards || []), board])]; if (board !== m._meta.board) S.customBoard = board; else delete S.customBoard; PINS.last = set; pinsSave();
+        S.n = r.n; delete S.board; PINS.boards = [...new Set([...(PINS.boards || []), board])]; if (board !== boardName(m._meta.board)) S.customBoard = board; else delete S.customBoard; PINS.last = set; pinsSave();
         if (PIN_ROWS) PIN_ROWS.push(Object.assign(meta, { file: r.file, set }));
         pinsUpdateMenu(); toast('Subido: ' + r.file); close();
       } catch (e) { toast('No se pudo subir: ' + e.message); }
@@ -5406,7 +5419,15 @@ function showPinList() {
   let m = $('pinListModal');
   if (!m) {
     m = el('div', 'modal'); m.id = 'pinListModal';
-    m.innerHTML = '<div class="card pin-list"><div class="pin-list-head"><button class="btn pin-up" type="button" id="pinUp" hidden>‹ Tableros</button><h3 id="pinListTitle">Tableros</h3><span id="pinListN"></span></div>'
+    m.innerHTML = '<div class="card pin-list"><div class="pin-list-head"><button class="btn pin-up" type="button" id="pinUp" hidden>‹ Tableros</button><h3 id="pinListTitle">Tableros</h3><button class="btn pin-ren" type="button" id="pinRen" hidden title="Cambiar el nombre del tablero en todos sus pins">Renombrar</button><span id="pinListN"></span></div>'
+      + '<div class="pin-edit" id="pinEdit" hidden><img id="pinEditImg" alt=""><form class="pin-form" id="pinEditForm"><p class="pin-note" id="pinEditNote"></p>'
+      + '<label data-k="title"><span>Título</span><input class="field" id="pinEdTitle" maxlength="100" autocomplete="off"></label>'
+      + '<label data-k="board"><span>Tablero</span><input class="field" id="pinEdBoard" maxlength="80" list="pinEdBoards" autocomplete="off" spellcheck="false"></label><datalist id="pinEdBoards"></datalist>'
+      + '<label data-k="description"><span>Descripción</span><textarea class="field" id="pinEdDesc" maxlength="500"></textarea></label>'
+      + '<label data-k="keywords"><span>Keywords</span><input class="field" id="pinEdKw" maxlength="400" autocomplete="off" title="Separadas por coma, máximo 10"></label>'
+      + '<label data-k="alt"><span>Alt text</span><input class="field" id="pinEdAlt" maxlength="300" autocomplete="off"></label>'
+      + '<label data-k="link"><span>Link</span><input class="field" id="pinEdLink" maxlength="200" autocomplete="off" spellcheck="false"></label>'
+      + '<div class="pin-list-btns"><button class="btn primary pin-red" type="button" id="pinEdSave">Guardar</button><a class="btn" id="pinEdView" target="_blank">Ver imagen</a><button class="btn" type="button" id="pinEdNo">Cancelar</button></div></form></div>'
       + '<div class="pin-grid" id="pinRows"></div>'
       + '<div class="pin-list-btns" id="pinListBtns"><button class="btn primary pin-red" type="button" id="pinCsv">Bajar CSV Pinterest</button><button class="btn" type="button" id="pinCsvFull" title="Con nombre de archivo, alt text y fecha. No es para subir a Pinterest.">CSV con detalles</button>'
       + '<a class="btn" id="pinZip">Guardar ZIP</a><button class="btn" type="button" id="pinClear">Vaciar</button><button class="btn" type="button" id="pinListClose">Cerrar</button></div>'
@@ -5417,8 +5438,45 @@ function showPinList() {
     m.addEventListener('click', e => { if (e.target === m) close(); });
     // Carpeta abierta (nombre del tablero) o null = vista de todos los tableros. CSV y Vaciar actúan sobre lo que se ve.
     m._board = null;
-    const shown = () => (PIN_ROWS || []).filter(r => m._board === null || (r.board || 'Sin tablero') === m._board);
-    $('pinUp').addEventListener('click', () => { m._board = null; render(); });
+    const bk = r => boardName(r.board) || 'Sin tablero';
+    const shown = () => (PIN_ROWS || []).filter(r => m._board === null || bk(r) === m._board);
+    $('pinUp').addEventListener('click', () => { m._board = null; editHide(); render(); });
+    // Editar los datos de un pin (o el tablero de todos los pins de la carpeta) y guardarlos en la nube; el CSV sale ya corregido.
+    const ED = { title: 'pinEdTitle', board: 'pinEdBoard', description: 'pinEdDesc', keywords: 'pinEdKw', alt: 'pinEdAlt', link: 'pinEdLink' };
+    const editHide = () => { m._edit = null; $('pinEdit').hidden = true; $('pinRows').hidden = false; $('pinListBtns').hidden = false; };
+    const editShow = (r, onlyBoard) => {
+      m._edit = { r, onlyBoard }; $('pinAsk').hidden = true;
+      const dl = $('pinEdBoards'); dl.textContent = '';
+      [...new Set([...(PINS.boards || []), ...PIN_ROWS.map(x => x.board)].map(boardName).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+        .forEach(b => { const o = document.createElement('option'); o.value = b; dl.appendChild(o); });
+      const rows = shown();
+      $('pinEditImg').src = '/pins/' + (r || rows[rows.length - 1]).file;
+      $('pinEdView').hidden = !r; if (r) $('pinEdView').href = '/pins/' + r.file;
+      $('pinEditNote').textContent = r ? r.file : `Nuevo nombre para el tablero (se cambia en sus ${rows.length} pin${rows.length === 1 ? '' : 's'}).`;
+      for (const [k, id] of Object.entries(ED)) { $(id).value = k === 'board' ? (r ? bk(r) : m._board) : (r && r[k]) || ''; $(id).closest('label').hidden = onlyBoard && k !== 'board'; }
+      $('pinRows').hidden = true; $('pinListBtns').hidden = true; $('pinEdit').hidden = false;
+      (onlyBoard ? $('pinEdBoard') : $('pinEdTitle')).focus();
+    };
+    const patch = async (r, data) => { const d = await pinApi('/' + encodeURIComponent(r.file), { method: 'PATCH', body: JSON.stringify(data), headers: { 'content-type': 'application/json' } }); Object.assign(r, d.row); };
+    $('pinRen').addEventListener('click', () => editShow(null, true));
+    $('pinEdNo').addEventListener('click', () => { editHide(); render(); });
+    $('pinEditForm').addEventListener('submit', e => e.preventDefault());
+    $('pinEditForm').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('pinEdSave').click(); } });
+    $('pinEdSave').addEventListener('click', async () => {
+      const sv = $('pinEdSave'), E = m._edit; if (!E || sv.classList.contains('busy')) return;
+      const board = boardName($('pinEdBoard').value);
+      if (!board) { $('pinEdBoard').focus(); toast('Poné un nombre de tablero.'); return; }
+      sv.classList.add('busy'); sv.textContent = 'Guardando…';
+      try {
+        if (E.onlyBoard) { const rows = shown(); for (let i = 0; i < rows.length; i++) { sv.textContent = `Guardando ${i + 1}/${rows.length}…`; await patch(rows[i], { board }); } }
+        else { const data = {}; for (const [k, id] of Object.entries(ED)) data[k] = k === 'board' ? board : $(id).value; await patch(E.r, data); }
+        PINS.boards = [...new Set([...(PINS.boards || []).map(boardName), board])]; pinsSave();
+        // Si cambió el tablero, la carpeta abierta pasa a ser la nueva (o la misma si quedan pins).
+        if (E.onlyBoard || !shown().length) m._board = board;
+        editHide(); render(); toast(E.onlyBoard ? 'Tablero renombrado: ' + board : 'Guardado: ' + E.r.file);
+      } catch (e) { toast('No se pudo guardar: ' + e.message); }
+      finally { sv.classList.remove('busy'); sv.textContent = 'Guardar'; }
+    });
     // El CSV se arma con la lista ya cargada, así el clic descarga al instante (Safari no deja esperar).
     const dl = full => {
       const rows = shown();
@@ -5461,6 +5519,7 @@ function showPinList() {
     zipBtn($('pinZip'), 'Descargar ZIP');
     zipBtn($('pinAskCopy'), 'Descargar copia y vaciar', clearNow);
     $('pinClear').addEventListener('click', () => {
+      editHide();
       const rows = shown(); if (!rows.length) { toast('No hay pins acá.'); return; }
       $('pinAskText').textContent = `Vas a borrar de la nube ${rows.length} pins ${m._board ? 'del tablero "' + m._board + '"' : 'de todos los tableros'}. ¿Querés guardar antes una copia en tu disco (ZIP con las imágenes y los CSV)?`;
       $('pinListBtns').hidden = true; $('pinAsk').hidden = false;
@@ -5472,7 +5531,7 @@ function showPinList() {
       const box = $('pinRows'); box.textContent = '';
       const vk = (m._board || '') + '|' + (PIN_ROWS || []).length; if (m._vk !== vk) { m._vk = vk; m._zipReset(); }
       const inFolder = m._board !== null;
-      $('pinUp').hidden = !inFolder; $('pinListTitle').textContent = inFolder ? m._board : 'Tableros';
+      $('pinUp').hidden = !inFolder; $('pinListTitle').textContent = inFolder ? m._board : 'Tableros'; $('pinRen').hidden = !inFolder || !!m._edit;
       $('pinCsv').textContent = inFolder ? 'Bajar CSV de este tablero' : 'Bajar CSV Pinterest';
       $('pinClear').textContent = inFolder ? 'Vaciar tablero' : 'Vaciar todo';
       if (!$('pinZip').dataset.ready) $('pinZip').textContent = $('pinZip').dataset.label = inFolder ? 'Guardar ZIP del tablero' : 'Guardar ZIP de todo';
@@ -5480,7 +5539,7 @@ function showPinList() {
       if (!inFolder) {
         // Una carpeta por tablero, con las últimas 4 imágenes de muestra.
         const groups = new Map();
-        for (const r of PIN_ROWS) { const b = r.board || 'Sin tablero'; if (!groups.has(b)) groups.set(b, []); groups.get(b).push(r); }
+        for (const r of PIN_ROWS) { const b = bk(r); if (!groups.has(b)) groups.set(b, []); groups.get(b).push(r); }
         $('pinListN').textContent = `${groups.size} tablero${groups.size === 1 ? '' : 's'} · ${PIN_ROWS.length} pin${PIN_ROWS.length === 1 ? "" : "s"}`;
         [...groups.keys()].sort((a, b) => a.localeCompare(b)).forEach(b => {
           const rows = groups.get(b), card = el('button', 'pin-folder'); card.type = 'button';
@@ -5496,8 +5555,9 @@ function showPinList() {
       $('pinListN').textContent = rows.length + (rows.length === 1 ? ' pin' : ' pins');
       rows.slice().reverse().forEach(r => {
         const it = el('div', 'pin-item');
-        const a = el('a'); a.href = '/pins/' + r.file; a.target = '_blank'; a.title = r.title || '';
+        const a = el('button', 'pin-open'); a.type = 'button'; a.title = (r.title || '') + ' · tocá para editar';
         const im = el('img'); im.loading = 'lazy'; im.src = '/pins/' + r.file; im.alt = r.alt || ''; a.appendChild(im);
+        a.addEventListener('click', () => { editShow(r, false); $('pinRen').hidden = true; });
         const x = el('button', 'pin-del'); x.type = 'button'; x.textContent = '×'; x.title = 'Borrar de la nube';
         x.addEventListener('click', async () => {
           if (!confirm('¿Borrar ' + r.file + ' de la nube?')) return;
@@ -5507,7 +5567,7 @@ function showPinList() {
       });
     }
   }
-  m._board = null; $('pinAsk').hidden = true; $('pinListBtns').hidden = false; m._render('Cargando…'); m.hidden = false;
+  m._board = null; m._edit = null; $('pinEdit').hidden = true; $('pinRows').hidden = false; $('pinAsk').hidden = true; $('pinListBtns').hidden = false; m._render('Cargando…'); m.hidden = false;
   pinApi('').then(d => { PIN_ROWS = d.rows || []; pinsUpdateMenu(); m._render(); }).catch(e => m._render('No se pudo leer la nube: ' + e.message));
 }
 async function exportPin(withLogo) {
@@ -5526,6 +5586,10 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.9.8', d: '2026-11-13 01:35', items: [
+    { p: true, es: 'Lista de pins: tocá un pin para corregir título, tablero, descripción, keywords, alt text o link (se guarda en la nube y el CSV sale corregido).' },
+    { p: true, es: 'Botón Renombrar en cada tablero, para cambiarle el nombre a todos sus pins.' },
+    { p: true, es: 'Los tableros se escriben siempre con mayúscula inicial en cada palabra, así no se separan por errores de tipeo.' } ] },
   { v: '0.9.7', d: '2026-11-13 01:15', items: [
     { p: true, es: 'Lista de pins: botón Guardar ZIP (imágenes + CSV), de todo o de un tablero.' },
     { p: true, es: 'Vaciar pregunta si querés guardar una copia en ZIP antes de borrar.' },

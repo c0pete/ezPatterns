@@ -20,3 +20,7 @@ export async function listAll(kv, prefix) {
   do { const r = await kv.list({ prefix, cursor }); keys.push(...r.keys); cursor = r.list_complete ? null : r.cursor; } while (cursor);
   return keys;
 }
+// Nombre de tablero prolijo: espacios simples y cada palabra con mayúscula inicial ("pink  patterns" → "Pink Patterns").
+export const boardName = b => String(b || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[\s\-\/(])(\p{L})/gu, (m, a, c) => a + c.toUpperCase());
+// Campos de cada pin que se pueden guardar o editar, con su largo máximo (límites de Pinterest).
+export const META_FIELDS = [['title', 100], ['description', 500], ['board', 80], ['keywords', 400], ['alt', 300], ['link', 200]];
