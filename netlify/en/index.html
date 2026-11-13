@@ -5239,8 +5239,11 @@ function pinsCSV(rows, full) {
   const q = v => { const t = String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim(); return /[",]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const head = full ? ['Filename', 'Title', 'Media URL', 'Pinterest board', 'Thumbnail', 'Description', 'Link', 'Publish date', 'Keywords', 'Alt text', 'Set', 'Date']
     : ['Title', 'Media URL', 'Pinterest board', 'Thumbnail', 'Description', 'Link', 'Publish date', 'Keywords'];
+  // Pinterest rechaza títulos repetidos en el mismo archivo: al repetido se le suma un número (Pink Burst Seamless Pattern 2).
+  const seen = {}, site = /^(localhost|127\.)/.test(location.hostname) ? location.origin : 'https://ezpatterns.app';
   const lines = rows.map(r => {
-    const base = [r.title, location.origin + '/pins/' + r.file, r.board, '', r.description, r.link, '', r.keywords];
+    let title = r.title || 'Seamless Pattern'; const k = title.toLowerCase(); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) title += ' ' + seen[k];
+    const base = [title, site + '/pins/' + r.file, r.board, '', r.description, r.link, '', r.keywords];
     return (full ? [r.file, ...base, r.alt, r.set, r.date] : base).map(q).join(',');
   });
   return [head.join(','), ...lines].join('\n') + '\n';
@@ -5276,12 +5279,12 @@ function showPinModal(url, name, blob) {
       $('pinFileName').textContent = 'Se guarda como ' + pinFile(set, n) + ' (el número lo pone la nube)'; sv.classList.remove('off');
     };
     m._refresh = refresh;
-    $('pinSet').addEventListener('input', () => { const s = PINS.sets[slugSet($('pinSet').value)]; if (s && s.board && !$('pinBoard').dataset.touched) $('pinBoard').value = s.board; refresh(); });
+    $('pinSet').addEventListener('input', () => { const s = PINS.sets[slugSet($('pinSet').value)]; if (!$('pinBoard').dataset.touched) $('pinBoard').value = (s && s.customBoard) || m._meta.board; refresh(); });
     $('pinBoard').addEventListener('input', () => { $('pinBoard').dataset.touched = '1'; });
     $('pinModalPin').addEventListener('click', () => {
       $('pinBtns').hidden = true; $('pinForm').hidden = false; m.firstChild.classList.add('form-open'); $('pinBoard').dataset.touched = '';
       $('pinSet').value = PINS.last || '';
-      const s = PINS.sets[slugSet(PINS.last)]; $('pinBoard').value = (s && s.board) || m._meta.board;
+      const s = PINS.sets[slugSet(PINS.last)]; $('pinBoard').value = (s && s.customBoard) || m._meta.board;
       refresh(); $('pinSet').focus(); $('pinSet').select();
     });
     $('pinBack').addEventListener('click', () => { m.firstChild.classList.remove('form-open'); $('pinForm').hidden = true; $('pinBtns').hidden = false; });
@@ -5296,7 +5299,7 @@ function showPinModal(url, name, blob) {
       try {
         const meta = Object.assign({}, m._meta, { board });
         const r = await pinApi('?set=' + encodeURIComponent(set) + '&min=' + (S.n || 0), { method: 'POST', body: m._blob, headers: { 'content-type': 'image/jpeg', 'x-pin-meta': encodeURIComponent(JSON.stringify(meta)) } });
-        S.n = r.n; S.board = board; PINS.last = set; pinsSave();
+        S.n = r.n; delete S.board; if (board !== m._meta.board) S.customBoard = board; else delete S.customBoard; PINS.last = set; pinsSave();
         if (PIN_ROWS) PIN_ROWS.push(Object.assign(meta, { file: r.file, set }));
         pinsUpdateMenu(); toast('Subido: ' + r.file); close();
       } catch (e) { toast('No se pudo subir: ' + e.message); }
@@ -5313,7 +5316,7 @@ function showPinList() {
   if (!m) {
     m = el('div', 'modal'); m.id = 'pinListModal';
     m.innerHTML = '<div class="card pin-list"><h3>Pins en la nube <span id="pinListN"></span></h3><div class="pin-rows" id="pinRows"></div>'
-      + '<div class="pin-list-btns"><button class="btn primary pin-red" type="button" id="pinCsv">Bajar CSV Pinterest</button><button class="btn" type="button" id="pinCsvFull">CSV completo</button>'
+      + '<div class="pin-list-btns"><button class="btn primary pin-red" type="button" id="pinCsv">Bajar CSV Pinterest</button><button class="btn" type="button" id="pinCsvFull" title="Con nombre de archivo, alt text y fecha. No es para subir a Pinterest.">CSV con detalles</button>'
       + '<button class="btn" type="button" id="pinClear">Vaciar</button><button class="btn" type="button" id="pinListClose">Cerrar</button></div></div>';
     document.body.appendChild(m);
     const close = () => { m.hidden = true; };
@@ -5322,7 +5325,7 @@ function showPinList() {
     // El CSV se arma con la lista ya cargada, así el clic descarga al instante (Safari no deja esperar).
     const dl = full => {
       if (!PIN_ROWS || !PIN_ROWS.length) { toast('La lista está vacía.'); return; }
-      const name = `pins-${full ? 'completo-' : ''}${new Date().toISOString().slice(0, 10)}.csv`;
+      const name = `pins-${full ? 'detalles-' : 'pinterest-'}${new Date().toISOString().slice(0, 10)}.csv`;
       const url = URL.createObjectURL(new Blob([pinsCSV(PIN_ROWS, full)], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000); toast('Descargado: ' + name);
