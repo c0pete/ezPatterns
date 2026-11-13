@@ -308,6 +308,7 @@ button, input, select { font: inherit; color: inherit; }
 .modal .pin-form label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
 .modal .pin-form label span { flex: 0 0 56px; }
 .modal .pin-form label .field { flex: 1; min-width: 0; }
+.modal .pin-form label .pin-bprev { flex: 0 1 auto; max-width: 48%; font-size: 13px; font-weight: 600; color: #e60023; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .modal .pin-form .pin-btns { margin: 4px -12px 0; }
 .modal .pin-list { max-width: 680px; max-height: 88vh; }
 .modal .pin-list-head { display: flex; align-items: center; gap: 10px; }
@@ -5230,6 +5231,10 @@ async function pinApi(path, opts = {}) {
 }
 // Tablero prolijo: espacios simples y cada palabra con mayúscula inicial, así "pink patterns" y "Pink  Patterns" son el mismo tablero.
 function boardName(b) { return String(b || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[\s\-\/(])(\p{L})/gu, (m, a, c) => a + c.toUpperCase()); }
+// Tablero de un set: yellow → Yellow Patterns, pink-floral → Pink Floral Patterns.
+function setBoard(set) { const b = boardName(String(set || '').replace(/-+/g, ' ')); return !b ? '' : /\bpatterns?$/i.test(b) ? b : b + ' Patterns'; }
+// Color principal de la imagen, sacado del tablero automático ("Yellow Patterns" → "Yellow").
+function pinColorOf(meta) { return String((meta && meta.board) || '').replace(/\s*Patterns$/, ''); }
 const slugSet = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const pinFile = (set, n) => `${set}-pt-${String(n).padStart(4, '0')}.jpg`;
 // Nombre de color en inglés a partir de un color RGB.
@@ -5300,8 +5305,7 @@ function showPinModal(blob, withLogo) {
     m = el('div', 'modal'); m.id = 'pinModal';
     m.innerHTML = '<div class="card pin-card"><button class="pin-x" type="button" id="pinModalClose" aria-label="Cerrar">×</button><label class="pin-logo"><input type="checkbox" id="pinLogoChk"> Logo</label><img id="pinModalImg" alt="">'
       + '<div class="pin-btns" id="pinBtns"><a class="btn" id="pinModalDl">Descargar JPG</a><button class="btn primary pin-red" type="button" id="pinModalPin">Pin</button></div>'
-      + '<form class="pin-form" id="pinForm" hidden><label><span>Set</span><input class="field" id="pinSet" autocomplete="off" spellcheck="false" placeholder="ej. rosa"></label>'
-      + '<label><span>Tablero</span><input class="field" id="pinBoard" list="pinBoards" autocomplete="off" spellcheck="false"></label><datalist id="pinBoards"></datalist>'
+      + '<form class="pin-form" id="pinForm" hidden><label><span>Set</span><input class="field" id="pinSet" list="pinSets" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="ej. yellow"><b class="pin-bprev" id="pinBoardPrev" title="Tablero de Pinterest"></b></label><datalist id="pinSets"></datalist>'
       + '<div class="pin-btns"><button class="btn" type="button" id="pinBack">Volver</button><button class="btn primary pin-red" type="button" id="pinSave">Subir a la nube</button></div></form></div>';
     document.body.appendChild(m);
     const close = () => { m.hidden = true; const us = m._urls || []; m._urls = []; setTimeout(() => us.forEach(u => URL.revokeObjectURL(u)), 1000); };
@@ -5340,37 +5344,40 @@ function showPinModal(blob, withLogo) {
     // El nombre del archivo se arma mientras se escribe, así el clic en Guardar descarga directo (Safari no deja esperar).
     const refresh = () => {
       const set = slugSet($('pinSet').value), sv = $('pinSave');
-      sv.classList.toggle('off', !set);
+      sv.classList.toggle('off', !set); $('pinBoardPrev').textContent = set ? '→ ' + setBoard(set) : '';
     };
     m._refresh = refresh;
-    $('pinSet').addEventListener('input', () => { const s = PINS.sets[slugSet($('pinSet').value)]; if (!$('pinBoard').dataset.touched) $('pinBoard').value = (s && s.customBoard) || m._meta.board; refresh(); });
-    $('pinBoard').addEventListener('input', () => { $('pinBoard').dataset.touched = '1'; });
+    // El set solo admite minúsculas, números y guiones; el tablero sale del set (yellow → Yellow Patterns) y se muestra al lado.
+    $('pinSet').addEventListener('input', () => {
+      const f = $('pinSet'), v = f.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-');
+      if (v !== f.value) { const pos = Math.max(0, (f.selectionStart || v.length) - (f.value.length - v.length)); f.value = v; try { f.setSelectionRange(pos, pos); } catch (e) {} }
+      refresh();
+    });
     const fillBoards = () => {
-      const all = new Set([...(PINS.boards || []), ...(PIN_ROWS || []).map(r => r.board), m._meta.board].map(boardName).filter(Boolean));
-      const dl = $('pinBoards'); dl.textContent = '';
-      [...all].sort((a, b) => a.localeCompare(b)).forEach(b => { const o = document.createElement('option'); o.value = b; dl.appendChild(o); });
+      const all = new Set([...Object.keys(PINS.sets || {}), ...(PIN_ROWS || []).map(r => r.set), slugSet(pinColorOf(m._meta))].filter(Boolean));
+      const dl = $('pinSets'); dl.textContent = '';
+      [...all].sort((a, b) => a.localeCompare(b)).forEach(b => { const o = document.createElement('option'); o.value = b; o.label = setBoard(b); dl.appendChild(o); });
     };
     $('pinModalPin').addEventListener('click', () => { fillBoards();
       if (!PIN_ROWS && pinKey(false)) pinApi('').then(d => { PIN_ROWS = d.rows || []; fillBoards(); pinsUpdateMenu(); }).catch(() => {});
-      $('pinBtns').hidden = true; $('pinForm').hidden = false; m.firstChild.classList.add('form-open'); $('pinBoard').dataset.touched = '';
+      $('pinBtns').hidden = true; $('pinForm').hidden = false; m.firstChild.classList.add('form-open');
       m._set(m._logo, true);
-      $('pinSet').value = PINS.last || '';
-      const s = PINS.sets[slugSet(PINS.last)]; $('pinBoard').value = (s && s.customBoard) || m._meta.board;
+      $('pinSet').value = slugSet(pinColorOf(m._meta));
       refresh(); $('pinSet').focus(); $('pinSet').select();
     });
     $('pinBack').addEventListener('click', () => { m.firstChild.classList.remove('form-open'); $('pinForm').hidden = true; $('pinBtns').hidden = false; m._set(m._logo, false); });
     $('pinForm').addEventListener('submit', e => e.preventDefault());
-    for (const id of ['pinSet', 'pinBoard']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('pinSave').click(); } });
+    for (const id of ['pinSet']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('pinSave').click(); } });
     $('pinSave').addEventListener('click', async () => {
       const set = slugSet($('pinSet').value), sv = $('pinSave');
       if (!set) { $('pinSet').focus(); return; }
       if (sv.classList.contains('busy') || m.firstChild.classList.contains('wait')) return;
-      const board = boardName($('pinBoard').value) || boardName(m._meta.board), S = PINS.sets[set] || (PINS.sets[set] = { n: 0 });
+      const board = setBoard(set), S = PINS.sets[set] || (PINS.sets[set] = { n: 0 });
       sv.classList.add('busy', 'off'); sv.textContent = 'Subiendo…';
       try {
         const meta = Object.assign({}, m._meta, { board });
         const r = await pinApi('?set=' + encodeURIComponent(set) + '&min=' + (S.n || 0), { method: 'POST', body: m._blob, headers: { 'content-type': 'image/jpeg', 'x-pin-meta': encodeURIComponent(JSON.stringify(meta)) } });
-        S.n = r.n; delete S.board; PINS.boards = [...new Set([...(PINS.boards || []), board])]; if (board !== boardName(m._meta.board)) S.customBoard = board; else delete S.customBoard; PINS.last = set; pinsSave();
+        S.n = r.n; delete S.board; delete S.customBoard; PINS.boards = [...new Set([...(PINS.boards || []), board])]; PINS.last = set; pinsSave();
         if (PIN_ROWS) PIN_ROWS.push(Object.assign(meta, { file: r.file, set }));
         pinsUpdateMenu(); toast('Subido: ' + r.file); close();
       } catch (e) { toast('No se pudo subir: ' + e.message); }
@@ -5583,6 +5590,8 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.9.10', d: '2026-11-13 01:47', items: [
+    { p: true, es: 'Pin: solo se escribe el set (minúsculas) y al lado se ve el tablero que queda (yellow → Yellow Patterns). Sugiere los sets ya usados y arranca con el color de la imagen.' } ] },
   { v: '0.9.9', d: '2026-11-13 01:39', items: [
     { p: true, es: 'Lista de pins: botones más cortos (Guardar ZIP, Vaciar), entran en una sola línea.' } ] },
   { v: '0.9.8', d: '2026-11-13 01:35', items: [
