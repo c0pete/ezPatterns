@@ -342,10 +342,10 @@ button, input, select { font: inherit; color: inherit; }
 .modal .card .share-img { width: 100%; height: 150px; object-fit: cover; }
 .modal .share-ico { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--ink, inherit); cursor: pointer; padding: 0; }
 .modal .share-ico:hover { border-color: var(--accent); color: var(--accent); }
-.modal .share-nets { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.modal .share-nets { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .modal .card.share-card { max-width: 480px; }
 .modal .share-acts .btn span { white-space: nowrap; }
-.modal .share-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.modal .share-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 2px dotted var(--line); padding-top: 14px; }
 .modal .share-acts .btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 6px; font-size: 13px; line-height: 1.2; text-align: left; }
 .modal .share-acts .btn svg { flex: none; width: 16px; height: 16px; }
 @media (max-width: 480px) { .modal .share-acts .btn { flex-direction: column; text-align: center; gap: 4px; font-size: 12px; } .modal .share-acts .btn span { white-space: normal; } .modal .share-ico { width: 34px; height: 34px; } }
@@ -5622,6 +5622,8 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.12.1', d: '2026-11-14 01:05', items: [
+    { es: 'Compartir: el ícono de copiar copia solo el link, los botones quedan Copiar imagen / Descargar .pat / Descargar imagen con una línea punteada arriba, y los íconos de redes van más juntos.', en: 'Share: the copy icon copies only the link, buttons are now Copy image / Download .pat / Download image with a dotted line above, and social icons sit closer together.' } ] },
   { v: '0.12.0', d: '2026-11-13 15:17', items: [
     { es: 'El botón de descargas pasa a ser Compartir: vista previa, texto, link con ícono de copiar, íconos de redes, y Descargar imagen / Copiar imagen / Descargar .pat en la misma ventana.', en: 'The download button is now Share: preview, text, link with a copy icon, social icons, and Download image / Copy image / Download .pat in the same window.' } ] },
   { v: '0.11.2', d: '2026-11-13 12:04', items: [
@@ -5938,11 +5940,11 @@ function showShare() {
     m.innerHTML = '<div class="card share-card"><div class="ver-head"><h3>' + L2('Compartir', 'Share') + '</h3><button class="btn" type="button" id="shareClose">' + L2('Cerrar', 'Close') + '</button></div>'
       + '<img id="shareImg" class="share-img" alt="">'
       + '<label class="share-l"><span>' + L2('Texto', 'Text') + '</span><input class="field" id="shareText" maxlength="200"></label>'
-      + '<div class="share-l"><span>Link</span><input class="field" id="shareLink" readonly aria-label="Link"><button class="share-ico" type="button" id="shareCopy" title="' + L2('Copiar texto y link', 'Copy text and link') + '">' + ico('copy') + '</button></div>'
+      + '<div class="share-l"><span>Link</span><input class="field" id="shareLink" readonly aria-label="Link"><button class="share-ico" type="button" id="shareCopy" title="' + L2('Copiar link', 'Copy link') + '">' + ico('copy') + '</button></div>'
       + '<div class="share-nets" id="shareNets"></div>'
-      + '<div class="share-acts"><button class="btn primary" type="button" id="shareDlImg">' + ico('dl') + '<span>' + L2('Descargar imagen', 'Download image') + '</span></button>'
-      + '<button class="btn" type="button" id="shareCopyImg">' + ico('img') + '<span>' + L2('Copiar imagen', 'Copy image') + '</span></button>'
-      + '<button class="btn" type="button" id="shareDlPat">' + ico('pat') + '<span>' + L2('Descargar .pat', 'Download .pat') + '</span></button></div></div>';
+      + '<div class="share-acts"><button class="btn" type="button" id="shareCopyImg">' + ico('img') + '<span>' + L2('Copiar imagen', 'Copy image') + '</span></button>'
+      + '<button class="btn" type="button" id="shareDlPat">' + ico('pat') + '<span>' + L2('Descargar .pat', 'Download .pat') + '</span></button>'
+      + '<button class="btn primary" type="button" id="shareDlImg">' + ico('dl') + '<span>' + L2('Descargar imagen', 'Download image') + '</span></button></div></div>';
     document.body.appendChild(m);
     const close = () => { m.hidden = true; };
     $('shareClose').addEventListener('click', close);
@@ -5963,8 +5965,8 @@ function showShare() {
       $('shareNets').querySelectorAll('a').forEach(a => { a.href = a.dataset.tpl.replace('{t}', t).replace('{u}', u); }); };
     $('shareText').addEventListener('input', m._upd);
     $('shareCopy').addEventListener('click', () => {
-      const txt = ($('shareText').value.trim() + ' ' + $('shareLink').value).trim(), fb = () => prompt(L2('Copiá esto:', 'Copy this:'), txt);
-      try { navigator.clipboard.writeText(txt).then(() => toast(L2('Texto y link copiados', 'Text and link copied')), fb); } catch (e) { fb(); }
+      const txt = $('shareLink').value, fb = () => prompt(L2('Copiá esto:', 'Copy this:'), txt);
+      try { navigator.clipboard.writeText(txt).then(() => toast(L2('Link copiado', 'Link copied')), fb); } catch (e) { fb(); }
     });
     $('shareLink').addEventListener('focus', e => e.target.select());
     // Mismas acciones que antes estaban en el menú de descargas (PNG, copiar, .pat), dentro del mismo clic.
