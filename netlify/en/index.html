@@ -5465,7 +5465,7 @@ function showPinList() {
       + '<label data-k="description"><span>Descripción</span><textarea class="field" id="pinEdDesc" maxlength="500"></textarea></label>'
       + '<label data-k="keywords"><span>Keywords</span><input class="field" id="pinEdKw" maxlength="400" autocomplete="off" title="Separadas por coma, máximo 10"></label>'
       + '<label data-k="alt"><span>Alt text</span><input class="field" id="pinEdAlt" maxlength="300" autocomplete="off"></label>'
-      + '<label data-k="link"><span>Link</span><input class="field" id="pinEdLink" maxlength="200" autocomplete="off" spellcheck="false"></label>'
+      + '<label data-k="link"><span>Link</span><input class="field" id="pinEdLink" autocomplete="off" spellcheck="false"></label>'
       + '<div class="pin-list-btns"><button class="btn primary pin-red" type="button" id="pinEdSave">Guardar</button><a class="btn" id="pinEdView" target="_blank">Ver imagen</a><button class="btn" type="button" id="pinEdNo">Cancelar</button></div></form></div>'
       + '<div class="pin-grid" id="pinRows"></div>'
       + '<div class="pin-list-btns" id="pinListBtns"><button class="btn primary pin-red" type="button" id="pinCsv">Bajar CSV Pinterest</button><button class="btn" type="button" id="pinCsvFull" title="Con nombre de archivo, alt text y fecha. No es para subir a Pinterest.">CSV con detalles</button>'
@@ -5492,10 +5492,13 @@ function showPinList() {
       $('pinEditImg').src = '/pins/' + (r || rows[rows.length - 1]).file;
       $('pinEdView').hidden = !r; if (r) $('pinEdView').href = '/pins/' + r.file;
       $('pinEditNote').textContent = r ? r.file : `Nuevo nombre para el tablero (se cambia en sus ${rows.length} pin${rows.length === 1 ? '' : 's'}).`;
-      for (const [k, id] of Object.entries(ED)) { $(id).value = k === 'board' ? (r ? bk(r) : m._board) : (r && r[k]) || ''; $(id).closest('label').hidden = onlyBoard && k !== 'board'; }
+      // Link: se muestra completo, como sale en el CSV (con el código del diseño y los UTM).
+      for (const [k, id] of Object.entries(ED)) { $(id).value = k === 'board' ? (r ? bk(r) : m._board) : k === 'link' ? (r ? pinLink(r) : '') : (r && r[k]) || ''; $(id).closest('label').hidden = onlyBoard && k !== 'board'; }
       $('pinRows').hidden = true; $('pinListBtns').hidden = true; $('pinEdit').hidden = false;
       (onlyBoard ? $('pinEdBoard') : $('pinEdTitle')).focus();
     };
+    // Al guardar se saca el código y los UTM del link: se vuelven a agregar solos en el CSV.
+    const linkBase = v => { try { const u = new URL(v.trim() || 'https://ezpatterns.app'), q = u.searchParams; [...q.keys()].filter(k => k === 'c' || k === 'd' || /^utm_/.test(k)).forEach(k => q.delete(k)); return u.href; } catch (e) { return v.trim(); } };
     const patch = async (r, data) => { const d = await pinApi('/' + encodeURIComponent(r.file), { method: 'PATCH', body: JSON.stringify(data), headers: { 'content-type': 'application/json' } }); Object.assign(r, d.row); };
     $('pinRen').addEventListener('click', () => editShow(null, true));
     $('pinEdNo').addEventListener('click', () => { editHide(); render(); });
@@ -5508,7 +5511,7 @@ function showPinList() {
       sv.classList.add('busy'); sv.textContent = 'Guardando…';
       try {
         if (E.onlyBoard) { const rows = shown(); for (let i = 0; i < rows.length; i++) { sv.textContent = `Guardando ${i + 1}/${rows.length}…`; await patch(rows[i], { board }); } }
-        else { const data = {}; for (const [k, id] of Object.entries(ED)) data[k] = k === 'board' ? board : $(id).value; await patch(E.r, data); }
+        else { const data = {}; for (const [k, id] of Object.entries(ED)) data[k] = k === 'board' ? board : k === 'link' ? linkBase($(id).value) : $(id).value; await patch(E.r, data); }
         PINS.boards = [...new Set([...(PINS.boards || []).map(boardName), board])]; pinsSave();
         // Si cambió el tablero, la carpeta abierta pasa a ser la nueva (o la misma si quedan pins).
         if (E.onlyBoard || !shown().length) m._board = board;
@@ -5623,6 +5626,8 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.12.2', d: '2026-11-15 01:00', items: [
+    { es: 'Pins: al editar un pin, el campo Link muestra el link completo con el código del diseño, igual que en el CSV.', en: 'Pins: when editing a pin, the Link field shows the full link with the design code, same as in the CSV.' } ] },
   { v: '0.12.1', d: '2026-11-14 01:05', items: [
     { es: 'Compartir: el ícono de copiar copia solo el link, los botones quedan Copiar imagen / Descargar .pat / Descargar imagen con una línea punteada arriba, y los íconos de redes van más juntos.', en: 'Share: the copy icon copies only the link, buttons are now Copy image / Download .pat / Download image with a dotted line above, and social icons sit closer together.' } ] },
   { v: '0.12.0', d: '2026-11-13 15:17', items: [
