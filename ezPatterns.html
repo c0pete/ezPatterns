@@ -474,9 +474,8 @@ button, input, select { font: inherit; color: inherit; }
       <div class="cfgsel">
         <button type="button" class="icon-btn" id="btnMenu" aria-haspopup="true" aria-expanded="false" data-tip="Ajustes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
         <div class="cfg-menu" id="cfgMenu" role="menu" hidden>
-          <button type="button" role="menuitem" id="btnCfgLoad"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="m9 14 3-3 3 3"/></svg><span data-t="mload">Cargar ajustes</span></button>
           <button type="button" role="menuitem" id="btnCode"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/></svg><span data-t="mcode">Abrir código</span></button>
-          <button type="button" role="menuitem" id="btnCfgSave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg><span data-t="msave">Guardar ajustes</span></button>
+          <button type="button" role="menuitem" id="btnCodeCopy"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg><span data-t="mcopycode">Copiar código</span></button>
           <button type="button" role="menuitem" id="btnRestore"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span data-t="mrestore">Restaurar</span></button>
           <div class="cfg-lang"><button type="button" id="mlang-es" lang="es"><span class="flag"><svg viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg></span>Español</button><button type="button" id="mlang-en" lang="en"><span class="flag"><svg viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="2"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg></span>English</button></div>
           <div class="cfg-foot">
@@ -692,7 +691,7 @@ const EN = {
   'Borde': 'Edge', 'Celda': 'Cell', 'Celdas': 'Cells', 'Curvas': 'Curves', 'Empalme': 'Seam', 'Escala': 'Scale', 'Fondo': 'Background', 'Fundido': 'Blend', 'Giro al azar': 'Random turn', 'Grosor': 'Thickness', 'Horizontal': 'Horizontal', 'Interletra': 'Tracking', 'Junta': 'Joint', 'Largo': 'Length', 'Manchas': 'Blotches', 'Mayúsculas': 'Uppercase', 'Onda': 'Wave', 'Opacidad': 'Opacity', 'Rayas': 'Streaks', 'Repeticiones': 'Repeats', 'Tamaño': 'Size', 'Tinta': 'Ink', 'Tipo': 'Type', 'Tono': 'Tone', 'Usar tinta': 'Use ink', 'Variación': 'Variation', 'Vertical': 'Vertical'
 };
 const EN_STATIC = {
-  sub: 'Procedural patterns', psget: 'Plugin for Photoshop', mload: 'Load settings', mcode: 'Open code', mshare: 'Share', mpng: 'Download PNG', mpat: 'Download .pat', mcopy: 'Copy image', msave: 'Save settings', mrestore: 'Reset', mhelp: 'Help', mterms: 'Terms', mpriv: 'Privacy',
+  sub: 'Procedural patterns', psget: 'Plugin for Photoshop', mload: 'Load settings', mcode: 'Open code', mcopycode: 'Copy code', mshare: 'Share', mpng: 'Download PNG', mpat: 'Download .pat', mcopy: 'Copy image', msave: 'Save settings', mrestore: 'Reset', mhelp: 'Help', mterms: 'Terms', mpriv: 'Privacy',
   tab1: 'Layer 1', tab2: 'Layer 2', tab3: 'Filters', tab4: 'Layer 3', canvas: 'Canvas', bg: 'Background', transparent: 'Transparent background',
   ps: 'In Photoshop', pstip: 'Open the PNG and go to <b>Edit › Define Pattern</b>. Then use it in a <b>Pattern Fill</b> layer or in <b>Layer Style › Pattern Overlay</b>, with Multiply or Overlay blend mode. With a transparent background you get only the ink, ideal for masks.',
   tiled: 'Preview', guides: 'Edges', busy: 'generating…',
@@ -5652,6 +5651,8 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.12.5', d: '2026-11-15 15:10', items: [
+    { es: 'Config: salen Cargar ajustes y Guardar ajustes (Abrir código hace lo mismo) y entra Copiar código.', en: 'Settings: Load settings and Save settings are gone (Open code does the same) and Copy code is new.' } ] },
   { v: '0.12.4', d: '2026-11-15 02:00', items: [
     { p: true, es: 'El botón de arriba es el logo de Pinterest y abre directo la vista previa, con Librería (N) / Copiar imagen / Descargar JPG / PIN. Librería reemplaza a Lista de pins.' } ] },
   { v: '0.12.3', d: '2026-11-15 01:15', items: [
@@ -5838,7 +5839,8 @@ async function saveBlob(name, blob, zipName) {
     } catch (e2) { if (!(e2 && e2.code === 'declined')) toast('Esta vista no permite guardar archivos. Ábrelo desde ezpatterns.app o desde el archivo en tu PC.'); }
   }
 }
-$('btnCfgSave').addEventListener('click', () => {
+// Guardar / Cargar ajustes salieron del menú (los reemplaza el código del diseño); el .json se sigue pudiendo cargar.
+if ($('btnCfgSave')) $('btnCfgSave').addEventListener('click', () => {
   const data = { app: 'ezPatterns', version: 1, settings: JSON.parse(snap()) };
   const [a, b] = state.layers;
   const base = `ezpatterns-ajustes-${a.style}${state.layer2On ? '+' + b.style : ''}`;
@@ -5856,7 +5858,6 @@ function loadConfig(file) {
     toast(L2('Ajustes cargados: ', 'Settings loaded: ') + file.name);
   }).catch(() => toast('Ese archivo no es un archivo de ajustes de ezPatterns.'));
 }
-$('btnCfgLoad').addEventListener('click', () => $('cfgFile').click());
 // ---------- Código de diseño autocontenido: ezp1~g_bFFFFFF~c1ns_s48213_sl8~f_gr20 ----------
 // No necesita servidor: el código lleva los ajustes. Secciones separadas por ~ y campos por _; solo va lo que cambia respecto del valor por defecto.
 // g = general · c1/c2/c3 = capa (c1 + abreviatura del estilo; capa ausente = apagada) · f = filtros (ausente = apagados).
@@ -5951,6 +5952,10 @@ async function openCode(code) {
     toast(L2('Diseño abierto: ', 'Design opened: ') + code);
   } catch (e) { toast(L2('No encontré el diseño ', 'Design not found: ') + code); }
 }
+$('btnCodeCopy').addEventListener('click', () => {
+  const c = designCode(), fb = () => prompt(L2('Copiá el código:', 'Copy the code:'), c);
+  try { navigator.clipboard.writeText(c).then(() => toast(L2('Código copiado', 'Code copied')), fb); } catch (e) { fb(); }
+});
 $('btnCode').addEventListener('click', () => { const c = prompt(L2('Pegá el código o el link del diseño:', 'Paste the design code or link:')); if (c) openCode(c); });
 // Compartir (botón principal fuera del modo Pinterest): vista previa, texto, link con código, redes, y descargar / copiar / .pat.
 const SHARE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
