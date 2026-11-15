@@ -301,6 +301,8 @@ button, input, select { font: inherit; color: inherit; }
 .modal .pin-logo { position: absolute; top: 8px; left: 8px; z-index: 1; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; background: rgb(0 0 0 / .55); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
 .modal .pin-logo input { margin: 0; accent-color: #e60023; }
 .modal .pin-btns > .btn { flex: 1 1 50%; }
+.modal #pinBtns > .btn { flex: 1 1 25%; padding: 12px 4px; font-size: 13px; line-height: 1.2; white-space: normal; }
+.modal #pinModalLib, .modal #pinModalCopy { color: inherit; }
 .modal .pin-red { background: #e60023; border-color: #e60023; color: #fff; }
 .modal .pin-red.off { opacity: .45; pointer-events: none; }
 .modal .pin-x { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgb(0 0 0 / .55); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 1; }
@@ -493,7 +495,7 @@ button, input, select { font: inherit; color: inherit; }
           <button type="button" role="menuitem" id="btnPat"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v9"/><path d="m8 7.5 4 4 4-4"/><text x="12" y="22.5" text-anchor="middle" fill="currentColor" stroke="none" font-size="8.5" font-weight="700" font-family="IBM Plex Sans, Arial, sans-serif" letter-spacing=".3">PAT</text></svg><span data-t="mpat">Descargar .pat</span><kbd class="kb" data-kb="Mod+Shift+S"></kbd></button>
           <button type="button" role="menuitem" id="btnCopy"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg><span data-t="mcopy">Copiar imagen</span><kbd class="kb" data-kb="Mod+C"></kbd></button>
           <button type="button" role="menuitem" id="btnPin" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 12h6"/></svg><span>Pinterest</span></button>
-          <button type="button" role="menuitem" id="btnPinList" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Lista de pins</span></button>
+          <button type="button" role="menuitem" id="btnPinList" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Librería</span></button>
         </div>
       </div>
     </div>
@@ -5332,13 +5334,17 @@ function pinsCSV(rows, full) {
   });
   return [head.join(','), ...lines].join('\n') + '\n';
 }
-function pinsUpdateMenu() { const b = $('btnPinList'); if (b) b.querySelector('span').textContent = L2('Lista de pins', 'Pin list') + (PIN_ROWS ? ' (' + PIN_ROWS.length + ')' : ''); }
+function pinsUpdateMenu() {
+  const n = PIN_ROWS ? ' (' + PIN_ROWS.length + ')' : '', b = $('btnPinList'), l = $('pinModalLib');
+  if (b) b.querySelector('span').textContent = L2('Librería', 'Library') + n;
+  if (l) l.textContent = 'Librería' + n;
+}
 function showPinModal(blob, withLogo) {
   let m = $('pinModal');
   if (!m) {
     m = el('div', 'modal'); m.id = 'pinModal';
     m.innerHTML = '<div class="card pin-card"><button class="pin-x" type="button" id="pinModalClose" aria-label="Cerrar">×</button><label class="pin-logo"><input type="checkbox" id="pinLogoChk"> Logo</label><img id="pinModalImg" alt="">'
-      + '<div class="pin-btns" id="pinBtns"><a class="btn" id="pinModalDl">Descargar JPG</a><button class="btn primary pin-red" type="button" id="pinModalPin">Pin</button></div>'
+      + '<div class="pin-btns" id="pinBtns"><button class="btn" type="button" id="pinModalLib">Librería</button><button class="btn" type="button" id="pinModalCopy">Copiar imagen</button><a class="btn" id="pinModalDl">Descargar JPG</a><button class="btn primary pin-red" type="button" id="pinModalPin">PIN</button></div>'
       + '<form class="pin-form" id="pinForm" hidden><label><span>Set</span><input class="field" id="pinSet" list="pinSets" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="ej. yellow"><b class="pin-bprev" id="pinBoardPrev" title="Tablero de Pinterest"></b></label><datalist id="pinSets"></datalist>'
       + '<div class="pin-btns"><button class="btn" type="button" id="pinBack">Volver</button><button class="btn primary pin-red" type="button" id="pinSave">Subir a la nube</button></div></form></div>';
     document.body.appendChild(m);
@@ -5369,6 +5375,14 @@ function showPinModal(blob, withLogo) {
     $('pinModalClose').addEventListener('click', close);
     m.addEventListener('click', e => { if (e.target === m) close(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) close(); });
+    // Librería: la lista de pins en la nube. Copiar imagen: PNG del pin (con o sin logo), dentro del mismo clic (Safari).
+    $('pinModalLib').addEventListener('click', () => { close(); showPinList(); });
+    $('pinModalCopy').addEventListener('click', () => {
+      try {
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': pinBlob(m._logo) })])
+          .then(() => toast('Imagen copiada'), () => toast('Este navegador no deja copiar imágenes. Usá Descargar JPG.'));
+      } catch (e) { toast('Este navegador no deja copiar imágenes. Usá Descargar JPG.'); }
+    });
     $('pinModalDl').addEventListener('click', e => {
       // Celular: menú de compartir (Guardar imagen). PC: el enlace descarga solo.
       const f = m._blob && new File([m._blob], $('pinModalDl').download, { type: 'image/jpeg' });
@@ -5421,6 +5435,7 @@ function showPinModal(blob, withLogo) {
       finally { sv.classList.remove('busy', 'off'); sv.textContent = 'Subir a la nube'; }
     });
   }
+  pinsUpdateMenu(); if (!PIN_ROWS && pinKey(false)) pinApi('').then(d => { PIN_ROWS = d.rows || []; pinsUpdateMenu(); }).catch(() => {});
   m._meta = pinMeta(); m._design = JSON.parse(snap()); m._code = designCode(); m._blob = null; m._blobs = { [(withLogo ? 1 : 0) + '0']: blob }; m._urls = m._urls || [];
   $('pinForm').hidden = true; $('pinBtns').hidden = false; m.firstChild.classList.remove('form-open');
   m._set(withLogo, false); m.hidden = false;
@@ -5638,6 +5653,8 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.12.4', d: '2026-11-15 02:00', items: [
+    { p: true, es: 'El botón de arriba es el logo de Pinterest y abre directo la vista previa, con Librería (N) / Copiar imagen / Descargar JPG / PIN. Librería reemplaza a Lista de pins.' } ] },
   { v: '0.12.3', d: '2026-11-15 01:15', items: [
     { es: 'Pins: cada tablero tiene un check; con tableros marcados, Vaciar, Guardar ZIP y los CSV actúan solo sobre esos.', en: 'Pins: each board has a checkbox; with boards checked, Empty, Save ZIP and the CSVs act only on those.' } ] },
   { v: '0.12.2', d: '2026-11-15 01:00', items: [
@@ -6168,8 +6185,10 @@ const langMenu = $('langMenu'), langBtn = $('langBtn');
 const cfgMenu = $('cfgMenu'), btnMenu = $('btnMenu');
 const dlMenu = $('dlMenu'), btnDl = $('btnDl');
 const openDl = open => { dlMenu.hidden = !open; btnDl.setAttribute('aria-expanded', String(open)); };
-btnDl.addEventListener('click', e => { e.stopPropagation(); openCfg(false); if (!PIN_MODE) { showShare(); return; } openDl(dlMenu.hidden); });
+btnDl.addEventListener('click', e => { e.stopPropagation(); openCfg(false); if (!PIN_MODE) { showShare(); return; } runPin(pinLogoOn); });
 // Fuera del modo Pinterest el botón amarillo es Compartir (flecha curva); descargar, copiar y .pat están dentro de esa ventana.
+// En /p el botón es solo el logo de Pinterest y abre directo la vista previa del pin (Librería, Copiar, Descargar JPG, PIN).
+if (PIN_MODE) { btnDl.innerHTML = SHARE_NETS.find(n => n[0] === 'Pinterest')[2]; btnDl.dataset.tip = 'Pinterest'; btnDl.setAttribute('aria-label', 'Pinterest'); btnDl.setAttribute('aria-haspopup', 'dialog'); btnDl.removeAttribute('aria-expanded'); }
 if (!PIN_MODE) { btnDl.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 17 5-5-5-5"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/></svg>';
   btnDl.dataset.tip = L2('Compartir', 'Share'); btnDl.setAttribute('aria-label', L2('Compartir', 'Share')); btnDl.setAttribute('aria-haspopup', 'dialog'); btnDl.removeAttribute('aria-expanded'); }
 document.addEventListener('click', e => { if (!e.target.closest('.dlsel') || e.target.closest('.cfg-menu button')) openDl(false); });
