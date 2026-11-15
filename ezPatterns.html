@@ -320,6 +320,10 @@ button, input, select { font: inherit; color: inherit; }
 .modal .pin-folder:hover { border-color: #e60023; }
 .modal .pin-folder b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .modal .pin-folder span { font-size: 11px; opacity: .65; }
+.modal .pin-fwrap { position: relative; display: flex; }
+.modal .pin-fwrap .pin-folder { flex: 1; min-width: 0; }
+.modal .pin-chk { position: absolute; top: 12px; left: 12px; z-index: 1; width: 20px; height: 20px; margin: 0; accent-color: #e60023; cursor: pointer; }
+.modal .pin-fwrap.sel .pin-folder { border-color: #e60023; box-shadow: 0 0 0 1px #e60023; }
 .modal .pin-cover { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--chk-b); }
 .modal .card .pin-cover img { width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; display: block; }
 .modal .pin-item { position: relative; display: flex; flex-direction: column; gap: 4px; }
@@ -5477,7 +5481,9 @@ function showPinList() {
     // Carpeta abierta (nombre del tablero) o null = vista de todos los tableros. CSV y Vaciar actúan sobre lo que se ve.
     m._board = null;
     const bk = r => boardName(r.board) || 'Sin tablero';
-    const shown = () => (PIN_ROWS || []).filter(r => m._board === null || bk(r) === m._board);
+    // En la vista de tableros, si hay tableros marcados, ZIP / CSV / Vaciar actúan solo sobre esos.
+    const shown = () => (PIN_ROWS || []).filter(r => m._board === null ? (!m._sel.size || m._sel.has(bk(r))) : bk(r) === m._board);
+    const selTag = () => m._board ? slugSet(m._board) : m._sel.size ? 'seleccion' : '';
     $('pinUp').addEventListener('click', () => { m._board = null; editHide(); render(); });
     // Editar los datos de un pin (o el tablero de todos los pins de la carpeta) y guardarlos en la nube; el CSV sale ya corregido.
     const ED = { title: 'pinEdTitle', board: 'pinEdBoard', description: 'pinEdDesc', keywords: 'pinEdKw', alt: 'pinEdAlt', link: 'pinEdLink' };
@@ -5522,7 +5528,7 @@ function showPinList() {
     const dl = full => {
       const rows = shown();
       if (!rows.length) { toast('No hay pins acá.'); return; }
-      const tag = m._board ? slugSet(m._board) + '-' : '';
+      const tag = selTag() ? selTag() + '-' : '';
       const name = `pins-${full ? 'detalles-' : 'pinterest-'}${tag}${new Date().toISOString().slice(0, 10)}.csv`;
       const url = URL.createObjectURL(new Blob([pinsCSV(rows, full)], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -5531,7 +5537,7 @@ function showPinList() {
     $('pinCsv').addEventListener('click', () => dl(false));
     $('pinCsvFull').addEventListener('click', () => dl(true));
     const del = async r => { await pinApi('/' + encodeURIComponent(r.file), { method: 'DELETE' }); PIN_ROWS.splice(PIN_ROWS.indexOf(r), 1); };
-    const viewName = () => (m._board ? slugSet(m._board) : 'todos') + '-' + new Date().toISOString().slice(0, 10);
+    const viewName = () => (selTag() || 'todos') + '-' + new Date().toISOString().slice(0, 10);
     // ZIP: el primer clic lo arma; cuando está listo el mismo botón pasa a ser el enlace de descarga (Safari no deja descargar después de esperar).
     const zipBtn = (btn, label, after) => btn.addEventListener('click', async e => {
       if (btn.dataset.ready === '1') { if (after) setTimeout(after, 400); return; }
@@ -5562,7 +5568,7 @@ function showPinList() {
     $('pinClear').addEventListener('click', () => {
       editHide();
       const rows = shown(); if (!rows.length) { toast('No hay pins acá.'); return; }
-      $('pinAskText').textContent = `Vas a borrar de la nube ${rows.length} pins ${m._board ? 'del tablero "' + m._board + '"' : 'de todos los tableros'}. ¿Querés guardar antes una copia en tu disco (ZIP con las imágenes y los CSV)?`;
+      $('pinAskText').textContent = `Vas a borrar de la nube ${rows.length} pins ${m._board ? 'del tablero "' + m._board + '"' : m._sel.size ? (m._sel.size === 1 ? 'del tablero "' + [...m._sel][0] + '"' : 'de ' + m._sel.size + ' tableros marcados') : 'de todos los tableros'}. ¿Querés guardar antes una copia en tu disco (ZIP con las imágenes y los CSV)?`;
       $('pinListBtns').hidden = true; $('pinAsk').hidden = false;
     });
     $('pinAskDel').addEventListener('click', clearNow);
@@ -5570,7 +5576,9 @@ function showPinList() {
     m._render = render;
     function render(msg) {
       const box = $('pinRows'); box.textContent = '';
-      const vk = (m._board || '') + '|' + (PIN_ROWS || []).length; if (m._vk !== vk) { m._vk = vk; m._zipReset(); }
+      // Se olvidan las marcas de tableros que ya no existen (por ejemplo, después de vaciarlos).
+      const have = new Set((PIN_ROWS || []).map(bk)); for (const b of [...m._sel]) if (!have.has(b)) m._sel.delete(b);
+      const vk = (m._board || '') + '|' + (PIN_ROWS || []).length + '|' + [...m._sel].join('|'); if (m._vk !== vk) { m._vk = vk; m._zipReset(); }
       const inFolder = m._board !== null;
       $('pinUp').hidden = !inFolder; $('pinListTitle').textContent = inFolder ? m._board : 'Tableros'; $('pinRen').hidden = !inFolder || !!m._edit;
       if (!$('pinZip').dataset.ready) $('pinZip').textContent = $('pinZip').dataset.label = 'Guardar ZIP';
@@ -5579,14 +5587,18 @@ function showPinList() {
         // Una carpeta por tablero, con las últimas 4 imágenes de muestra.
         const groups = new Map();
         for (const r of PIN_ROWS) { const b = bk(r); if (!groups.has(b)) groups.set(b, []); groups.get(b).push(r); }
-        $('pinListN').textContent = `${groups.size} tablero${groups.size === 1 ? '' : 's'} · ${PIN_ROWS.length} pin${PIN_ROWS.length === 1 ? "" : "s"}`;
+        const ns = shown().length;
+        $('pinListN').textContent = m._sel.size ? `${m._sel.size} marcado${m._sel.size === 1 ? '' : 's'} · ${ns} pin${ns === 1 ? '' : 's'}` : `${groups.size} tablero${groups.size === 1 ? '' : 's'} · ${PIN_ROWS.length} pin${PIN_ROWS.length === 1 ? "" : "s"}`;
         [...groups.keys()].sort((a, b) => a.localeCompare(b)).forEach(b => {
           const rows = groups.get(b), card = el('button', 'pin-folder'); card.type = 'button';
           const cov = el('div', 'pin-cover');
           rows.slice(-4).reverse().forEach(r => { const im = el('img'); im.loading = 'lazy'; im.src = '/pins/' + r.file; im.alt = ''; cov.appendChild(im); });
           card.append(cov, el('b', null, b), el('span', null, rows.length + (rows.length === 1 ? ' pin' : ' pins')));
           card.addEventListener('click', () => { m._board = b; render(); });
-          box.appendChild(card);
+          const wrap = el('div', 'pin-fwrap'), ck = el('input', 'pin-chk'); ck.type = 'checkbox'; ck.checked = m._sel.has(b); ck.title = 'Marcar para vaciar, ZIP o CSV'; ck.setAttribute('aria-label', 'Marcar ' + b);
+          wrap.classList.toggle('sel', ck.checked);
+          ck.addEventListener('change', () => { ck.checked ? m._sel.add(b) : m._sel.delete(b); askHide(); render(); });
+          wrap.append(ck, card); box.appendChild(wrap);
         });
         return;
       }
@@ -5606,7 +5618,7 @@ function showPinList() {
       });
     }
   }
-  m._board = null; m._edit = null; $('pinEdit').hidden = true; $('pinRows').hidden = false; $('pinAsk').hidden = true; $('pinListBtns').hidden = false; m._render('Cargando…'); m.hidden = false;
+  m._board = null; m._sel = new Set(); m._edit = null; $('pinEdit').hidden = true; $('pinRows').hidden = false; $('pinAsk').hidden = true; $('pinListBtns').hidden = false; m._render('Cargando…'); m.hidden = false;
   pinApi('').then(d => { PIN_ROWS = d.rows || []; pinsUpdateMenu(); m._render(); }).catch(e => m._render('No se pudo leer la nube: ' + e.message));
 }
 async function exportPin(withLogo) {
@@ -5625,6 +5637,8 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.12.3', d: '2026-11-15 01:15', items: [
+    { es: 'Pins: cada tablero tiene un check; con tableros marcados, Vaciar, Guardar ZIP y los CSV actúan solo sobre esos.', en: 'Pins: each board has a checkbox; with boards checked, Empty, Save ZIP and the CSVs act only on those.' } ] },
   { v: '0.12.2', d: '2026-11-15 01:00', items: [
     { es: 'Pins: al editar un pin, el campo Link muestra el link completo con el código del diseño, igual que en el CSV.', en: 'Pins: when editing a pin, the Link field shows the full link with the design code, same as in the CSV.' } ] },
   { v: '0.12.1', d: '2026-11-14 01:05', items: [
