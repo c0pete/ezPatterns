@@ -578,7 +578,7 @@ const LANG_URLS = null; // en la web publicada: { es: '...', en: '...' } para qu
 let LANG = DEFAULT_LANG;
 if (!LANG_URLS) { try { const l = localStorage.getItem('tramas.lang'); if (l === 'es' || l === 'en') LANG = l; } catch (e) {} }
 const EN = {
-  'Ondas': 'Waves', 'Camuflaje': 'Camo', 'Azulejos': 'Tiles', 'Marcos': 'Frames', 'Flores': 'Flowers', 'Espiga': 'Herringbone', 'Pata de gallo': 'Houndstooth', 'Clásica': 'Classic', 'Chica (pied-de-poule)': 'Small (pied-de-poule)', 'Espiral': 'Spiral', 'Redonda': 'Round', 'Continua': 'Continuous', 'Continua alternada': 'Continuous, alternating', 'Sueltas redondas': 'Separate, round', 'Sueltas cuadradas': 'Separate, square', 'Filas desplazadas': 'Offset rows', 'Punta': 'Point', 'Fino a grueso': 'Thin to thick', 'Curvar': 'Curve', 'Encajar perfecto': 'Perfect fit', 'Vueltas': 'Turns', 'Alternar sentido': 'Alternate direction', 'Laberinto': 'Maze', 'Celda': 'Cell', 'Pasillos rectos': 'Straight corridors', 'Puntas redondas': 'Round ends', 'Zigzag Missoni': 'Missoni zigzag', 'Picos': 'Peaks', 'Franjas': 'Bands', 'Altura del pico': 'Peak height', 'Escalonado (llama)': 'Stepped (flame)', 'Escamas': 'Scales', 'Terrazo': 'Terrazzo', 'Polvo': 'Dust', 'Diario': 'Newspaper', 'Recortes': 'Clippings', 'Letra': 'Text size', 'Giro': 'Rotation', 'Papel': 'Paper', 'Desgaste (grunge)': 'Wear (grunge)', 'Grunge': 'Grunge', 'Materiales': 'Materials', 'Fibra de carbono': 'Carbon fiber', 'Tejido': 'Weave', 'Sarga 2×2': 'Twill 2×2', 'Tafetán 1×1': 'Plain 1×1', 'Mecha': 'Tow', 'Separación': 'Gap', 'Brillo': 'Shine', 'Metal cepillado': 'Brushed metal', 'Lineal horizontal': 'Linear horizontal', 'Lineal vertical': 'Linear vertical', 'Perlado (engine turning)': 'Perlage (engine turning)', 'Finura': 'Fineness', 'Disco': 'Disc', 'Óxido': 'Rust', 'Granulado': 'Grain', 'Picaduras': 'Pitting', 'Pintura descascarada': 'Peeling paint', 'Madera': 'Wood', 'Vetas': 'Grain lines', 'Ondulación': 'Waviness', 'Nudos': 'Knots', 'Tablas': 'Planks', 'Poro': 'Pore', 'Concreto': 'Concrete', 'Poros': 'Pores', 'Tamaño de poro': 'Pore size', 'Arenilla': 'Grit', 'Craquelado': 'Crackle', 'Grietas grandes': 'Large cracks', 'Grietas chicas': 'Small cracks', 'Quebrado': 'Jagged', 'Escamas levantadas': 'Lifted flakes', 'Cuero': 'Leather', 'Win98': 'Win98', 'Contenido': 'Content', 'Diálogo': 'Dialog', 'Botón': 'Button', 'Ícono': 'Icon', 'Inactivas': 'Inactive', 'Matrix': 'Matrix', 'Katakana': 'Katakana', 'Del texto': 'From text', 'Cámara térmica': 'Thermal camera', 'Hierro': 'Ironbow', 'Blanco caliente': 'White hot', 'Mapea el brillo a colores de calor, como una cámara térmica. Lo claro es caliente.': 'Maps brightness to heat colors, like a thermal camera. Light means hot.', '90s': '90s', 'Rosa': 'Pink', 'Blanco': 'White', 'Celeste': 'Sky blue', 'Neón': 'Neon', 'Liso': 'Plain', 'Sombra': 'Shadow', 'Rellenos': 'Fills', 'Glitch': 'Glitch', 'Datamosh': 'Datamosh', 'Bloques': 'Blocks', 'RGB': 'RGB', 'Vapor': 'Vapor', 'Tóxico': 'Toxic', 'Blanco y negro': 'Black and white', 'Líneas de ruido': 'Noise lines', 'Separación RGB': 'RGB split', 'Celdas': 'Cells', 'Scanlines': 'Scanlines', 'Líneas de monitor CRT: un hueco oscuro entre renglones y, con Separación RGB, el borde de color de los fósforos.': 'CRT monitor lines: a dark gap between rows and, with RGB split, the colored edge of the phosphors.', 'Letras': 'Letters', 'Fuente': 'Font', 'Condensada': 'Condensed', 'Cursiva': 'Script', 'Slab': 'Slab', 'Caracteres': 'Characters', 'Mayúsculas': 'Uppercase', 'Minúsculas': 'Lowercase', 'Mayús. y minús.': 'Upper and lower', 'Números': 'Numbers', 'Símbolos': 'Symbols', 'Cuadrícula': 'Grid', 'Ladrillo': 'Brick', 'Aleatoria': 'Random', 'Negrita': 'Bold', 'Itálica': 'Italic', 'Serif': 'Serif', 'Sans': 'Sans', 'Mono': 'Mono', 'Mezcla': 'Mix', 'Folk ruso': 'Russian folk', 'Greca': 'Greek key', 'Chino': 'Chinese', 'Capas': 'Layers', 'Forma': 'Shape', 'Ogiva': 'Ogee', 'Redondo': 'Round', 'Nervaduras': 'Veins', 'Perlas': 'Pearls', 'Volutas': 'Scrolls', 'Esquinas': 'Corners', 'Puntas': 'Points', 'Anidadas': 'Nested', 'Enlazar': 'Link', 'Centro': 'Center', 'Puntada': 'Stitch', 'Cruz': 'Cross', 'Cuadrado': 'Square', 'Punto': 'Dot', 'Densidad': 'Density', 'Ganchos': 'Hooks', 'Rombo chico': 'Small diamond', 'Guardas': 'Borders', 'Doble': 'Double', 'Ola': 'Wave', 'Bordes': 'Borders', 'Alternar': 'Alternate', 'Monedas': 'Coins', 'Celosía': 'Lattice', 'Olas': 'Waves', 'Folk ruso': 'Russian folk', 'Greca': 'Greek key', 'Meandro': 'Meander', 'Cuadros': 'Squares', 'Inclinada': 'Slanted', 'Vertical': 'Vertical', 'Monedas chinas': 'Chinese coins', 'Pulso': 'Pulse', 'Zigzag': 'Zigzag', 'Óvalos': 'Ovals', 'Eléctrico': 'Electric', 'Retro': 'Retro', 'Anillos': 'Rings', 'Contorno': 'Outline', 'Matiz': 'Hue', 'Psicodélico': 'Psychedelic', 'Holográfico': 'Holographic', 'Líquido': 'Liquid', 'Remolinos': 'Swirls', 'Lava': 'Lava', 'Colores': 'Colors', 'Ácido': 'Acid', 'Arcoíris': 'Rainbow', 'Atardecer': 'Sunset', 'Pastel': 'Pastel', 'Bandas': 'Bands', 'Animal print': 'Animal print', 'Leopardo': 'Leopard', 'Jaguar': 'Jaguar', 'Guepardo': 'Cheetah', 'Jirafa': 'Giraffe', 'Cebra': 'Zebra', 'Tigre': 'Tiger', 'Vaca': 'Cow', 'Profundidad': 'Depth', 'Arrugas': 'Wrinkles', 'Tela': 'Fabric', 'Lienzo': 'Canvas', 'Denim': 'Denim', 'Tejido de punto': 'Knit', 'Hilo': 'Thread', 'Irregularidad': 'Irregularity', 'Cartón corrugado': 'Corrugated cardboard', 'Superficie': 'Surface', 'Ondas a la vista': 'Exposed flutes', 'Relieve': 'Relief', 'Chapa antideslizante': 'Diamond plate', 'Diamante': 'Diamond', 'Lágrima': 'Teardrop', '5 barras': '5-bar', 'Desgaste': 'Wear', 'Cobertura': 'Coverage', 'Salpicado': 'Specks', 'Ancho de pétalo': 'Petal width', 'Tamaño del centro': 'Center size', 'Rombo': 'Diamond', 'Curva': 'Curve',
+  'Ondas': 'Waves', 'Camuflaje': 'Camo', 'Azulejos': 'Tiles', 'Marcos': 'Frames', 'Flores': 'Flowers', 'Espiga': 'Herringbone', 'Pata de gallo': 'Houndstooth', 'Clásica': 'Classic', 'Chica (pied-de-poule)': 'Small (pied-de-poule)', 'Espiral': 'Spiral', 'Redonda': 'Round', 'Continua': 'Continuous', 'Continua alternada': 'Continuous, alternating', 'Sueltas redondas': 'Separate, round', 'Sueltas cuadradas': 'Separate, square', 'Filas desplazadas': 'Offset rows', 'Punta': 'Point', 'Fino a grueso': 'Thin to thick', 'Curvar': 'Curve', 'Encajar perfecto': 'Perfect fit', 'Vueltas': 'Turns', 'Alternar sentido': 'Alternate direction', 'Laberinto': 'Maze', 'Celda': 'Cell', 'Pasillos rectos': 'Straight corridors', 'Puntas redondas': 'Round ends', 'Zigzag Missoni': 'Missoni zigzag', 'Picos': 'Peaks', 'Franjas': 'Bands', 'Altura del pico': 'Peak height', 'Escalonado (llama)': 'Stepped (flame)', 'Escamas': 'Scales', 'Terrazo': 'Terrazzo', 'Polvo': 'Dust', 'Diario': 'Newspaper', 'Recortes': 'Clippings', 'Letra': 'Text size', 'Giro': 'Rotation', 'Papel': 'Paper', 'Desgaste (grunge)': 'Wear (grunge)', 'Grunge': 'Grunge', 'Materiales': 'Materials', 'Fibra de carbono': 'Carbon fiber', 'Tejido': 'Weave', 'Sarga 2×2': 'Twill 2×2', 'Tafetán 1×1': 'Plain 1×1', 'Mecha': 'Tow', 'Separación': 'Gap', 'Brillo': 'Shine', 'Metal cepillado': 'Brushed metal', 'Lineal horizontal': 'Linear horizontal', 'Lineal vertical': 'Linear vertical', 'Perlado (engine turning)': 'Perlage (engine turning)', 'Finura': 'Fineness', 'Disco': 'Disc', 'Óxido': 'Rust', 'Granulado': 'Grain', 'Picaduras': 'Pitting', 'Pintura descascarada': 'Peeling paint', 'Madera': 'Wood', 'Vetas': 'Grain lines', 'Ondulación': 'Waviness', 'Nudos': 'Knots', 'Tablas': 'Planks', 'Poro': 'Pore', 'Concreto': 'Concrete', 'Poros': 'Pores', 'Tamaño de poro': 'Pore size', 'Arenilla': 'Grit', 'Craquelado': 'Crackle', 'Grietas grandes': 'Large cracks', 'Grietas chicas': 'Small cracks', 'Quebrado': 'Jagged', 'Escamas levantadas': 'Lifted flakes', 'Cuero': 'Leather', 'Win98': 'Win98', 'Contenido': 'Content', 'Diálogo': 'Dialog', 'Botón': 'Button', 'Ícono': 'Icon', 'Inactivas': 'Inactive', 'Matrix': 'Matrix', 'Katakana': 'Katakana', 'Del texto': 'From text', 'Cámara térmica': 'Thermal camera', 'Hierro': 'Ironbow', 'Blanco caliente': 'White hot', 'Mapea el brillo a colores de calor, como una cámara térmica. Lo claro es caliente.': 'Maps brightness to heat colors, like a thermal camera. Light means hot.', '90s': '90s', 'Rosa': 'Pink', 'Blanco': 'White', 'Celeste': 'Sky blue', 'Neón': 'Neon', 'Liso': 'Plain', 'Sombra': 'Shadow', 'Rellenos': 'Fills', 'Glitch': 'Glitch', 'Datamosh': 'Datamosh', 'Bloques': 'Blocks', 'RGB': 'RGB', 'Vapor': 'Vapor', 'Tóxico': 'Toxic', 'Blanco y negro': 'Black and white', 'Líneas de ruido': 'Noise lines', 'Separación RGB': 'RGB split', 'Celdas': 'Cells', 'Scanlines': 'Scanlines', 'Líneas de monitor CRT: un hueco oscuro entre renglones y, con Separación RGB, el borde de color de los fósforos.': 'CRT monitor lines: a dark gap between rows and, with RGB split, the colored edge of the phosphors.', 'Letras': 'Letters', 'Fuente': 'Font', 'Condensada': 'Condensed', 'Cursiva': 'Script', 'Slab': 'Slab', 'Caracteres': 'Characters', 'Mayúsculas': 'Uppercase', 'Minúsculas': 'Lowercase', 'Mayús. y minús.': 'Upper and lower', 'Números': 'Numbers', 'Símbolos': 'Symbols', 'Cuadrícula': 'Grid', 'Ladrillo': 'Brick', 'Aleatoria': 'Random', 'Negrita': 'Bold', 'Itálica': 'Italic', 'Serif': 'Serif', 'Sans': 'Sans', 'Mono': 'Mono', 'Mezcla': 'Mix', 'Folk ruso': 'Russian folk', 'Greca': 'Greek key', 'Chino': 'Chinese', 'Capas': 'Layers', 'Forma': 'Shape', 'Ogiva': 'Ogee', 'Redondo': 'Round', 'Nervaduras': 'Veins', 'Perlas': 'Pearls', 'Volutas': 'Scrolls', 'Esquinas': 'Corners', 'Puntas': 'Points', 'Anidadas': 'Nested', 'Enlazar': 'Link', 'Centro': 'Center', 'Puntada': 'Stitch', 'Cruz': 'Cross', 'Cuadrado': 'Square', 'Punto': 'Dot', 'Densidad': 'Density', 'Ganchos': 'Hooks', 'Rombo chico': 'Small diamond', 'Guardas': 'Borders', 'Doble': 'Double', 'Ola': 'Wave', 'Bordes': 'Borders', 'Alternar': 'Alternate', 'Monedas': 'Coins', 'Celosía': 'Lattice', 'Olas': 'Waves', 'Folk ruso': 'Russian folk', 'Greca': 'Greek key', 'Meandro': 'Meander', 'Cuadros': 'Squares', 'Inclinada': 'Slanted', 'Vertical': 'Vertical', 'Monedas chinas': 'Chinese coins', 'Pulso': 'Pulse', 'Zigzag': 'Zigzag', 'Óvalos': 'Ovals', 'Eléctrico': 'Electric', 'Retro': 'Retro', 'Anillos': 'Rings', 'Contorno': 'Outline', 'Matiz': 'Hue', 'Psicodélico': 'Psychedelic', 'Fractal': 'Fractal', 'Julia': 'Julia', 'Mandelbrot': 'Mandelbrot', 'Alfombra': 'Carpet', 'Triángulo': 'Triangle', 'Zoom': 'Zoom', 'Cambia de conjunto de Julia o de zona del Mandelbrot.': 'Switches the Julia set or the Mandelbrot region.', 'Refleja la figura en las celdas vecinas, como un caleidoscopio. Así el tile empalma aunque hagas zoom.': 'Mirrors the shape into neighboring cells, like a kaleidoscope, so the tile stays seamless even when zoomed in.', 'Holográfico': 'Holographic', 'Líquido': 'Liquid', 'Remolinos': 'Swirls', 'Lava': 'Lava', 'Colores': 'Colors', 'Ácido': 'Acid', 'Arcoíris': 'Rainbow', 'Atardecer': 'Sunset', 'Pastel': 'Pastel', 'Bandas': 'Bands', 'Animal print': 'Animal print', 'Leopardo': 'Leopard', 'Jaguar': 'Jaguar', 'Guepardo': 'Cheetah', 'Jirafa': 'Giraffe', 'Cebra': 'Zebra', 'Tigre': 'Tiger', 'Vaca': 'Cow', 'Profundidad': 'Depth', 'Arrugas': 'Wrinkles', 'Tela': 'Fabric', 'Lienzo': 'Canvas', 'Denim': 'Denim', 'Tejido de punto': 'Knit', 'Hilo': 'Thread', 'Irregularidad': 'Irregularity', 'Cartón corrugado': 'Corrugated cardboard', 'Superficie': 'Surface', 'Ondas a la vista': 'Exposed flutes', 'Relieve': 'Relief', 'Chapa antideslizante': 'Diamond plate', 'Diamante': 'Diamond', 'Lágrima': 'Teardrop', '5 barras': '5-bar', 'Desgaste': 'Wear', 'Cobertura': 'Coverage', 'Salpicado': 'Specks', 'Ancho de pétalo': 'Petal width', 'Tamaño del centro': 'Center size', 'Rombo': 'Diamond', 'Curva': 'Curve',
   'Zigzag': 'Zigzag', 'Guilloché': 'Guilloche', 'Desfase': 'Phase shift', 'Bosque': 'Woodland', 'Digital': 'Digital', 'Urbano': 'Urban', 'Tonos': 'Tones',
   'Píxel': 'Pixel', 'Ladrillo': 'Brick', 'Variación de tono': 'Tone variation', 'Proporción': 'Ratio', 'Polaroid': 'Polaroid', 'Estampilla': 'Stamp',
   'Sticker': 'Sticker', 'Cuadrado': 'Square', 'Redondez': 'Roundness', 'Lineal': 'Linear', 'Diagonal': 'Diagonal',
@@ -704,6 +704,8 @@ const EN_STATIC = {
 };
 // Textos de ayuda (se muestran en el "?"). Clave: id del control sin el prefijo de capa, o título de sección.
 const TIPS = {
+  'fractal-shape': 'Cambia de conjunto de Julia o de zona del Mandelbrot.',
+  'fractal-mirror': 'Refleja la figura en las celdas vecinas, como un caleidoscopio. Así el tile empalma aunque hagas zoom.',
   'grain-size': 'Fino: 1 px. Medio: 2 px. Grueso: 4 px.',
   'hatch-cross': 'Añade una segunda familia de líneas, perpendicular a la primera.',
   'noise-thresh': 'En 0 la textura es un degradado continuo. Al subirlo se convierte en manchas de borde definido.',
@@ -3826,13 +3828,90 @@ const STYLES = [
       return p.useInk ? field : { field, color };
     }
   },
+  // ---------- Fractal: conjuntos de Julia y Mandelbrot (tiempo de escape) y fractales geométricos ----------
+  {
+    id: 'fractal', name: 'Fractal', params: [
+      S('kind', 'Tipo', [['julia', 'Julia'], ['mandel', 'Mandelbrot'], ['carpet', 'Alfombra'], ['triangle', 'Triángulo']], 'julia'),
+      Object.assign(R('shape', 'Forma', 1, 8, 1, 1), { off: p => p.kind === 'carpet' || p.kind === 'triangle' }),
+      Object.assign(S('pal', 'Colores', [['electric', 'Eléctrico'], ['rainbow', 'Arcoíris'], ['retro', 'Retro'], ['acid', 'Ácido'], ['sunset', 'Atardecer'], ['pastel', 'Pastel']], 'electric'), { off: p => p.useInk }),
+      Object.assign(R('detail', 'Detalle', 20, 400, 10, 120), { off: p => p.kind === 'carpet' || p.kind === 'triangle' }),
+      Object.assign(R('levels', 'Niveles', 1, 7, 1, 4), { off: p => p.kind === 'julia' || p.kind === 'mandel' }),
+      Object.assign(R('scale', 'Zoom', 50, 800, 10, 100, ' %'), { off: p => p.kind === 'carpet' || p.kind === 'triangle' }),
+      Object.assign(R('rot', 'Giro', 0, 180, 1, 0, '°'), { off: p => p.kind === 'carpet' || p.kind === 'triangle' }),
+      R('bands', 'Bandas', 1, 24, 1, 6),
+      R('reps', 'Repeticiones', 1, 4, 1, 1),
+      C('smooth', 'Degradado', true),
+      Object.assign(C('mirror', 'Espejo', false), { off: p => p.kind === 'carpet' || p.kind === 'triangle' }),
+      C('useInk', 'Usar tinta', false),
+    ],
+    gen({ N, p }) {
+      // Julia y Mandelbrot: cuántas vueltas tarda cada punto en escaparse, pasado a bandas de color. Para que el tile
+      // empalme, la figura entera entra en la celda y se apaga hacia el borde; con Espejo la celda se refleja en
+      // sus vecinas (caleidoscopio) y empalma aunque haya zoom. Alfombra (Sierpinski) y Triángulo empalman solos.
+      const pal = (PSY_PALS[p.pal] || PSY_PALS.electric).map(h => [1, 3, 5].map(k => parseInt(h.substr(k, 2), 16) / 255));
+      const L = pal.length, ink = p.useInk, reps = Math.round(p.reps), c = N / reps, bands = p.bands;
+      const field = new Float32Array(N * N), color = ink ? null : [0, 1, 2].map(() => new Float32Array(N * N));
+      const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      const palC = t => { const u = mod(t, L), j = Math.floor(u), f = p.smooth ? u - j : 0; return mix(pal[j], pal[(j + 1) % L], f); };
+      const DARK = [0.06, 0.05, 0.09];
+      const put = (i, v, col) => { if (ink) field[i] = v; else { field[i] = 1; color[0][i] = col[0]; color[1][i] = col[1]; color[2][i] = col[2]; } };
+      if (p.kind === 'carpet' || p.kind === 'triangle') {
+        const lv = Math.round(p.levels), carpet = p.kind === 'carpet', M = (carpet ? 3 : 2) ** lv, SS = 2;
+        const hole = (ix, iy) => {   // nivel del hueco que contiene al punto (-1 = lleno)
+          if (carpet) { for (let k = 0, d = M / 3; k < lv; k++, d /= 3) if (Math.floor(ix / d) % 3 === 1 && Math.floor(iy / d) % 3 === 1) return k; return -1; }
+          const m = ix & (M - 1 - iy); return m ? lv - 1 - (31 - Math.clz32(m)) : -1;
+        };
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          let v = 0, cr = 0, cg = 0, cb = 0;
+          for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
+            const ix = Math.min(M - 1, Math.floor(mod(x + (sx + 0.5) / SS, c) / c * M)), iy = Math.min(M - 1, Math.floor(mod(y + (sy + 0.5) / SS, c) / c * M));
+            const h = hole(ix, iy), col = h < 0 ? DARK : palC(h * bands / 6);
+            if (h < 0) v++; cr += col[0]; cg += col[1]; cb += col[2];
+          }
+          const n = SS * SS; put(y * N + x, v / n, [cr / n, cg / n, cb / n]);
+        }
+        return ink ? field : { field, color };
+      }
+      const JULIA = [[-0.8, 0.156], [-0.4, 0.6], [0.285, 0.01], [-0.70176, -0.3842], [-0.835, -0.2321], [0.355, 0.355], [-0.1, 0.651], [-0.54, 0.54]];
+      const MANDEL = [[-0.6, 0, 3], [-0.745, 0.113, 0.03], [0.2925, 0.0145, 0.03], [-1.768, 0.0019, 0.04], [-0.1011, 0.9563, 0.06], [-0.7746806, 0.1374168, 0.005], [-1.25066, 0.02012, 0.002], [-0.235125, 0.827215, 0.004]];
+      const sh = Math.min(7, Math.max(0, Math.round(p.shape) - 1)), julia = p.kind !== 'mandel', z0 = p.scale / 100;
+      const [cx0, cy0, s0] = julia ? [0, 0, 3] : MANDEL[sh], [jx, jy] = JULIA[sh], span = s0 / z0;
+      const maxIt = Math.min(2000, Math.round(p.detail * (1 + Math.max(0, Math.log10(3 / span)) * 0.6))), lnMax = Math.log(1 + maxIt);
+      const an = p.rot * Math.PI / 180, cs = Math.cos(an), sn = Math.sin(an), FW = 0.07;
+      // Vueltas hasta escapar (suavizado) del punto a,b de la celda (-0.5…0.5); -1 = adentro del conjunto.
+      const esc = (a, b) => {
+        const X = a * span, Y = -b * span, px = cx0 + X * cs - Y * sn, py = cy0 + X * sn + Y * cs;
+        let zx = px, zy = py, cr = julia ? jx : px, ci = julia ? jy : py, i = 0, r2 = zx * zx + zy * zy;
+        if (!julia) {   // cardioide y círculo principales: adentro seguro, se saltean
+          const q = (px - 0.25) ** 2 + py * py;
+          if (q * (q + (px - 0.25)) <= 0.25 * py * py || (px + 1) ** 2 + py * py <= 0.0625) return -1;
+        }
+        for (; i < maxIt && r2 < 256; i++) { const t = zx * zx - zy * zy + cr; zy = 2 * zx * zy + ci; zx = t; r2 = zx * zx + zy * zy; }
+        return i >= maxIt ? -1 : Math.max(0, i + 1 - Math.log(Math.log(r2) / 2) / Math.LN2);
+      };
+      // Sin Espejo, el color arranca en el valor del borde de la celda (fondo parejo) y lo que queda se apaga cerca del borde.
+      let b0 = 0;
+      if (!p.mirror) { let m = 0; for (let k = 0; k < 64; k++) { const t = k / 64 - 0.5; for (const [a, b] of [[t, -0.5], [-0.5, t]]) { const v = esc(a, b); m = Math.max(m, v < 0 ? maxIt : v); } } b0 = Math.min(Math.log(1 + m), lnMax * 0.5); }
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        let a, b, fade = 1;
+        if (p.mirror) { a = 0.5 - Math.abs(2 * mod(x + 0.5, c) / c - 1); b = 0.5 - Math.abs(2 * mod(y + 0.5, c) / c - 1); }
+        else { a = mod(x + 0.5, c) / c - 0.5; b = mod(y + 0.5, c) / c - 0.5; fade = ss(0, FW, 0.5 - Math.max(Math.abs(a), Math.abs(b))); }
+        const nu = esc(a, b), idx = y * N + x;
+        if (nu < 0 && fade >= 1) { put(idx, 1, DARK); continue; }
+        const ph = bands * Math.max(0, (nu < 0 ? lnMax : Math.log(1 + nu)) - b0) / (lnMax - b0) * fade;
+        if (nu < 0) { put(idx, Math.max(fade, 0.5 - 0.5 * Math.cos(TAU * ph)), mix(palC(ph), DARK, fade)); continue; }
+        put(idx, p.smooth ? 0.5 - 0.5 * Math.cos(TAU * ph) : Math.floor(ph) % 2, palC(ph));
+      }
+      return ink ? field : { field, color };
+    }
+  },
 ];
 
 // Cómo se muestran los estilos en el panel: cada grupo es una grilla de 5 columnas.
 const STYLE_GROUPS = [
   ['Formas básicas', ['dots', 'hatch', 'checker', 'polygons', 'arrows', 'gradient', 'waves', 'tiles', 'herringbone', 'houndstooth', 'spiral', 'maze', 'missoni', 'scales', 'letters']],
   ['Motivos', ['focus', 'burst', 'sparkle', 'onomato', 'frames', 'flowers', 'rosette', 'arabic', 'folk', 'greek', 'chinese', 'nineties']],
-  ['Texturas', ['paper', 'grain', 'stipple', 'photocopy', 'scratch', 'noise', 'riso', 'cells', 'contour', 'tartan', 'kirby', 'crosshatch', 'screentone', 'speed', 'psyche', 'glitch']],
+  ['Texturas', ['paper', 'grain', 'stipple', 'photocopy', 'scratch', 'noise', 'riso', 'cells', 'contour', 'tartan', 'kirby', 'crosshatch', 'screentone', 'speed', 'psyche', 'glitch', 'fractal']],
   ['Materiales', ['marble', 'camo', 'terrazzo', 'newspaper', 'grunge', 'carbon', 'brushed', 'rust', 'wood', 'concrete', 'crackle', 'leather', 'fabric', 'cardboard', 'plate', 'animal', 'holo']],
 ];
 // Ocultos del panel pero siguen funcionando en diseños guardados: Salpicadura (la reemplaza Manchas),
@@ -5682,6 +5761,8 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.12.7', d: '2026-11-19 18:45', items: [
+    { es: 'Estilos › Texturas: nuevo estilo Fractal (Julia, Mandelbrot, Alfombra y Triángulo de Sierpinski), con colores propios o una tinta. Se comparte por link como los demás.', en: 'Styles › Textures: new Fractal style (Julia, Mandelbrot, Sierpinski Carpet and Triangle), with its own colors or one ink. Shares by link like the others.' } ] },
   { v: '0.12.6', d: '2026-11-16 00:15', items: [
     { p: true, es: 'Librería: al abrir un pin aparecen Descargar IG, Copiar IG (recorte 4:5 de 1024x1280 del mismo pin, sin subir nada) y Copiar texto IG (título, descripción, link en la bio, código y hashtags).' } ] },
   { v: '0.12.5', d: '2026-11-15 15:10', items: [
@@ -5899,7 +5980,7 @@ function loadConfig(file) {
 // Y al tocar un estilo existente, un ajuste nuevo debe arrancar con un valor por defecto que lo deje igual que antes, así los códigos viejos siguen dando lo mismo.
 const CODE_V = 'ezp1';
 const abbrMap = s => Object.fromEntries(s.trim().split(/\s+/).map(p => p.split(':')));
-const AB_STYLE = abbrMap('dots:do scratch:sc photocopy:ph grain:gr stipple:st hatch:ha splatter:sp paper:pa noise:ns riso:ri cells:ce contour:co focus:fo burst:bu halftone:hl speed:sd text:te image:im checker:ch polygons:po arrows:ar tartan:ta sparkle:sr kirby:ki lightning:li screentone:sn crosshatch:cr onomato:on clipart:cl marble:ma ornament:or gradient:gd waves:wa camo:ca tiles:ti frames:fr flowers:fl herringbone:he houndstooth:ho spiral:sl maze:mz missoni:mi scales:ss terrazzo:tr newspaper:ne grunge:gn carbon:cb brushed:br rust:ru wood:wo concrete:cn crackle:cc leather:le fabric:fa cardboard:cd plate:pl animal:an letters:lt rosette:ro arabic:ab folk:fk greek:gk chinese:cs psyche:ps holo:hol glitch:gl win98:wi nineties:ni');
+const AB_STYLE = abbrMap('dots:do scratch:sc photocopy:ph grain:gr stipple:st hatch:ha splatter:sp paper:pa noise:ns riso:ri cells:ce contour:co focus:fo burst:bu halftone:hl speed:sd text:te image:im checker:ch polygons:po arrows:ar tartan:ta sparkle:sr kirby:ki lightning:li screentone:sn crosshatch:cr onomato:on clipart:cl marble:ma ornament:or gradient:gd waves:wa camo:ca tiles:ti frames:fr flowers:fl herringbone:he houndstooth:ho spiral:sl maze:mz missoni:mi scales:ss terrazzo:tr newspaper:ne grunge:gn carbon:cb brushed:br rust:ru wood:wo concrete:cn crackle:cc leather:le fabric:fa cardboard:cd plate:pl animal:an letters:lt rosette:ro arabic:ab folk:fk greek:gk chinese:cs psyche:ps holo:hol glitch:gl win98:wi nineties:ni fractal:fra');
 const AB_PARAM = abbrMap('layout:la spacing:sp size:si sizeVar:sv jitter:ji count:co length:le thick:th angle:an angleVar:av curve:cu fade:fa toner:to grit:gr rough:ro contrast:cn specks:sc streaks:st amount:am clump:cl scale:sl density:de dot:do cluster:cs cross:cr irreg:ir breaks:br drops:dr spread:sr fibers:fi flen:fl mottle:mo detail:dt warp:wa thresh:tr soft:so method:me cell:ce level:lv mode:md vary:va levels:ll center:ct centerVar:cv reach:re spikes:sk depth:dp reps:rp outline:ou stroke:se double:db grad:gd grid:gi max:ma min:mi flip:fp lengthVar:lev tips:ti text:te font:fo fontCustom:fc bold:bo upper:up mchars:mc gapX:ga gapY:gp track:tc useInk:ui keepAspect:ka brick:bc tile:tl blend:bl repeat:rt bright:bg turn:tu fill:fil round:rn holes:ho sides:sd rot:rot kind:ki bands:ba mirror:mr twill:tw thread:td points:po thin:tn dust:du rings:ri kinks:kn amp:ap branches:bn screen:sn layers:ly words:wo shapes:sh order:or dir:di veins:ve turb:tb sharp:sa cloud:cd petals:pe extras:ex type:ty steps:ss lines:li freq:fr thickVar:tv shift:sf vertical:vr tones:ts pixel:pi ratio:ra joint:jo tone:ton shape:sha pwidth:pw irr:irr csize:cz turns:tur alt:al straight:sg roundCap:rc teeth:tt cols:col point:pn line:ln paper:pa wear:we scratch:scr weave:wv gap:gap shine:shi noise:no fine:fn grain:gn pits:pt edge:ed peel:pl wave:wav knots:kt planks:pk pores:pr poreSize:ps big:bi small:sm jag:ja lift:lf wrinkles:wr slub:sb flutes:ft stains:sta relief:rl chars:ch italic:it form:fm pearls:pea curls:cur corners:cor nest:ne link:lk stitch:sti dens:dn hooks:hk border:bd weight:wg borders:bs slant:sla pal:pal smooth:smo cycles:cy hue:hu rgbSplit:rs inactive:in bgk:bk shadow:sw fills:fs');
 const AB_FX = abbrMap('blur:bl nm:nm nmBlur:nb nmInvert:ni nmFormat:nf ht:ht htMode:hm htShape:hs bleed:bd bleedAngle:ba grain:gr grainSize:gs noise:no noiseColor:nc pixel:pi pixelBlur:pb posterize:po scan:sc scanSize:ss scanGlow:sg scanRGB:sn scanCells:scc scanBlur:sb thermal:th thermalPal:tp thermalBlur:tb thermalInvert:ti paint:pa brush:br canvas:ca');
 const AB_LAYER = { seed: 's', ink: 'k', intensity: 'n', blur: 'b', warp: 'w', warpScale: 'x', rough: 'r', mode: 'm', opacity: 'o' };
@@ -6083,7 +6164,7 @@ const THUMB_ZOOM = {
   paper: 0.24, grain: 0.16, stipple: 0.24, photocopy: 0.24, scratch: 0.32, noise: 0.44, riso: 0.48, cells: 0.28, contour: 0.28, tartan: 0.4,
   focus: 1, burst: 1, halftone: 1, speed: 0.32, sparkle: 0.32, kirby: 0.36, lightning: 0.56, screentone: 0.4, crosshatch: 0.4, onomato: 1,
   marble: 0.48, ornament: 0.48, rosette: 1, letters: 0.45, arabic: 0.6, folk: 0.6, greek: 0.5, chinese: 0.5,
-  gradient: 1, waves: 0.3, camo: 0.56, tiles: 0.32, frames: 1, flowers: 1, herringbone: 0.35, houndstooth: 0.5, spiral: 0.5, maze: 0.3, missoni: 0.6, scales: 0.4, terrazzo: 0.4, newspaper: 0.6, grunge: 0.6, carbon: 0.3, brushed: 0.5, rust: 0.6, wood: 0.6, concrete: 0.5, crackle: 0.6, leather: 0.4, fabric: 0.25, cardboard: 0.5, plate: 0.6, animal: 0.5, psyche: 0.6, holo: 0.5, glitch: 0.6, win98: 0.8, nineties: 0.6,
+  gradient: 1, waves: 0.3, camo: 0.56, tiles: 0.32, frames: 1, flowers: 1, herringbone: 0.35, houndstooth: 0.5, spiral: 0.5, maze: 0.3, missoni: 0.6, scales: 0.4, terrazzo: 0.4, newspaper: 0.6, grunge: 0.6, carbon: 0.3, brushed: 0.5, rust: 0.6, wood: 0.6, concrete: 0.5, crackle: 0.6, leather: 0.4, fabric: 0.25, cardboard: 0.5, plate: 0.6, animal: 0.5, psyche: 0.6, holo: 0.5, glitch: 0.6, fractal: 1, win98: 0.8, nineties: 0.6,
   splatter: 0.4, text: 1, image: 1,
 };
 // Miniaturas: se dibujan una vez en blanco y negro y se guarda cuánta tinta tiene cada píxel; los colores se
@@ -6150,7 +6231,7 @@ function buildThumbs() {
     if (s.id === 'ornament') Object.assign(prm, { kind: 'star', petals: 8 });
     if (s.id === 'rosette') prm.reps = 1;
     // Los de colores propios se muestran en una tinta, como el resto de las miniaturas.
-    if ('useInk' in prm && (s.id === 'psyche' || s.id === 'holo' || s.id === 'glitch' || s.id === 'win98' || s.id === 'nineties')) prm.useInk = true;
+    if ('useInk' in prm && (s.id === 'psyche' || s.id === 'holo' || s.id === 'glitch' || s.id === 'win98' || s.id === 'nineties' || s.id === 'fractal')) prm.useInk = true;
     if (fz > 1) { for (const q of s.params) if (q.type === 'range' && /px/.test(q.unit || '') && typeof prm[q.k] === 'number') prm[q.k] *= fz; z = Math.min(1, z * fz); }
     if (s.id === 'text') {
       // Texto: «ezPatterns» grande y en diagonal, en filas alternadas (con una fuente que siempre está).
