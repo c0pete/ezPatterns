@@ -14,6 +14,8 @@
    2) Pase entre herramientas (mismo origen): EzLab.send("materia" | "filter", receta, { image }) guarda la receta
       (y una imagen opcional, para cuando la fuente es una foto) en IndexedDB y abre la otra herramienta con
       #ezlab=<id>. La herramienta de destino llama a EzLab.receive() al arrancar.
+      Con opts.back se manda de vuelta lo que la herramienta de origen necesita para rearmarse (por ejemplo, la sesión de
+      Materia cuando el pase es en la misma pestaña); opts.data lleva datos sueltos del pase.
       Con opts.reply la herramienta de destino puede devolver el resultado a esta misma pestaña (EzLab.reply), por
       ejemplo: Materia manda un mapa a filterLab y filterLab lo devuelve editado al mismo mapa.
 
@@ -21,7 +23,8 @@
       renderTo. No hay copia del motor: lo que cambie en ezPatterns lo ven las otras herramientas sin tocar nada.
       EzLab.filterlab() hace lo mismo con filterLab (/filter/?engine) para volver a correr un grafo sobre una imagen.
 
-   4) Barra superior común: EzLab.bar({current, actions}) con las tres herramientas y los pases a la vista. */
+   4) Botón común "Enviar a…": EzLab.sendMenu({items}) arma el mismo botón con menú en las tres herramientas.
+      Los pases abren la otra herramienta en esta misma pestaña (opts.sameTab). */
 (function () {
   'use strict';
   const FORMAT = 'ezlab.recipe', VERSION = 1;
@@ -75,7 +78,7 @@
       // Limpieza: pases de más de un día que nadie abrió.
       const old = Date.now() - 864e5;
       s.openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if ((c.value && c.value.t || 0) < old) c.delete(); c.continue(); };
-      return s.put({ t: Date.now(), recipe: recipe(r), image: opts.image || null, from: opts.from || '', reply: opts.reply ? Object.assign({ tab: TAB }, opts.reply) : null }, id);
+      return s.put({ t: Date.now(), recipe: recipe(r), image: opts.image || null, from: opts.from || '', reply: opts.reply ? Object.assign({ tab: TAB }, opts.reply) : null, back: opts.back || null, data: opts.data || null }, id);
     });
     const url = page + '#ezlab=' + id;
     const w = opts.sameTab ? null : window.open(url, '_blank');
@@ -89,7 +92,7 @@
       const v = await idb('readonly', s => s.get(m[1]));
       if (!v) return null;
       idb('readwrite', s => s.delete(m[1])).catch(() => {});
-      return { recipe: v.recipe, image: v.image || null, from: v.from || '', reply: v.reply || null };
+      return { recipe: v.recipe, image: v.image || null, from: v.from || '', reply: v.reply || null, back: v.back || null, data: v.data || null };
     } catch (e) { return null; }
   }
 
@@ -187,68 +190,60 @@
   }
 
 
-  /* ---------- Barra superior común ----------
-     EzLab.bar({ current: 'ezpatterns'|'filter'|'materia', lang, actions:[{id,label,title,primary,hidden,onClick}] })
-     Pone una barra fija arriba con las tres herramientas (la actual resaltada) y las acciones de pase a la derecha.
-     Corre el contenido de la página sumando su alto al padding-top del body. Devuelve {set(id, cambios), el}. */
-  const BAR_H = 40;
-  const TOOLS = [['ezpatterns', 'ezPatterns'], ['filter', 'filterLab'], ['materia', 'Materia']];
-  function bar(o = {}) {
-    if (/[?&]engine\b/.test(location.search) || window.top !== window) return null;
-    if (!document.getElementById('ezbar-css')) {
-      const st = document.createElement('style'); st.id = 'ezbar-css';
+  /* ---------- Botón "Enviar a…" (el mismo en las tres herramientas) ----------
+     EzLab.sendMenu({ lang, items:[{id, label, hint, disabled, onClick}], onOpen }) → { el, set(id, cambios) }.
+     Devuelve el botón con su menú; cada página lo pone arriba a la derecha. Se ve igual en todas: trae su propio estilo. */
+  const ICON_SEND = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+  const ICON_TOOL = {
+    ezpatterns: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+    filter: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg>',
+    materia: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 17 9 5 9-5"/><path d="m3 12 9 5 9-5"/></svg>'
+  };
+  function sendMenu(o = {}) {
+    if (!document.getElementById('ezsend-css')) {
+      const st = document.createElement('style'); st.id = 'ezsend-css';
       st.textContent = `
-.ezbar{position:fixed;top:0;left:0;right:0;height:${BAR_H}px;z-index:9000;display:flex;align-items:center;gap:6px;padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));
-  background:#0d0e0f;border-bottom:1px solid #26292c;color:#c9cdd1;font:500 13px/1 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;box-sizing:border-box}
-.ezbar *{box-sizing:border-box}
-.ezbar .ezb-tools{display:flex;align-items:center;gap:2px;min-width:0}
-.ezbar .ezb-tools a{color:#8d949a;text-decoration:none;padding:7px 11px;border-radius:7px;white-space:nowrap}
-.ezbar .ezb-tools a:hover{color:#e8eaec;background:#1b1e21}
-.ezbar .ezb-tools a[aria-current]{color:#f4f5f6;background:#22262a;box-shadow:inset 0 -2px 0 #f2cf3a}
-.ezbar .ezb-sp{flex:1}
-.ezbar .ezb-act{display:flex;align-items:center;gap:6px}
-.ezbar .ezb-act button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:7px;border:1px solid #33383c;background:#17191b;color:#dfe2e4;font:inherit;cursor:pointer;white-space:nowrap}
-.ezbar .ezb-act button:hover{border-color:#50575c;background:#1f2225}
-.ezbar .ezb-act button.primary{background:#f2cf3a;border-color:#f2cf3a;color:#141414;font-weight:600}
-.ezbar .ezb-act button.primary:hover{filter:brightness(1.07)}
-.ezbar .ezb-act button[hidden]{display:none}
-.ezbar .ezb-act .ezb-ar{opacity:.75}
-@media (max-width:560px){.ezbar .ezb-tools a{padding:7px 7px}.ezbar .ezb-act .ezb-tx{display:none}}
-@media print{.ezbar{display:none}}`;
+.ezsend{position:relative;display:inline-flex;flex:none;font:500 13px/1.2 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none}
+.ezsend *{box-sizing:border-box}
+.ezsend>.ezs-btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 12px;border-radius:9px;border:1px solid #f2cf3a;background:#f2cf3a;color:#16150f;font-family:inherit;font-weight:600;font-size:13px;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.ezsend>.ezs-btn:hover{filter:brightness(1.06)}
+.ezsend>.ezs-btn .ezs-car{margin-left:1px;opacity:.7;transition:transform .15s}
+.ezsend>.ezs-btn[aria-expanded="true"] .ezs-car{transform:rotate(180deg)}
+.ezsend>.ezs-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:9500;min-width:250px;padding:5px;border-radius:11px;background:#17191b;border:1px solid #2c3034;box-shadow:0 14px 40px rgba(0,0,0,.4);display:grid;gap:2px}
+.ezsend>.ezs-menu[hidden]{display:none}
+.ezsend .ezs-it{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:2px 8px;width:100%;padding:8px 10px 8px 6px;border:0;border-radius:8px;background:none;color:#e9ebed;text-align:left;cursor:pointer;font:inherit}
+.ezsend .ezs-it:hover:not(:disabled),.ezsend .ezs-it:focus-visible{background:#24282b;outline:none}
+.ezsend .ezs-it:disabled{cursor:default;opacity:.45}
+.ezsend .ezs-ic{grid-row:span 2;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#24282b;color:#f2cf3a}
+.ezsend .ezs-l{font-weight:600}
+.ezsend .ezs-h{font-size:11.5px;color:#9aa1a7;font-weight:400}
+@media (max-width:560px){.ezsend>.ezs-btn .ezs-tx{display:none}.ezsend>.ezs-btn{padding:0 10px}}`;
       document.head.appendChild(st);
     }
-    const el = document.createElement('nav'); el.className = 'ezbar'; el.setAttribute('aria-label', o.lang === 'en' ? 'ezpatterns.app tools' : 'Herramientas de ezpatterns.app');
-    const tools = document.createElement('div'); tools.className = 'ezb-tools';
-    for (const [k, name] of TOOLS) {
-      const a = document.createElement('a'); a.textContent = name;
-      a.href = k === 'ezpatterns' && o.lang === 'en' ? '/en/' : PAGES[k];
-      if (k === o.current) a.setAttribute('aria-current', 'page');
-      tools.appendChild(a);
-    }
-    const sp = document.createElement('div'); sp.className = 'ezb-sp';
-    const act = document.createElement('div'); act.className = 'ezb-act';
-    const btns = {};
-    const paint = (b, a) => {
-      b.className = a.primary ? 'primary' : ''; b.hidden = !!a.hidden; b.title = a.title || '';
-      b.innerHTML = ''; const ar = document.createElement('span'); ar.className = 'ezb-ar'; ar.textContent = a.arrow || '→';
-      const tx = document.createElement('span'); tx.className = 'ezb-tx'; tx.textContent = a.label;
-      b.append(ar, tx); b.setAttribute('aria-label', a.label);
+    const en = o.lang === 'en';
+    const el = document.createElement('div'); el.className = 'ezsend';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'ezs-btn';
+    btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = ICON_SEND + '<span class="ezs-tx">' + (en ? 'Send to…' : 'Enviar a…') + '</span><svg class="ezs-car" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    btn.title = en ? 'Take this to another ezpatterns.app tool' : 'Llevar esto a otra herramienta de ezpatterns.app';
+    const menu = document.createElement('div'); menu.className = 'ezs-menu'; menu.setAttribute('role', 'menu'); menu.hidden = true;
+    const its = {};
+    const paint = (b, it) => {
+      b.disabled = !!it.disabled; b.title = it.title || '';
+      b.innerHTML = '<span class="ezs-ic">' + (ICON_TOOL[it.tool || it.id] || ICON_SEND) + '</span><span class="ezs-l"></span><span class="ezs-h"></span>';
+      b.querySelector('.ezs-l').textContent = it.label; b.querySelector('.ezs-h').textContent = it.hint || '';
     };
-    for (const a of o.actions || []) {
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.id = a.id; paint(b, a);
-      b.onclick = e => a.onClick && a.onClick(e); btns[a.id] = { b, a }; act.appendChild(b);
+    const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+    for (const it of o.items || []) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ezs-it'; b.setAttribute('role', 'menuitem'); paint(b, it);
+      b.onclick = e => { close(); it.onClick && it.onClick(e); };
+      its[it.id] = { b, it }; menu.appendChild(b);
     }
-    el.append(tools, sp, act);
-    document.body.prepend(el);
-    // Corre la página: el body suma el alto de la barra a su padding de arriba (las páginas usan height:100% con border-box).
-    const pt = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
-    document.body.style.boxSizing = 'border-box';
-    document.body.style.paddingTop = (pt + BAR_H) + 'px';
-    document.documentElement.style.setProperty('--ezbar-h', BAR_H + 'px');
-    return {
-      el,
-      set(id, ch) { const x = btns[id]; if (!x) return; Object.assign(x.a, ch); paint(x.b, x.a); }
-    };
+    btn.onclick = e => { e.stopPropagation(); const open = menu.hidden; if (open && o.onOpen) o.onOpen(); menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) { const f = menu.querySelector('.ezs-it:not(:disabled)'); f && f.focus(); } };
+    document.addEventListener('pointerdown', e => { if (!el.contains(e.target)) close(); });
+    el.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); close(); btn.focus(); } });
+    el.append(btn, menu);
+    return { el, set(id, ch) { const x = its[id]; if (!x) return; Object.assign(x.it, ch); paint(x.b, x.it); } };
   }
 
   // Imagen (canvas o Blob) → File, para las herramientas que cargan archivos.
@@ -257,5 +252,5 @@
     return new Promise((res, rej) => x.toBlob(b => b ? res(new File([b], name, { type: 'image/png' })) : rej(new Error('no se pudo codificar la imagen')), 'image/png'));
   }
 
-  window.EzLab = { FORMAT, VERSION, PAGES, TAB, isRecipe, recipe, extend, ezBlock, send, receive, reply, onReturn, ezpatterns, filterlab, toFile, bar };
+  window.EzLab = { FORMAT, VERSION, PAGES, TAB, isRecipe, recipe, extend, ezBlock, send, receive, reply, onReturn, ezpatterns, filterlab, toFile, sendMenu };
 })();

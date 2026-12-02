@@ -639,7 +639,7 @@ function customRow(g,h){
 }
 let mapTarget=null;
 $("mapFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f&&mapTarget)setCustom(mapTarget,f,f.name).catch(err=>status("No se pudo leer "+f.name+": "+err.message));};
-function select(id){sel=id;if(MBAR){const g=GROUPS.find(g=>g.id===id);if(g)MBAR.set('fl',{label:'Editar '+g.name.toLowerCase()+' en filterLab'});}if(solo&&solo!==id){setSolo(id);return;}buildTabs();buildParams();
+function select(id){sel=id;if(solo&&solo!==id){setSolo(id);return;}buildTabs();buildParams();
   document.querySelectorAll(".map").forEach(m=>m.classList.toggle("sel",m.dataset.id===id));if(view==="flat")drawFlat();}
 $("resetMap").onclick=()=>{P[sel]=deep(DEF[sel]);buildParams();schedule(true);};
 const ICON={
@@ -678,14 +678,37 @@ async function editInFilter(g){
   try{const c=CUSTOM[g.id];let blob,graph=null;
     if(c&&c.graph&&c.orig){blob=c.orig;graph=c.graph;}
     else{await new Promise(r=>setTimeout(r,20));const m=renderAt(sz);blob=await toPng(mapData(m,g.id,"blender"),m.W,m.H);PENDING[g.id]=blob;}
-    await EzLab.send("filter",EzLab.recipe(graph?{filterlab:{graph}}:{}),{image:blob,from:"materia",reply:{map:g.id,label:g.name,file:matName()+"_"+g.file}});
+    const session=await snapshot();
+    await EzLab.send("filter",EzLab.recipe(graph?{filterlab:{graph}}:{}),{image:blob,from:"materia",sameTab:true,
+      reply:{map:g.id,label:g.name,file:matName()+"_"+g.file,orig:c&&c.orig?c.orig:blob,session}});
     status(g.name+" abierto en filterLab. Cuando lo tengas, tocá “Volver a Materia” allá y se actualiza acá.");}
   catch(e){status("No se pudo abrir filterLab: "+(e&&e.message||e));}
 }
-/* Barra común de ezpatterns.app: las tres herramientas y, a la vista, mandar el mapa elegido a filterLab. */
-var MBAR=window.EzLab&&EzLab.bar?EzLab.bar({current:'materia',actions:[
-  {id:'fl',label:'Editar mapa en filterLab',title:'Abre el mapa elegido en filterLab; con “Volver a Materia” vuelve solo a este mapa',onClick:()=>editInFilter(GROUPS.find(g=>g.id===sel))}]}):null;
-if(MBAR){const g=GROUPS.find(g=>g.id===sel);if(g)MBAR.set('fl',{label:'Editar '+g.name.toLowerCase()+' en filterLab'});}
+/* Botón común "Enviar a…" (lib/ezlab.js), arriba a la derecha: el mapa elegido a filterLab, o el diseño de vuelta a ezPatterns. */
+var SENDM=window.EzLab&&EzLab.sendMenu?EzLab.sendMenu({items:[
+  {id:"ezpatterns",label:"ezPatterns",onClick:()=>{if(CHAIN&&CHAIN.ezpatterns&&CHAIN.ezpatterns.code)location.href="/?c="+CHAIN.ezpatterns.code;}},
+  {id:"filter",label:"filterLab",onClick:()=>editInFilter(GROUPS.find(g=>g.id===sel))}],onOpen:syncSend}):null;
+function syncSend(){if(!SENDM)return;const ez=!!(CHAIN&&CHAIN.ezpatterns&&CHAIN.ezpatterns.code),g=GROUPS.find(g=>g.id===sel);
+  SENDM.set("ezpatterns",{disabled:!ez,hint:ez?"Volver a editar el diseño original":"Solo si la imagen vino de ezPatterns"});
+  SENDM.set("filter",{hint:"Editar "+(g?g.name.toLowerCase():"el mapa")+" con nodos y volver"});}
+if(SENDM)document.querySelector(".rcol").prepend(SENDM.el); // el menú se completa al abrirlo (syncSend)
+/* Sesión de Materia: como el pase a filterLab es en la misma pestaña, se guarda todo (imagen base, mapas propios,
+   parámetros) y viaja con el pase; al volver se rearma igual y el mapa editado entra como Imagen propia. */
+const pngOf=c=>new Promise(r=>c.toBlob(r,"image/png"));
+async function snapshot(){
+  const custom={};for(const id in CUSTOM){const c=CUSTOM[id];custom[id]={blob:await pngOf(c.canvas),name:c.name,graph:c.graph||null,orig:c.orig||null};}
+  return {v:1,src:srcCanvas?await pngOf(srcCanvas):null,srcName,srcMeta:$("srcMeta").textContent,params:deep(P),name:$("matName").value,
+    target:k0(),size:$("size").value,chain:CHAIN,ezCode:$("ezCode").value,custom,sel,solo};
+}
+async function restore(S){
+  if(S.src)await loadSource(S.src,S.srcName,{seamless:!(S.params.tile&&S.params.tile.on)});
+  mergeParams(P,S.params);for(const k in extCache)delete extCache[k];
+  for(const id in S.custom||{}){const c=S.custom[id];const {canvas}=await toCanvas(c.blob);CUSTOM[id]={canvas,name:c.name,graph:c.graph,orig:c.orig};}
+  $("matName").value=S.name||$("matName").value;if(S.target in TARGETS){$("target").value=S.target;$("target").onchange();}
+  if([...$("size").options].some(o=>o.value===S.size))$("size").value=S.size;
+  CHAIN=S.chain||null;$("srcMeta").textContent=S.srcMeta||srcLabel;$("ezCode").value=S.ezCode||"";
+  buildParams();select(S.sel||"albedo");if(S.solo)setSolo(S.solo);schedule(true);
+}
 EzLab.onReturn(async(pl,r)=>{
   if(!r||!GROUPS.some(g=>g.id===r.map)||!pl||!pl.image)return;
   const orig=(CUSTOM[r.map]&&CUSTOM[r.map].orig)||PENDING[r.map]||null;
@@ -1185,7 +1208,12 @@ buildMaps();buildTabs();buildParams();initThree();select("albedo");
 $("soloTag").onclick=()=>setSolo(null);
 (async()=>{
   const inc=await EzLab.receive();
-  if(inc&&inc.recipe){try{await openRecipe(inc.recipe,inc.image);}catch(e){status("No se pudo abrir lo que llegó: "+(e&&e.message||e));}}
+  if(inc&&inc.back&&inc.back.session&&inc.image){const r=inc.back;
+    try{await restore(r.session);const orig=(CUSTOM[r.map]&&CUSTOM[r.map].orig)||r.orig||null;
+      await setCustom(r.map,inc.image,"desde filterLab");CUSTOM[r.map].graph=(inc.data&&inc.data.graph)||null;CUSTOM[r.map].orig=orig;
+      select(r.map);status((r.label||"El mapa")+" actualizado desde filterLab.");}
+    catch(e){status("No se pudo volver de filterLab: "+(e&&e.message||e));}}
+  else if(inc&&inc.recipe){try{await openRecipe(inc.recipe,inc.image);}catch(e){status("No se pudo abrir lo que llegó: "+(e&&e.message||e));}}
   if(!srcCanvas){await loadSource(genDefault(1024),"logo_en_piedra",{seamless:true});$("srcMeta").textContent="ejemplo: logo de ezPatterns sobre piedra · 1024×1024";}
   try{if(parent!==window)parent.postMessage({type:"materia:ready",version:"2.3"},"*");if(opener)opener.postMessage({type:"materia:ready",version:"2.1"},"*");}catch(e){}
 })();
