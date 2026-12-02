@@ -458,6 +458,7 @@ button, input, select { font: inherit; color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
+<script src="/lib/ezlab.js"></script>
 </head>
 <body>
 
@@ -481,6 +482,8 @@ button, input, select { font: inherit; color: inherit; }
         <div class="cfg-menu" id="cfgMenu" role="menu" hidden>
           <button type="button" role="menuitem" id="btnCode"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/></svg><span data-t="mcode">Abrir código</span></button>
           <button type="button" role="menuitem" id="btnCodeCopy"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg><span data-t="mcopycode">Copiar código</span></button>
+          <button type="button" role="menuitem" id="btnSendMateria" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 17 9 5 9-5"/><path d="m3 12 9 5 9-5"/></svg><span data-t="msendmat">Enviar a Materia</span></button>
+          <button type="button" role="menuitem" id="btnSendFilter" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span data-t="msendfl">Enviar a filterLab</span></button>
           <button type="button" role="menuitem" id="btnRestore"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span data-t="mrestore">Restaurar</span></button>
           <div class="cfg-lang"><button type="button" id="mlang-es" lang="es"><span class="flag"><svg viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg></span>Español</button><button type="button" id="mlang-en" lang="en"><span class="flag"><svg viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="2"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg></span>English</button></div>
           <div class="cfg-foot">
@@ -696,7 +699,7 @@ const EN = {
   'Borde': 'Edge', 'Celda': 'Cell', 'Celdas': 'Cells', 'Curvas': 'Curves', 'Empalme': 'Seam', 'Escala': 'Scale', 'Fondo': 'Background', 'Fundido': 'Blend', 'Giro al azar': 'Random turn', 'Grosor': 'Thickness', 'Horizontal': 'Horizontal', 'Interletra': 'Tracking', 'Junta': 'Joint', 'Largo': 'Length', 'Manchas': 'Blotches', 'Mayúsculas': 'Uppercase', 'Onda': 'Wave', 'Opacidad': 'Opacity', 'Rayas': 'Streaks', 'Repeticiones': 'Repeats', 'Tamaño': 'Size', 'Tinta': 'Ink', 'Tipo': 'Type', 'Tono': 'Tone', 'Usar tinta': 'Use ink', 'Variación': 'Variation', 'Vertical': 'Vertical'
 };
 const EN_STATIC = {
-  sub: 'Procedural patterns', psget: 'Plugin for Photoshop', mload: 'Load settings', mcode: 'Open code', mcopycode: 'Copy code', mshare: 'Share', mpng: 'Download PNG', mpat: 'Download .pat', mcopy: 'Copy image', msave: 'Save settings', mrestore: 'Reset', mhelp: 'Help', mterms: 'Terms', mpriv: 'Privacy',
+  sub: 'Procedural patterns', psget: 'Plugin for Photoshop', mload: 'Load settings', mcode: 'Open code', mcopycode: 'Copy code', msendmat: 'Send to Materia', msendfl: 'Send to filterLab', mshare: 'Share', mpng: 'Download PNG', mpat: 'Download .pat', mcopy: 'Copy image', msave: 'Save settings', mrestore: 'Reset', mhelp: 'Help', mterms: 'Terms', mpriv: 'Privacy',
   tab1: 'Layer 1', tab2: 'Layer 2', tab3: 'Filters', tab4: 'Layer 3', canvas: 'Canvas', bg: 'Background', transparent: 'Transparent background',
   ps: 'In Photoshop', pstip: 'Open the PNG and go to <b>Edit › Define Pattern</b>. Then use it in a <b>Pattern Fill</b> layer or in <b>Layer Style › Pattern Overlay</b>, with Multiply or Overlay blend mode. With a transparent background you get only the ink, ideal for masks.',
   tiled: 'Preview', guides: 'Edges', busy: 'generating…',
@@ -3960,7 +3963,9 @@ const P = L => {
   for (const [k, v] of Object.entries(defaults(L.style))) if (!(k in cur)) cur[k] = v;
   return cur;
 };
-const persist = () => { try { localStorage.setItem('tramas.v2', JSON.stringify(state)); } catch (e) {} };
+// /?engine: otra herramienta de ezpatterns.app usa este motor en un iframe oculto (lib/ezlab.js); no guarda nada.
+const ENGINE_MODE = /[?&]engine\b/.test(location.search);
+const persist = () => { if (ENGINE_MODE) return; try { localStorage.setItem('tramas.v2', JSON.stringify(state)); } catch (e) {} };
 const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 
 const work = document.createElement('canvas');
@@ -4931,7 +4936,7 @@ function pushHistory() {
   hpos = hist.length - 1; updHist(); saveHist();
 }
 function recordHistory() { if (restoring) return; clearTimeout(histTimer); histTimer = setTimeout(pushHistory, 400); }
-function saveHist() { try { sessionStorage.setItem('tramas.hist', JSON.stringify({ hist, hpos })); } catch (e) {} }
+function saveHist() { if (ENGINE_MODE) return; try { sessionStorage.setItem('tramas.hist', JSON.stringify({ hist, hpos })); } catch (e) {} }
 function updHist() { $('btnUndo').disabled = hpos <= 0; $('btnRedo').disabled = hpos >= hist.length - 1; }
 function goHist(d) {
   if (histTimer) { clearTimeout(histTimer); pushHistory(); }
@@ -5683,6 +5688,8 @@ $('btnPinList').addEventListener('click', showPinList);
 // Cada cambio publicado suma una entrada arriba de todo (versión, fecha y hora de Buenos Aires, cambios).
 // p: true = cambio del modo Pinterest (/p/), solo se muestra ahí.
 const CHANGELOG = [
+  { v: '0.12.7', d: '2026-12-02 09:00', items: [
+    { es: 'Config: Enviar a Materia y Enviar a filterLab abren esas herramientas con el código del diseño (se vuelve a generar allá, no viaja la imagen).', en: 'Settings: Send to Materia and Send to filterLab open those tools with the design code (it is regenerated there; the image does not travel).' } ] },
   { v: '0.12.6', d: '2026-11-16 00:15', items: [
     { p: true, es: 'Librería: al abrir un pin aparecen Descargar IG, Copiar IG (recorte 4:5 de 1024x1280 del mismo pin, sin subir nada) y Copiar texto IG (título, descripción, link en la bio, código y hashtags).' } ] },
   { v: '0.12.5', d: '2026-11-15 15:10', items: [
@@ -5986,6 +5993,16 @@ async function openCode(code) {
     toast(L2('Diseño abierto: ', 'Design opened: ') + code);
   } catch (e) { toast(L2('No encontré el diseño ', 'Design not found: ') + code); }
 }
+// Enviar a Materia / filterLab (solo en ezpatterns.app, con lib/ezlab.js): pasa el código del diseño, no la imagen;
+// la otra herramienta lo vuelve a generar con este mismo motor.
+if (window.EzLab) for (const [id, target, es, en] of [['btnSendMateria', 'materia', 'Abriendo Materia…', 'Opening Materia…'], ['btnSendFilter', 'filter', 'Abriendo filterLab…', 'Opening filterLab…']]) {
+  $(id).hidden = false;
+  $(id).addEventListener('click', () => {
+    if (state.layers.some((L, i) => state['layer' + (i + 1) + 'On'] && L.style === 'image')) toast(L2('Ojo: la imagen que cargaste no viaja, solo el código.', 'Note: your loaded image does not travel, only the code.'));
+    else toast(L2(es, en));
+    EzLab.send(target, EzLab.recipe({ ezpatterns: { code: designCode() } }), { from: 'ezpatterns' }).catch(e => toast(String(e && e.message || e)));
+  });
+}
 $('btnCodeCopy').addEventListener('click', () => {
   const c = designCode(), fb = () => prompt(L2('Copiá el código:', 'Copy the code:'), c);
   try { navigator.clipboard.writeText(c).then(() => toast(L2('Código copiado', 'Code copied')), fb); } catch (e) { fb(); }
@@ -6249,6 +6266,10 @@ draw();
 setTimeout(buildThumbs, 50);
 try { const h = JSON.parse(sessionStorage.getItem('tramas.hist') || 'null'); if (h && Array.isArray(h.hist) && h.hist[h.hpos] === snap()) { hist = h.hist; hpos = h.hpos; updHist(); } } catch (e) {}
 pushHistory();
+// Motor para las otras herramientas de ezpatterns.app (lib/ezlab.js lo usa desde un iframe oculto).
+// render dibuja sin las imágenes que el usuario tenga cargadas acá, igual que al abrir un código.
+window.ezEngine = { version: APP_VERSION, normalizeState, parseCode, designCode,
+  render(canvas, cfg) { const keep = IMAGES.slice(); IMAGES.fill(null); try { renderTo(canvas, cfg); } finally { keep.forEach((v, i) => { IMAGES[i] = v; }); } } };
 })();
 </script>
 

@@ -475,6 +475,7 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
             <button role="menuitem" id="exportBtn" title="PNG de lo que se ve en la vista previa (sin las capas pineadas), en resolución completa. Con Shift: más formatos y opciones"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="m2.5 11 3.5-3.5 3 3 2-2 2.5 2.5"/></svg>Exportar PNG</button>
             <button role="menuitem" id="psdAllBtn" title="Un .psd con cada nodo como capa"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m8 2 6 3-6 3-6-3z"/><path d="m2 8 6 3 6-3M2 11l6 3 6-3"/></svg>Exportar lote PSD</button>
             <button role="menuitem" data-for="batchIn" title="Aplica el grafo a varias imágenes y las guarda en un .zip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4.5" y="2" width="9.5" height="9.5" rx="1"/><path d="M2 4.5v9.5h9.5"/></svg>Exportar lote ZIP…</button>
+            <button role="menuitem" id="sendMateriaBtn" title="Abre Materia con la salida como imagen base. Si la imagen vino de ezPatterns, viaja también su código" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m8 1.5-6 3.2 6 3.2 6-3.2z"/><path d="m2 8 6 3.2L14 8M2 11.3l6 3.2 6-3.2"/></svg>Enviar a Materia</button>
           </div>
         </div>
         <button class="ib" id="orient" title="Cambiar a paneles arriba y abajo" aria-label="Cambiar orientación de paneles"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.5" width="12" height="11" rx="1"/><path d="M8 2.5v11"/></svg></button>
@@ -545,6 +546,7 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="/lib/ezlab.js"></script>
 <script>
 "use strict";
 const SOFTA=`float softA(vec2 c,float r){if(r<.5)return texture(u_t0,c).a;float s=0.,ws=0.;for(int i=0;i<64;i++){float fi=float(i)+.5;float rr=sqrt(fi/64.)*r*1.6;float an=fi*2.39996;vec2 o=vec2(cos(an),sin(an))*rr/u_res;float w=exp(-2.*rr*rr/(r*r));s+=texture(u_t0,c+o).a*w;ws+=w;}return s/ws;}
@@ -2739,7 +2741,9 @@ async function saveFile(name,blob){const dl=await dlPromise;
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);toast('Descargado: '+name);}
 function loadImageFile(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(url),1000);};im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('No se pudo leer la imagen'));};im.src=url;});}
 function freeImageIfUnused(rec){if(!rec)return;for(const v of images.values())if(v===rec)return;if(typeof configs!=='undefined'&&configs.some(c=>(c.imgs||[]).includes(rec)))return;gl.deleteTexture(rec.tex);}
-async function setNodeImage(uid,file){
+/* Receta común (lib/ezlab.js): de dónde vino la imagen. Si se carga otra imagen deja de valer. */
+let CHAIN=null;
+async function setNodeImage(uid,file){CHAIN=null;
   if(!file||!file.type.startsWith('image/')){toast('Ese archivo no es una imagen');return;}
   try{const im=await loadImageFile(file);const rec=makeSourceTex(im);rec.name=file.name.replace(/\.[^.]+$/,'');const old=images.get(uid);images.set(uid,rec);freeImageIfUnused(old);
     pushHistory();buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast(`Imagen cargada: ${rec.w}×${rec.h} px`);}catch(e){toast(e.message);}
@@ -2881,6 +2885,20 @@ $('#exGo').onclick=async()=>{dlg.close();const n=byId(+expState.node)||outputNod
   catch(err){busy(false);renderPreview();toast('Error al exportar: '+err.message);}};
 {const quickPNG=$('#exportBtn').onclick;$('#exportBtn').onclick=e=>(e&&(e.shiftKey||e.altKey))?openExport(previewUid&&byId(previewUid)?previewUid:null):quickPNG();}
 $('#copyBtn').onclick=()=>copyNode(previewUid&&byId(previewUid)?previewUid:outputNode().uid);
+/* Enviar a Materia: la salida en resolución del documento + la receta (código de ezPatterns si lo hay + este grafo). */
+if(window.EzLab){$('#sendMateriaBtn').hidden=false;$('#sendMateriaBtn').onclick=async()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para enviar');return;}
+  const {W,H}=expDims();try{busy(true,'Preparando para Materia…');await nextFrame();const c=pixelsToCanvas(nodePixels(o.uid,W,H),W,H);const blob=await encodeCanvas(c,'image/png');busy(false);renderPreview();
+    await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:blob,from:'filterlab'});toast('Abriendo Materia…');}
+  catch(e){busy(false);renderPreview();toast('No se pudo enviar: '+(e&&e.message||e));}};}
+/* Lo que llega de ezPatterns u otra herramienta: el diseño de ezPatterns se vuelve a generar con su motor. */
+async function receiveRecipe(){if(!window.EzLab)return;const inc=await EzLab.receive();if(!inc||!inc.recipe)return;const r=inc.recipe;
+  try{if(r.filterlab&&r.filterlab.graph)loadGraph(r.filterlab.graph);
+    let file=null,label='';
+    if(r.ezpatterns){busy(true,'Generando con ezPatterns…');const E=await EzLab.ezpatterns();const cv=await E.render(r.ezpatterns,1024);label=E.describe(r.ezpatterns);file=await EzLab.toFile(cv,'ezpatterns_'+label+'.png');}
+    else if(inc.image)file=await EzLab.toFile(inc.image,'imagen.png');
+    busy(false);if(file){let n=primaryImageNode();if(!n)n=addFromLibrary('image');await setNodeImage(n.uid,file);}
+    CHAIN=EzLab.recipe(r);toast(r.ezpatterns?'Diseño de ezPatterns ('+label+') en el nodo Imagen':'Receta abierta');}
+  catch(e){busy(false);toast('No se pudo abrir lo que llegó: '+(e&&e.message||e));}}
 $('#psdAllBtn').onclick=()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para exportar');return;}
   const keep={node:expState.node,fmt:expState.fmt,layers:expState.layers};expState.node=o.uid;expState.fmt='psd';
   expState.layers=G.nodes.filter(m=>m.type!=='output'&&!NT[m.type].tiny).map(m=>String(m.uid));
@@ -3063,6 +3081,7 @@ function boot(){
   loadGraph(location.hash==='#demo'?BUILTIN_G[0].g:chainGraph([]));
   const p=primaryImageNode();const rec=makeSourceTex(sampleImage());rec.name='ejemplo';images.set(p.uid,rec);
   hist=[];hi=-1;pushHistory();buildGraphDOM();scheduleRender();initConfigs();
+  receiveRecipe();
   window.__taller={setNodeImage,docSize,showView,importFiles,saveCfgZip,openConfig,get configs(){return configs;},G,NT,evaluate,images,frameAll,errs,addNode,connect,buildGraphDOM,enterPaint,exitPaint,paintData,serialize,loadGraph,undo,redo,pushHistory,scheduleRender,ptool};
 }
 (document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(boot);
