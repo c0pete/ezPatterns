@@ -191,7 +191,7 @@
 
 
   /* ---------- Botón "Enviar a…" (el mismo en las tres herramientas) ----------
-     EzLab.sendMenu({ lang, items:[{id, label, hint, disabled, onClick}], onOpen }) → { el, set(id, cambios) }.
+     EzLab.sendMenu({ lang, items:[{id, label, hint, disabled, onClick}], onOpen, height, radius }) → { el, set(id, cambios) }.
      Devuelve el botón con su menú; cada página lo pone arriba a la derecha. Se ve igual en todas: trae su propio estilo. */
   const ICON_SEND = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
   const ICON_TOOL = {
@@ -205,7 +205,7 @@
       st.textContent = `
 .ezsend{position:relative;display:inline-flex;flex:none;font:500 13px/1.2 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none}
 .ezsend *{box-sizing:border-box}
-.ezsend>.ezs-btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 12px;border-radius:9px;border:1px solid #f2cf3a;background:#f2cf3a;color:#16150f;font-family:inherit;font-weight:600;font-size:13px;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.ezsend>.ezs-btn{display:inline-flex;align-items:center;gap:7px;height:var(--ezsend-h,36px);padding:0 14px 0 12px;border-radius:var(--ezsend-r,9px);border:1px solid var(--ezsuite,#e0991c);background:var(--ezsuite,#e0991c);color:#1a1c20;font-family:inherit;font-weight:600;font-size:13px;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 1px 0 rgba(0,0,0,.08)}
 .ezsend>.ezs-btn:hover{filter:brightness(1.06)}
 .ezsend>.ezs-btn .ezs-car{margin-left:1px;opacity:.7;transition:transform .15s}
 .ezsend>.ezs-btn[aria-expanded="true"] .ezs-car{transform:rotate(180deg)}
@@ -214,7 +214,7 @@
 .ezsend .ezs-it{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:2px 8px;width:100%;padding:8px 10px 8px 6px;border:0;border-radius:8px;background:none;color:#e9ebed;text-align:left;cursor:pointer;font:inherit}
 .ezsend .ezs-it:hover:not(:disabled),.ezsend .ezs-it:focus-visible{background:#24282b;outline:none}
 .ezsend .ezs-it:disabled{cursor:default;opacity:.45}
-.ezsend .ezs-ic{grid-row:span 2;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#24282b;color:#f2cf3a}
+.ezsend .ezs-ic{grid-row:span 2;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#24282b;color:var(--ezsuite,#e0991c)}
 .ezsend .ezs-l{font-weight:600}
 .ezsend .ezs-h{font-size:11.5px;color:#9aa1a7;font-weight:400}
 @media (max-width:560px){.ezsend>.ezs-btn .ezs-tx{display:none}.ezsend>.ezs-btn{padding:0 10px}}`;
@@ -222,6 +222,9 @@
     }
     const en = o.lang === 'en';
     const el = document.createElement('div'); el.className = 'ezsend';
+    // Mismo color en toda la suite (el amarillo de ezPatterns); alto y radio se ajustan a los botones de cada página.
+    if (o.height) el.style.setProperty('--ezsend-h', o.height + 'px');
+    if (o.radius) el.style.setProperty('--ezsend-r', o.radius + 'px');
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'ezs-btn';
     btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = ICON_SEND + '<span class="ezs-tx">' + (en ? 'Send to…' : 'Enviar a…') + '</span><svg class="ezs-car" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';

@@ -112,7 +112,8 @@ button, input, select { font: inherit; color: inherit; }
 .kb { margin-left: auto; padding-left: 18px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
 @media (hover: none) { .kb { display: none; } }
 #dlMenu button svg { width: 18px; height: 18px; flex: none; }
-.icon-btn.dl-btn { width: auto; padding: 0 8px 0 10px; display: inline-flex; align-items: center; gap: 4px; }
+.icon-btn.dl-btn { width: auto; padding: 0 8px 0 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+@media (max-width: 760px) { .icon-btn.dl-btn .dl-tx { display: none; } }
 .cfg-foot { border-top: 1px solid var(--line); margin-top: 4px; padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 4px; }
 .cfg-links { display: flex; gap: 6px; font-size: 12px; color: var(--muted); }
 .cfg-links .ver-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--muted); cursor: pointer; }
@@ -493,7 +494,7 @@ button, input, select { font: inherit; color: inherit; }
       <input type="file" id="cfgFile" accept=".json,application/json" hidden>
       <button class="icon-btn" id="btnContact" type="button" hidden></button>
       <div class="dlsel">
-        <button type="button" class="icon-btn primary dl-btn" id="btnDl" aria-haspopup="true" aria-expanded="false" data-tip="Descargar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button type="button" class="icon-btn primary dl-btn" id="btnDl" aria-haspopup="true" aria-expanded="false" data-tip="Descargar"><span class="dl-tx" data-t="mexport">Exportar</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <div class="cfg-menu" id="dlMenu" role="menu" hidden>
           <button type="button" role="menuitem" id="btnDownload"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span data-t="mpng">Descargar PNG</span><kbd class="kb" data-kb="Mod+S"></kbd></button>
           <button type="button" role="menuitem" id="btnPat"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v9"/><path d="m8 7.5 4 4 4-4"/><text x="12" y="22.5" text-anchor="middle" fill="currentColor" stroke="none" font-size="8.5" font-weight="700" font-family="IBM Plex Sans, Arial, sans-serif" letter-spacing=".3">PAT</text></svg><span data-t="mpat">Descargar .pat</span><kbd class="kb" data-kb="Mod+Shift+S"></kbd></button>
@@ -697,7 +698,7 @@ const EN = {
   'Borde': 'Edge', 'Celda': 'Cell', 'Celdas': 'Cells', 'Curvas': 'Curves', 'Empalme': 'Seam', 'Escala': 'Scale', 'Fondo': 'Background', 'Fundido': 'Blend', 'Giro al azar': 'Random turn', 'Grosor': 'Thickness', 'Horizontal': 'Horizontal', 'Interletra': 'Tracking', 'Junta': 'Joint', 'Largo': 'Length', 'Manchas': 'Blotches', 'Mayúsculas': 'Uppercase', 'Onda': 'Wave', 'Opacidad': 'Opacity', 'Rayas': 'Streaks', 'Repeticiones': 'Repeats', 'Tamaño': 'Size', 'Tinta': 'Ink', 'Tipo': 'Type', 'Tono': 'Tone', 'Usar tinta': 'Use ink', 'Variación': 'Variation', 'Vertical': 'Vertical'
 };
 const EN_STATIC = {
-  sub: 'Procedural patterns', psget: 'Plugin for Photoshop', mload: 'Load settings', mcode: 'Open code', mcopycode: 'Copy code', msendmat: 'Send to Materia', msendfl: 'Send to filterLab', mshare: 'Share', mpng: 'Download PNG', mpat: 'Download .pat', mcopy: 'Copy image', msave: 'Save settings', mrestore: 'Reset', mhelp: 'Help', mterms: 'Terms', mpriv: 'Privacy',
+  sub: 'Procedural patterns', psget: 'Plugin for Photoshop', mload: 'Load settings', mcode: 'Open code', mcopycode: 'Copy code', msendmat: 'Send to Materia', msendfl: 'Send to filterLab', mexport: 'Export', mshare: 'Share', mpng: 'Download PNG', mpat: 'Download .pat', mcopy: 'Copy image', msave: 'Save settings', mrestore: 'Reset', mhelp: 'Help', mterms: 'Terms', mpriv: 'Privacy',
   tab1: 'Layer 1', tab2: 'Layer 2', tab3: 'Filters', tab4: 'Layer 3', canvas: 'Canvas', bg: 'Background', transparent: 'Transparent background',
   ps: 'In Photoshop', pstip: 'Open the PNG and go to <b>Edit › Define Pattern</b>. Then use it in a <b>Pattern Fill</b> layer or in <b>Layer Style › Pattern Overlay</b>, with Multiply or Overlay blend mode. With a transparent background you get only the ink, ideal for masks.',
   tiled: 'Preview', guides: 'Edges', busy: 'generating…',
@@ -6001,7 +6002,8 @@ if (window.EzLab) {
   };
   const mat = () => sendTo('materia', 'Abriendo Materia…', 'Opening Materia…'), fl = () => sendTo('filter', 'Abriendo filterLab…', 'Opening filterLab…');
   $('btnSendMateria').addEventListener('click', mat); $('btnSendFilter').addEventListener('click', fl);
-  if (EzLab.sendMenu) document.querySelector('header.top .actions').append(EzLab.sendMenu({ lang: LANG, items: [
+  // Orden desde la derecha: Exportar (pegado al margen) · Enviar a… · ajustes · plugin
+  if (EzLab.sendMenu) document.querySelector('header.top .actions .dlsel').before(EzLab.sendMenu({ lang: LANG, height: 38, radius: 8, items: [
     { id: 'filter', label: 'filterLab', hint: L2('Editar la imagen con nodos', 'Edit the image with nodes'), onClick: fl },
     { id: 'materia', label: 'Materia', hint: L2('Convertirla en material PBR', 'Turn it into a PBR material'), onClick: mat }
   ] }).el);
@@ -6245,11 +6247,12 @@ const cfgMenu = $('cfgMenu'), btnMenu = $('btnMenu');
 const dlMenu = $('dlMenu'), btnDl = $('btnDl');
 const openDl = open => { dlMenu.hidden = !open; btnDl.setAttribute('aria-expanded', String(open)); };
 btnDl.addEventListener('click', e => { e.stopPropagation(); openCfg(false); if (!PIN_MODE) { showShare(); return; } runPin(pinLogoOn); });
-// Fuera del modo Pinterest el botón amarillo es Compartir (flecha curva); descargar, copiar y .pat están dentro de esa ventana.
+// Fuera del modo Pinterest el botón amarillo es Exportar (flecha hacia abajo); descargar, copiar y .pat están dentro de esa ventana.
 // En /p el botón es solo el logo de Pinterest y abre directo la vista previa del pin (Librería, Copiar, Descargar JPG, PIN).
 if (PIN_MODE) { btnDl.innerHTML = SHARE_NETS.find(n => n[0] === 'Pinterest')[2]; btnDl.dataset.tip = 'Pinterest'; btnDl.setAttribute('aria-label', 'Pinterest'); btnDl.setAttribute('aria-haspopup', 'dialog'); btnDl.removeAttribute('aria-expanded'); }
-if (!PIN_MODE) { btnDl.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 17 5-5-5-5"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/></svg>';
-  btnDl.dataset.tip = L2('Compartir', 'Share'); btnDl.setAttribute('aria-label', L2('Compartir', 'Share')); btnDl.setAttribute('aria-haspopup', 'dialog'); btnDl.removeAttribute('aria-expanded'); }
+// Exportar con flecha hacia abajo, igual que en filterLab (abre la misma ventana de descargar, copiar y compartir).
+if (!PIN_MODE) { btnDl.innerHTML = '<span class="dl-tx">' + L2('Exportar', 'Export') + '</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>';
+  btnDl.dataset.tip = L2('Descargar, copiar o compartir', 'Download, copy or share'); btnDl.setAttribute('aria-label', L2('Exportar', 'Export')); btnDl.setAttribute('aria-haspopup', 'dialog'); btnDl.removeAttribute('aria-expanded'); }
 document.addEventListener('click', e => { if (!e.target.closest('.dlsel') || e.target.closest('.cfg-menu button')) openDl(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') openDl(false); });
 for (const l of ['es', 'en']) $('mlang-' + l).addEventListener('click', () => { openCfg(false); setLang(l); });
