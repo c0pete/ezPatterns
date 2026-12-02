@@ -180,7 +180,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
         <p class="note">En ezPatterns: ⚙ › Enviar a Materia, o ⚙ › Copiar código y pegalo acá (también sirve el link con ?c=). Materia genera la textura con el motor de ezPatterns, así que siempre sale igual que allá.</p>
         <textarea id="ezCode" rows="4" spellcheck="false" aria-label="Código de ezPatterns" placeholder='ezp1~g_…~c1do_…'></textarea>
         <div class="ezrow"><button class="btn" id="ezGo" type="button">Generar textura</button>
-          <select id="ezSize" aria-label="Tamaño de la textura de ezPatterns"><option value="512">512 px</option><option value="1024" selected>1024 px</option></select></div>
+          <select id="ezSize" aria-label="Tamaño de la textura de ezPatterns"><option value="512">512 px</option><option value="1024" selected>1024 px</option><option value="2048">2048 px</option></select></div>
         <p class="note" id="ezMsg" role="status"></p>
       </details>
     </section>
@@ -224,7 +224,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
         </button>
         <button class="hbtn" id="hPin" type="button" aria-pressed="false" title="Fijar en el 3D (también con doble clic en la miniatura)"></button>
-        <button class="hbtn" id="hCopy" type="button" title="Copiar este mapa (para pegarlo en filterLab u otra app)"></button>
+        <button class="hbtn" id="hFl" type="button" title="Editar este mapa en filterLab: el resultado vuelve solo a este mapa"></button>
+        <button class="hbtn" id="hCopy" type="button" title="Copiar este mapa (para pegarlo en otra app)"></button>
         <button class="hbtn" id="hDl" type="button" title="Descargar este mapa (PNG)"></button>
       </div>
       <div class="cfgbody" id="cfgBody">
@@ -645,6 +646,7 @@ const ICON={
   eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg>',
   pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.7l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>',
+  fl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><circle cx="15" cy="9" r="5.5"/><circle cx="12" cy="14.5" r="5.5"/></svg>',
   dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>'};
 /* Ver un mapa solo sobre el objeto 3D */
 let solo=null;
@@ -665,9 +667,27 @@ function buildMaps(){
       const f=e.dataTransfer.files[0];if(f&&/^image\//.test(f.type)){select(g.id);setCustom(g.id,f,f.name);}});
     host.appendChild(d);});
 }
-$("hPin").innerHTML=ICON.pin;$("hCopy").innerHTML=ICON.copy;$("hDl").innerHTML=ICON.dl;
+$("hPin").innerHTML=ICON.pin;$("hFl").innerHTML=ICON.fl;$("hCopy").innerHTML=ICON.copy;$("hDl").innerHTML=ICON.dl;
 $("hPin").onclick=()=>setSolo(solo===sel?null:sel);
-$("hCopy").onclick=()=>copyMap(GROUPS.find(g=>g.id===sel));$("hDl").onclick=()=>downloadOne(GROUPS.find(g=>g.id===sel));
+$("hCopy").onclick=()=>copyMap(GROUPS.find(g=>g.id===sel));$("hFl").onclick=()=>editInFilter(GROUPS.find(g=>g.id===sel));
+/* Ida y vuelta con filterLab: el mapa se abre allá y, al tocar "Volver a Materia", vuelve a este mismo mapa como Imagen propia.
+   Si el mapa ya venía de filterLab, se manda la imagen original con su grafo para seguir editándolo. */
+const PENDING={};
+async function editInFilter(g){
+  if(!srcCanvas)return;const sz=+$("size").value||0;status("Abriendo "+g.name.toLowerCase()+" en filterLab…");
+  try{const c=CUSTOM[g.id];let blob,graph=null;
+    if(c&&c.graph&&c.orig){blob=c.orig;graph=c.graph;}
+    else{await new Promise(r=>setTimeout(r,20));const m=renderAt(sz);blob=await toPng(mapData(m,g.id,"blender"),m.W,m.H);PENDING[g.id]=blob;}
+    await EzLab.send("filter",EzLab.recipe(graph?{filterlab:{graph}}:{}),{image:blob,from:"materia",reply:{map:g.id,label:g.name,file:matName()+"_"+g.file}});
+    status(g.name+" abierto en filterLab. Cuando lo tengas, tocá “Volver a Materia” allá y se actualiza acá.");}
+  catch(e){status("No se pudo abrir filterLab: "+(e&&e.message||e));}
+}
+EzLab.onReturn(async(pl,r)=>{
+  if(!r||!GROUPS.some(g=>g.id===r.map)||!pl||!pl.image)return;
+  const orig=(CUSTOM[r.map]&&CUSTOM[r.map].orig)||PENDING[r.map]||null;
+  await setCustom(r.map,pl.image,"desde filterLab");CUSTOM[r.map].graph=pl.graph||null;CUSTOM[r.map].orig=orig||null;
+  select(r.map);status(GROUPS.find(g=>g.id===r.map).name+" actualizado desde filterLab.");
+});$("hDl").onclick=()=>downloadOne(GROUPS.find(g=>g.id===sel));
 function copyMap(g){
   if(!srcCanvas)return;
   if(!navigator.clipboard||!window.ClipboardItem){status("Este navegador no deja copiar imágenes. Usá PNG y arrastrá el archivo.");return;}
@@ -714,7 +734,8 @@ addEventListener("paste",e=>{
 /* ================= ezPatterns: pegar el código (ajustes .json) y generar con su motor ================= */
 let ezLast=null,CHAIN=null; // CHAIN: receta ezlab.recipe que trajo esta imagen (se guarda con la receta de Materia)
 const isEz=j=>!!EzLab.ezBlock(j);
-async function runEz(j,quiet,size){
+/* graph: grafo de filterLab que se vuelve a aplicar encima (cadena ezPatterns → filterLab), al mismo tamaño */
+async function runEz(j,quiet,size,graph){
   const box=$("ezMsg");
   try{
     const block=EzLab.ezBlock(j);
@@ -723,21 +744,27 @@ async function runEz(j,quiet,size){
     const E=await EzLab.ezpatterns(),cv=await E.render(block,size||+$("ezSize").value);ezLast=block;
     // ezPatterns puede dar fondo transparente: se aplana sobre blanco para la base
     const flat=document.createElement("canvas");flat.width=cv.width;flat.height=cv.height;const fx=flat.getContext("2d");fx.fillStyle="#fff";fx.fillRect(0,0,cv.width,cv.height);fx.drawImage(cv,0,0);
-    const st=E.describe(block),code=E.code(block);
-    await loadSource(flat,"ezpatterns_"+st,{seamless:true});CHAIN=EzLab.recipe({ezpatterns:{code}});
+    const st=E.describe(block),code=E.code(block);let src=flat;
+    if(graph){box.textContent="Aplicando el grafo de filterLab…";const png=await new Promise(r=>flat.toBlob(r,"image/png"));src=await (await EzLab.filterlab()).render(graph,png);}
+    await loadSource(src,"ezpatterns_"+st+(graph?"_filterlab":""),{seamless:true});CHAIN=EzLab.recipe(graph?{ezpatterns:{code},filterlab:{graph}}:{ezpatterns:{code}});
     $("ezCode").value=code;
-    $("srcMeta").textContent="ezPatterns · "+st+" · "+cv.width+"×"+cv.height+" (ya tilea)";box.textContent=quiet?box.textContent:"Listo. Cambiá el código y volvé a generar cuando quieras.";
+    $("srcMeta").textContent="ezPatterns"+(graph?" + filterLab":"")+" · "+st+" · "+cv.width+"×"+cv.height+" (ya tilea)";box.textContent=quiet?box.textContent:"Listo. Cambiá el código y volvé a generar cuando quieras.";
   }catch(e){box.textContent="No se pudo generar: "+(e&&e.message||e);}
 }
 /* Receta común de ezpatterns.app (ezlab.recipe): ezPatterns se regenera; si viene de filterLab llega también su imagen. */
 async function openRecipe(r,image){
+  // ezPatterns + grafo de filterLab: se regenera todo acá (sirve para cualquier tamaño); la imagen queda de respaldo
+  if(r.ezpatterns&&r.filterlab&&r.filterlab.graph){$("ezBox").open=true;await runEz(r.ezpatterns,false,null,r.filterlab.graph);
+    if(CHAIN&&CHAIN.filterlab){CHAIN=EzLab.extend(r,{ezpatterns:CHAIN.ezpatterns});image=null;}}
   if(image){const name=(r.ezpatterns?"ezpatterns_":"")+"filterlab";await loadSource(image,name,{seamless:!!r.ezpatterns});CHAIN=EzLab.recipe(r);
     $("srcMeta").textContent=srcLabel+" · desde filterLab";}
-  else if(r.ezpatterns){$("ezBox").open=true;await runEz(r.ezpatterns);CHAIN=EzLab.extend(r,{ezpatterns:CHAIN&&CHAIN.ezpatterns});}
+  else if(r.ezpatterns&&!r.filterlab){$("ezBox").open=true;await runEz(r.ezpatterns);CHAIN=EzLab.extend(r,{ezpatterns:CHAIN&&CHAIN.ezpatterns});}
   if(r.materia&&r.materia.params){mergeParams(P,r.materia.params);buildParams();schedule(true);}
   status(r.filterlab?"Llegó desde filterLab (la receta con el grafo queda guardada en la de Materia).":"Llegó desde ezPatterns.");
 }
-$("ezGo").onclick=()=>runEz($("ezCode").value.trim()||"{}");
+// Mismo código que la cadena actual: se vuelve a pasar por el grafo de filterLab (por ejemplo, a otro tamaño)
+$("ezGo").onclick=()=>{const t=$("ezCode").value.trim()||"{}",b=EzLab.ezBlock(t);
+  const g=CHAIN&&CHAIN.filterlab&&CHAIN.ezpatterns&&b&&b.code===CHAIN.ezpatterns.code?CHAIN.filterlab.graph:null;runEz(t,false,null,g);};
 
 /* ================= 3D ================= */
 let three=null;const VIEWSHIFT={x:0,y:0};
@@ -931,13 +958,13 @@ function toJSON(opts={}){
     source:srcCanvas?{name:srcName,width:srcCanvas.width,height:srcCanvas.height}:null,
     target,conventions:{normal:TARGETS[target].normal,albedo:"sRGB",data:"linear",tileable:P.tile.on},
     maps:fileNames(target,name),preview:{displacement:P.height.disp},params:deep(P),
-    customMaps:Object.keys(CUSTOM).filter(id=>P[id].from==="custom").map(id=>({map:id,name:CUSTOM[id].name})),
+    customMaps:Object.keys(CUSTOM).filter(id=>P[id].from==="custom").map(id=>Object.assign({map:id,name:CUSTOM[id].name},CUSTOM[id].graph?{filterlab:{graph:CUSTOM[id].graph}}:{})),
     ...(CHAIN?{chain:EzLab.extend(CHAIN,{materia:{params:deep(P)}})}:{})};
 }
 function fromJSON(j){
   if(!j||typeof j!=="object")throw new Error("receta vacía");
   const params=j.format==="materia.material"?j.params:j;mergeParams(P,params);
-  if(j.chain&&EzLab.isRecipe(j.chain)&&j.chain.ezpatterns&&!j.chain.filterlab)runEz(j.chain.ezpatterns,true);
+  if(j.chain&&EzLab.isRecipe(j.chain)&&j.chain.ezpatterns)runEz(j.chain.ezpatterns,true,null,j.chain.filterlab&&j.chain.filterlab.graph||null);
   if(typeof j.name==="string")$("matName").value=slug(j.name);
   if(j.target in TARGETS){$("target").value=j.target;$("target").onchange();}
   buildParams();schedule(true);

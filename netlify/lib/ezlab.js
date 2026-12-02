@@ -14,9 +14,12 @@
    2) Pase entre herramientas (mismo origen): EzLab.send("materia" | "filter", receta, { image }) guarda la receta
       (y una imagen opcional, para cuando la fuente es una foto) en IndexedDB y abre la otra herramienta con
       #ezlab=<id>. La herramienta de destino llama a EzLab.receive() al arrancar.
+      Con opts.reply la herramienta de destino puede devolver el resultado a esta misma pestaña (EzLab.reply), por
+      ejemplo: Materia manda un mapa a filterLab y filterLab lo devuelve editado al mismo mapa.
 
    3) Motor de ezPatterns: EzLab.ezpatterns() carga ezPatterns en un iframe oculto (/?engine) y usa su propio
-      renderTo. No hay copia del motor: lo que cambie en ezPatterns lo ven las otras herramientas sin tocar nada. */
+      renderTo. No hay copia del motor: lo que cambie en ezPatterns lo ven las otras herramientas sin tocar nada.
+      EzLab.filterlab() hace lo mismo con filterLab (/filter/?engine) para volver a correr un grafo sobre una imagen. */
 (function () {
   'use strict';
   const FORMAT = 'ezlab.recipe', VERSION = 1;
@@ -36,7 +39,7 @@
   function ezBlock(x) {
     if (!x) return null;
     if (typeof x === 'string') {
-      const m = CODE_RE.exec(x); if (m) return { code: decodeURIComponent(m[0]).replace(/[\s]+$/, '') };
+      const m = CODE_RE.exec(x); if (m) return { code: m[0] }; // tal cual: el código ya viene escapado (%20…)
       try { return ezBlock(JSON.parse(x)); } catch (e) { return null; }
     }
     if (typeof x !== 'object') return null;
@@ -70,7 +73,7 @@
       // Limpieza: pases de más de un día que nadie abrió.
       const old = Date.now() - 864e5;
       s.openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if ((c.value && c.value.t || 0) < old) c.delete(); c.continue(); };
-      return s.put({ t: Date.now(), recipe: recipe(r), image: opts.image || null, from: opts.from || '' }, id);
+      return s.put({ t: Date.now(), recipe: recipe(r), image: opts.image || null, from: opts.from || '', reply: opts.reply ? Object.assign({ tab: TAB }, opts.reply) : null }, id);
     });
     const url = page + '#ezlab=' + id;
     const w = opts.sameTab ? null : window.open(url, '_blank');
@@ -84,29 +87,69 @@
       const v = await idb('readonly', s => s.get(m[1]));
       if (!v) return null;
       idb('readwrite', s => s.delete(m[1])).catch(() => {});
-      return { recipe: v.recipe, image: v.image || null, from: v.from || '' };
+      return { recipe: v.recipe, image: v.image || null, from: v.from || '', reply: v.reply || null };
     } catch (e) { return null; }
   }
 
-  /* ---------- Motor de ezPatterns (iframe oculto) ---------- */
-  let ezP = null;
-  function ezpatterns() {
-    if (ezP) return ezP;
-    ezP = new Promise((res, rej) => {
+  /* ---------- Devolver un resultado a la pestaña que lo pidió (BroadcastChannel) ---------- */
+  const TAB = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const bc = 'BroadcastChannel' in window ? new BroadcastChannel('ezlab') : null;
+  const handlers = [];
+  if (bc) bc.onmessage = async e => {
+    const m = e.data || {};
+    if (m.type === 'return' && m.to === TAB) {
+      bc.postMessage({ type: 'ack', to: m.from, id: m.id });
+      for (const h of handlers) { try { await h(m.payload, m.reply); } catch (err) { console.warn(err); } }
+    }
+  };
+  // Manda payload ({image, recipe, ...}) a la pestaña de reply.tab. Devuelve true si esa pestaña lo recibió.
+  function reply(r, payload) {
+    if (!bc || !r || !r.tab) return Promise.resolve(false);
+    const id = Math.random().toString(36).slice(2);
+    return new Promise(res => {
+      const t = setTimeout(() => { bc.removeEventListener('message', on); res(false); }, 1500);
+      function on(e) { const m = e.data || {}; if (m.type === 'ack' && m.to === TAB && m.id === id) { clearTimeout(t); bc.removeEventListener('message', on); res(true); } }
+      bc.addEventListener('message', on);
+      bc.postMessage({ type: 'return', to: r.tab, from: TAB, id, reply: r, payload });
+    });
+  }
+  function onReturn(fn) { handlers.push(fn); }
+
+  /* ---------- Motores en iframes ocultos (mismo origen) ---------- */
+  function engineFrame(page, global, name) {
+    return new Promise((res, rej) => {
       const f = document.createElement('iframe');
-      f.src = PAGES.ezpatterns + '?engine';
-      f.title = 'motor de ezPatterns'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
-      f.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:600px;border:0;visibility:hidden;pointer-events:none';
+      f.src = page + '?engine';
+      f.title = 'motor de ' + name; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+      f.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:800px;border:0;visibility:hidden;pointer-events:none';
       let tries = 0;
       const poll = () => {
-        let E = null; try { E = f.contentWindow && f.contentWindow.ezEngine; } catch (e) {}
-        if (E) return res(wrap(E, f));
-        if (++tries > 300) { ezP = null; f.remove(); return rej(new Error('no se pudo cargar el motor de ezPatterns')); }
+        let E = null; try { E = f.contentWindow && f.contentWindow[global]; } catch (e) {}
+        if (E) return res({ E, f });
+        if (++tries > 300) { f.remove(); return rej(new Error('no se pudo cargar el motor de ' + name)); }
         setTimeout(poll, 100);
       };
       f.onload = poll;
       document.body.appendChild(f);
     });
+  }
+  let flP = null;
+  // filterLab: render(graph, imagen) → Blob PNG con la salida del grafo, al tamaño de la imagen.
+  function filterlab() {
+    if (!flP) flP = engineFrame(PAGES.filter, 'filterEngine', 'filterLab').then(({ E }) => {
+      let q = Promise.resolve();
+      // De a uno por vez: el motor usa un solo grafo.
+      // El Blob se rehace en esta página: el del iframe es de otro realm y instanceof Blob da false acá.
+      const local = async b => new Blob([await b.arrayBuffer()], { type: b.type || 'image/png' });
+      return { render: (graph, image) => (q = q.catch(() => {}).then(() => E.render(graph, image)).then(local)) };
+    }).catch(e => { flP = null; throw e; });
+    return flP;
+  }
+
+  /* ---------- Motor de ezPatterns (iframe oculto) ---------- */
+  let ezP = null;
+  function ezpatterns() {
+    if (!ezP) ezP = engineFrame(PAGES.ezpatterns, 'ezEngine', 'ezPatterns').then(({ E, f }) => wrap(E, f)).catch(e => { ezP = null; throw e; });
     return ezP;
   }
   function wrap(E, frame) {
@@ -147,5 +190,5 @@
     return new Promise((res, rej) => x.toBlob(b => b ? res(new File([b], name, { type: 'image/png' })) : rej(new Error('no se pudo codificar la imagen')), 'image/png'));
   }
 
-  window.EzLab = { FORMAT, VERSION, PAGES, isRecipe, recipe, extend, ezBlock, send, receive, ezpatterns, toFile };
+  window.EzLab = { FORMAT, VERSION, PAGES, TAB, isRecipe, recipe, extend, ezBlock, send, receive, reply, onReturn, ezpatterns, filterlab, toFile };
 })();
