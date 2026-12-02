@@ -2886,7 +2886,7 @@ $('#exGo').onclick=async()=>{dlg.close();const n=byId(+expState.node)||outputNod
 {const quickPNG=$('#exportBtn').onclick;$('#exportBtn').onclick=e=>(e&&(e.shiftKey||e.altKey))?openExport(previewUid&&byId(previewUid)?previewUid:null):quickPNG();}
 $('#copyBtn').onclick=()=>copyNode(previewUid&&byId(previewUid)?previewUid:outputNode().uid);
 /* Enviar a Materia: la salida en resolución del documento + la receta (código de ezPatterns si lo hay + este grafo). */
-if(window.EzLab){$('#sendMateriaBtn').hidden=false;$('#sendMateriaBtn').onclick=async()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para enviar');return;}
+if(window.EzLab){$('#sendMateriaBtn').hidden=!!EzLab.bar;$('#sendMateriaBtn').onclick=async()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para enviar');return;}
   const {W,H}=expDims();try{busy(true,'Preparando para Materia…');await nextFrame();const c=pixelsToCanvas(nodePixels(o.uid,W,H),W,H);const blob=await encodeCanvas(c,'image/png');busy(false);renderPreview();
     await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:blob,from:'filterlab'});toast('Abriendo Materia…');}
   catch(e){busy(false);renderPreview();toast('No se pudo enviar: '+(e&&e.message||e));}};}
@@ -2899,6 +2899,10 @@ let RETURN=null;
       if(ok)toast('Listo: '+(RETURN.label||'el mapa')+' actualizado en Materia');
       else{toast('No encontré la pestaña de Materia: lo abro en una nueva');await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:blob,from:'filterlab'});}}
     catch(e){busy(false);renderPreview();toast('No se pudo mandar: '+(e&&e.message||e));}};}
+/* Barra común de ezpatterns.app: las tres herramientas y los pases a la vista (reemplaza al ítem del menú Exportar). */
+const FLBAR=window.EzLab&&EzLab.bar?EzLab.bar({current:'filter',actions:[
+  {id:'ret',label:'Volver a Materia',arrow:'←',primary:true,hidden:true,title:$('#returnBtn').title,onClick:()=>$('#returnBtn').onclick()},
+  {id:'mat',label:'Material en Materia',title:'Abre Materia con la salida como imagen base. Si la imagen vino de ezPatterns, viaja también su código',primary:true,onClick:()=>$('#sendMateriaBtn').onclick()}]}):null;
 /* Motor para las otras herramientas (lib/ezlab.js lo usa desde un iframe oculto en /filter/?engine):
    render(grafo, imagen) → PNG de la salida del grafo aplicado a esa imagen, a su tamaño. */
 const ENGINE_MODE=/[?&]engine\b/.test(location.search);
@@ -2917,7 +2921,7 @@ async function receiveRecipe(){if(!window.EzLab)return;const inc=await EzLab.rec
     else if(inc.image)file=await EzLab.toFile(inc.image,(inc.reply&&inc.reply.file||'imagen')+'.png');
     busy(false);if(file){let n=primaryImageNode();if(!n)n=addFromLibrary('image');await setNodeImage(n.uid,file);}
     CHAIN=EzLab.recipe(r);
-    if(inc.reply){RETURN=inc.reply;const b=$('#returnBtn');b.hidden=false;b.textContent='Volver a Materia · '+(inc.reply.label||'mapa');
+    if(inc.reply){RETURN=inc.reply;const b=$('#returnBtn'),lb='Volver a Materia · '+(inc.reply.label||'mapa');b.textContent=lb;if(FLBAR){FLBAR.set('ret',{hidden:false,label:lb});FLBAR.set('mat',{primary:false});}else b.hidden=false;
       toast((inc.reply.label||'El mapa')+' de Materia en el nodo Imagen. Editalo y tocá “Volver a Materia”.');}
     else toast(r.ezpatterns?'Diseño de ezPatterns ('+label+') en el nodo Imagen':'Receta abierta');}
   catch(e){busy(false);toast('No se pudo abrir lo que llegó: '+(e&&e.message||e));}}

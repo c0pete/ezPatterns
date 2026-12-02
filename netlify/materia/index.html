@@ -639,7 +639,7 @@ function customRow(g,h){
 }
 let mapTarget=null;
 $("mapFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f&&mapTarget)setCustom(mapTarget,f,f.name).catch(err=>status("No se pudo leer "+f.name+": "+err.message));};
-function select(id){sel=id;if(solo&&solo!==id){setSolo(id);return;}buildTabs();buildParams();
+function select(id){sel=id;if(MBAR){const g=GROUPS.find(g=>g.id===id);if(g)MBAR.set('fl',{label:'Editar '+g.name.toLowerCase()+' en filterLab'});}if(solo&&solo!==id){setSolo(id);return;}buildTabs();buildParams();
   document.querySelectorAll(".map").forEach(m=>m.classList.toggle("sel",m.dataset.id===id));if(view==="flat")drawFlat();}
 $("resetMap").onclick=()=>{P[sel]=deep(DEF[sel]);buildParams();schedule(true);};
 const ICON={
@@ -682,6 +682,10 @@ async function editInFilter(g){
     status(g.name+" abierto en filterLab. Cuando lo tengas, tocá “Volver a Materia” allá y se actualiza acá.");}
   catch(e){status("No se pudo abrir filterLab: "+(e&&e.message||e));}
 }
+/* Barra común de ezpatterns.app: las tres herramientas y, a la vista, mandar el mapa elegido a filterLab. */
+var MBAR=window.EzLab&&EzLab.bar?EzLab.bar({current:'materia',actions:[
+  {id:'fl',label:'Editar mapa en filterLab',title:'Abre el mapa elegido en filterLab; con “Volver a Materia” vuelve solo a este mapa',onClick:()=>editInFilter(GROUPS.find(g=>g.id===sel))}]}):null;
+if(MBAR){const g=GROUPS.find(g=>g.id===sel);if(g)MBAR.set('fl',{label:'Editar '+g.name.toLowerCase()+' en filterLab'});}
 EzLab.onReturn(async(pl,r)=>{
   if(!r||!GROUPS.some(g=>g.id===r.map)||!pl||!pl.image)return;
   const orig=(CUSTOM[r.map]&&CUSTOM[r.map].orig)||PENDING[r.map]||null;

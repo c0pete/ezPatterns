@@ -5992,14 +5992,20 @@ async function openCode(code) {
   } catch (e) { toast(L2('No encontré el diseño ', 'Design not found: ') + code); }
 }
 // Enviar a Materia / filterLab (solo en ezpatterns.app, con lib/ezlab.js): pasa el código del diseño, no la imagen;
-// la otra herramienta lo vuelve a generar con este mismo motor.
-if (window.EzLab) for (const [id, target, es, en] of [['btnSendMateria', 'materia', 'Abriendo Materia…', 'Opening Materia…'], ['btnSendFilter', 'filter', 'Abriendo filterLab…', 'Opening filterLab…']]) {
-  $(id).hidden = false;
-  $(id).addEventListener('click', () => {
+// la otra herramienta lo vuelve a generar con este mismo motor. Los botones van en la barra común de arriba.
+if (window.EzLab) {
+  const sendTo = (target, es, en) => {
     if (state.layers.some((L, i) => state['layer' + (i + 1) + 'On'] && L.style === 'image')) toast(L2('Ojo: la imagen que cargaste no viaja, solo el código.', 'Note: your loaded image does not travel, only the code.'));
     else toast(L2(es, en));
     EzLab.send(target, EzLab.recipe({ ezpatterns: { code: designCode() } }), { from: 'ezpatterns' }).catch(e => toast(String(e && e.message || e)));
-  });
+  };
+  const mat = () => sendTo('materia', 'Abriendo Materia…', 'Opening Materia…'), fl = () => sendTo('filter', 'Abriendo filterLab…', 'Opening filterLab…');
+  $('btnSendMateria').addEventListener('click', mat); $('btnSendFilter').addEventListener('click', fl);
+  if (EzLab.bar) EzLab.bar({ current: 'ezpatterns', lang: LANG, actions: [
+    { id: 'fl', label: L2('Editar en filterLab', 'Edit in filterLab'), title: L2('Abre filterLab con este diseño en el nodo Imagen (viaja el código, no la imagen)', 'Opens filterLab with this design in the Image node (the code travels, not the image)'), onClick: fl },
+    { id: 'mat', label: L2('Material en Materia', 'Material in Materia'), title: L2('Abre Materia y arma los mapas PBR de este diseño', 'Opens Materia and builds the PBR maps for this design'), primary: true, onClick: mat }
+  ] });
+  else { $('btnSendMateria').hidden = false; $('btnSendFilter').hidden = false; }
 }
 $('btnCodeCopy').addEventListener('click', () => {
   const c = designCode(), fb = () => prompt(L2('Copiá el código:', 'Copy the code:'), c);
