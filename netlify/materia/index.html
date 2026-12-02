@@ -16,17 +16,17 @@
 /* Layout: banco de trabajo. Fuente y modificadores a la izquierda; escenario 3D, tira de mapas y exportación a la derecha. */
 :root{
   --bg:#e9ecee; --panel:#f8f9fa; --fg:#1a1e22; --muted:#5b646d; --line:#d3d8dc;
-  --accent:#2c6d5c; --accent-fg:#ffffff; --stage-a:#cfd5d9; --stage-b:#aab2b8; --chip:#e2e6e9; --drop:#eef3f1;
+  --accent:#2c6d5c; --accent-fg:#ffffff; --stage-a:#cfd5d9; --stage-b:#aab2b8; --chip:#e2e6e9; --drop:#eef3f1; --sel:#e8b80f;
   --f-display:"Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
   --f-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#14171a; --panel:#1b1f23; --fg:#e4e7e9; --muted:#97a0a8; --line:#2b3136;
-  --accent:#5fb59c; --accent-fg:#0c1512; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; color-scheme:dark}}
+  --accent:#5fb59c; --accent-fg:#0c1512; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#f2cf3a; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14171a; --panel:#1b1f23; --fg:#e4e7e9; --muted:#97a0a8; --line:#2b3136;
-  --accent:#5fb59c; --accent-fg:#0c1512; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; color-scheme:dark}
+  --accent:#5fb59c; --accent-fg:#0c1512; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#f2cf3a; color-scheme:dark}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px;box-sizing:border-box}
@@ -34,8 +34,16 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 .app{display:grid;grid-template-columns:272px minmax(0,1fr);grid-template-areas:"left main";gap:12px;height:100%;max-width:1900px;margin:0 auto}
 .left{grid-area:left}.main{grid-area:main;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
 .glass{background:color-mix(in srgb,var(--panel) 70%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
-.cfg{position:absolute;top:10px;right:10px;z-index:3;width:300px;max-height:calc(100% - 76px);display:flex;flex-direction:column;border-radius:10px;overflow:hidden}
-.cfghead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 10px 3px 3px}
+/* Columna derecha flotante: ficha de mapas arriba, modificadores del mapa elegido abajo */
+.rcol{position:absolute;top:10px;right:10px;z-index:3;width:300px;max-height:calc(100% - 76px);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.mapcard{width:100%;border-radius:10px;padding:8px;flex:none}
+.cfg{width:100%;min-height:0;display:flex;flex-direction:column;border-radius:10px;overflow:hidden}
+.cfghead{display:flex;align-items:center;gap:2px;padding:3px 6px 3px 3px}
+.cfghead .cfgtoggle{margin-right:auto;min-width:0}.cfgtoggle .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cfgtoggle .file{font:400 11px var(--f-mono);color:var(--muted)}
+.hbtn{display:grid;place-items:center;width:28px;height:28px;border:0;background:none;color:var(--muted);border-radius:6px;cursor:pointer;padding:0;flex:none}
+.hbtn svg{width:16px;height:16px}.hbtn:hover{background:var(--chip);color:var(--fg)}
+.hbtn[aria-pressed="true"]{color:#1a1600;background:var(--sel)}
+.cfgfoot{display:flex;justify-content:flex-end;padding-top:12px}
 .cfgtoggle{display:flex;align-items:center;gap:7px;font:inherit;font-size:12px;font-weight:600;color:var(--fg);background:none;border:0;border-radius:6px;padding:5px 8px;cursor:pointer;letter-spacing:.02em}
 .cfgtoggle:hover{background:var(--chip)}
 .cfgtoggle svg{width:15px;height:15px;flex:none}
@@ -43,7 +51,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 .cfg.collapsed .chev{transform:rotate(180deg)}
 .cfg.collapsed{width:auto;border-radius:9px}
 .cfg.collapsed .cfghead{padding:3px}
-.cfg.collapsed #resetMap,.cfg.collapsed .cfgbody{display:none}
+.cfg.collapsed .cfgbody{display:none}
 .cfgbody{overflow-y:auto;padding:4px 12px 12px;scrollbar-width:thin}
 .side{overflow-y:auto;min-height:0;scrollbar-width:thin}
 .side{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -97,7 +105,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 .btn.primary:hover{filter:brightness(1.07)}
 .btn:disabled{opacity:.6;cursor:progress}
 .stage{position:relative;border-radius:12px;overflow:hidden;background:radial-gradient(120% 90% at 50% 35%,var(--stage-a),var(--stage-b));flex:1;min-height:340px;border:1px solid var(--line);touch-action:none}
-.stage canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+.stage>canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
 #gl{cursor:grab}#gl:active{cursor:grabbing}
 .shapes{position:absolute;top:10px;left:10px;display:flex;gap:4px;border-radius:9px;padding:3px;z-index:2;flex-wrap:wrap}
 .shapes button{font:inherit;font-size:12px;border:0;background:none;color:var(--fg);padding:5px 10px;border-radius:6px;cursor:pointer}
@@ -113,10 +121,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 .solotag{position:absolute;top:44px;left:10px;z-index:2;font:inherit;font-size:12px;background:var(--accent);color:var(--accent-fg);border:0;border-radius:7px;padding:5px 10px;cursor:pointer}
 [hidden]{display:none!important}
 .busy{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--muted);white-space:nowrap}
-.maps{display:flex;gap:10px;overflow-x:auto;min-width:0;scrollbar-width:thin;padding:1px;flex:none}
-.map{display:flex;flex-direction:column;gap:3px;min-width:0;flex:0 0 112px}
+.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px}
+.map{position:relative;display:flex;flex-direction:column;gap:2px;min-width:0}
 .map canvas{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:2px solid transparent;outline:1px solid var(--line);display:block;max-width:100%;cursor:pointer;background:var(--chip)}
-.map.sel canvas{border-color:var(--accent);outline-color:var(--accent)}
+.map.sel canvas{border-color:var(--sel);outline-color:var(--sel)}
+.map .pin{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;display:none;place-items:center;background:var(--sel);color:#1a1600;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none}
+.map .pin svg{width:12px;height:12px}.map.fixed .pin{display:grid}
 .map .name{font-family:var(--f-mono);font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .map.sel .name{color:var(--fg)}
 .map .foot{display:flex;gap:3px}
@@ -138,11 +148,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
   .left>header{grid-area:head}.left>.open{grid-area:open}.left>.export{grid-area:export}
   .side{overflow:visible}
   .stage{flex:none;min-height:0;aspect-ratio:1/1;max-height:80vh}
-  .maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+  .maps{grid-template-columns:repeat(6,minmax(0,1fr))}
   .map{flex:none}
   .viewbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .viewbar .busy{display:none}
-  .cfg{top:auto;bottom:58px;right:10px;width:calc(100% - 20px);max-height:55%}
+  .rcol{top:auto;bottom:58px;width:calc(100% - 20px);max-height:65%}
+  .map .name{display:none}
   .cfg.collapsed{width:auto}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -201,20 +212,27 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
     <canvas id="gl" title="Arrastrá para girar · rueda para zoom"></canvas>
     <canvas id="flat" hidden></canvas>
 
+    <div class="rcol">
+    <nav class="mapcard glass" aria-label="Mapas del material">
+      <div class="maps" id="maps"></div>
+    </nav>
     <aside class="cfg glass" id="cfg" aria-label="Modificadores">
       <div class="cfghead">
-        <button class="cfgtoggle" id="cfgToggle" type="button" aria-expanded="true" aria-controls="cfgBody">
+        <button class="cfgtoggle" id="cfgToggle" type="button" aria-expanded="true" aria-controls="cfgBody" title="Modificadores: mostrar u ocultar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
-          <span>Modificadores</span>
+          <span class="ttl" id="cfgTitle">Albedo</span><span class="file" id="cfgFile">albedo</span>
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
         </button>
-        <button class="link" id="resetMap" type="button">Restablecer</button>
+        <button class="hbtn" id="hPin" type="button" aria-pressed="false" title="Fijar en el 3D (también con doble clic en la miniatura)"></button>
+        <button class="hbtn" id="hCopy" type="button" title="Copiar este mapa (para pegarlo en filterLab u otra app)"></button>
+        <button class="hbtn" id="hDl" type="button" title="Descargar este mapa (PNG)"></button>
       </div>
       <div class="cfgbody" id="cfgBody">
-        <div class="tabs" id="tabs" role="tablist" aria-label="Mapa a editar"></div>
         <div class="params" id="mparams"></div>
+        <div class="cfgfoot"><button class="link" id="resetMap" type="button">Restablecer este mapa</button></div>
       </div>
     </aside>
+    </div>
 
     <div class="viewbar glass" id="viewbar">
       <label class="vb">Cámara <select id="camera" aria-label="Cámara"></select></label>
@@ -230,11 +248,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
     </div>
   </div>
 
-  <nav class="maps" id="maps" aria-label="Mapas del material"></nav>
   </main>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="/lib/three-0.147.0.min.js"></script>
 <script src="/lib/ezlab.js"></script>
 <script>
 "use strict";
@@ -602,10 +619,11 @@ function control(q,obj,host){
     i.oninput=()=>{obj[q.id]=+i.value;fmt();schedule();};i.ondblclick=()=>{obj[q.id]=q.def;i.value=q.def;fmt();schedule();};}
   host.appendChild(row);
 }
+/* Título del panel: el mapa elegido (se elige desde las miniaturas) */
 function buildTabs(){
-  const t=$("tabs");t.innerHTML="";
-  GROUPS.forEach(g=>{const b=document.createElement("button");b.type="button";b.className="tab";b.role="tab";b.textContent=g.name;
-    b.setAttribute("aria-selected",g.id===sel);b.onclick=()=>select(g.id);t.appendChild(b);});
+  const g=GROUPS.find(x=>x.id===sel);$("cfgTitle").textContent=g.name;$("cfgFile").textContent=g.file;
+  const hp=$("hPin");hp.setAttribute("aria-pressed",String(solo===sel));hp.title=solo===sel?"Soltar: volver al material completo":"Fijar "+g.name.toLowerCase()+" en el 3D (también con doble clic en la miniatura)";
+  hp.setAttribute("aria-label",hp.title);$("hCopy").setAttribute("aria-label","Copiar "+g.name);$("hDl").setAttribute("aria-label","Descargar "+g.name);
 }
 function buildParams(){
   const h=$("mparams");h.innerHTML="";const g=GROUPS.find(x=>x.id===sel);g.ctrls.forEach((q,i)=>{control(q,P[sel],h);if(i===0&&P[sel].from==="custom")customRow(g,h);});
@@ -627,11 +645,12 @@ $("resetMap").onclick=()=>{P[sel]=deep(DEF[sel]);buildParams();schedule(true);};
 const ICON={
   eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.7l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>',
   dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>'};
 /* Ver un mapa solo sobre el objeto 3D */
 let solo=null;
 function setSolo(id){
-  solo=id;document.querySelectorAll(".map").forEach(m=>m.querySelector(".eye").setAttribute("aria-pressed",m.dataset.id===id));
+  solo=id;document.querySelectorAll(".map").forEach(m=>m.classList.toggle("fixed",m.dataset.id===id));buildTabs();
   const t=$("soloTag");t.hidden=!id;if(id){t.textContent="Viendo "+GROUPS.find(g=>g.id===id).name.toLowerCase()+" · volver al material";select(id);}
   if(view==="flat"&&id){document.querySelector('.shapes [data-shape="sphere"]').click();}
   three&&three.setSolo(id);
@@ -639,16 +658,17 @@ function setSolo(id){
 function buildMaps(){
   const host=$("maps");
   GROUPS.forEach(g=>{const d=document.createElement("div");d.className="map";d.dataset.id=g.id;
-    d.innerHTML=`<canvas id="m_${g.id}" width="8" height="8" title="${g.name}: clic para editar, doble clic para verlo solo en el 3D"></canvas><span class="name">${g.file}</span><div class="foot">`+
-      `<button class="ibtn eye" type="button" aria-pressed="false" title="Ver este mapa solo en el objeto 3D" aria-label="Ver ${g.name} en 3D">${ICON.eye}</button>`+
-      `<button class="ibtn cp" type="button" title="Copiar este mapa (para pegarlo en FilterLab u otra app)" aria-label="Copiar ${g.name}">${ICON.copy}</button>`+
-      `<button class="ibtn dl" type="button" title="Descargar sólo este mapa (PNG)" aria-label="Descargar ${g.name}">${ICON.dl}</button></div>`;
-    d.querySelector("canvas").onclick=()=>select(g.id);d.querySelector("canvas").ondblclick=()=>setSolo(solo===g.id?null:g.id);d.querySelector(".eye").onclick=()=>setSolo(solo===g.id?null:g.id);d.querySelector(".dl").onclick=()=>downloadOne(g);d.querySelector(".cp").onclick=()=>copyMap(g);
+    d.innerHTML=`<canvas id="m_${g.id}" width="8" height="8" role="button" tabindex="0" aria-label="${g.name}" title="${g.name}: clic para editar, doble clic para fijarlo en el 3D"></canvas><span class="pin" aria-hidden="true">${ICON.pin}</span><span class="name">${g.file}</span>`;
+    const cv=d.querySelector("canvas");cv.onclick=()=>select(g.id);cv.ondblclick=()=>setSolo(solo===g.id?null:g.id);
+    cv.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();if(sel===g.id)setSolo(solo===g.id?null:g.id);else select(g.id);}};
     d.addEventListener("dragover",e=>{e.preventDefault();d.classList.add("over");});d.addEventListener("dragleave",()=>d.classList.remove("over"));
     d.addEventListener("drop",e=>{e.preventDefault();e.stopPropagation();d.classList.remove("over");dragN=0;document.body.classList.remove("dragging");
       const f=e.dataTransfer.files[0];if(f&&/^image\//.test(f.type)){select(g.id);setCustom(g.id,f,f.name);}});
     host.appendChild(d);});
 }
+$("hPin").innerHTML=ICON.pin;$("hCopy").innerHTML=ICON.copy;$("hDl").innerHTML=ICON.dl;
+$("hPin").onclick=()=>setSolo(solo===sel?null:sel);
+$("hCopy").onclick=()=>copyMap(GROUPS.find(g=>g.id===sel));$("hDl").onclick=()=>downloadOne(GROUPS.find(g=>g.id===sel));
 function copyMap(g){
   if(!srcCanvas)return;
   if(!navigator.clipboard||!window.ClipboardItem){status("Este navegador no deja copiar imágenes. Usá PNG y arrastrá el archivo.");return;}
@@ -751,7 +771,8 @@ function initThree(){
   Object.entries(ENVS).forEach(([k,l])=>$("envSel").add(new Option(l,k)));
   if(!window.THREE){$("busy").textContent="No se pudo cargar three.js: la vista 3D no está disponible";return;}
   const T=THREE,canvas=$("gl"),stage=$("stage");
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+  let renderer;try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});}
+  catch(e){$("busy").textContent="Este navegador no pudo iniciar WebGL (¿aceleración por hardware apagada?): la vista 3D no está disponible";return null;}
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.outputEncoding=T.sRGBEncoding;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
