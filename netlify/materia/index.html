@@ -197,7 +197,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
       </div>
       <button class="btn primary" id="exp" type="button">Descargar .zip</button>
       <div class="exbtns">
-        <button class="btn" id="saveRecipe" type="button" title="Guarda la receta en Mis proyectos (solo los ajustes y la cadena, no las imágenes)">Guardar</button>
+        <button class="btn" id="saveRecipe" type="button" title="Guarda el proyecto en Mis proyectos. A la cuenta va solo la receta; tus imágenes quedan en este navegador (o en tu Google Drive, si lo activaste)">Guardar</button>
         <button class="btn" id="loadRecipe" type="button" title="Abrir lo que guardaste. Un .json de receta también se puede soltar en Abrir">Mis proyectos</button>
         <input type="file" id="recipeFile" accept=".json,application/json" hidden>
       </div>
@@ -582,7 +582,7 @@ function genDefault(S){
 
 /* ================= Estado ================= */
 const P=deep(DEF);
-let srcCanvas=null,srcName="",srcLabel="",prevImg=null,last=null,sel="albedo",view="sphere";
+let srcCanvas=null,srcFile=null,srcName="",srcLabel="",prevImg=null,last=null,sel="albedo",view="sphere";
 const listeners={};
 function emit(ev,data){(listeners[ev]||[]).forEach(fn=>{try{fn(data);}catch(e){console.error(e);}});}
 const MAX_SRC=4096;
@@ -612,7 +612,8 @@ async function setCustom(id,x,name){
 }
 function clearCustom(id){delete CUSTOM[id];for(const k in extCache)if(k.startsWith(id+":"))delete extCache[k];P[id].from=DEF[id].from;buildParams();schedule(true);}
 async function loadSource(x,name,opts={}){
-  const {canvas,ow,oh}=await toCanvas(x);srcCanvas=canvas;srcName=name||"imagen";CHAIN=null; // quien carga desde una receta la vuelve a poner después
+  const {canvas,ow,oh}=await toCanvas(x);srcCanvas=canvas;srcName=name||"imagen";CHAIN=null;
+  srcFile=x&&typeof x.arrayBuffer==="function"?x:null; // el archivo original, para guardarlo tal cual en Mis proyectos // quien carga desde una receta la vuelve a poner después
   P.tile.on=!opts.seamless;buildParams();
   srcLabel=srcName+" · "+ow+"×"+oh+(canvas.width!==ow?" (usada a "+canvas.width+"×"+canvas.height+")":"");
   $("srcMeta").textContent=srcLabel;$("matName").value=slug(srcName);
@@ -1190,11 +1191,20 @@ async function downloadOne(g){
   catch(e){status(e&&e.code==="declined"?"Descarga cancelada.":"No se pudo exportar: "+(e&&e.message||e));}
 }
 /* Guardar = Mis proyectos (lib/ezcloud.js): la receta con la cadena ezPatterns → filterLab y los ajustes de Materia.
-   Las imágenes (la base cargada, los mapas propios) no se guardan; al abrirla las pide de nuevo.
+   Las imágenes del usuario (la base cargada si no sale de ezPatterns, los mapas propios) van como inputs: quedan en
+   este navegador y, si lo activó, en su Google Drive; la receta lleva solo la referencia. Al abrir, cloudInputs las repone.
    Sin ezcloud.js queda lo de antes: descargar el .json. */
-function cloudCurrent(){const m=toJSON();delete m.chain;
+function cloudCurrent(){const m=toJSON();delete m.chain;const ez=!!(CHAIN&&CHAIN.ezpatterns);
   return{name:matName(),kind:"material",recipe:EzLab.extend(CHAIN,{materia:{params:deep(P),material:m}}),
-    needsInput:!(CHAIN&&CHAIN.ezpatterns)||m.customMaps.length>0,thumb:$("m_albedo")};}
+    needsInput:!ez||m.customMaps.length>0,thumb:$("m_albedo"),
+    inputs:()=>{const o={};if(!ez&&srcCanvas)o.src={src:srcFile||srcCanvas,name:srcName};
+      for(const c of m.customMaps)if(CUSTOM[c.map])o["map:"+c.map]={src:CUSTOM[c.map].canvas,name:CUSTOM[c.map].name};return o;}};}
+async function cloudInputs(f,r){const mat=r&&r.materia&&r.materia.material,chain=CHAIN,name=$("matName").value;
+  if(f.src){await loadSource(f.src,(mat&&mat.source&&mat.source.name)||f.src.name||"imagen",{seamless:!P.tile.on});
+    CHAIN=chain;$("matName").value=name;if(mat&&mat.params)mergeParams(P,mat.params);syncSend();}
+  for(const c of (mat&&mat.customMaps)||[]){const b=f["map:"+c.map];if(!b)continue;const {canvas}=await toCanvas(b);
+    CUSTOM[c.map]={canvas,name:c.name||"imagen",graph:(c.filterlab&&c.filterlab.graph)||null};P[c.map].from=c.as||"custom";}
+  for(const k in extCache)delete extCache[k];buildParams();schedule(true);status("Proyecto abierto con tus imágenes.");}
 async function saveRecipeFile(){
   try{const fn=matName()+".materia.json";await save(fn,new Blob([JSON.stringify(toJSON(),null,2)],{type:"application/json"}));status("Receta guardada: "+fn);}
   catch(e){status(e&&e.code==="declined"?"Descarga cancelada.":"No se pudo guardar: "+(e&&e.message||e));}
@@ -1392,11 +1402,11 @@ async function handleInc(inc){
       await setCustom(r.map,inc.image,"desde filterLab");CUSTOM[r.map].graph=(inc.data&&inc.data.graph)||null;CUSTOM[r.map].orig=orig;asRelief(r);
       select(r.map);status((r.label||"El mapa")+" actualizado desde filterLab.");}
     catch(e){status("No se pudo volver de filterLab: "+(e&&e.message||e));}}
-  else if(inc&&inc.recipe){try{await openRecipe(inc.recipe,inc.image);}catch(e){status("No se pudo abrir lo que llegó: "+(e&&e.message||e));}}
+  else if(inc&&inc.recipe){try{await openRecipe(inc.recipe,inc.image);if(window.EzCloud&&EzCloud.received)await EzCloud.received(inc);}catch(e){status("No se pudo abrir lo que llegó: "+(e&&e.message||e));}}
 }
 /* Cuenta y Mis proyectos (lib/ezcloud.js): botón de usuario en el encabezado, a la derecha del nombre. */
 if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:"materia",toast:status,
-  place:b=>document.querySelector(".left>header").appendChild(b),current:cloudCurrent,open:r=>openRecipe(r.recipe)});
+  place:b=>document.querySelector(".left>header").appendChild(b),current:cloudCurrent,open:r=>openRecipe(r.recipe),inputs:cloudInputs});
 (async()=>{
   await handleInc(await EzLab.receive());
   if(window.EzLab&&EzLab.register)EzLab.register("materia",handleInc);
