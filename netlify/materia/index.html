@@ -173,7 +173,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
       </label>
       <input type="file" id="file" accept="image/*,.json,application/json" hidden>
       <input type="file" id="mapFile" accept="image/*" hidden>
-      <p class="meta" id="srcMeta">cargando ejemplo…</p>
+      <p class="meta" id="srcMeta" hidden>cargando ejemplo…</p>
       <div class="params" id="tileParams"></div>
       <details class="ez" id="ezBox" hidden><!-- se sigue usando por dentro (pegar un código con Ctrl+V, recetas) -->
         <summary>Pegar código de ezPatterns</summary>
@@ -200,7 +200,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
         <button class="btn" id="loadRecipe" type="button">Cargar receta</button>
         <input type="file" id="recipeFile" accept=".json,application/json" hidden>
       </div>
-      <p class="note" id="expNote"></p>
+      <p class="note" id="expNote" hidden></p>
       <p class="status" id="status" role="status"></p>
     </section>
   </aside>
@@ -732,7 +732,10 @@ async function restore(S){
   buildParams();select(S.sel||"albedo");if(S.solo)setSolo(S.solo);schedule(true);
 }
 // Si fue la normal, lo que vuelve es una altura: la normal se calcula desde ahí
-function asRelief(r){if(r&&r.asHeight&&r.map==="normal"){P.normal.from="relief";CUSTOM.normal.name="relieve desde filterLab";buildParams();schedule(true);}}
+// y la altura pasa a ser esa misma imagen, para que normal y altura queden iguales
+function asRelief(r){if(r&&r.asHeight&&r.map==="normal"){P.normal.from="relief";CUSTOM.normal.name="relieve desde filterLab";
+  CUSTOM.height={canvas:CUSTOM.normal.canvas,name:"relieve desde filterLab",graph:CUSTOM.normal.graph,orig:(CUSTOM.height&&CUSTOM.height.orig)||null};
+  for(const k in extCache)if(k.startsWith("height:"))delete extCache[k];P.height.from="custom";buildParams();schedule(true);}}
 EzLab.onReturn(async(pl,r)=>{
   if(!r||!GROUPS.some(g=>g.id===r.map)||!pl||!pl.image)return;
   const orig=(CUSTOM[r.map]&&CUSTOM[r.map].orig)||PENDING[r.map]||null;
