@@ -83,7 +83,7 @@ button, input, select { font: inherit; color: inherit; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
 .brand h1 { font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: -0.02em; margin: 0; }
-.brand .sub { color: var(--muted); font-size: 13px; }
+.brand .sub { display: none; } /* sin subtítulo junto al logo */
 .brand h1 { display: flex; align-items: center; gap: 9px; }
 .logo { width: 28px; height: 28px; flex: none; }
 .logo-l { display: var(--logo-l); } .logo-d { display: var(--logo-d); }
@@ -92,8 +92,8 @@ button, input, select { font: inherit; color: inherit; }
 .icon-btn { width: 38px; height: 38px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; cursor: pointer;
   display: inline-grid; place-items: center; padding: 0; }
 .icon-btn:hover { border-color: var(--muted); }
-.ps-btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px 0 10px; border: 1px solid #e0991c; border-radius: 8px; background: var(--panel); color: #e0991c; text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.ps-btn:hover { background: color-mix(in srgb, #e0991c 12%, var(--panel)); }
+.ps-btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ps-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 @media (max-width: 760px) { .ps-btn span { display: none; } .ps-btn { padding: 0 9px; } }
 .icon-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .icon-btn.primary:hover { filter: brightness(1.08); }
@@ -112,7 +112,7 @@ button, input, select { font: inherit; color: inherit; }
 .kb { margin-left: auto; padding-left: 18px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
 @media (hover: none) { .kb { display: none; } }
 #dlMenu button svg { width: 18px; height: 18px; flex: none; }
-.icon-btn.dl-btn { width: auto; padding: 0 8px 0 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.icon-btn.dl-btn { width: 38px; padding: 0; display: inline-grid; place-items: center; } /* Exportar: solo el ícono */
 @media (max-width: 760px) { .icon-btn.dl-btn .dl-tx { display: none; } }
 .cfg-foot { border-top: 1px solid var(--line); margin-top: 4px; padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 4px; }
 .cfg-links { display: flex; gap: 6px; font-size: 12px; color: var(--muted); }
@@ -6255,7 +6255,7 @@ btnDl.addEventListener('click', e => { e.stopPropagation(); openCfg(false); if (
 // En /p el botón es solo el logo de Pinterest y abre directo la vista previa del pin (Librería, Copiar, Descargar JPG, PIN).
 if (PIN_MODE) { btnDl.innerHTML = SHARE_NETS.find(n => n[0] === 'Pinterest')[2]; btnDl.dataset.tip = 'Pinterest'; btnDl.setAttribute('aria-label', 'Pinterest'); btnDl.setAttribute('aria-haspopup', 'dialog'); btnDl.removeAttribute('aria-expanded'); }
 // Exportar con flecha hacia abajo, igual que en filterLab (abre la misma ventana de descargar, copiar y compartir).
-if (!PIN_MODE) { btnDl.innerHTML = '<span class="dl-tx">' + L2('Exportar', 'Export') + '</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>';
+if (!PIN_MODE) { btnDl.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>';
   btnDl.dataset.tip = L2('Descargar, copiar o compartir', 'Download, copy or share'); btnDl.setAttribute('aria-label', L2('Exportar', 'Export')); btnDl.setAttribute('aria-haspopup', 'dialog'); btnDl.removeAttribute('aria-expanded'); }
 document.addEventListener('click', e => { if (!e.target.closest('.dlsel') || e.target.closest('.cfg-menu button')) openDl(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') openDl(false); });

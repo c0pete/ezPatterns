@@ -328,6 +328,8 @@
   /* ---------- Splash de la suite (al entrar a ezpatterns.app) ----------
      Se muestra solo al entrar directo: no si llega un pase (#ezlab=, ?c=), si se viene de otra herramienta de la suite
      (referrer del mismo sitio o pestaña abierta por otra), ni más de una vez por sesión de la pestaña. */
+  // Logos de cada herramienta para el splash (el de ezPatterns con lo oscuro aclarado, porque el fondo es oscuro)
+  const LOGOS = { ezpatterns: '<svg viewBox="92.08 482.38 153.13 153.15" aria-hidden="true"><path d="M233.33,504.59l6.68-11.07-136.61-3.61v131.41h10.33l5.45,14.21h118.57c4.12,0,7.46-3.34,7.46-7.46v-112.84l-11.88-10.64ZM149.03,601.58l-3.22-2.85,3.12-3.29v-54.93l57.88-1.32,6.58,4.6-64.37,57.79Z" fill="#e0991c"/> <g> <path d="M238.32,482.39H98.97c-3.81,0-6.89,3.09-6.89,6.89v139.34c0,3.81,3.09,6.89,6.89,6.89h27.05l119.19-119.19v-27.05c0-3.81-3.09-6.89-6.89-6.89ZM154.55,571.14v-23.4c0-1.59,1.29-2.88,2.88-2.88h23.4c.78,0,1.18.95.62,1.5l-25.4,25.4c-.55.55-1.5.16-1.5-.62ZM203.98,523.63h-62.76c-4.36,0-7.9,3.54-7.9,7.9v62.76l-22.81,22.81v-108.38c0-4.36,3.54-7.9,7.9-7.9h108.38l-22.81,22.81Z" fill="#eceef0"/> <polygon points="156.4 635.52 190.36 635.52 245.21 578.02 245.21 545.07 156.4 635.52" fill="#eceef0"/> <path d="M245.21,628.06v-23.1l-30.63,30.56h23.16c4.12,0,7.46-3.34,7.46-7.46Z" fill="#eceef0"/> </g></svg>', filter: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="#4fc3d3" stroke-width="2"/><circle cx="17" cy="11" r="7" fill="none" stroke="#e2508f" stroke-width="2"/><circle cx="14" cy="16" r="7" fill="none" stroke="#e9cf3a" stroke-width="2"/><path d="M14 2v24M2 14h24" stroke="#ece8de" stroke-width="1"/></svg>', materia: '<svg viewBox="0 0 24 24" fill="none" stroke="#e0991c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 3 7.2l9 4.7 9-4.7z" fill="rgba(224,153,28,.18)"/><path d="m3 12 9 4.7 9-4.7"/><path d="m3 16.8 9 4.7 9-4.7"/></svg>' };
   function splash(o = {}) {
     const en = o.lang === 'en';
     let seen = false; try { seen = sessionStorage.getItem('ezlab.splash') === '1'; sessionStorage.setItem('ezlab.splash', '1'); } catch (e) {}
@@ -339,38 +341,38 @@
       st.textContent = `
 .ezsplash{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;animation:ezsp-in .18s ease-out}
 @keyframes ezsp-in{from{opacity:0}to{opacity:1}}
-.ezsplash .ezsp-box{position:relative;width:min(880px,100%);border-radius:18px;padding:26px;background:rgba(22,24,27,.7);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.45);color:#eceef0;box-sizing:border-box}
-.ezsplash h2{margin:0 0 4px;font-size:20px;font-weight:600;letter-spacing:-.01em}
-.ezsplash .ezsp-sub{margin:0 0 20px;color:#aab1b7;font-size:13.5px}
+.ezsplash .ezsp-box{position:relative;width:min(880px,100%);border-radius:18px;padding:30px 26px 26px;background:rgba(22,24,27,.85);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.45);color:#eceef0;box-sizing:border-box}
+.ezsplash h2{margin:0 0 6px;font-size:24px;font-weight:700;letter-spacing:-.01em;text-align:center}.ezsplash h2 span{color:#e0991c}
+.ezsplash .ezsp-sub{margin:0 0 24px;color:#aab1b7;font-size:14px;text-align:center}
 .ezsplash .ezsp-apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.ezsplash .ezsp-app{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;text-decoration:none;text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,background .15s,transform .15s}
+.ezsplash .ezsp-app{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 18px 20px;text-align:center;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;text-decoration:none;text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,background .15s,transform .15s}
 .ezsplash .ezsp-app:hover,.ezsplash .ezsp-app:focus-visible{border-color:#e0991c;background:rgba(224,153,28,.1);outline:none;transform:translateY(-2px)}
-.ezsplash .ezsp-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:rgba(224,153,28,.14);color:#f0a92e}
-.ezsplash .ezsp-ic svg{width:26px;height:26px}
-.ezsplash .ezsp-name{font-size:17px;font-weight:600}
+.ezsplash .ezsp-ic{display:grid;place-items:center;width:64px;height:64px}
+.ezsplash .ezsp-ic svg{width:58px;height:58px}
+.ezsplash .ezsp-name{font-size:18px;font-weight:600}
 .ezsplash .ezsp-desc{font-size:13px;line-height:1.45;color:#b9c0c6}
 .ezsplash .ezsp-x{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:#aab1b7;cursor:pointer;display:grid;place-items:center}
 .ezsplash .ezsp-x:hover{background:rgba(255,255,255,.08);color:#fff}
-@media (max-width:640px){.ezsplash .ezsp-apps{grid-template-columns:1fr}.ezsplash .ezsp-box{padding:20px}.ezsplash .ezsp-app{flex-direction:row;align-items:center}.ezsplash .ezsp-app>div{display:flex;flex-direction:column;gap:2px}}`;
+@media (max-width:640px){.ezsplash .ezsp-apps{grid-template-columns:1fr}.ezsplash .ezsp-box{padding:22px 16px 16px}.ezsplash .ezsp-app{flex-direction:row;text-align:left;padding:14px}.ezsplash .ezsp-app>div{align-items:flex-start!important}.ezsplash .ezsp-ic,.ezsplash .ezsp-ic svg{width:44px;height:44px}}`;
       document.head.appendChild(st);
     }
     const apps = [
-      ['ezpatterns', 'ezPatterns', en ? 'Procedural patterns and textures: shapes, text, materials and filters, always tileable.' : 'Patrones y texturas procedurales: formas, texto, materiales y filtros, siempre tileables.', en ? '/en/' : '/'],
-      ['filter', 'filterLab', en ? 'Edit any image with nodes: adjustments, effects and print styles, exported in the format you choose.' : 'Editá cualquier imagen con nodos: ajustes, efectos y estilos de impresión, y exportá en el formato que elijas.', PAGES.filter],
-      ['materia', 'Materia', en ? 'Turn an image into a PBR material in seconds, and take it to Blender, Unreal, Unity or AR.' : 'Convertí una imagen en un material PBR en segundos y llevalo a Blender, Unreal, Unity o realidad aumentada.', PAGES.materia]
+      ['ezpatterns', 'ezPatterns', en ? 'Procedural patterns and textures' : 'Patrones y texturas procedurales', en ? '/en/' : '/'],
+      ['filter', 'filterLab', en ? 'Effects and styles with nodes' : 'Efectos y estilos con nodos', PAGES.filter],
+      ['materia', 'Materia', en ? 'PBR materials' : 'Materiales PBR', PAGES.materia]
     ];
     const el = document.createElement('div'); el.className = 'ezsplash'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'ezpatterns.app');
     const box = document.createElement('div'); box.className = 'ezsp-box';
     box.innerHTML = '<button type="button" class="ezsp-x" aria-label="' + (en ? 'Close' : 'Cerrar') + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
-      + '<h2>ezpatterns.app</h2><p class="ezsp-sub">' + (en ? 'Three tools that work together. Pick one to start.' : 'Tres herramientas que trabajan juntas. Elegí con cuál empezar.') + '</p><div class="ezsp-apps"></div>';
+      + '<h2>ez<span>Suite</span></h2><p class="ezsp-sub">' + (en ? 'Create patterns, style them and turn them into 3D materials' : 'Creá patrones, estilizalos y convertilos en materiales 3D') + '</p><div class="ezsp-apps"></div>';
     const grid = box.querySelector('.ezsp-apps');
     const close = () => { el.remove(); document.removeEventListener('keydown', onKey); };
     const onKey = e => { if (e.key === 'Escape') close(); };
     for (const [id, name, desc, href] of apps) {
       const a = document.createElement('a'); a.className = 'ezsp-app'; a.href = href;
-      a.innerHTML = '<span class="ezsp-ic">' + ICON_TOOL[id] + '</span><div><span class="ezsp-name"></span><span class="ezsp-desc"></span></div>';
+      a.innerHTML = '<span class="ezsp-ic">' + LOGOS[id] + '</span><div><span class="ezsp-name"></span><span class="ezsp-desc"></span></div>';
       a.querySelector('.ezsp-name').textContent = name; a.querySelector('.ezsp-desc').textContent = desc;
-      a.querySelector('div').style.cssText = 'display:flex;flex-direction:column;gap:6px';
+      a.querySelector('div').style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px';
       if (id === o.current) a.onclick = e => { e.preventDefault(); close(); };
       grid.appendChild(a);
     }

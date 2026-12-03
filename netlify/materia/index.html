@@ -432,7 +432,7 @@ const TILE={id:"tile",ctrls:[B("on","Hacer tileable (sin costuras)",true),R("ble
 const GROUPS=[
  {id:"albedo",name:"Albedo",file:"albedo",ctrls:[SEL("from","Origen",[["auto","Imagen base"],["custom","Imagen propia"]],"auto"),R("delight","Quitar iluminación",0,1,.01,.5,isAuto),R("bright","Brillo",-.5,.5,.01,0),R("contrast","Contraste",-1,1,.01,0),R("sat","Saturación",-1,1,.01,0),R("hue","Tono",-180,180,1,0)]},
  {id:"height",name:"Altura",file:"height",ctrls:[SEL("from","Origen",ORIGEN,"auto"),SEL("channel","Canal fuente",[["luma","Luminancia"],["r","Rojo"],["g","Verde"],["b","Azul"]],"luma",isAuto),B("invert","Invertir (lo oscuro queda alto)",false,isAuto),R("smooth","Suavizado",0,8,.1,1,isAuto),R("scale","Tamaño de formas",4,160,1,48,isAuto),R("large","Formas grandes",0,1,.01,.45,isAuto),R("detail","Detalle",0,2,.01,1,isAuto),R("contrast","Contraste",-1,1,.01,0),R("mid","Nivel medio",.1,.9,.01,.5),R("disp","Desplazamiento",0,1,.01,.35)]},
- {id:"normal",name:"Normal",file:"normal",ctrls:[SEL("from","Origen",ORIGEN,"auto"),R("strength","Intensidad",0,4,.01,1.2,isAuto),R("fine","Detalle fino",0,2,.01,.5,isAuto),B("flip","Invertir relieve",false)]},
+ {id:"normal",name:"Normal",file:"normal",ctrls:[SEL("from","Origen",[...ORIGEN,["relief","Relieve propio (altura)"]],"auto"),R("strength","Intensidad",0,4,.01,1.2,isAuto),R("fine","Detalle fino",0,2,.01,.5,p=>p.from==="auto"),B("flip","Invertir relieve",false)]},
  {id:"rough",name:"Rugosidad",file:"roughness",ctrls:[SEL("from","Origen",[["luma","Textura original"],["height","Altura"],["flat","Color plano"],["custom","Imagen propia"]],"luma"),B("invert","Invertir (lo claro queda liso)",true,notFlat),R("base","Rugosidad media",0,1,.01,.65),R("range","Variación",0,1,.01,.35,notFlat)]},
  {id:"metal",name:"Metálico",file:"metallic",ctrls:[SEL("from","Origen",[["flat","Color plano"],["luma","Textura original (zonas claras)"],["custom","Imagen propia"]],"flat"),B("invert","Invertir",false,notFlat),R("base","Valor base",0,1,.01,0),R("mask","Intensidad",0,1,.01,1,notFlat),R("thresh","Umbral de brillo",0,1,.01,.7,p=>p.from==="luma"),R("soft","Suavidad del umbral",.01,.5,.01,.1,p=>p.from==="luma")]},
  {id:"ao",name:"Oclusión",file:"ao",ctrls:[SEL("from","Origen",ORIGEN,"auto"),R("radius","Radio",1,64,1,12,isAuto),R("strength","Intensidad",0,2,.01,.6,isAuto),R("toAlbedo","Oscurecer albedo",0,1,.01,0)]},
@@ -484,9 +484,17 @@ function gray(a,N){const o=new Uint8ClampedArray(N*4);for(let i=0;i<N;i++){const
 /* derive(ImageData, params) → {W,H, albedo, height, normal, rough, metal, ao} (RGBA Uint8ClampedArray, normal OpenGL) */
 function lumaOf(im){const d=im.data,N=im.width*im.height,o=new Float32Array(N);for(let i=0;i<N;i++)o[i]=(.2126*d[i*4]+.7152*d[i*4+1]+.0722*d[i*4+2])/255;return o;}
 /* ext: imágenes propias por mapa ({height: ImageData, …}) del mismo tamaño que img; se usan cuando params[mapa].from === "custom" */
+function sobelNormal(F,W,H,k){const N=W*H,nm=new Uint8ClampedArray(N*4);
+  for(let y=0;y<H;y++){const yu=((y-1+H)%H)*W,y0=y*W,yd=((y+1)%H)*W;
+    for(let x=0;x<W;x++){const xl=(x-1+W)%W,xr=(x+1)%W;
+      const gx=(F[yu+xr]+2*F[y0+xr]+F[yd+xr])-(F[yu+xl]+2*F[y0+xl]+F[yd+xl]);
+      const gy=(F[yd+xl]+2*F[yd+x]+F[yd+xr])-(F[yu+xl]+2*F[yu+x]+F[yu+xr]);
+      let nx=-gx*k,ny=gy*k;const l=1/Math.sqrt(nx*nx+ny*ny+1),i=(y0+x)*4;
+      nm[i]=(nx*l*.5+.5)*255;nm[i+1]=(ny*l*.5+.5)*255;nm[i+2]=(l*.5+.5)*255;nm[i+3]=255;}}
+  return nm;}
 function derive(img,params,ext={}){
   const P=mergeParams(deep(DEF),params),W=img.width,H=img.height,N=W*H,d=img.data,sc=Math.max(W,H)/1024;
-  const X=id=>P[id].from==="custom"&&ext[id]&&ext[id].width===W&&ext[id].height===H?ext[id]:null;
+  const X=id=>(P[id].from==="custom"||P[id].from==="relief")&&ext[id]&&ext[id].width===W&&ext[id].height===H?ext[id]:null;
   let r=new Float32Array(N),g=new Float32Array(N),b=new Float32Array(N);
   for(let i=0;i<N;i++){r[i]=d[i*4]/255;g[i]=d[i*4+1]/255;b[i]=d[i*4+2]/255;}
   if(P.tile.on)tileBlend([r,g,b],W,H,P.tile.blend);
@@ -505,7 +513,9 @@ function derive(img,params,ext={}){
   for(let i=0;i<N;i++)hh[i]=Math.pow(clamp((hh[i]-.5)*hc+.5),1/gm);
   // ---- Normal (Sobel, envolvente)
   const Np=P.normal;let nm;
-  if(X("normal")){nm=Uint8ClampedArray.from(X("normal").data);if(Np.flip)for(let i=0;i<N*4;i+=4){nm[i]=255-nm[i];nm[i+1]=255-nm[i+1];}}
+  // Relieve propio: la imagen es una altura (por ejemplo, editada en filterLab) y la normal se calcula desde ella, así siempre es válida
+  if(Np.from==="relief"&&X("normal")){const rh=lumaOf(X("normal")),sgn=Np.flip?-1:1,F=new Float32Array(N);for(let i=0;i<N;i++)F[i]=sgn*rh[i];nm=sobelNormal(F,W,H,Np.strength*Math.max(W,H)*.0025);}
+  else if(X("normal")){nm=Uint8ClampedArray.from(X("normal").data);if(Np.flip)for(let i=0;i<N*4;i+=4){nm[i]=255-nm[i];nm[i+1]=255-nm[i+1];}}
   else{const fin=blur(s,W,H,Math.max(1,2*sc)),F=new Float32Array(N),sgn=Np.flip?-1:1;
   for(let i=0;i<N;i++)F[i]=sgn*(hh[i]+Np.fine*(s[i]-fin[i]));
   const k=Np.strength*Math.max(W,H)*.0025;nm=new Uint8ClampedArray(N*4);
@@ -590,7 +600,7 @@ async function toCanvas(x){
 const slug=s=>(s||"material").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\.[a-z0-9]+$/i,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,48)||"material";
 /* Imágenes propias por mapa (rugosidad de FilterLab, una altura pintada, etc.). No viajan en la receta JSON. */
 const CUSTOM={},extCache={};
-function extFor(W,H){const o={};for(const id in CUSTOM){if(P[id].from!=="custom")continue;const key=id+":"+W+"x"+H;
+function extFor(W,H){const o={};for(const id in CUSTOM){if(P[id].from!=="custom"&&P[id].from!=="relief")continue;const key=id+":"+W+"x"+H;
   if(!extCache[key]){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});
     x.imageSmoothingQuality="high";x.drawImage(CUSTOM[id].canvas,0,0,W,H);extCache[key]=x.getImageData(0,0,W,H);}
   o[id]=extCache[key];}return o;}
@@ -630,7 +640,7 @@ function buildTabs(){
   hp.setAttribute("aria-label",hp.title);$("hCopy").setAttribute("aria-label","Copiar "+g.name);$("hDl").setAttribute("aria-label","Descargar "+g.name);
 }
 function buildParams(){
-  const h=$("mparams");h.innerHTML="";const g=GROUPS.find(x=>x.id===sel);g.ctrls.forEach((q,i)=>{control(q,P[sel],h);if(i===0&&P[sel].from==="custom")customRow(g,h);});
+  const h=$("mparams");h.innerHTML="";const g=GROUPS.find(x=>x.id===sel);g.ctrls.forEach((q,i)=>{control(q,P[sel],h);if(i===0&&(P[sel].from==="custom"||P[sel].from==="relief")&&CUSTOM[sel])customRow(g,h);});
   const tp=$("tileParams");tp.innerHTML="";TILE.ctrls.forEach(q=>control(q,P.tile,tp));
 }
 function customRow(g,h){
@@ -681,10 +691,11 @@ async function editInFilter(g){
   if(!srcCanvas)return;const sz=+$("size").value||0;status("Abriendo "+g.name.toLowerCase()+" en filterLab…");
   try{const c=CUSTOM[g.id];let blob,graph=null;
     if(c&&c.graph&&c.orig){blob=c.orig;graph=c.graph;}
-    else{await new Promise(r=>setTimeout(r,20));const m=renderAt(sz);blob=await toPng(mapData(m,g.id,"blender"),m.W,m.H);PENDING[g.id]=blob;}
-    const session=await snapshot();
+    // La normal no se edita como colores (se rompería): a filterLab va la altura y al volver la normal se calcula desde ella.
+    else{await new Promise(r=>setTimeout(r,20));const m=renderAt(sz),k=g.id==="normal"?"height":g.id;blob=await toPng(mapData(m,k,"blender"),m.W,m.H);PENDING[g.id]=blob;}
+    const asHeight=g.id==="normal",session=await snapshot();
     await EzLab.send("filter",EzLab.recipe(graph?{filterlab:{graph}}:{}),{image:blob,from:"materia",
-      reply:{map:g.id,label:g.name,file:matName()+"_"+g.file,orig:c&&c.orig?c.orig:blob,session}});
+      reply:{map:g.id,label:asHeight?"Normal (como altura)":g.name,asHeight,file:matName()+"_"+(asHeight?"normal_relieve":g.file),orig:c&&c.orig?c.orig:blob,session}});
     status(g.name+" abierto en filterLab. Cuando lo tengas, tocá “Volver a Materia” allá y se actualiza acá.");}
   catch(e){status("No se pudo abrir filterLab: "+(e&&e.message||e));}
 }
@@ -720,10 +731,12 @@ async function restore(S){
   CHAIN=S.chain||null;syncSend();$("srcMeta").textContent=S.srcMeta||srcLabel;$("ezCode").value=S.ezCode||"";
   buildParams();select(S.sel||"albedo");if(S.solo)setSolo(S.solo);schedule(true);
 }
+// Si fue la normal, lo que vuelve es una altura: la normal se calcula desde ahí
+function asRelief(r){if(r&&r.asHeight&&r.map==="normal"){P.normal.from="relief";CUSTOM.normal.name="relieve desde filterLab";buildParams();schedule(true);}}
 EzLab.onReturn(async(pl,r)=>{
   if(!r||!GROUPS.some(g=>g.id===r.map)||!pl||!pl.image)return;
   const orig=(CUSTOM[r.map]&&CUSTOM[r.map].orig)||PENDING[r.map]||null;
-  await setCustom(r.map,pl.image,"desde filterLab");CUSTOM[r.map].graph=pl.graph||null;CUSTOM[r.map].orig=orig||null;
+  await setCustom(r.map,pl.image,"desde filterLab");CUSTOM[r.map].graph=pl.graph||null;CUSTOM[r.map].orig=orig||null;asRelief(r);
   select(r.map);status(GROUPS.find(g=>g.id===r.map).name+" actualizado desde filterLab.");
 });$("hDl").onclick=()=>downloadOne(GROUPS.find(g=>g.id===sel));
 function copyMap(g){
@@ -996,7 +1009,7 @@ function toJSON(opts={}){
     source:srcCanvas?{name:srcName,width:srcCanvas.width,height:srcCanvas.height}:null,
     target,conventions:{normal:TARGETS[target].normal,albedo:"sRGB",data:"linear",tileable:P.tile.on},
     maps:fileNames(target,name),preview:{displacement:P.height.disp},params:deep(P),
-    customMaps:Object.keys(CUSTOM).filter(id=>P[id].from==="custom").map(id=>Object.assign({map:id,name:CUSTOM[id].name},CUSTOM[id].graph?{filterlab:{graph:CUSTOM[id].graph}}:{})),
+    customMaps:Object.keys(CUSTOM).filter(id=>P[id].from==="custom"||P[id].from==="relief").map(id=>Object.assign({map:id,name:CUSTOM[id].name,as:P[id].from},CUSTOM[id].graph?{filterlab:{graph:CUSTOM[id].graph}}:{})),
     ...(CHAIN?{chain:EzLab.extend(CHAIN,{materia:{params:deep(P)}})}:{})};
 }
 function fromJSON(j){
@@ -1363,7 +1376,7 @@ $("soloTag").onclick=()=>setSolo(null);
 async function handleInc(inc){
   if(inc&&inc.back&&inc.back.session&&inc.image){const r=inc.back;
     try{await restore(r.session);const orig=(CUSTOM[r.map]&&CUSTOM[r.map].orig)||r.orig||null;
-      await setCustom(r.map,inc.image,"desde filterLab");CUSTOM[r.map].graph=(inc.data&&inc.data.graph)||null;CUSTOM[r.map].orig=orig;
+      await setCustom(r.map,inc.image,"desde filterLab");CUSTOM[r.map].graph=(inc.data&&inc.data.graph)||null;CUSTOM[r.map].orig=orig;asRelief(r);
       select(r.map);status((r.label||"El mapa")+" actualizado desde filterLab.");}
     catch(e){status("No se pudo volver de filterLab: "+(e&&e.message||e));}}
   else if(inc&&inc.recipe){try{await openRecipe(inc.recipe,inc.image);}catch(e){status("No se pudo abrir lo que llegó: "+(e&&e.message||e));}}
