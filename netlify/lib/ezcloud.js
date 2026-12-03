@@ -23,7 +23,7 @@
 (function () {
   'use strict';
   const SUPABASE_URL = '';   // https://xxxx.supabase.co
-  const SUPABASE_KEY = '';   // anon public key
+  const SUPABASE_KEY = 'sb_publishable_q8f2xQ9js_8ZRqBvoSeNoA_JZak1uM0';   // publishable key (pública por diseño)
   const SUPABASE_JS = '/lib/supabase-2.119.2.min.js';
   const ENABLED = !!(SUPABASE_URL && SUPABASE_KEY);
   const MAX_BYTES = 64 * 1024;
