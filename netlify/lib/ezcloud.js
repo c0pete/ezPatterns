@@ -93,6 +93,13 @@
   const tokenKey = () => { try { return 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token'; } catch (e) { return ''; } };
   const hasStoredSession = () => { try { return !!localStorage.getItem(tokenKey()); } catch (e) { return false; } };
   const isCallback = () => /[?&]code=/.test(location.search) || /access_token=|error_description=/.test(location.hash);
+  // Si Supabase o Google devolvieron un error (?error_description=... o #error_description=...), se muestra en vez de fallar callado.
+  function callbackError() {
+    const m = /[?&#]error_description=([^&#]*)/.exec(location.search + location.hash); if (!m) return null;
+    let t = m[1]; try { t = decodeURIComponent(t.replace(/\+/g, ' ')); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    return t;
+  }
   function loadScript(src) {
     return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('no se pudo cargar ' + src)); document.head.appendChild(s); });
   }
@@ -519,6 +526,8 @@
     if (O.place) O.place(btn);
     btn.classList.toggle('ezc-dark', isDark(btn.parentElement || document.body));
     // Sesión guardada o vuelta del login: se carga Supabase ya; si no, recién cuando haga falta.
+    const cbErr = callbackError();
+    if (cbErr) setTimeout(() => toast(L('No se pudo iniciar sesión: ', 'Sign-in failed: ') + cbErr), 600);
     if (ENABLED && (hasStoredSession() || isCallback())) client().catch(e => toast(errMsg(e)));
     return btn;
   }
