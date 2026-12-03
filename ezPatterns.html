@@ -5998,8 +5998,10 @@ if (window.EzLab) {
   const sendTo = (target, es, en) => {
     if (state.layers.some((L, i) => state['layer' + (i + 1) + 'On'] && L.style === 'image')) toast(L2('Ojo: la imagen que cargaste no viaja, solo el código.', 'Note: your loaded image does not travel, only the code.'));
     else toast(L2(es, en));
-    EzLab.send(target, EzLab.recipe({ ezpatterns: { code: designCode() } }), { from: 'ezpatterns', sameTab: true }).catch(e => toast(String(e && e.message || e)));
+    EzLab.send(target, EzLab.recipe({ ezpatterns: { code: designCode() } }), { from: 'ezpatterns' }).catch(e => toast(String(e && e.message || e)));
   };
+  // Pestaña ya abierta de ezPatterns a la que vuelve un diseño (desde Materia o filterLab): se abre ese código.
+  if (!ENGINE_MODE && EzLab.register) EzLab.register('ezpatterns', inc => { const b = inc && inc.recipe && inc.recipe.ezpatterns; if (b && b.code) openCode(b.code); });
   const mat = () => sendTo('materia', 'Abriendo Materia…', 'Opening Materia…'), fl = () => sendTo('filter', 'Abriendo filterLab…', 'Opening filterLab…');
   $('btnSendMateria').addEventListener('click', mat); $('btnSendFilter').addEventListener('click', fl);
   // Orden desde la derecha: Exportar (pegado al margen) · Enviar a… · ajustes · plugin

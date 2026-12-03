@@ -24,7 +24,7 @@
       EzLab.filterlab() hace lo mismo con filterLab (/filter/?engine) para volver a correr un grafo sobre una imagen.
 
    4) Botón común "Enviar a…": EzLab.sendMenu({items}) arma el mismo botón con menú en las tres herramientas.
-      Los pases abren la otra herramienta en esta misma pestaña (opts.sameTab). */
+      Los pases abren una pestaña nueva; si la herramienta de destino es la que abrió a esta, el pase vuelve a esa pestaña. */
 (function () {
   'use strict';
   const FORMAT = 'ezlab.recipe', VERSION = 1;
@@ -73,6 +73,20 @@
   }
   async function send(target, r, opts = {}) {
     const page = PAGES[target]; if (!page) throw new Error('destino desconocido: ' + target);
+    // Volver: si la herramienta de destino es la pestaña que abrió a esta (o una anterior en la cadena), el pase va
+    // ahí y se la trae al frente, en vez de abrir otra pestaña.
+    if (!opts.sameTab && !opts.newTab) {
+      const w = findApp(target);
+      if (w) {
+        const ok = await deliver(w.EzLab.TAB, { type: 'handoff', payload: { recipe: recipe(r), image: opts.image || null, from: opts.from || '', reply: opts.reply ? Object.assign({ tab: TAB }, opts.reply) : null, back: opts.back || null, data: opts.data || null } });
+        if (ok) { try { w.focus(); } catch (e) {} return 'returned'; }
+      }
+    }
+    // ezPatterns abre diseños por link (?c=código): no hace falta guardar nada.
+    const rr = recipe(r);
+    if (target === 'ezpatterns' && rr.ezpatterns && rr.ezpatterns.code) {
+      const url = page + '?c=' + rr.ezpatterns.code; const w = opts.sameTab ? null : window.open(url, '_blank'); if (!w) location.href = url; return 'link';
+    }
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     await idb('readwrite', s => {
       // Limpieza: pases de más de un día que nadie abrió.
@@ -81,6 +95,7 @@
       return s.put({ t: Date.now(), recipe: recipe(r), image: opts.image || null, from: opts.from || '', reply: opts.reply ? Object.assign({ tab: TAB }, opts.reply) : null, back: opts.back || null, data: opts.data || null }, id);
     });
     const url = page + '#ezlab=' + id;
+    // Pestaña nueva (lo que había acá queda como estaba); sin noopener, para poder volver a esta pestaña después.
     const w = opts.sameTab ? null : window.open(url, '_blank');
     if (!w) location.href = url;
     return id;
@@ -106,17 +121,39 @@
       bc.postMessage({ type: 'ack', to: m.from, id: m.id });
       for (const h of handlers) { try { await h(m.payload, m.reply); } catch (err) { console.warn(err); } }
     }
+    if (m.type === 'handoff' && m.to === TAB && handoffFn) {
+      bc.postMessage({ type: 'ack', to: m.from, id: m.id });
+      try { await handoffFn(m.payload); } catch (err) { console.warn(err); }
+    }
   };
-  // Manda payload ({image, recipe, ...}) a la pestaña de reply.tab. Devuelve true si esa pestaña lo recibió.
-  function reply(r, payload) {
-    if (!bc || !r || !r.tab) return Promise.resolve(false);
+  // Manda un mensaje a una pestaña puntual y espera que confirme.
+  function deliver(tab, msg) {
+    if (!bc || !tab) return Promise.resolve(false);
     const id = Math.random().toString(36).slice(2);
     return new Promise(res => {
       const t = setTimeout(() => { bc.removeEventListener('message', on); res(false); }, 1500);
       function on(e) { const m = e.data || {}; if (m.type === 'ack' && m.to === TAB && m.id === id) { clearTimeout(t); bc.removeEventListener('message', on); res(true); } }
       bc.addEventListener('message', on);
-      bc.postMessage({ type: 'return', to: r.tab, from: TAB, id, reply: r, payload });
+      bc.postMessage(Object.assign({ to: tab, from: TAB, id }, msg));
     });
+  }
+  /* Cada herramienta se nombra al arrancar (window.name = "ezlab-<app>") y dice qué hacer con un pase que le llega a
+     una pestaña ya abierta (mismo formato que receive()). */
+  let handoffFn = null, APP = '';
+  function register(app, onHandoff) { APP = app; try { window.name = 'ezlab-' + app; } catch (e) {} handoffFn = onHandoff || null; }
+  // La pestaña de esa herramienta en la cadena de pestañas que abrieron a esta (opener), si sigue abierta.
+  function findApp(app) {
+    let w = null; try { w = window.opener; } catch (e) {}
+    for (let i = 0; i < 8 && w; i++) {
+      try { if (!w.closed && w.name === 'ezlab-' + app && w.EzLab && w.EzLab.TAB) return w; w = w.opener; } catch (e) { return null; }
+    }
+    return null;
+  }
+  function focusApp(app) { const w = findApp(app); if (!w) return false; try { w.focus(); } catch (e) {} return true; }
+  // Manda payload ({image, recipe, ...}) a la pestaña de reply.tab. Devuelve true si esa pestaña lo recibió.
+  function reply(r, payload) {
+    if (!r || !r.tab) return Promise.resolve(false);
+    return deliver(r.tab, { type: 'return', reply: r, payload });
   }
   function onReturn(fn) { handlers.push(fn); }
 
@@ -205,8 +242,8 @@
       st.textContent = `
 .ezsend{position:relative;display:inline-flex;flex:none;font:500 13px/1.2 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none}
 .ezsend *{box-sizing:border-box}
-.ezsend>.ezs-btn{display:inline-flex;align-items:center;gap:7px;height:var(--ezsend-h,36px);padding:0 14px 0 12px;border-radius:var(--ezsend-r,9px);border:1px solid var(--ezsuite,#e0991c);background:var(--ezsuite,#e0991c);color:#1a1c20;font-family:inherit;font-weight:600;font-size:13px;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 1px 0 rgba(0,0,0,.08)}
-.ezsend>.ezs-btn:hover{filter:brightness(1.06)}
+.ezsend>.ezs-btn{display:inline-flex;align-items:center;gap:7px;height:var(--ezsend-h,36px);padding:0 14px 0 12px;border-radius:var(--ezsend-r,9px);border:1px solid var(--ezsuite,#e0991c);background:transparent;color:var(--ezsuite,#e0991c);font-family:inherit;font-weight:600;font-size:13px;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.ezsend>.ezs-btn:hover,.ezsend>.ezs-btn[aria-expanded="true"]{background:color-mix(in srgb,var(--ezsuite,#e0991c) 14%,transparent)}
 .ezsend>.ezs-btn .ezs-car{margin-left:1px;opacity:.7;transition:transform .15s}
 .ezsend>.ezs-btn[aria-expanded="true"] .ezs-car{transform:rotate(180deg)}
 .ezsend>.ezs-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:9500;min-width:250px;padding:5px;border-radius:11px;background:#17191b;border:1px solid #2c3034;box-shadow:0 14px 40px rgba(0,0,0,.4);display:grid;gap:2px}
@@ -255,5 +292,5 @@
     return new Promise((res, rej) => x.toBlob(b => b ? res(new File([b], name, { type: 'image/png' })) : rej(new Error('no se pudo codificar la imagen')), 'image/png'));
   }
 
-  window.EzLab = { FORMAT, VERSION, PAGES, TAB, isRecipe, recipe, extend, ezBlock, send, receive, reply, onReturn, ezpatterns, filterlab, toFile, sendMenu };
+  window.EzLab = { FORMAT, VERSION, PAGES, TAB, isRecipe, recipe, extend, ezBlock, send, receive, reply, onReturn, ezpatterns, filterlab, toFile, sendMenu, register, findApp, focusApp };
 })();

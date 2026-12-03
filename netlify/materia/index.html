@@ -138,10 +138,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 .export{display:flex;flex-direction:column;gap:9px}
 
 .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
-.exbtns{display:flex;flex-wrap:wrap;gap:8px}
+.exbtns{display:flex;flex-wrap:wrap;gap:8px}.ex3d{display:grid;grid-template-columns:1fr 1fr}
 .note{font-size:12px;color:var(--muted);line-height:1.45;margin:0}
 .note code{font-family:var(--f-mono);font-size:11px}
 .sendrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sendrow[hidden]{display:none}
+.sendb{border-color:var(--accent);color:var(--accent-text);background:transparent}.sendb:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent)}
 .sendb{display:flex;align-items:center;justify-content:flex-start;gap:9px;height:auto;min-height:46px;padding:7px 10px;text-align:left;line-height:1.15}
 .sendb svg{flex:none}.sendb span{display:flex;flex-direction:column;font-weight:600;font-size:13px}.sendb small{font-weight:500;font-size:11px;opacity:.75}
 .sendb:disabled{opacity:.45;cursor:default;filter:none}
@@ -189,14 +190,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
       </details>
     </section>
     <div class="sendrow" id="sendRow" hidden>
-      <button class="btn primary sendb" id="toFilter" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span><small>Enviar a</small>filterLab</span></button>
-      <button class="btn primary sendb" id="toEz" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span><small>Enviar a</small>ezPatterns</span></button>
+      <button class="btn sendb" id="toFilter" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span><small>Enviar a</small>filterLab</span></button>
+      <button class="btn sendb" id="toEz" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span><small>Enviar a</small>ezPatterns</span></button>
     </div>
     <section class="box export">
       <p class="lbl" style="margin:0">Exportar</p>
       <label class="field">Nombre del material<input id="matName" type="text" value="roca" spellcheck="false"></label>
       <label class="field">Destino<select id="target"></select></label>
       <label class="field">Tamaño (lado mayor)<select id="size"></select></label>
+      <div class="exbtns ex3d">
+        <button class="btn primary" id="expGlb" type="button" title="glTF binario: el modelo de la vista (esfera, cubo o plano) con el material y sus texturas adentro. Abre en Blender, Three.js, Godot, visores web">.glb</button>
+        <button class="btn primary" id="expUsdz" type="button" title="USDZ: el modelo con el material, para Quick Look y Realidad Aumentada en iPhone/iPad, y Reality Composer">.usdz</button>
+      </div>
       <button class="btn primary" id="exp" type="button">Descargar .zip</button>
       <div class="exbtns">
         <button class="btn" id="saveRecipe" type="button">Guardar receta</button>
@@ -687,7 +692,7 @@ async function editInFilter(g){
     if(c&&c.graph&&c.orig){blob=c.orig;graph=c.graph;}
     else{await new Promise(r=>setTimeout(r,20));const m=renderAt(sz);blob=await toPng(mapData(m,g.id,"blender"),m.W,m.H);PENDING[g.id]=blob;}
     const session=await snapshot();
-    await EzLab.send("filter",EzLab.recipe(graph?{filterlab:{graph}}:{}),{image:blob,from:"materia",sameTab:true,
+    await EzLab.send("filter",EzLab.recipe(graph?{filterlab:{graph}}:{}),{image:blob,from:"materia",
       reply:{map:g.id,label:g.name,file:matName()+"_"+g.file,orig:c&&c.orig?c.orig:blob,session}});
     status(g.name+" abierto en filterLab. Cuando lo tengas, tocá “Volver a Materia” allá y se actualiza acá.");}
   catch(e){status("No se pudo abrir filterLab: "+(e&&e.message||e));}
@@ -699,7 +704,7 @@ function syncSend(){if(!SENDM)return;const ez=!!(CHAIN&&CHAIN.ezpatterns&&CHAIN.
   $("toFilter").title="Editar "+(g?g.name.toLowerCase():"el mapa")+" con nodos en filterLab y volver acá";}
 if(SENDM){$("sendRow").hidden=false;
   $("toFilter").onclick=()=>editInFilter(GROUPS.find(g=>g.id===sel));
-  $("toEz").onclick=()=>{if(CHAIN&&CHAIN.ezpatterns&&CHAIN.ezpatterns.code)location.href="/?c="+CHAIN.ezpatterns.code;};}
+  $("toEz").onclick=()=>{if(CHAIN&&CHAIN.ezpatterns&&CHAIN.ezpatterns.code)EzLab.send("ezpatterns",EzLab.recipe({ezpatterns:CHAIN.ezpatterns}),{from:"materia"});};}
 /* Sesión de Materia: como el pase a filterLab es en la misma pestaña, se guarda todo (imagen base, mapas propios,
    parámetros) y viaja con el pase; al volver se rearma igual y el mapa editado entra como Imagen propia. */
 const pngOf=c=>new Promise(r=>c.toBlob(r,"image/png"));
@@ -1013,6 +1018,148 @@ async function buildZip(opts={}){
   files.push({name:"LEEME.txt",data:enc.encode(readme(target,name,m))});
   return {blob:zip(files),filename:name+"_"+target+"_"+Math.max(m.W,m.H)+".zip"};
 }
+/* ================= .glb y .usdz: el modelo de la vista con el material adentro ================= */
+// Geometría de la forma que se ve (Mapa 2×2 sale como plano), con el mismo tileo de la vista previa.
+function exportGeo(){
+  const shape=view==="flat"?"plane":view,T=THREE;
+  const g=shape==="cube"?new T.BoxGeometry(1.45,1.45,1.45):shape==="plane"?new T.PlaneGeometry(2.6,2.6).rotateX(-Math.PI/2):new T.SphereGeometry(1.05,96,48);
+  const rep={sphere:[2,1],cube:[1,1],plane:[2,2]}[shape],k=Math.max(1,Math.round(+$("tscale").value||1));
+  const pos=new Float32Array(g.attributes.position.array),nrm=new Float32Array(g.attributes.normal.array),uv=new Float32Array(g.attributes.uv.array);
+  for(let i=0;i<uv.length;i+=2){uv[i]*=rep[0]*k;uv[i+1]*=rep[1]*k;}
+  const idx=new Uint32Array(g.index.array);g.dispose();return {shape,pos,nrm,uv,idx};
+}
+async function exportMaps(sz){await new Promise(r=>setTimeout(r,30));const m=renderAt(sz);
+  const png=async d=>new Uint8Array(await (await toPng(d,m.W,m.H)).arrayBuffer());
+  return {W:m.W,H:m.H,albedo:await png(m.albedo),normal:await png(m.normal),orm:await png(packORM(m))};} // normal OpenGL (+Y), como piden glTF y USD
+async function buildGLB(sz){
+  const G=exportGeo(),M=await exportMaps(sz),name=matName();
+  // glTF pone el origen de las UV arriba a la izquierda: se da vuelta la V
+  const uv=G.uv.slice();for(let i=1;i<uv.length;i+=2)uv[i]=1-uv[i];
+  const parts=[],views=[];let off=0;
+  const add=(bytes,target)=>{const pad=(4-off%4)%4;if(pad){parts.push(new Uint8Array(pad));off+=pad;}views.push(Object.assign({buffer:0,byteOffset:off,byteLength:bytes.byteLength},target?{target}:{}));parts.push(new Uint8Array(bytes.buffer,bytes.byteOffset,bytes.byteLength));off+=bytes.byteLength;return views.length-1;};
+  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<G.pos.length;i+=3)for(let a=0;a<3;a++){mn[a]=Math.min(mn[a],G.pos[i+a]);mx[a]=Math.max(mx[a],G.pos[i+a]);}
+  const n=G.pos.length/3,vP=add(G.pos,34962),vN=add(G.nrm,34962),vU=add(uv,34962),vI=add(G.idx,34963);
+  const iA=add(M.albedo),iN=add(M.normal),iO=add(M.orm);
+  const json={asset:{version:"2.0",generator:"Materia · ezpatterns.app"},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0,name}],
+    meshes:[{name,primitives:[{attributes:{POSITION:0,NORMAL:1,TEXCOORD_0:2},indices:3,material:0}]}],
+    accessors:[{bufferView:vP,componentType:5126,count:n,type:"VEC3",min:mn,max:mx},{bufferView:vN,componentType:5126,count:n,type:"VEC3"},
+      {bufferView:vU,componentType:5126,count:n,type:"VEC2"},{bufferView:vI,componentType:5125,count:G.idx.length,type:"SCALAR"}],
+    bufferViews:views,buffers:[{byteLength:0}],
+    samplers:[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}],
+    images:[{bufferView:iA,mimeType:"image/png",name:name+"_albedo"},{bufferView:iN,mimeType:"image/png",name:name+"_normal"},{bufferView:iO,mimeType:"image/png",name:name+"_orm"}],
+    textures:[{sampler:0,source:0},{sampler:0,source:1},{sampler:0,source:2}],
+    materials:[{name,pbrMetallicRoughness:{baseColorTexture:{index:0},metallicRoughnessTexture:{index:2},metallicFactor:1,roughnessFactor:1},normalTexture:{index:1},occlusionTexture:{index:2}}]};
+  const binLen=Math.ceil(off/4)*4;json.buffers[0].byteLength=binLen;
+  let js=new TextEncoder().encode(JSON.stringify(json));const jsLen=Math.ceil(js.length/4)*4;const jsPad=new Uint8Array(jsLen).fill(32);jsPad.set(js);
+  const total=12+8+jsLen+8+binLen,h=new DataView(new ArrayBuffer(20));
+  h.setUint32(0,0x46546C67,true);h.setUint32(4,2,true);h.setUint32(8,total,true);h.setUint32(12,jsLen,true);h.setUint32(16,0x4E4F534A,true);
+  const b=new DataView(new ArrayBuffer(8));b.setUint32(0,binLen,true);b.setUint32(4,0x004E4942,true);
+  return {blob:new Blob([h.buffer,jsPad,b.buffer,...parts,new Uint8Array(binLen-off)],{type:"model/gltf-binary"}),filename:name+"_"+G.shape+"_"+Math.max(M.W,M.H)+".glb"};
+}
+// USDZ = zip sin comprimir con cada archivo alineado a 64 bytes; el .usda va primero.
+function zip64(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const name=enc.encode(f.name),d=f.data,crc=crc32(d);
+    let ex=(64-(off+30+name.length)%64)%64;if(ex&&ex<4)ex+=64;
+    const h=new DataView(new ArrayBuffer(30+name.length+ex));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);
+    h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,name.length,true);h.setUint16(28,ex,true);
+    new Uint8Array(h.buffer).set(name,30);if(ex){h.setUint16(30+name.length,0x1986,true);h.setUint16(32+name.length,ex-4,true);}
+    parts.push(h.buffer,d);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);
+    c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cen.push(c.buffer,name);off+=30+name.length+ex+d.length;}
+  const csz=cen.reduce((a,b)=>a+(b.byteLength??b.length),0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csz,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e.buffer],{type:"model/vnd.usdz+zip"});
+}
+async function buildUSDZ(sz){
+  const G=exportGeo(),M=await exportMaps(sz),name=matName(),id=(name.replace(/[^A-Za-z0-9_]/g,"_").replace(/^(\d)/,"_$1"))||"Material";
+  const f=x=>+x.toFixed(5),tri=[],pts=[],nrm=[],st=[];
+  for(let i=0;i<G.idx.length;i+=3)tri.push(G.idx[i],G.idx[i+1],G.idx[i+2]);
+  for(let i=0;i<G.pos.length;i+=3){pts.push(`(${f(G.pos[i])}, ${f(G.pos[i+1])}, ${f(G.pos[i+2])})`);nrm.push(`(${f(G.nrm[i])}, ${f(G.nrm[i+1])}, ${f(G.nrm[i+2])})`);}
+  for(let i=0;i<G.uv.length;i+=2)st.push(`(${f(G.uv[i])}, ${f(G.uv[i+1])})`);
+  const M0="/Root/Materials/"+id,tex=(nm,file,cs,out,extra="")=>`
+            def Shader "${nm}"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/${file}@
+                float2 inputs:st.connect = <${M0}/uv.outputs:result>
+                token inputs:sourceColorSpace = "${cs}"
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"${extra}
+                ${out}
+            }`;
+  const usda=`#usda 1.0
+(
+    defaultPrim = "Root"
+    metersPerUnit = 1
+    upAxis = "Y"
+    doc = "Materia · ezpatterns.app"
+)
+
+def Xform "Root" (
+    kind = "component"
+)
+{
+    def Mesh "${G.shape}" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [${new Array(tri.length/3).fill(3).join(", ")}]
+        int[] faceVertexIndices = [${tri.join(", ")}]
+        point3f[] points = [${pts.join(", ")}]
+        normal3f[] normals = [${nrm.join(", ")}] (
+            interpolation = "vertex"
+        )
+        texCoord2f[] primvars:st = [${st.join(", ")}] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = <${M0}>
+    }
+
+    def Scope "Materials"
+    {
+        def Material "${id}"
+        {
+            token outputs:surface.connect = <${M0}/surface.outputs:surface>
+
+            def Shader "surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = <${M0}/albedo.outputs:rgb>
+                normal3f inputs:normal.connect = <${M0}/normal.outputs:rgb>
+                float inputs:occlusion.connect = <${M0}/orm.outputs:r>
+                float inputs:roughness.connect = <${M0}/orm.outputs:g>
+                float inputs:metallic.connect = <${M0}/orm.outputs:b>
+                token outputs:surface
+            }
+
+            def Shader "uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                string inputs:varname = "st"
+                float2 outputs:result
+            }
+${tex("albedo",name+"_albedo.png","sRGB","float3 outputs:rgb")}
+${tex("normal",name+"_normal.png","raw","float3 outputs:rgb",`
+                float4 inputs:scale = (2, 2, 2, 1)
+                float4 inputs:bias = (-1, -1, -1, 0)`)}
+${tex("orm",name+"_orm.png","raw","float outputs:r\n                float outputs:g\n                float outputs:b")}
+        }
+    }
+}
+`;
+  const files=[{name:name+".usda",data:new TextEncoder().encode(usda)},{name:"textures/"+name+"_albedo.png",data:M.albedo},{name:"textures/"+name+"_normal.png",data:M.normal},{name:"textures/"+name+"_orm.png",data:M.orm}];
+  return {blob:zip64(files),filename:name+"_"+G.shape+"_"+Math.max(M.W,M.H)+".usdz"};
+}
+for(const [id,fn,lbl] of [["expGlb",buildGLB,".glb"],["expUsdz",buildUSDZ,".usdz"]])$(id).onclick=async()=>{
+  const btn=$(id);if(!srcCanvas||typeof THREE==="undefined")return;btn.disabled=true;const sz=+$("size").value||Math.max(srcCanvas.width,srcCanvas.height);
+  status("Armando el "+lbl+" a "+sz+" px…");
+  try{const {blob,filename}=await fn(sz);await save(filename,blob);status("Listo: "+filename);}
+  catch(e){status(e&&e.code==="declined"?"Descarga cancelada.":"No se pudo exportar: "+(e&&e.message||e));console.error(e);}
+  btn.disabled=false;
+};
 $("exp").onclick=async()=>{
   const btn=$("exp");if(!srcCanvas)return;btn.disabled=true;const sz=+$("size").value||Math.max(srcCanvas.width,srcCanvas.height);
   status("Generando mapas a "+sz+" px…");await new Promise(r=>setTimeout(r,30));
@@ -1214,14 +1361,18 @@ $("cfgToggle").onclick=()=>setCfgCollapsed(!$("cfg").classList.contains("collaps
 try{if(localStorage.getItem("materia.cfgCollapsed")==="1")setCfgCollapsed(true);}catch(e){}
 buildMaps();buildTabs();buildParams();initThree();select("albedo");
 $("soloTag").onclick=()=>setSolo(null);
-(async()=>{
-  const inc=await EzLab.receive();
+/* Lo que llega de otra herramienta: al arrancar (#ezlab=) o a esta pestaña ya abierta (EzLab.register). */
+async function handleInc(inc){
   if(inc&&inc.back&&inc.back.session&&inc.image){const r=inc.back;
     try{await restore(r.session);const orig=(CUSTOM[r.map]&&CUSTOM[r.map].orig)||r.orig||null;
       await setCustom(r.map,inc.image,"desde filterLab");CUSTOM[r.map].graph=(inc.data&&inc.data.graph)||null;CUSTOM[r.map].orig=orig;
       select(r.map);status((r.label||"El mapa")+" actualizado desde filterLab.");}
     catch(e){status("No se pudo volver de filterLab: "+(e&&e.message||e));}}
   else if(inc&&inc.recipe){try{await openRecipe(inc.recipe,inc.image);}catch(e){status("No se pudo abrir lo que llegó: "+(e&&e.message||e));}}
+}
+(async()=>{
+  await handleInc(await EzLab.receive());
+  if(window.EzLab&&EzLab.register)EzLab.register("materia",handleInc);
   if(!srcCanvas){await loadSource(genDefault(1024),"logo_en_piedra",{seamless:true});$("srcMeta").textContent="ejemplo: logo de ezPatterns sobre piedra · 1024×1024";}
   try{if(parent!==window)parent.postMessage({type:"materia:ready",version:"2.3"},"*");if(opener)opener.postMessage({type:"materia:ready",version:"2.1"},"*");}catch(e){}
 })();
