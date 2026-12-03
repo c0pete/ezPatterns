@@ -658,7 +658,16 @@
 .ezc-empty{grid-column:1/-1;text-align:center;color:var(--ezc-mute);padding:40px 10px;font-size:14px;line-height:1.5}
 .ezc-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10060;max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:10px;background:#1d2125;color:#eceef0;font:14px/1.4 "IBM Plex Sans",system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .ezsplash .ezc-user{position:absolute;top:12px;right:52px}
-.ezc-on{margin-left:auto;color:var(--ezc-acc);font-weight:700}
+.ezc-sw{display:flex;align-items:flex-start;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.ezc-sw:hover,.ezc-sw:focus-visible{background:var(--ezc-soft);outline:none}
+.ezc-sw>svg{flex:none;margin-top:1px}
+.ezc-swt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ezc-swt b{font-size:14px;font-weight:600}
+.ezc-swt small{font-size:12px;line-height:1.4;color:var(--ezc-mute)}
+.ezc-tog{flex:none;position:relative;width:34px;height:20px;margin-top:1px;border-radius:10px;background:var(--ezc-line);transition:background .15s}
+.ezc-tog::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+.ezc-sw[aria-checked=true] .ezc-tog{background:var(--ezc-acc)}
+.ezc-sw[aria-checked=true] .ezc-tog::after{transform:translateX(14px)}
 .ezc-ask{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10055;display:flex;align-items:center;gap:10px;max-width:min(620px,calc(100vw - 32px));padding:8px 8px 8px 16px;border-radius:12px;background:#1d2125;color:#eceef0;font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.35);--ezc-line:rgba(255,255,255,.14);--ezc-soft:rgba(255,255,255,.06)}
 .ezc-ask span{flex:1}
 .ezc-ask .ezc-x{width:30px;height:30px;border:0;border-radius:8px;background:none;color:#9aa3ab;font-size:20px;line-height:1;cursor:pointer}
@@ -731,15 +740,15 @@
     m.appendChild(Object.assign(document.createElement('div'), { className: 'ezc-sep' }));
     if (user && DRIVE_ON) {
       gis().catch(() => {});   // así la ventana de Google sale dentro del clic
-      const on = driveWanted();
-      const d = item(m, on ? L('Imágenes en Google Drive: activado', 'Images in Google Drive: on') : L('Guardar mis imágenes en Google Drive', 'Save my images to Google Drive'),
-        () => { close(); toggleDrive().catch(e => toast(errMsg(e))); }, ICON_DRIVE);
+      const on = driveWanted(), app = KIND_NAME()[APP_KIND[O.app]] || 'ezSuite';
+      const d = document.createElement('button'); d.type = 'button'; d.className = 'ezc-sw';
       d.setAttribute('role', 'menuitemcheckbox'); d.setAttribute('aria-checked', String(on));
-      if (on) d.insertAdjacentHTML('beforeend', '<span class="ezc-on" aria-hidden="true">✓</span>');
-      const p = document.createElement('p'); p.className = 'ezc-note';
-      p.textContent = on ? L('Las fotos que cargás se guardan en tu Drive, carpeta ' + DRIVE_FOLDER + ', para abrir tus proyectos en otra computadora. Tocá para desactivar.', 'The photos you load are saved to your Drive, ' + DRIVE_FOLDER + ' folder, so your projects open on other computers. Tap to turn off.')
-        : L('Hoy tus fotos quedan solo en este navegador. Con Drive las tenés en todas tus computadoras; la app solo ve los archivos que crea ella.', 'Today your photos stay in this browser only. With Drive you have them on all your computers; the app only sees the files it creates.');
-      m.appendChild(p);
+      d.innerHTML = ICON_DRIVE + '<span class="ezc-swt"><b></b><small></small></span><span class="ezc-tog" aria-hidden="true"></span>';
+      d.querySelector('b').textContent = L('Almacenar origen en Google Drive', 'Store source in Google Drive');
+      d.querySelector('small').textContent = L('Permitir a ' + app + ' usar tus imágenes de origen desde Google Drive, no solo desde esta computadora.',
+        'Let ' + app + ' use your source images from Google Drive, not only from this computer.');
+      d.onclick = () => { close(); toggleDrive().catch(e => toast(errMsg(e))); };
+      m.appendChild(d);
       m.appendChild(Object.assign(document.createElement('div'), { className: 'ezc-sep' }));
     }
     if (user) { item(m, L('Salir', 'Sign out'), () => { close(); logout().catch(e => toast(errMsg(e))); }); return; }
