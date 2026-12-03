@@ -377,6 +377,7 @@
       grid.appendChild(a);
     }
     box.querySelector('.ezsp-x').onclick = close;
+    if (window.EzCloud && EzCloud.splashButton) EzCloud.splashButton(box); // usuario arriba a la derecha (lib/ezcloud.js)
     el.addEventListener('pointerdown', e => { if (e.target === el) close(); });
     document.addEventListener('keydown', onKey);
     el.appendChild(box); document.body.appendChild(el);

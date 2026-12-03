@@ -548,6 +548,7 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="/lib/ezlab.js"></script>
+<script src="/lib/ezcloud.js"></script>
 <script>
 "use strict";
 const SOFTA=`float softA(vec2 c,float r){if(r<.5)return texture(u_t0,c).a;float s=0.,ws=0.;for(int i=0;i<64;i++){float fi=float(i)+.5;float rr=sqrt(fi/64.)*r*1.6;float an=fi*2.39996;vec2 o=vec2(cos(an),sin(an))*rr/u_res;float w=exp(-2.*rr*rr/(r*r));s+=texture(u_t0,c+o).a*w;ws+=w;}return s/ws;}
@@ -2953,7 +2954,16 @@ var SENDM=window.EzLab&&EzLab.sendButtons?EzLab.sendButtons({items:[
 function syncSend(){if(!SENDM)return;const ez=!!(CHAIN&&CHAIN.ezpatterns&&CHAIN.ezpatterns.code);
   SENDM.set('ezpatterns',{disabled:!ez,title:ez?'Volver a editar el diseño original en ezPatterns':'Solo si la imagen vino de ezPatterns'});
   SENDM.set('materia',{title:RETURN?'Volver a Materia: actualiza '+(RETURN.label||'el mapa')+' con esta salida':'Convertir la salida en material PBR'});}
-if(SENDM){$('#xsplit').before(SENDM.el);syncSend();} // orden: copiar · Enviar a ezPatterns · Enviar a Materia · Exportar (pegado al margen)
+if(SENDM){$('#xsplit').before(SENDM.el);syncSend();}
+/* Cuenta y Mis proyectos (lib/ezcloud.js): botón de usuario primero en el grupo de arriba a la derecha.
+   Se guarda el grafo (y de dónde vino la imagen); la imagen del nodo Imagen o la pintura no se guardan. */
+if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:'filter',toast,
+  place:b=>$('#xsplit').parentElement.prepend(b),
+  current:()=>{const ez=!!(CHAIN&&CHAIN.ezpatterns);
+    return{name:$('#cfgName').textContent.trim()||'filterLab',kind:'filter',thumb:cv,
+      recipe:EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),
+      needsInput:G.nodes.some(n=>(n.type==='image'&&!n.bypass&&!ez)||n.type==='paint')};},
+  open:r=>receiveRecipe({recipe:r.recipe})}); // orden: copiar · Enviar a ezPatterns · Enviar a Materia · Exportar (pegado al margen)
 /* Motor para las otras herramientas (lib/ezlab.js lo usa desde un iframe oculto en /filter/?engine):
    render(grafo, imagen) → PNG de la salida del grafo aplicado a esa imagen, a su tamaño. */
 const ENGINE_MODE=/[?&]engine\b/.test(location.search);

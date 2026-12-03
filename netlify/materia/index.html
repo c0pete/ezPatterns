@@ -56,6 +56,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 .cfgbody{overflow-y:auto;padding:4px 12px 12px;scrollbar-width:thin}
 .side{overflow-y:auto;min-height:0;scrollbar-width:thin}
 .side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.left>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header h1{font-family:var(--f-display);font-weight:800;font-size:28px;letter-spacing:-.02em;margin:0;line-height:1}
 header h1 small{font-family:var(--f-mono);font-weight:500;font-size:11px;letter-spacing:.06em;color:var(--accent-text);vertical-align:super;margin-left:4px}
 header p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.4}
@@ -196,8 +197,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
       </div>
       <button class="btn primary" id="exp" type="button">Descargar .zip</button>
       <div class="exbtns">
-        <button class="btn" id="saveRecipe" type="button">Guardar receta</button>
-        <button class="btn" id="loadRecipe" type="button">Cargar receta</button>
+        <button class="btn" id="saveRecipe" type="button" title="Guarda la receta en Mis proyectos (solo los ajustes y la cadena, no las imágenes)">Guardar</button>
+        <button class="btn" id="loadRecipe" type="button" title="Abrir lo que guardaste. Un .json de receta también se puede soltar en Abrir">Mis proyectos</button>
         <input type="file" id="recipeFile" accept=".json,application/json" hidden>
       </div>
       <p class="note" id="expNote"></p>
@@ -257,6 +258,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 
 <script src="/lib/three-0.147.0.min.js"></script>
 <script src="/lib/ezlab.js"></script>
+<script src="/lib/ezcloud.js"></script>
 <script>
 "use strict";
 /* ================= Ruido periódico (todo tilea) ================= */
@@ -764,7 +766,7 @@ async function handleFile(f){
 }
 $("file").onchange=e=>{handleFile(e.target.files[0]);e.target.value="";};
 $("recipeFile").onchange=e=>{handleFile(e.target.files[0]);e.target.value="";};
-$("loadRecipe").onclick=()=>$("recipeFile").click();
+$("loadRecipe").onclick=()=>window.EzCloud?EzCloud.open():$("recipeFile").click();
 let dragN=0;
 addEventListener("dragenter",e=>{e.preventDefault();dragN++;document.body.classList.add("dragging");});
 addEventListener("dragleave",()=>{if(--dragN<=0){dragN=0;document.body.classList.remove("dragging");}});
@@ -804,6 +806,7 @@ async function runEz(j,quiet,size,graph){
 }
 /* Receta común de ezpatterns.app (ezlab.recipe): ezPatterns se regenera; si viene de filterLab llega también su imagen. */
 async function openRecipe(r,image){
+  if(r.materia&&r.materia.material&&!image){fromJSON(Object.assign({},r.materia.material,{chain:r}));CHAIN=EzLab.recipe(r);syncSend();status("Receta abierta.");return;}
   // ezPatterns + grafo de filterLab: se regenera todo acá (sirve para cualquier tamaño); la imagen queda de respaldo
   if(r.ezpatterns&&r.filterlab&&r.filterlab.graph){$("ezBox").open=true;await runEz(r.ezpatterns,false,null,r.filterlab.graph);
     if(CHAIN&&CHAIN.filterlab){CHAIN=EzLab.extend(r,{ezpatterns:CHAIN.ezpatterns});image=null;}}
@@ -1183,10 +1186,17 @@ async function downloadOne(g){
   try{const m=renderAt(sz),fn=matName()+"_"+g.file+".png";await save(fn,await toPng(mapData(m,g.id,target),m.W,m.H));status("Listo: "+fn+(g.id==="normal"?" ("+TARGETS[target].normal+")":""));}
   catch(e){status(e&&e.code==="declined"?"Descarga cancelada.":"No se pudo exportar: "+(e&&e.message||e));}
 }
-$("saveRecipe").onclick=async()=>{
+/* Guardar = Mis proyectos (lib/ezcloud.js): la receta con la cadena ezPatterns → filterLab y los ajustes de Materia.
+   Las imágenes (la base cargada, los mapas propios) no se guardan; al abrirla las pide de nuevo.
+   Sin ezcloud.js queda lo de antes: descargar el .json. */
+function cloudCurrent(){const m=toJSON();delete m.chain;
+  return{name:matName(),kind:"material",recipe:EzLab.extend(CHAIN,{materia:{params:deep(P),material:m}}),
+    needsInput:!(CHAIN&&CHAIN.ezpatterns)||m.customMaps.length>0,thumb:$("m_albedo")};}
+async function saveRecipeFile(){
   try{const fn=matName()+".materia.json";await save(fn,new Blob([JSON.stringify(toJSON(),null,2)],{type:"application/json"}));status("Receta guardada: "+fn);}
   catch(e){status(e&&e.code==="declined"?"Descarga cancelada.":"No se pudo guardar: "+(e&&e.message||e));}
-};
+}
+$("saveRecipe").onclick=()=>window.EzCloud?EzCloud.save({name:matName()}).catch(e=>status("No se pudo guardar: "+(e&&e.message||e))):saveRecipeFile();
 function readme(target,name,m){
   const t=TARGETS[target];
   return `Materia PBR - ${name} (${m.W}x${m.H})
@@ -1381,6 +1391,9 @@ async function handleInc(inc){
     catch(e){status("No se pudo volver de filterLab: "+(e&&e.message||e));}}
   else if(inc&&inc.recipe){try{await openRecipe(inc.recipe,inc.image);}catch(e){status("No se pudo abrir lo que llegó: "+(e&&e.message||e));}}
 }
+/* Cuenta y Mis proyectos (lib/ezcloud.js): botón de usuario en el encabezado, a la derecha del nombre. */
+if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:"materia",toast:status,
+  place:b=>document.querySelector(".left>header").appendChild(b),current:cloudCurrent,open:r=>openRecipe(r.recipe)});
 (async()=>{
   await handleInc(await EzLab.receive());
   if(window.EzLab&&EzLab.register)EzLab.register("materia",handleInc);

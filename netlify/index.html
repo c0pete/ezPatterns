@@ -460,6 +460,7 @@ button, input, select { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 <script src="/lib/ezlab.js"></script>
+<script src="/lib/ezcloud.js"></script>
 </head>
 <body>
 
@@ -6011,6 +6012,13 @@ if (window.EzLab) {
     { id: 'filter', label: 'filterLab', title: L2('Abre el diseño en filterLab para editarlo con nodos', 'Opens the design in filterLab to edit it with nodes'), onClick: fl },
     { id: 'materia', label: 'Materia', title: L2('Abre Materia y arma el material PBR de este diseño', 'Opens Materia and builds the PBR material for this design'), onClick: mat }
   ] }).el);
+  // Cuenta y Mis proyectos (lib/ezcloud.js): botón de usuario primero en el grupo de arriba a la derecha.
+  if (!ENGINE_MODE && window.EzCloud) EzCloud.init({ app: 'ezpatterns', lang: LANG, toast,
+    place: b => document.querySelector('header.top .actions').prepend(b),
+    current: () => { const code = designCode(); let name = 'ezPatterns';
+      try { const c = parseCode(code); name = c.layers.filter((L, i) => c['layer' + (i + 1) + 'On'] !== false).map(L => L.style).join(' + ') || name; } catch (e) {}
+      return { name, kind: 'pattern', recipe: EzLab.recipe({ ezpatterns: { code } }) }; },
+    open: r => openCode(r.recipe.ezpatterns && r.recipe.ezpatterns.code) });
   // Splash con las tres herramientas: solo al entrar directo (no al volver de Materia o filterLab), una vez por sesión.
   if (!ENGINE_MODE && EzLab.splash) EzLab.splash({ lang: LANG, current: 'ezpatterns' });
   else { $('btnSendMateria').hidden = false; $('btnSendFilter').hidden = false; }
