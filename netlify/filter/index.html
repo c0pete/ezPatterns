@@ -837,6 +837,13 @@ const FILTERS=[
  params:[R('amt','Cantidad',0,1,.2,.01),R('size','Tamaño',.5,10,1,.1,'px'),B('mono','Monocromo',1)],
  glsl:`vec4 fx(vec2 uv){vec2 P=floor(uv*u_res/u_scale/max(p_size,.5));vec3 c=Tc(uv);
   vec3 n=p_mono>.5?vec3(hash(P)):vec3(hash(P),hash(P+17.3),hash(P+41.9));return vec4(c+(n-.5)*p_amt,1.);}`},
+{id:'pixelate',cat:'general',name:'Pixelar',desc:'Agranda los píxeles en bloques cuadrados o hexagonales',
+ params:[R('size','Tamaño',2,200,16,1,'px'),S('shape','Forma',['Cuadrados','Hexágonos']),B('avg','Promediar color',1)],
+ glsl:`vec3 pxCell(vec2 C,float s){if(p_avg<.5)return Tc(C/u_res);vec3 a=vec3(0.);for(int i=0;i<4;i++)for(int j=0;j<4;j++)a+=Tc((C+(vec2(float(i),float(j))-1.5)*s*.22)/u_res);return a/16.;}
+ vec4 fx(vec2 uv){float s=max(p_size*u_scale,1.);vec2 P=uv*u_res;vec2 C;
+  if(p_shape<.5){C=(floor(P/s)+.5)*s;}
+  else{vec2 r=vec2(1.,1.7320508)*s;vec2 h=r*.5;vec2 a=mod(P,r)-h;vec2 b=mod(P-h,r)-h;C=P-(dot(a,a)<dot(b,b)?a:b);}
+  return vec4(pxCell(C,s),1.);}`},
 {id:'sharpen',cat:'general',name:'Nitidez',desc:'Máscara de enfoque',
  params:[R('amt','Cantidad',0,3,.8,.01),R('rad','Radio',.5,10,1.5,.1,'px')],
  glsl:`vec4 fx(vec2 uv){vec3 c=Tc(uv);vec2 px=max(p_rad*u_scale,.5)/u_res;vec3 b=vec3(0.);
@@ -1387,7 +1394,7 @@ function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const log=gl.getShaderInfoLog(s);gl.deleteShader(s);throw new Error(log);}return s;}
 let vsObj=null,alphaProg=null,joinProg=null,premulProg=null;
 /* Filtros que mueven o promedian píxeles: la transparencia se procesa con ellos (premultiplicado) */
-const ALPHA_WARP=new Set(['gblur','mblur','zblur','chroma']);
+const ALPHA_WARP=new Set(['gblur','mblur','zblur','chroma','pixelate']);
 const UNITS=[['u_tex',0],['u_in',1],['u_mask',2],['u_t0',0],['u_t1',1],['u_t2',2],['u_img',3]];
 function program(fs){const p=gl.createProgram();gl.attachShader(p,vsObj);gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
@@ -1981,6 +1988,7 @@ crt:'<rect x="2.5" y="4" width="15" height="11" rx="3"/><path d="M7 17.5h6"/>',
 chroma:'<circle cx="8.5" cy="10" r="5" stroke-opacity=".45"/><circle cx="11.5" cy="10" r="5"/>',
 glitch:'<path d="M3 5h9M6 8h11M3 11h7M8 14h9"/>',
 vhs:'<rect x="2.5" y="5" width="15" height="10" rx="1.5"/><circle cx="7" cy="10" r="1.8"/><circle cx="13" cy="10" r="1.8"/>',
+pixelate:'<rect x="3" y="3" width="14" height="14" rx="1"/><g fill="currentColor" stroke="none"><rect x="3" y="3" width="7" height="7" fill-opacity=".85"/><rect x="10" y="10" width="7" height="7" fill-opacity=".45"/></g><path d="M10 3v14M3 10h14"/>',
 pixel:'<g fill="currentColor" stroke="none"><rect x="3" y="3" width="4.6" height="4.6"/><rect x="12.4" y="3" width="4.6" height="4.6" fill-opacity=".4"/><rect x="7.7" y="7.7" width="4.6" height="4.6" fill-opacity=".7"/><rect x="3" y="12.4" width="4.6" height="4.6" fill-opacity=".4"/><rect x="12.4" y="12.4" width="4.6" height="4.6"/></g>',
 lcd:'<rect x="3.5" y="4" width="3" height="12" rx=".5"/><rect x="8.5" y="4" width="3" height="12" rx=".5"/><rect x="13.5" y="4" width="3" height="12" rx=".5"/>',
 crossstitch:'<path d="M4 4l5 5M9 4 4 9M11 11l5 5M16 11l-5 5M11 4l5 5M16 4l-5 5"/>',
