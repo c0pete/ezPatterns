@@ -41,7 +41,7 @@
   const BLOCK = { ezpatterns: 'ezpatterns', filter: 'filterlab', materia: 'materia' };   // bloque de la receta de cada herramienta
   // Google Drive (opcional): ID de cliente OAuth "Aplicación web" de Google Cloud. Es público (va en el HTML).
   // Vacío = no se ofrece Drive y las imágenes quedan solo en el navegador. Pasos en supabase/LEEME.md.
-  const GOOGLE_CLIENT_ID = '';
+  const GOOGLE_CLIENT_ID = '566995596064-ptmu3fmb91krpk2ea8rkn8ebldfmouit.apps.googleusercontent.com';
   const DRIVE_ON = !!GOOGLE_CLIENT_ID;
   const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const DRIVE_FOLDER = 'ezSuite';
