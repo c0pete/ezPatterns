@@ -5993,7 +5993,7 @@ async function openCode(code) {
   } catch (e) { toast(L2('No encontré el diseño ', 'Design not found: ') + code); }
 }
 // Enviar a Materia / filterLab (solo en ezpatterns.app, con lib/ezlab.js): pasa el código del diseño, no la imagen;
-// la otra herramienta lo vuelve a generar con este mismo motor. Va en el botón común "Enviar a…" de arriba a la derecha.
+// la otra herramienta lo vuelve a generar con este mismo motor. Van en los botones "Enviar a" de arriba a la derecha.
 if (window.EzLab) {
   const sendTo = (target, es, en) => {
     if (state.layers.some((L, i) => state['layer' + (i + 1) + 'On'] && L.style === 'image')) toast(L2('Ojo: la imagen que cargaste no viaja, solo el código.', 'Note: your loaded image does not travel, only the code.'));
@@ -6005,10 +6005,12 @@ if (window.EzLab) {
   const mat = () => sendTo('materia', 'Abriendo Materia…', 'Opening Materia…'), fl = () => sendTo('filter', 'Abriendo filterLab…', 'Opening filterLab…');
   $('btnSendMateria').addEventListener('click', mat); $('btnSendFilter').addEventListener('click', fl);
   // Orden desde la derecha: Exportar (pegado al margen) · Enviar a… · ajustes · plugin
-  if (EzLab.sendMenu) document.querySelector('header.top .actions .dlsel').before(EzLab.sendMenu({ lang: LANG, height: 38, radius: 8, items: [
-    { id: 'filter', label: 'filterLab', hint: L2('Editar la imagen con nodos', 'Edit the image with nodes'), onClick: fl },
-    { id: 'materia', label: 'Materia', hint: L2('Convertirla en material PBR', 'Turn it into a PBR material'), onClick: mat }
+  if (EzLab.sendButtons) document.querySelector('header.top .actions .dlsel').before(EzLab.sendButtons({ lang: LANG, height: 38, radius: 8, items: [
+    { id: 'filter', label: 'filterLab', title: L2('Abre el diseño en filterLab para editarlo con nodos', 'Opens the design in filterLab to edit it with nodes'), onClick: fl },
+    { id: 'materia', label: 'Materia', title: L2('Abre Materia y arma el material PBR de este diseño', 'Opens Materia and builds the PBR material for this design'), onClick: mat }
   ] }).el);
+  // Splash con las tres herramientas: solo al entrar directo (no al volver de Materia o filterLab), una vez por sesión.
+  if (!ENGINE_MODE && EzLab.splash) EzLab.splash({ lang: LANG, current: 'ezpatterns' });
   else { $('btnSendMateria').hidden = false; $('btnSendFilter').hidden = false; }
 }
 $('btnCodeCopy').addEventListener('click', () => {

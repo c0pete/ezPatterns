@@ -286,11 +286,107 @@
     return { el, set(id, ch) { const x = its[id]; if (!x) return; Object.assign(x.it, ch); paint(x.b, x.it); } };
   }
 
+  /* ---------- Botones "Enviar a" (de a dos, con flecha al final) ----------
+     EzLab.sendButtons({ lang, items:[{id, tool, label, title, disabled, onClick}], height, radius, fill }) → { el, set(id, cambios) }.
+     Igual en las tres herramientas: contorno amarillo, ícono de la app, "Enviar a" + nombre, y una flecha. */
+  const ICON_ARROW = '<svg class="ezsb-ar" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+  function sendButtons(o = {}) {
+    if (!document.getElementById('ezsb-css')) {
+      const st = document.createElement('style'); st.id = 'ezsb-css';
+      st.textContent = `
+.ezsends{display:flex;gap:8px;flex:none;font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none}
+.ezsends.fill{display:grid;grid-template-columns:1fr 1fr}
+.ezsends .ezsb{display:inline-flex;align-items:center;gap:8px;height:var(--ezsend-h,36px);padding:0 10px 0 9px;border-radius:var(--ezsend-r,9px);border:1px solid var(--ezsuite,#e0991c);background:transparent;color:var(--ezsuite,#e0991c);cursor:pointer;white-space:nowrap;font:inherit;text-align:left;box-sizing:border-box}
+.ezsends.fill .ezsb{height:auto;min-height:46px;padding:7px 10px}
+.ezsends .ezsb:hover:not(:disabled){background:color-mix(in srgb,var(--ezsuite,#e0991c) 14%,transparent)}
+.ezsends .ezsb:disabled{opacity:.42;cursor:default}
+.ezsends .ezsb svg{flex:none}
+.ezsends .ezsb-t{display:flex;flex-direction:column;line-height:1.1;flex:1;min-width:0}
+.ezsends .ezsb-t small{font-size:10.5px;font-weight:500;opacity:.8}
+.ezsends .ezsb-t b{font-size:13px;font-weight:600}
+.ezsends .ezsb-ar{margin-left:2px;opacity:.9}
+@media (max-width:760px){.ezsends:not(.fill) .ezsb-t small{display:none}}`;
+      document.head.appendChild(st);
+    }
+    const en = o.lang === 'en';
+    const el = document.createElement('div'); el.className = 'ezsends' + (o.fill ? ' fill' : '');
+    if (o.height) el.style.setProperty('--ezsend-h', o.height + 'px');
+    if (o.radius) el.style.setProperty('--ezsend-r', o.radius + 'px');
+    const its = {};
+    const paint = (b, it) => {
+      b.disabled = !!it.disabled; b.title = it.title || '';
+      b.innerHTML = (ICON_TOOL[it.tool || it.id] || '') + '<span class="ezsb-t"><small>' + (en ? 'Send to' : 'Enviar a') + '</small><b></b></span>' + ICON_ARROW;
+      b.querySelector('b').textContent = it.label; b.setAttribute('aria-label', (en ? 'Send to ' : 'Enviar a ') + it.label);
+    };
+    for (const it of o.items || []) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ezsb'; b.dataset.id = it.id; paint(b, it);
+      b.onclick = e => it.onClick && it.onClick(e); its[it.id] = { b, it }; el.appendChild(b);
+    }
+    return { el, set(id, ch) { const x = its[id]; if (!x) return; Object.assign(x.it, ch); paint(x.b, x.it); } };
+  }
+
+  /* ---------- Splash de la suite (al entrar a ezpatterns.app) ----------
+     Se muestra solo al entrar directo: no si llega un pase (#ezlab=, ?c=), si se viene de otra herramienta de la suite
+     (referrer del mismo sitio o pestaña abierta por otra), ni más de una vez por sesión de la pestaña. */
+  function splash(o = {}) {
+    const en = o.lang === 'en';
+    let seen = false; try { seen = sessionStorage.getItem('ezlab.splash') === '1'; sessionStorage.setItem('ezlab.splash', '1'); } catch (e) {}
+    let fromSuite = false; try { fromSuite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+    let opened = false; try { opened = !!window.opener; } catch (e) {}
+    if (!o.force && (seen || fromSuite || opened || /[#&]ezlab=/.test(location.hash) || /[?&](c|engine)=?/.test(location.search) || window.top !== window)) return null;
+    if (!document.getElementById('ezsplash-css')) {
+      const st = document.createElement('style'); st.id = 'ezsplash-css';
+      st.textContent = `
+.ezsplash{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;animation:ezsp-in .18s ease-out}
+@keyframes ezsp-in{from{opacity:0}to{opacity:1}}
+.ezsplash .ezsp-box{position:relative;width:min(880px,100%);border-radius:18px;padding:26px;background:rgba(22,24,27,.7);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.45);color:#eceef0;box-sizing:border-box}
+.ezsplash h2{margin:0 0 4px;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.ezsplash .ezsp-sub{margin:0 0 20px;color:#aab1b7;font-size:13.5px}
+.ezsplash .ezsp-apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ezsplash .ezsp-app{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;text-decoration:none;text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,background .15s,transform .15s}
+.ezsplash .ezsp-app:hover,.ezsplash .ezsp-app:focus-visible{border-color:#e0991c;background:rgba(224,153,28,.1);outline:none;transform:translateY(-2px)}
+.ezsplash .ezsp-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:rgba(224,153,28,.14);color:#f0a92e}
+.ezsplash .ezsp-ic svg{width:26px;height:26px}
+.ezsplash .ezsp-name{font-size:17px;font-weight:600}
+.ezsplash .ezsp-desc{font-size:13px;line-height:1.45;color:#b9c0c6}
+.ezsplash .ezsp-x{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:#aab1b7;cursor:pointer;display:grid;place-items:center}
+.ezsplash .ezsp-x:hover{background:rgba(255,255,255,.08);color:#fff}
+@media (max-width:640px){.ezsplash .ezsp-apps{grid-template-columns:1fr}.ezsplash .ezsp-box{padding:20px}.ezsplash .ezsp-app{flex-direction:row;align-items:center}.ezsplash .ezsp-app>div{display:flex;flex-direction:column;gap:2px}}`;
+      document.head.appendChild(st);
+    }
+    const apps = [
+      ['ezpatterns', 'ezPatterns', en ? 'Procedural patterns and textures: shapes, text, materials and filters, always tileable.' : 'Patrones y texturas procedurales: formas, texto, materiales y filtros, siempre tileables.', en ? '/en/' : '/'],
+      ['filter', 'filterLab', en ? 'Edit any image with nodes: adjustments, effects and print styles, exported in the format you choose.' : 'Editá cualquier imagen con nodos: ajustes, efectos y estilos de impresión, y exportá en el formato que elijas.', PAGES.filter],
+      ['materia', 'Materia', en ? 'Turn an image into a PBR material in seconds, and take it to Blender, Unreal, Unity or AR.' : 'Convertí una imagen en un material PBR en segundos y llevalo a Blender, Unreal, Unity o realidad aumentada.', PAGES.materia]
+    ];
+    const el = document.createElement('div'); el.className = 'ezsplash'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'ezpatterns.app');
+    const box = document.createElement('div'); box.className = 'ezsp-box';
+    box.innerHTML = '<button type="button" class="ezsp-x" aria-label="' + (en ? 'Close' : 'Cerrar') + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
+      + '<h2>ezpatterns.app</h2><p class="ezsp-sub">' + (en ? 'Three tools that work together. Pick one to start.' : 'Tres herramientas que trabajan juntas. Elegí con cuál empezar.') + '</p><div class="ezsp-apps"></div>';
+    const grid = box.querySelector('.ezsp-apps');
+    const close = () => { el.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    for (const [id, name, desc, href] of apps) {
+      const a = document.createElement('a'); a.className = 'ezsp-app'; a.href = href;
+      a.innerHTML = '<span class="ezsp-ic">' + ICON_TOOL[id] + '</span><div><span class="ezsp-name"></span><span class="ezsp-desc"></span></div>';
+      a.querySelector('.ezsp-name').textContent = name; a.querySelector('.ezsp-desc').textContent = desc;
+      a.querySelector('div').style.cssText = 'display:flex;flex-direction:column;gap:6px';
+      if (id === o.current) a.onclick = e => { e.preventDefault(); close(); };
+      grid.appendChild(a);
+    }
+    box.querySelector('.ezsp-x').onclick = close;
+    el.addEventListener('pointerdown', e => { if (e.target === el) close(); });
+    document.addEventListener('keydown', onKey);
+    el.appendChild(box); document.body.appendChild(el);
+    const first = grid.querySelector('.ezsp-app'); first && first.focus({ preventScroll: true });
+    return { el, close };
+  }
+
   // Imagen (canvas o Blob) → File, para las herramientas que cargan archivos.
   function toFile(x, name) {
     if (x instanceof Blob) return Promise.resolve(new File([x], name, { type: x.type || 'image/png' }));
     return new Promise((res, rej) => x.toBlob(b => b ? res(new File([b], name, { type: 'image/png' })) : rej(new Error('no se pudo codificar la imagen')), 'image/png'));
   }
 
-  window.EzLab = { FORMAT, VERSION, PAGES, TAB, isRecipe, recipe, extend, ezBlock, send, receive, reply, onReturn, ezpatterns, filterlab, toFile, sendMenu, register, findApp, focusApp };
+  window.EzLab = { FORMAT, VERSION, PAGES, TAB, isRecipe, recipe, extend, ezBlock, send, receive, reply, onReturn, ezpatterns, filterlab, toFile, sendMenu, sendButtons, splash, register, findApp, focusApp };
 })();
