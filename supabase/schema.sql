@@ -47,6 +47,10 @@ drop policy if exists "recipes: dueño" on public.recipes;
 create policy "recipes: dueño" on public.recipes for all to authenticated
   using (owner = auth.uid()) with check (owner = auth.uid());
 
+-- Los proyectos nuevos de Supabase no dan permisos automáticos sobre tablas nuevas: solo usuarios con sesión.
+revoke all on public.projects, public.recipes from anon;
+grant select, insert, update, delete on public.projects, public.recipes to authenticated;
+
 -- Tope por usuario, para que nadie llene la base.
 create or replace function public.recipes_limit() returns trigger
 language plpgsql security definer set search_path = public as $$
