@@ -92,7 +92,7 @@
   let sbp = null, user = null;
   const tokenKey = () => { try { return 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token'; } catch (e) { return ''; } };
   const hasStoredSession = () => { try { return !!localStorage.getItem(tokenKey()); } catch (e) { return false; } };
-  const isCallback = () => /[?&]code=/.test(location.search) || /access_token=|error_description=/.test(location.hash);
+  const isCallback = () => !!pendingCode;
   // Si Supabase o Google devolvieron un error (?error_description=... o #error_description=...), se muestra en vez de fallar callado.
   function callbackError() {
     const m = /[?&#]error_description=([^&#]*)/.exec(location.search + location.hash); if (!m) return null;
@@ -103,17 +103,25 @@
   function loadScript(src) {
     return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('no se pudo cargar ' + src)); document.head.appendChild(s); });
   }
+  // El ?code= de la vuelta del login se toma apenas carga este script (antes de que la herramienta toque la URL)
+  // y se cambia por la sesión a mano, así un error se muestra en vez de perderse.
+  let pendingCode = null;
+  try { const u = new URL(location.href); pendingCode = u.searchParams.get('code');
+    if (pendingCode) { u.searchParams.delete('code'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } } catch (e) {}
   function client() {
     if (!ENABLED) return Promise.reject(new Error(L('El inicio de sesión todavía no está activado.', 'Sign-in is not enabled yet.')));
     if (sbp) return sbp;
     sbp = (async () => {
       if (!window.supabase) await loadScript(SUPABASE_JS);
-      const c = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      const c = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+      if (pendingCode) {
+        const code = pendingCode; pendingCode = null;
+        const { error } = await c.auth.exchangeCodeForSession(code);
+        if (error) { console.warn('ezcloud: exchangeCodeForSession', error); setTimeout(() => toast(L('No se pudo iniciar sesión: ', 'Sign-in failed: ') + errMsg(error)), 600); }
+      }
       const { data } = await c.auth.getSession();
       setUser(data && data.session ? data.session.user : null);
       c.auth.onAuthStateChange((ev, session) => setUser(session ? session.user : null));
-      // Limpia ?code= del link de vuelta para que no quede en la barra.
-      if (isCallback()) { try { const u = new URL(location.href); u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + u.search + (/access_token=/.test(u.hash) ? '' : u.hash)); } catch (e) {} }
       return c;
     })();
     sbp.catch(() => { sbp = null; });
@@ -529,6 +537,7 @@
     const cbErr = callbackError();
     if (cbErr) setTimeout(() => toast(L('No se pudo iniciar sesión: ', 'Sign-in failed: ') + cbErr), 600);
     if (ENABLED && (hasStoredSession() || isCallback())) client().catch(e => toast(errMsg(e)));
+    else if (!ENABLED) pendingCode = null;
     return btn;
   }
   function splashButton(box) {
