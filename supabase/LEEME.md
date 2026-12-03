@@ -31,6 +31,5 @@ por diseño (van en el HTML); la seguridad la dan las reglas del paso 1. **No** 
 Van en las dos constantes de arriba de `netlify/lib/ezcloud.js`.
 
 ## 5. Antes de publicar con login
-- Actualizar `/privacidad/`: hoy dice que no hay cuenta. Pasa a: cuenta opcional (email, nombre y foto de Google) y las
-  recetas guardadas; nunca imágenes.
+- `/privacidad/` ya está actualizada (cuenta opcional, solo recetas).
 - El plan Free de Supabase se pausa tras 1 semana sin uso. Con usuarios reales no pasa; si no, Pro (USD 25/mes) o un ping semanal.

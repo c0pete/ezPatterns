@@ -22,7 +22,7 @@
    seguridad la dan las reglas RLS de supabase/schema.sql). Vacías = solo guardado local. */
 (function () {
   'use strict';
-  const SUPABASE_URL = '';   // https://xxxx.supabase.co
+  const SUPABASE_URL = 'https://irklbkbwjejawsrhkyve.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_q8f2xQ9js_8ZRqBvoSeNoA_JZak1uM0';   // publishable key (pública por diseño)
   const SUPABASE_JS = '/lib/supabase-2.119.2.min.js';
   const ENABLED = !!(SUPABASE_URL && SUPABASE_KEY);
