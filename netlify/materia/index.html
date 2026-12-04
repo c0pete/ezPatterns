@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Materia PBR · ezPatterns</title>
 <meta name="description" content="Materia: de una imagen base a un material PBR completo (albedo, normal, height, roughness, metallic, AO) para Blender, Unreal, Unity y glTF.">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/lib/logos/favicon-materia.svg" type="image/svg+xml">
 <link rel="canonical" href="https://ezpatterns.app/materia/">
 <style>body{margin:0}</style>
 </head>
@@ -16,17 +16,17 @@
 /* Layout: banco de trabajo. Fuente y modificadores a la izquierda; escenario 3D, tira de mapas y exportación a la derecha. */
 :root{
   --bg:#e9ecee; --panel:#f8f9fa; --fg:#1a1e22; --muted:#5b646d; --line:#d3d8dc;
-  --accent:#1fb3d6; --accent-fg:#0b1d22; --accent-text:#0b7f9c; --ezc-app:#1fb3d6; --stage-a:#cfd5d9; --stage-b:#aab2b8; --chip:#e2e6e9; --drop:#eef3f1; --sel:#1fb3d6;
+  --accent:#f18700; --accent-fg:#1a1206; --accent-text:#b05f00; --ezc-app:#f18700; --stage-a:#cfd5d9; --stage-b:#aab2b8; --chip:#e2e6e9; --drop:#eef3f1; --sel:#f18700;
   --f-display:"Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
   --f-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#14171a; --panel:#1b1f23; --fg:#e4e7e9; --muted:#97a0a8; --line:#2b3136;
-  --accent:#22cfe0; --accent-fg:#0b1d22; --accent-text:#22cfe0; --ezc-app:#22cfe0; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#22cfe0; color-scheme:dark}}
+  --accent:#f18700; --accent-fg:#1a1206; --accent-text:#ff9d2e; --ezc-app:#f18700; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#f18700; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14171a; --panel:#1b1f23; --fg:#e4e7e9; --muted:#97a0a8; --line:#2b3136;
-  --accent:#22cfe0; --accent-fg:#0b1d22; --accent-text:#22cfe0; --ezc-app:#22cfe0; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#22cfe0; color-scheme:dark}
+  --accent:#f18700; --accent-fg:#1a1206; --accent-text:#ff9d2e; --ezc-app:#f18700; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#f18700; color-scheme:dark}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px;box-sizing:border-box}
@@ -42,7 +42,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 .cfghead .cfgtoggle{margin-right:auto;min-width:0}.cfgtoggle .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cfgtoggle .file{font:400 11px var(--f-mono);color:var(--muted)}
 .hbtn{display:grid;place-items:center;width:28px;height:28px;border:0;background:none;color:var(--muted);border-radius:6px;cursor:pointer;padding:0;flex:none}
 .hbtn svg{width:16px;height:16px}.hbtn:hover{background:var(--chip);color:var(--fg)}
-.hbtn[aria-pressed="true"]{color:#0b1d22;background:var(--sel)}
+.hbtn[aria-pressed="true"]{color:var(--accent-fg);background:var(--sel)}
 .cfgfoot{display:flex;gap:8px;align-items:stretch;padding-top:12px}.cfgfoot>#mapSend{flex:1;min-width:0}.cfgfoot>#mapSend .ezsends{display:flex}.cfgfoot>#mapSend .ezsb{flex:1}
 .rstbtn{flex:none;width:38px;display:grid;place-items:center;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:9px;cursor:pointer}.rstbtn:hover{color:var(--fg);border-color:var(--accent)}
 .cfgtoggle{display:flex;align-items:center;gap:7px;font:inherit;font-size:12px;font-weight:600;color:var(--fg);background:none;border:0;border-radius:6px;padding:5px 8px;cursor:pointer;letter-spacing:.02em}
@@ -102,7 +102,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 .row select,.field select,.field input{font:inherit;font-size:13px;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--fg);min-width:0}
 .check{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
 .check input{accent-color:var(--sel);width:16px;height:16px;margin:0}
-.btn{font:inherit;font-size:13px;font-weight:500;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn{font:inherit;font-size:13px;font-weight:500;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn .bi{width:15px;height:15px;flex:none}
 .btn:hover{background:var(--chip)}
 .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
 .btn.primary:hover{filter:brightness(1.07)}
@@ -112,7 +112,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 #gl{cursor:grab}#gl:active{cursor:grabbing}
 .shapes{position:absolute;top:10px;left:10px;display:flex;gap:4px;border-radius:9px;padding:3px;z-index:2;flex-wrap:wrap}
 .shapes button{font:inherit;font-size:12px;border:0;background:none;color:var(--fg);padding:5px 10px 5px 8px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.shapes button svg{flex:none;opacity:.85}
-.shapes button[aria-pressed="true"]{background:var(--sel);color:#0b1d22}
+.shapes button[aria-pressed="true"]{background:var(--sel);color:var(--accent-fg)}
 /* Barra de escena pegada abajo, de lado a lado: arriba recta, abajo con las esquinas del escenario */
 .viewbar{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;border-radius:0 0 11px 11px;padding:8px 12px;font-size:12px;background:var(--panel);border:0;border-top:1px solid var(--line)}
 .vb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
@@ -137,7 +137,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 .ibtn{flex:1;display:grid;place-items:center;height:24px;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:6px;cursor:pointer;padding:0}
 .ibtn svg{width:14px;height:14px}
 .ibtn:hover{color:var(--fg);border-color:var(--accent)}
-.ibtn[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:#0b1d22}
+.ibtn[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:var(--accent-fg)}
 .export{display:flex;flex-direction:column;gap:9px}
 
 .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
@@ -193,12 +193,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
       <label class="field">Destino<select id="target"></select></label>
       <label class="field">Tamaño (lado mayor)<select id="size"></select></label>
       <div class="exbtns ex3d">
-        <button class="btn primary" id="expGlb" type="button" title="glTF binario: el modelo de la vista (esfera, cubo o plano) con el material y sus texturas adentro. Abre en Blender, Three.js, Godot, visores web">.glb</button>
-        <button class="btn primary" id="expUsdz" type="button" title="USDZ: el modelo con el material, para Quick Look y Realidad Aumentada en iPhone/iPad, y Reality Composer">.usdz</button>
+        <button class="btn primary" id="expGlb" type="button" title="glTF binario: el modelo de la vista (esfera, cubo o plano) con el material y sus texturas adentro. Abre en Blender, Three.js, Godot, visores web"><svg class="bi" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.8 7.3 8 10.5l3.2-3.2M3 13.5h10"/></svg>.glb</button>
+        <button class="btn primary" id="expUsdz" type="button" title="USDZ: el modelo con el material, para Quick Look y Realidad Aumentada en iPhone/iPad, y Reality Composer"><svg class="bi" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.8 7.3 8 10.5l3.2-3.2M3 13.5h10"/></svg>.usdz</button>
       </div>
-      <button class="btn primary" id="exp" type="button">Descargar .zip</button>
+      <button class="btn primary" id="exp" type="button"><svg class="bi" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.8 7.3 8 10.5l3.2-3.2M3 13.5h10"/></svg>Descargar .zip</button>
       <div class="exbtns">
-        <button class="btn" id="saveRecipe" type="button" title="Guarda la receta en Mis proyectos (solo los ajustes y la cadena, no las imágenes)">Guardar</button>
+        <button class="btn" id="saveRecipe" type="button" title="Guarda la receta en Mis proyectos (solo los ajustes y la cadena, no las imágenes)"><svg class="bi" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg>Guardar</button>
         <button class="btn" id="loadRecipe" type="button" title="Abrir lo que guardaste. Un .json de receta también se puede soltar en Abrir">Mis proyectos</button>
         <input type="file" id="recipeFile" accept=".json,application/json" hidden>
       </div>

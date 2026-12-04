@@ -304,7 +304,7 @@
 .ezc{--ezc-bg:#fff;--ezc-fg:#1d2125;--ezc-mute:#68717a;--ezc-line:rgba(0,0,0,.12);--ezc-soft:rgba(0,0,0,.04);--ezc-acc:var(--ezc-app,#e0991c);--ezc-shadow:0 18px 50px rgba(0,0,0,.18);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ezc-fg)}
 .ezc.ezc-dark{--ezc-bg:#1c1f23;--ezc-fg:#eceef0;--ezc-mute:#9aa3ab;--ezc-line:rgba(255,255,255,.12);--ezc-soft:rgba(255,255,255,.05);--ezc-shadow:0 18px 50px rgba(0,0,0,.5)}
 .ezc-user{position:relative;display:inline-flex;flex:none}
-.ezc-ubtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--ezc-line);background:var(--ezc-soft);color:var(--ezc-fg);display:grid;place-items:center;cursor:pointer;padding:0;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.ezc-ubtn{width:36px;height:36px;border-radius:9px;border:1px solid var(--ezc-line);background:var(--ezc-soft);color:var(--ezc-fg);display:grid;place-items:center;cursor:pointer;padding:0;overflow:hidden;transition:border-color .15s,box-shadow .15s}
 .ezc-ubtn:hover,.ezc-ubtn:focus-visible,.ezc-ubtn[aria-expanded=true]{border-color:var(--ezc-acc);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ezc-acc) 25%,transparent)}
 .ezc-ubtn img{width:100%;height:100%;object-fit:cover}
 .ezc-ubtn .ezc-ini{font-weight:700;font-size:14px;color:#1d2125;background:var(--ezc-acc);width:100%;height:100%;display:grid;place-items:center}

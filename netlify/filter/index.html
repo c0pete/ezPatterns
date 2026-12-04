@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>filterLab · Nodos · ezPatterns</title>
 <link rel="canonical" href="https://ezpatterns.app/filter/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 28 28%27%3E%3Crect width=%2728%27 height=%2728%27 rx=%276%27 fill=%27%23151513%27/%3E%3Ccircle cx=%2711%27 cy=%2711%27 r=%276.5%27 fill=%27none%27 stroke=%27%234fc3d3%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2717%27 cy=%2711%27 r=%276.5%27 fill=%27none%27 stroke=%27%23e2508f%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2714%27 cy=%2716.5%27 r=%276.5%27 fill=%27none%27 stroke=%27%23e9cf3a%27 stroke-width=%272.4%27/%3E%3C/svg%3E">
+<link rel="icon" href="/lib/logos/favicon-filter.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Familjen+Grotesk:wght@500;600;700&display=swap">
 <style>
@@ -114,15 +114,14 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .ico svg,.nico svg{width:18px;height:18px;display:block}
 .nico{width:20px;height:20px;display:grid;place-items:center;flex:none}
 .nico svg{width:15px;height:15px}
-.k-entrada{--cc:#9fd49a}.k-color{--cc:#f4d35e}.k-composicion{--cc:#c8e06b}.k-desenfoque{--cc:#cfc9bc}.k-generar{--cc:#b7a6ec}.k-artistico{--cc:#f28482}.k-distorsion{--cc:#8fa8ff}.k-impreso{--cc:#e9a0c3}.k-pantalla{--cc:#8ad3df}.k-textil{--cc:#d8c27a}.k-analogico{--cc:#e0a27a}.k-general{--cc:#cfc9bc}.k-basicos{--cc:#9fd49a}.k-patrones{--cc:#b7a6ec}.k-texturas{--cc:#d4b48c}
 .tab[class*=" k-"]{color:var(--cc);border-color:color-mix(in srgb,var(--cc) 40%,var(--line))}
 .tab[class*=" k-"][aria-selected="true"]{background:var(--cc);border-color:var(--cc);color:#151513;font-weight:500}
 
 .flist[class*=" k-"] .fitem b,.fitem[class*=" k-"] b{color:var(--cc)}
-/* Familias CMY: herramientas en cian, generar en magenta, estilos en amarillo; dentro de cada una, de claro a profundo */
-.k-entrada{--cc:#a6e6ef}.k-salida{--cc:#f2cf3a}.k-color{--cc:#7dd6e8}.k-composicion{--cc:#55c3df}.k-desenfoque{--cc:#3eaad3}.k-distorsion{--cc:#4b90cf}.k-patrones{--cc:#f4a3d3}.k-texturas{--cc:#d970b5}.k-impreso{--cc:#fbe7a0}.k-pantalla{--cc:#f6d672}.k-textil{--cc:#efc24c}.k-analogico{--cc:#e6ab48}.k-artistico{--cc:#da9145}.c-entrada{color:#a6e6ef}.c-color{color:#7dd6e8}.c-composicion{color:#55c3df}.c-desenfoque{color:#3eaad3}.c-distorsion{color:#4b90cf}.c-patrones{color:#f4a3d3}.c-texturas{color:#d970b5}.c-impreso{color:#fbe7a0}.c-pantalla{color:#f6d672}.c-textil{color:#efc24c}.c-analogico{color:#e6ab48}.c-artistico{color:#da9145}
+/* Familias del menú: herramientas #79c6c0, generar #d3d800, estilos #f18700 (los íconos de nodo usan el mismo color) */
+.k-entrada{--cc:#79c6c0}.k-salida{--cc:#79c6c0}.k-color{--cc:#79c6c0}.k-composicion{--cc:#79c6c0}.k-desenfoque{--cc:#79c6c0}.k-distorsion{--cc:#79c6c0}.k-general{--cc:#79c6c0}.k-basicos{--cc:#79c6c0}.k-patrones{--cc:#d3d800}.k-texturas{--cc:#d3d800}.k-generar{--cc:#d3d800}.k-impreso{--cc:#f18700}.k-pantalla{--cc:#f18700}.k-textil{--cc:#f18700}.k-analogico{--cc:#f18700}.k-artistico{--cc:#f18700}.c-entrada{color:#79c6c0}.c-salida{color:#79c6c0}.c-color{color:#79c6c0}.c-composicion{color:#79c6c0}.c-desenfoque{color:#79c6c0}.c-distorsion{color:#79c6c0}.c-general{color:#79c6c0}.c-basicos{color:#79c6c0}.c-patrones{color:#d3d800}.c-texturas{color:#d3d800}.c-generar{color:#d3d800}.c-impreso{color:#f18700}.c-pantalla{color:#f18700}.c-textil{color:#f18700}.c-analogico{color:#f18700}.c-artistico{color:#f18700}
 .lib-brand{display:flex;align-items:center;gap:10px;padding:10px 2px 20px;margin:0 0 12px;border-bottom:1px solid var(--line)}
-.lib-brand h1{font:600 19px/1 var(--f-display);letter-spacing:-.01em;margin:0}.lib-brand small{font:400 11px/1 var(--f-mono);color:var(--muted);letter-spacing:.04em}.lib-brand svg{flex:none}.lib-brand .logo{display:block;height:21px;width:auto}.lib-brand .mini-ic{display:none}.app.libmini .lib-brand .mini-ic{display:block}
+.lib-brand h1{font:600 19px/1 var(--f-display);letter-spacing:-.01em;margin:0}.lib-brand small{font:400 11px/1 var(--f-mono);color:var(--muted);letter-spacing:.04em}.lib-brand svg{flex:none}.lib-brand .logo{display:block;height:21px;width:auto}.lib-brand .mini-ic{display:none}.lib-brand .ezc-user{margin-left:auto}.lib-brand .ezc-menu{right:auto;left:0}.app.libmini .lib-brand .ezc-user{display:none}.app.libmini .lib-brand .mini-ic{display:block}
 .libstrip{grid-area:strip;border:0;border-right:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}
 .libstrip:hover{background:var(--panel-2);color:var(--fg)}.libstrip svg{width:12px;height:12px;transition:transform .15s}.app.libmini .libstrip svg{transform:rotate(180deg)}
 .acc-l{display:none}
@@ -145,10 +144,8 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .tgrp .tabs{margin:0}
 .fsub{font:500 10.5px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 8px 4px}
 .fempty{color:var(--muted);font-size:13px;padding:8px}
-.node[class*=" k-"]{border-top:3px solid var(--cc)}
 .node[class*=" k-"] .nh{background:color-mix(in srgb,var(--cc) 14%,var(--node-h))}
 .node[class*=" k-"] .nh b{color:color-mix(in srgb,var(--cc) 60%,var(--fg))}
-.c-entrada{color:#9fd49a}.c-salida{color:#f2cf3a}.c-color{color:#f4d35e}.c-composicion{color:#c8e06b}.c-desenfoque{color:#cfc9bc}.c-generar{color:#b7a6ec}.c-artistico{color:#f28482}.c-distorsion{color:#8fa8ff}.c-impreso{color:#e9a0c3}.c-pantalla{color:#8ad3df}.c-textil{color:#d8c27a}.c-analogico{color:#e0a27a}.c-general{color:#cfc9bc}.c-basicos{color:#9fd49a}.c-patrones{color:#b7a6ec}.c-texturas{color:#d4b48c}
 .divider{height:1px;background:var(--line);margin:16px 0 12px}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:4px 9px;font-size:12.5px;cursor:pointer}
@@ -2958,7 +2955,7 @@ if(SENDM){$('#xsplit').before(SENDM.el);syncSend();}
 /* Cuenta y Mis proyectos (lib/ezcloud.js): botón de usuario primero en el grupo de arriba a la derecha.
    Se guarda el grafo (y de dónde vino la imagen); la imagen del nodo Imagen o la pintura no se guardan. */
 if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:'filter',toast,
-  place:b=>$('#xsplit').parentElement.prepend(b),
+  place:b=>$('.lib-brand').appendChild(b), // usuario en la línea del logo, a la derecha
   current:()=>{const ez=!!(CHAIN&&CHAIN.ezpatterns);
     return{name:$('#cfgName').textContent.trim()||'filterLab',kind:'filter',thumb:cv,
       recipe:EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),
