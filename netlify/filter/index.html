@@ -12,7 +12,7 @@
 /* Layout: biblioteca a la izquierda · mapa de nodos y vista previa en un panel dividido y redimensionable. Tema oscuro neutro a propósito, para no teñir la lectura del color. */
 :root{
   --bg:#151513;--panel:#1c1b19;--panel-2:#24231f;--line:#34322c;--fg:#ece8de;--muted:#9b968a;
-  --accent:#c6e02b;--accent-ink:#1d2306;--suite:#e0991c;--suite-ink:#1a1c20;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
+  --accent:#c6e02b;--accent-ink:#1d2306;--ezc-app:#c6e02b;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
   --stage:#0f0f0e;--graph:#121211;--grid:#1d1c1a;--gmin:#1b1a18;--gmaj:#272520;--node:#22211e;--node-h:#2b2a26;--wire:#8f8a7e;
   --f-display:"Familjen Grotesk","IBM Plex Sans",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -36,17 +36,17 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .brand small{font:400 11px/1 var(--f-mono);color:var(--muted);letter-spacing:.04em}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:6px 11px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:#4a473f}
-.btn.primary{background:var(--suite);border-color:var(--suite);color:var(--suite-ink);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .btn.ghost{background:transparent}
 .btn:disabled{opacity:.45;cursor:default}
 .btn svg{width:15px;height:15px;flex:none}
 .small{font-size:12px}
 .sel{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
-.xsplit{position:relative;display:flex}#ppane>.pbar .fgroup.fr{gap:8px}#copyBtn.xcopy{width:36px!important;height:36px;display:grid;place-items:center;border-radius:10px;color:#e0991c;background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.35)}#copyBtn.xcopy svg{width:16px;height:16px}#copyBtn.xcopy:hover{border-color:#e0991c}#ppane>.pbar.fbar .fgroup.fr{background:none;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
-#xmenuBtn{width:auto!important;height:36px;border-radius:10px!important;box-shadow:0 6px 20px rgba(0,0,0,.35);display:inline-flex;align-items:center;gap:6px;padding:0 12px;font:600 13px var(--f-display);background:var(--accent);color:var(--accent-ink)!important;border-radius:8px}#xmenuBtn:hover{filter:brightness(1.08)}#xmenuBtn{background:#e0991c!important;color:#1a1c20!important;width:36px!important;padding:0!important;justify-content:center}#xmenuBtn svg{width:17px!important;height:17px!important}/* Exportar: solo el ícono */#ppane>.pbar .ezsends .ezsb>svg:first-child{display:none}#ppane>.pbar .ezsends{gap:6px}/* panel angosto: sin el ícono de la app *//* amarillo de ezPatterns: color principal de la suite */#xmenuBtn svg{width:15px;height:15px}
+.xsplit{position:relative;display:flex}#ppane>.pbar .fgroup.fr{gap:8px}#copyBtn.xcopy{width:36px!important;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--accent);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.35)}#copyBtn.xcopy svg{width:16px;height:16px}#copyBtn.xcopy:hover{border-color:var(--accent)}#ppane>.pbar.fbar .fgroup.fr{background:none;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+#xmenuBtn{width:auto!important;height:36px;border-radius:10px!important;box-shadow:0 6px 20px rgba(0,0,0,.35);display:inline-flex;align-items:center;gap:6px;padding:0 12px;font:600 13px var(--f-display);background:var(--accent);color:var(--accent-ink)!important;border-radius:8px}#xmenuBtn:hover{filter:brightness(1.08)}#xmenuBtn{background:var(--accent)!important;color:var(--accent-ink)!important;width:36px!important;padding:0!important;justify-content:center}#xmenuBtn svg{width:17px!important;height:17px!important}/* Exportar: solo el ícono */#ppane>.pbar .ezsends .ezsb>svg:first-child{display:none}#ppane>.pbar .ezsends{gap:6px}/* panel angosto: sin el ícono de la app *//* color del logo de filterLab (lo de Enviar a queda en amarillo) */#xmenuBtn svg{width:15px;height:15px}
 .pzbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:3px;padding:4px 6px;max-width:calc(100% - 20px);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:default}
 .pzbar .ib{width:25px}.pzbar .zr{width:70px}.pzbar .zl{min-width:38px;text-align:center;font:500 11.5px var(--f-mono);color:var(--muted)}
-.center.float .pzbar #orient{display:none}.xbtn{color:var(--suite)!important}.xbtn[aria-expanded="true"]{background:var(--panel-2);border-color:var(--line)}
+.center.float .pzbar #orient{display:none}.xbtn{color:var(--accent)!important}.xbtn[aria-expanded="true"]{background:var(--panel-2);border-color:var(--line)}
 .xmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:230px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.55);padding:5px;display:grid}
 .xmenu[hidden]{display:none}#returnBtn{border-radius:10px;height:36px;padding:0 14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.35)}#returnBtn[hidden]{display:none}.xmenu button{display:flex;align-items:center;gap:9px;background:none;border:0;border-radius:5px;padding:7px 9px;text-align:left;cursor:pointer;font-size:13px;color:var(--fg)}
 .xmenu button:hover,.xmenu button:focus-visible{background:var(--panel-2)}.xmenu svg{width:15px;height:15px;flex:none;color:var(--muted)}.xmenu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
@@ -76,7 +76,7 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .center.float #ppane>.pbar.fbar .fgroup{background:none;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 .center.float #pv .ptools{top:8px}
 .libview.drag{outline:2px dashed var(--accent);outline-offset:-8px}
-.lv-bar{display:none;align-items:center;gap:3px}.lv-bar .muted{font:500 11.5px var(--f-mono);padding:0 6px}.app.libmode .lv-bar{display:flex}.ib.zipb{color:var(--suite);width:auto;display:inline-flex;align-items:center;gap:3px;padding:0 7px}.ib.zipb b{font:700 10.5px var(--f-mono);letter-spacing:.02em}.lv-bar h2{font:600 20px var(--f-display);margin:0}
+.lv-bar{display:none;align-items:center;gap:3px}.lv-bar .muted{font:500 11.5px var(--f-mono);padding:0 6px}.app.libmode .lv-bar{display:flex}.ib.zipb{color:var(--accent);width:auto;display:inline-flex;align-items:center;gap:3px;padding:0 7px}.ib.zipb b{font:700 10.5px var(--f-mono);letter-spacing:.02em}.lv-bar h2{font:600 20px var(--f-display);margin:0}
 .lv-tip{color:var(--muted);font-size:12.5px;margin:6px 0 16px}
 .cfg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
 .cfg{position:relative;background:var(--node);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}

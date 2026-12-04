@@ -16,17 +16,17 @@
 /* Layout: banco de trabajo. Fuente y modificadores a la izquierda; escenario 3D, tira de mapas y exportación a la derecha. */
 :root{
   --bg:#e9ecee; --panel:#f8f9fa; --fg:#1a1e22; --muted:#5b646d; --line:#d3d8dc;
-  --accent:#e0991c; --accent-fg:#1a1c20; --accent-text:#a35f00; --stage-a:#cfd5d9; --stage-b:#aab2b8; --chip:#e2e6e9; --drop:#eef3f1; --sel:#1fb3d6;
+  --accent:#1fb3d6; --accent-fg:#0b1d22; --accent-text:#0b7f9c; --ezc-app:#1fb3d6; --stage-a:#cfd5d9; --stage-b:#aab2b8; --chip:#e2e6e9; --drop:#eef3f1; --sel:#1fb3d6;
   --f-display:"Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
   --f-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#14171a; --panel:#1b1f23; --fg:#e4e7e9; --muted:#97a0a8; --line:#2b3136;
-  --accent:#f0a92e; --accent-fg:#17191c; --accent-text:#f0a92e; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#22cfe0; color-scheme:dark}}
+  --accent:#22cfe0; --accent-fg:#0b1d22; --accent-text:#22cfe0; --ezc-app:#22cfe0; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#22cfe0; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14171a; --panel:#1b1f23; --fg:#e4e7e9; --muted:#97a0a8; --line:#2b3136;
-  --accent:#f0a92e; --accent-fg:#17191c; --accent-text:#f0a92e; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#22cfe0; color-scheme:dark}
+  --accent:#22cfe0; --accent-fg:#0b1d22; --accent-text:#22cfe0; --ezc-app:#22cfe0; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#22cfe0; color-scheme:dark}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px;box-sizing:border-box}
