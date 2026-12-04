@@ -353,13 +353,16 @@
 .ezsplash .ezsp-ic{display:grid;place-items:center;width:44px;height:44px;flex:none}
 .ezsplash .ezsp-ic svg{width:40px;height:40px}
 .ezsplash .ezsp-name{font-size:25px;font-weight:700;letter-spacing:-.02em;line-height:1;white-space:nowrap}.ezsplash .ezsp-name b{color:#e0991c;font-weight:inherit}.ezsplash .ezsp-name sup{color:#e0991c;font-size:11px;font-weight:600;letter-spacing:.04em;margin-left:3px;vertical-align:top;position:relative;top:1px}
+.ezsplash .ezsp-mark{display:block;width:auto;height:30px;max-width:100%}.ezsplash .ezsp-mark-m{height:22px}.ezsplash .ezsp-tag{color:#e0991c;font-size:11px;font-weight:600;letter-spacing:.04em;align-self:flex-start;margin-top:6px}
 .ezsplash .ezsp-desc{font-size:13px;line-height:1.45;color:#b9c0c6}
 .ezsplash .ezsp-x{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:#aab1b7;cursor:pointer;display:grid;place-items:center}
 .ezsplash .ezsp-x:hover{background:rgba(255,255,255,.08);color:#fff}
-@media (max-width:640px){.ezsplash .ezsp-apps{grid-template-columns:1fr}.ezsplash .ezsp-box{padding:22px 16px 16px}.ezsplash .ezsp-app{align-items:flex-start;text-align:left;padding:14px;gap:6px}.ezsplash .ezsp-lock{justify-content:flex-start;height:40px}.ezsplash .ezsp-ic,.ezsplash .ezsp-ic svg{width:32px;height:32px}.ezsplash .ezsp-name{font-size:21px}}`;
+@media (max-width:640px){.ezsplash .ezsp-apps{grid-template-columns:1fr}.ezsplash .ezsp-box{padding:22px 16px 16px}.ezsplash .ezsp-app{align-items:flex-start;text-align:left;padding:14px;gap:6px}.ezsplash .ezsp-lock{justify-content:flex-start;height:40px}.ezsplash .ezsp-ic,.ezsplash .ezsp-ic svg{width:32px;height:32px}.ezsplash .ezsp-name{font-size:21px}.ezsplash .ezsp-mark{height:24px}.ezsplash .ezsp-mark-m{height:19px}}`;
       document.head.appendChild(st);
     }
     const WORD = { ezpatterns: '<b>ez</b>Patterns', filter: 'filterLab', materia: 'Materia<sup>PBR</sup>' };
+    // filterLab y Materia usan su logo (wordmark) en lugar de ícono + nombre
+    const MARK = { filter: '<img class="ezsp-mark" src="/lib/logos/filterlab-dark.svg" alt="" width="180" height="31">', materia: '<img class="ezsp-mark ezsp-mark-m" src="/lib/logos/materia.svg" alt="" width="210" height="24"><sup class="ezsp-tag">PBR</sup>' };
     const apps = [
       ['ezpatterns', 'ezPatterns', en ? 'Procedural patterns and textures' : 'Patrones y texturas procedurales', en ? '/en/' : '/'],
       ['filter', 'filterLab', en ? 'Effects and styles with nodes' : 'Efectos y estilos con nodos', PAGES.filter],
@@ -374,7 +377,7 @@
     const onKey = e => { if (e.key === 'Escape') close(); };
     for (const [id, name, desc, href] of apps) {
       const a = document.createElement('a'); a.className = 'ezsp-app'; a.href = href;
-      a.innerHTML = '<span class="ezsp-lock"><span class="ezsp-ic">' + LOGOS[id] + '</span><span class="ezsp-name">' + WORD[id] + '</span></span><span class="ezsp-desc"></span>';
+      a.innerHTML = '<span class="ezsp-lock">' + (MARK[id] || '<span class="ezsp-ic">' + LOGOS[id] + '</span><span class="ezsp-name">' + WORD[id] + '</span>') + '</span><span class="ezsp-desc"></span>';
       a.setAttribute('aria-label', name); a.querySelector('.ezsp-desc').textContent = desc;
       if (id === o.current) a.onclick = e => { e.preventDefault(); close(); };
       grid.appendChild(a);
