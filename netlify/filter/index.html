@@ -118,8 +118,8 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .tab[class*=" k-"][aria-selected="true"]{background:var(--cc);border-color:var(--cc);color:#151513;font-weight:500}
 
 .flist[class*=" k-"] .fitem b,.fitem[class*=" k-"] b{color:var(--cc)}
-/* Familias del menú: herramientas #79c6c0, generar #d3d800, estilos #f18700 (los íconos de nodo usan el mismo color) */
-.k-entrada{--cc:#79c6c0}.k-salida{--cc:#79c6c0}.k-color{--cc:#79c6c0}.k-composicion{--cc:#79c6c0}.k-desenfoque{--cc:#79c6c0}.k-distorsion{--cc:#79c6c0}.k-general{--cc:#79c6c0}.k-basicos{--cc:#79c6c0}.k-patrones{--cc:#d3d800}.k-texturas{--cc:#d3d800}.k-generar{--cc:#d3d800}.k-impreso{--cc:#f18700}.k-pantalla{--cc:#f18700}.k-textil{--cc:#f18700}.k-analogico{--cc:#f18700}.k-artistico{--cc:#f18700}.c-entrada{color:#79c6c0}.c-salida{color:#79c6c0}.c-color{color:#79c6c0}.c-composicion{color:#79c6c0}.c-desenfoque{color:#79c6c0}.c-distorsion{color:#79c6c0}.c-general{color:#79c6c0}.c-basicos{color:#79c6c0}.c-patrones{color:#d3d800}.c-texturas{color:#d3d800}.c-generar{color:#d3d800}.c-impreso{color:#f18700}.c-pantalla{color:#f18700}.c-textil{color:#f18700}.c-analogico{color:#f18700}.c-artistico{color:#f18700}
+/* Familias del menú: herramientas #aee051, generar #e06951, estilos #517ee0 (los íconos de nodo usan el mismo color) */
+.k-entrada{--cc:#aee051}.k-salida{--cc:#aee051}.k-color{--cc:#aee051}.k-composicion{--cc:#aee051}.k-desenfoque{--cc:#aee051}.k-distorsion{--cc:#aee051}.k-general{--cc:#aee051}.k-basicos{--cc:#aee051}.k-patrones{--cc:#e06951}.k-texturas{--cc:#e06951}.k-generar{--cc:#e06951}.k-impreso{--cc:#517ee0}.k-pantalla{--cc:#517ee0}.k-textil{--cc:#517ee0}.k-analogico{--cc:#517ee0}.k-artistico{--cc:#517ee0}.c-entrada{color:#aee051}.c-salida{color:#aee051}.c-color{color:#aee051}.c-composicion{color:#aee051}.c-desenfoque{color:#aee051}.c-distorsion{color:#aee051}.c-general{color:#aee051}.c-basicos{color:#aee051}.c-patrones{color:#e06951}.c-texturas{color:#e06951}.c-generar{color:#e06951}.c-impreso{color:#517ee0}.c-pantalla{color:#517ee0}.c-textil{color:#517ee0}.c-analogico{color:#517ee0}.c-artistico{color:#517ee0}
 .lib-brand{display:flex;align-items:center;gap:10px;padding:10px 2px 20px;margin:0 0 12px;border-bottom:1px solid var(--line)}
 .lib-brand h1{font:600 19px/1 var(--f-display);letter-spacing:-.01em;margin:0}.lib-brand small{font:400 11px/1 var(--f-mono);color:var(--muted);letter-spacing:.04em}.lib-brand svg{flex:none}.lib-brand .logo{display:block;height:21px;width:auto}.lib-brand .mini-ic{display:none}.lib-brand .ezc-user{margin-left:auto}.lib-brand .ezc-menu{right:auto;left:0}.app.libmini .lib-brand .ezc-user{display:none}.app.libmini .lib-brand .mini-ic{display:block}
 .libstrip{grid-area:strip;border:0;border-right:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}
@@ -277,7 +277,8 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .pv.picking,.pv.picking canvas{cursor:crosshair}
 #loupe{position:fixed;z-index:9999;pointer-events:none;width:120px;padding:10px;background:#1b1a18;border:1px solid #3a3934;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:grid;gap:8px;justify-items:center}
 #loupe canvas{width:99px;height:99px;border-radius:6px;image-rendering:pixelated}#loupe i{display:block;width:99px;height:54px;border-radius:6px;border:1px solid rgba(255,255,255,.25)}#loupe b{font:600 13px var(--f-mono);color:#ece8de}
-.app.dragcol .prm.pc{outline:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px;border-radius:5px}.prm.pc.hotrow{outline:2px solid var(--accent)!important}.swl{display:grid;gap:6px}.swr{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:6px;align-items:center;position:relative}
+.app.dragcol .prm.pc{outline:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px;border-radius:5px}.prm.pc.hotrow{outline:2px solid var(--accent)!important}.swl{display:grid;gap:6px}
+.palw{display:grid;gap:4px}.swr.pal{grid-template-columns:40px minmax(0,1fr);min-height:24px}.swr.pal .palsw{height:22px;border-radius:5px;box-shadow:0 0 0 1px var(--line);cursor:copy}.swr.pal .palhx{font:500 11.5px var(--f-mono);color:var(--fg);white-space:pre}.swr{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:6px;align-items:center;position:relative}
 .gcols{display:grid;gap:6px}.prm.gstop{display:grid;grid-template-columns:minmax(0,1fr) 28px 62px 28px;gap:6px;align-items:center}
 .gstop input[type=color]{width:100%;height:26px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:1px;cursor:pointer}
 .gstop .ib{width:28px;height:26px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}.gstop .ib:hover:not(:disabled){border-color:var(--accent)}.gstop .ib:disabled{opacity:.35;cursor:default}
@@ -545,6 +546,7 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="/lib/ezlab.js"></script>
+<script src="/lib/ezcolor.js"></script>
 <script src="/lib/ezcloud.js"></script>
 <script>
 "use strict";
@@ -577,6 +579,21 @@ vec2 ASP(){return vec2(u_res.x/u_res.y,1.);}`;
 const CEN=()=>[R('cx','Centro X',0,1,.5,.01),R('cy','Centro Y',0,1,.5,.01)];
 const EDGE=(d=0)=>S('edge','Bordes',['Extender','Repetir','Espejar','Transparente'],d);
 const HARM={1:[0,180],2:[0,120,240],3:[0,90,180,270],4:[0,60,180,240],5:[-30,0,30],6:[0,150,210]};
+/* Nodo Paleta: 5 colores a partir de un color base y una regla (como la rueda de Adobe Color). El base es el del medio.
+   Cada color: [giro de tono, cambio de luz, factor de saturación]; en Análogos el giro se multiplica por la apertura */
+const PAL_RULES=[
+ ['Análogos',       [[-2,0,1],[-1,0,1],[0,0,1],[1,0,1],[2,0,1]]],
+ ['Monocromático',  [[0,-.28,1],[0,-.14,.75],[0,0,1],[0,.14,.75],[0,.28,1]]],
+ ['Tríada',         [[120,-.12,1],[120,.12,1],[0,0,1],[240,-.12,1],[240,.12,1]]],
+ ['Complementarios',[[0,-.18,1],[0,.18,.8],[0,0,1],[180,-.12,1],[180,.12,1]]],
+ ['Complementario dividido',[[150,0,1],[0,-.18,1],[0,0,1],[0,.18,.8],[210,0,1]]],
+ ['Cuadrado',       [[90,0,1],[0,-.18,1],[0,0,1],[180,0,1],[270,0,1]]],
+ ['Compuesto',      [[30,-.12,1],[30,.12,1],[0,0,1],[180,-.1,1],[150,.1,1]]],
+ ['Sombras',        [[0,-.3,1],[0,-.15,1],[0,0,1],[0,.15,1],[0,.3,1]]]];
+function palColors(P){const r=(PAL_RULES[+P.rule]||PAL_RULES[0])[1],an=+P.rule===0;
+  return r.map(([dh,dl,fs])=>[(((+P.h+(an?dh*+P.spread:dh))%360)+360)%360,Math.min(1,Math.max(0,+P.s*fs)),Math.min(.95,Math.max(.05,+P.l+dl))]);}
+function hslToHex6(h,s,l){const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return '#'+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');}
+function palApply(P){palColors(P).forEach(([h,s,l],i)=>{P['c'+i]=hslToHex6(h,s,l);});}
 const FILTERS=[
 /* ---------------- IMPRESO ---------------- */
 {id:'halftone',cat:'impreso',name:'Semitono',desc:'Trama de puntos, líneas o cruces con ángulo',
@@ -1261,6 +1278,12 @@ const NT={
  eyedrop:{name:'Cuentagotas',cat:'basicos',desc:'Guarda hasta 10 colores (cuadro, hexadecimal o tomados de la pantalla). Conectá cada color a los parámetros de color de otros nodos',inputs:[],noOut:true,swatch:true,
   params:[Object.assign(R('count','Colores',1,10,1,1),{hid:1}),...[0,1,2,3,4,5,6,7,8,9].map(i=>Object.assign(C('c'+i,'Color '+(i+1),['#e2508f','#4fc3d3','#f6c945','#6bdc7b','#8f7bff','#1c1b19','#f4efe4','#ff8a3d','#3a2bd6','#9b6b4a'][i]),{hid:1}))],
   glsl:`vec4 node(vec2 uv){int n=int(p_count+.5);int i=min(int(uv.x*float(n)),n-1);vec3 c=i==0?p_c0:i==1?p_c1:i==2?p_c2:i==3?p_c3:i==4?p_c4:i==5?p_c5:i==6?p_c6:i==7?p_c7:i==8?p_c8:p_c9;return vec4(c,1.);}`},
+ palette:{name:'Paleta',cat:'entrada',desc:'Arma una paleta de 5 colores con una regla de armonía, como la rueda de Adobe Color. Cada color tiene su salida para conectarlo a los colores de otros nodos',inputs:[],noOut:true,palette:true,
+  params:[S('rule','Regla',PAL_RULES.map(r=>r[0]),0),R('h','Tono base',0,359,28,1,'°'),R('s','Saturación',0,1,.72,.01),R('l','Luz',.1,.9,.52,.01),
+   Object.assign(R('spread','Apertura',5,60,22,1,'°'),{show:P=>+P.rule===0}),
+   ...[0,1,2,3,4].map(i=>Object.assign(C('c'+i,'Color '+(i+1),'#888888'),{hid:1}))],
+  onParam(P){palApply(P);syncLinks();if(typeof drawWires==='function')drawWires();return false;},
+  glsl:`vec4 node(vec2 uv){int i=min(int(uv.x*5.),4);vec3 c=i==0?p_c0:i==1?p_c1:i==2?p_c2:i==3?p_c3:p_c4;return vec4(c,1.);}`},
  expand:{name:'Expandir contorno',cat:'composicion',desc:'Agranda o achica parejo el contorno de un PNG transparente (sobreimpresión). Relleno de color o estirando los colores del borde',inputs:[{k:'in',l:'Entrada'}],custom:'expand',
   params:[R('amt','Expandir',-100,300,8,.5,'px'),S('fill','Relleno',['Color','Colores del borde (sangrado)']),Object.assign(C('color','Color','#ffffff'),{show:P=>+P.fill===0})],
   onParam(P,k){return k==='fill';}},
@@ -1456,8 +1479,8 @@ function defaults(ps){const o={};ps.forEach(p=>o[p.k]=p.d);return o;}
 function addNode(type,x,y,params){const T=NT[type];const n={uid:nuid++,type,x:Math.round(x),y:Math.round(y),collapsed:false,params:Object.assign(defaults(T.params),params||{})};G.nodes.push(n);return n;}
 function reaches(a,b){const st=[a],seen=new Set();while(st.length){const u=st.pop();if(u===b)return true;if(seen.has(u))continue;seen.add(u);for(const e of G.edges)if(e.from===u)st.push(e.to);}return false;}
 function connect(from,to,port,slot){if(from===to)return false;const fn=byId(from);if(!fn)return false;
-  const isP=typeof port==='string'&&port.startsWith('p:'),sw=fn.type==='eyedrop';
-  if(isP!==sw){toast(sw?'El Cuentagotas se conecta a un parámetro de color (el punto a la izquierda de cada color)':'A un color solo se le conecta un Cuentagotas');return false;}
+  const isP=typeof port==='string'&&port.startsWith('p:'),sw=fn.type==='eyedrop'||fn.type==='palette';
+  if(isP!==sw){toast(sw?'Los colores se conectan a un parámetro de color (el punto a la izquierda de cada color)':'A un color solo se le conecta un Cuentagotas o una Paleta');return false;}
   if(reaches(to,from)){toast('Esa conexión formaría un ciclo');return false;}
   const old=G.edges.find(e=>e.to===to&&e.port===port);G.edges=G.edges.filter(e=>e!==old);
   if(sw){const t=byId(to),k=port.slice(2);G.edges.push({from,to,port,slot:+slot||0,prev:old&&old.prev!=null?old.prev:(t?t.params[k]:undefined)});syncLinks();}else G.edges.push({from,to,port});return true;}
@@ -1902,6 +1925,7 @@ const ICON={
 
 const DOTS='<g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1"/><circle cx="9" cy="4" r="1"/><circle cx="14" cy="6" r="1"/><circle cx="6" cy="9" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="13" cy="14.5" r="1"/></g>';
 const ICONS={
+palette:'<circle cx="10" cy="10" r="7"/><circle cx="10" cy="5.6" r="1.3"/><circle cx="14" cy="8.6" r="1.3"/><circle cx="12.6" cy="13.4" r="1.3"/><circle cx="7.4" cy="13.4" r="1.3"/><circle cx="6" cy="8.6" r="1.3"/>',
 canvas:'<path d="M5.5 2.5v12h12"/><path d="M2.5 5.5h12v12"/>',
 opacity:'<circle cx="10" cy="10" r="7"/><path d="M10 3v14"/><path d="M10 5h3M10 8h5M10 11h5M10 14h3" stroke-opacity=".55"/>',
 dropshadow:'<rect x="3" y="3" width="10" height="10" rx="1.5"/><path d="M15.5 6.5v9h-9" stroke-opacity=".55" stroke-width="2.2"/>',
@@ -2054,6 +2078,7 @@ function makeNode(n){
   if(T.filter&&T.filter.curves)body.appendChild(curvesCtl(n));
   if(T.levelsUI)body.appendChild(levelsCtl(n));
   if(T.swatch)body.appendChild(swatchCtl(n));
+  if(T.palette)body.appendChild(paletteCtl(n));
   T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params))return;body.appendChild(paramCtl(p,n));});
   if(T.gstops)body.appendChild(gradStopsCtl(n));
   if(body.childNodes.length)d.appendChild(body);
@@ -2210,6 +2235,32 @@ function curvesCtl(n){const P=n.params;const S=176,dpr=window.devicePixelRatio||
     if(i>0&&i<a.length-1){a.splice(i,1);P._cv=JSON.stringify(cv);draw();scheduleRender();pushHistory();}});
   draw();return w;}
 const wheelDraw=new Map();
+/* Nodo Paleta: rueda (arrastrá el color base: giran todos juntos) y los 5 colores, cada uno con su salida */
+function paletteCtl(n){const P=n.params;palApply(P);const S=156,dpr=window.devicePixelRatio||1,R=S/2-10,C=S/2;const w=el('div','palw');
+  const wh=el('div','wheelw');const c=el('canvas');c.width=S*dpr;c.height=S*dpr;c.style.width=S+'px';c.style.height=S+'px';wh.append(c);
+  c.title='Arrastrá el color base (el más grande): los demás lo siguen según la regla';c.setAttribute('aria-label','Rueda de la paleta');
+  const x=c.getContext('2d');const pos=(h,s)=>{const a=h*Math.PI/180,r=s*R;return{x:C+Math.sin(a)*r,y:C-Math.cos(a)*r};};
+  const list=el('div','swl');const rows=[];
+  for(let i=0;i<5;i++){const r=el('div','swr pal');r.dataset.slot=i;const b=el('span','palsw');const hx=el('span','palhx');
+    const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';dot.dataset.slot=i;dot.title='Arrastrá hasta el punto de un color en otro nodo';
+    b.title='Copiar el color';b.onclick=e=>{e.stopPropagation();navigator.clipboard&&navigator.clipboard.writeText(P['c'+i]).then(()=>toast('Copiado '+P['c'+i])).catch(()=>{});};
+    r.append(b,hx,dot);list.appendChild(r);rows.push([b,hx,dot]);}
+  const draw=()=>{x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,S,S);
+    if(x.createConicGradient){const g=x.createConicGradient(-Math.PI/2,C,C);for(let a=0;a<=360;a+=30)g.addColorStop(a/360,`hsl(${a},90%,55%)`);x.fillStyle=g;}else x.fillStyle='#888';
+    x.beginPath();x.arc(C,C,R,0,Math.PI*2);x.fill();const rg=x.createRadialGradient(C,C,0,C,C,R);rg.addColorStop(0,'rgba(140,140,140,1)');rg.addColorStop(1,'rgba(140,140,140,0)');x.fillStyle=rg;x.fill();
+    const cols=palColors(P);x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1;cols.forEach(([h,s])=>{const p=pos(h,s);x.beginPath();x.moveTo(C,C);x.lineTo(p.x,p.y);x.stroke();});
+    cols.forEach(([h,s],i)=>{if(i===2)return;const p=pos(h,s);x.beginPath();x.arc(p.x,p.y,6,0,Math.PI*2);x.fillStyle=P['c'+i];x.fill();x.lineWidth=2;x.strokeStyle='#151513';x.stroke();x.lineWidth=1;x.strokeStyle='#fff';x.beginPath();x.arc(p.x,p.y,7.5,0,Math.PI*2);x.stroke();});
+    {const p=pos(+P.h,+P.s);x.beginPath();x.arc(p.x,p.y,8.5,0,Math.PI*2);x.fillStyle=P.c2;x.fill();x.lineWidth=2;x.strokeStyle='#151513';x.stroke();x.lineWidth=1.6;x.strokeStyle='#fff';x.beginPath();x.arc(p.x,p.y,10.5,0,Math.PI*2);x.stroke();}
+    rows.forEach(([b,hx,dot],i)=>{b.style.background=P['c'+i];hx.textContent=P['c'+i].toUpperCase()+(i===2?'  · base':'');dot.style.background=P['c'+i];});};
+  let dragging=false;const at=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*S/r.width,y:(e.clientY-r.top)*S/r.height};};
+  const move=e=>{const m=at(e),dx=m.x-C,dy=m.y-C;P.h=Math.round(((Math.atan2(dx,-dy)*180/Math.PI)+360)%360);P.s=+Math.min(1,Math.hypot(dx,dy)/R).toFixed(3);
+    palApply(P);syncLinks();drawWires();draw();scheduleRender();scheduleThumbs();
+    const nd=c.closest('.node');if(nd)['h','s'].forEach(k=>{const inp=nd.querySelector(`.prm[data-k="${k}"] input[type=range]`);if(inp)inp.value=P[k];});};
+  c.addEventListener('pointerdown',e=>{e.stopPropagation();dragging=true;c.setPointerCapture(e.pointerId);move(e);});
+  c.addEventListener('pointermove',e=>{if(!dragging)return;e.stopPropagation();move(e);});
+  const up=()=>{if(dragging){dragging=false;pushHistory();buildGraphDOM();}};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);c.addEventListener('dblclick',e=>e.stopPropagation());
+  ['pointerdown','dblclick'].forEach(t=>list.addEventListener(t,e=>{if(!e.target.closest('.dot'))e.stopPropagation();}));
+  w.append(wh,list);wheelDraw.set(n.uid,draw);draw();return w;}
 function paramHook(n,p){if(n.type==='gradient'&&typeof syncGCard==='function')syncGCard();const T=NT[n.type];if(T.filter&&T.filter.onParam)T.filter.onParam(n.params,p.k,n);if(T.onParam&&T.onParam(n.params,p.k,n))buildGraphDOM();const f=wheelDraw.get(n.uid);if(f)f();}
 function hslHex(h,s,l){const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return `rgb(${Math.round(f(0)*255)},${Math.round(f(8)*255)},${Math.round(f(4)*255)})`;}
 /* Rueda de colores del nodo Reemplazar colores: cada punto es un color; en una armonía se mueven todos juntos */
@@ -2719,7 +2770,7 @@ function loadGraph(g,opts){g=migrateGraph(g);
     if(n.type==='paint'){if(src.pv&&paintData.has(src.pv))n.pv=src.pv;else if(src.paintPNG)loadPaintPNG(n,src.paintPNG);}});
   (g.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(!f||!t)return;const TT=NT[byId(t).type];
     if(TT.inputs.some(i=>i.k===e.port))G.edges.push({from:f,to:t,port:e.port});
-    else if(e.slot!=null&&byId(f).type==='eyedrop'&&TT.params.some(p=>'p:'+p.k===e.port))G.edges.push(Object.assign({from:f,to:t,port:e.port,slot:+e.slot},e.prev?{prev:e.prev}:{}));});
+    else if(e.slot!=null&&(byId(f).type==='eyedrop'||byId(f).type==='palette')&&TT.params.some(p=>'p:'+p.k===e.port))G.edges.push(Object.assign({from:f,to:t,port:e.port,slot:+e.slot},e.prev?{prev:e.prev}:{}));});
   G.frames=JSON.parse(JSON.stringify(g.frames||[]));
   if(!outputNode()){addNode('output',200,60);}
   if(typeof g.seed==='number'){state.seed=g.seed;$('#seed').value=g.seed;}
