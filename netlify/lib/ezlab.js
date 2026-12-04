@@ -354,11 +354,11 @@
 .ezsplash .ezsp-ic{display:grid;place-items:center;width:44px;height:44px;flex:none}
 .ezsplash .ezsp-ic svg{width:40px;height:40px}
 .ezsplash .ezsp-name{font-size:25px;font-weight:700;letter-spacing:-.02em;line-height:1;white-space:nowrap}.ezsplash .ezsp-name b{color:#e0991c;font-weight:inherit}.ezsplash .ezsp-name sup{color:#e0991c;font-size:11px;font-weight:600;letter-spacing:.04em;margin-left:3px;vertical-align:top;position:relative;top:1px}
-.ezsplash .ezsp-mark{display:block;width:auto;height:24px;max-width:100%}.ezsplash .ezsp-mark-m{height:18px}
+.ezsplash .ezsp-mark{display:block;width:auto;height:24px;max-width:100%}.ezsplash .ezsp-mark-m{height:21px}
 .ezsplash .ezsp-desc{font-size:13px;line-height:1.45;color:#b9c0c6}
 .ezsplash .ezsp-x{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:#aab1b7;cursor:pointer;display:grid;place-items:center}
 .ezsplash .ezsp-x:hover{background:rgba(255,255,255,.08);color:#fff}
-@media (max-width:640px){.ezsplash .ezsp-apps{grid-template-columns:1fr}.ezsplash .ezsp-box{padding:22px 16px 16px}.ezsplash .ezsp-app{align-items:flex-start;text-align:left;padding:14px;gap:6px}.ezsplash .ezsp-lock{justify-content:flex-start;height:40px}.ezsplash .ezsp-ic,.ezsplash .ezsp-ic svg{width:32px;height:32px}.ezsplash .ezsp-name{font-size:21px}.ezsplash .ezsp-sub{padding:0 30px}.ezsplash .ezsp-mark{height:21px}.ezsplash .ezsp-mark-m{height:16px}}`;
+@media (max-width:640px){.ezsplash .ezsp-apps{grid-template-columns:1fr}.ezsplash .ezsp-box{padding:22px 16px 16px}.ezsplash .ezsp-app{align-items:flex-start;text-align:left;padding:14px;gap:6px}.ezsplash .ezsp-lock{justify-content:flex-start;height:40px}.ezsplash .ezsp-ic,.ezsplash .ezsp-ic svg{width:32px;height:32px}.ezsplash .ezsp-name{font-size:21px}.ezsplash .ezsp-sub{padding:0 30px}.ezsplash .ezsp-mark{height:21px}.ezsplash .ezsp-mark-m{height:18px}}`;
       document.head.appendChild(st);
     }
     const WORD = { ezpatterns: '<b>ez</b>Patterns', filter: 'filterLab', materia: 'Materia<sup>PBR</sup>' };
