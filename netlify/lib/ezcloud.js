@@ -391,6 +391,7 @@
       if (!m.hidden) return close();
       w.classList.toggle('ezc-dark', isDark(w.parentElement || document.body));
       fillMenu(m, close, opts); m.hidden = false; b.setAttribute('aria-expanded', 'true');
+      if (!opts.text) placeMenu(b, m); // fijo a la pantalla: así no lo recorta una barra con scroll
       document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', esc);
     };
     w._paint = () => {
@@ -408,6 +409,12 @@
     };
     w._paint(); buttons.add(w);
     return w;
+  }
+  function placeMenu(b, m) {
+    const r = b.getBoundingClientRect(), W = m.offsetWidth || 280, H = m.offsetHeight;
+    let left = r.right - W; if (left < 8) left = Math.min(r.left, innerWidth - W - 8);
+    let top = r.bottom + 8; if (top + H > innerHeight - 8) top = Math.max(8, r.top - H - 8);
+    Object.assign(m.style, { position: 'fixed', left: left + 'px', top: top + 'px', right: 'auto', bottom: 'auto' });
   }
   function renderButtons() { for (const w of buttons) if (w.isConnected) w._paint(); else buttons.delete(w); }
   function item(m, label, fn, html) {
