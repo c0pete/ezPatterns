@@ -301,11 +301,11 @@
     if (document.getElementById('ezcloud-css')) return;
     const st = document.createElement('style'); st.id = 'ezcloud-css';
     st.textContent = `
-.ezc{--ezc-bg:#fff;--ezc-fg:#1d2125;--ezc-mute:#68717a;--ezc-line:rgba(0,0,0,.12);--ezc-soft:rgba(0,0,0,.04);--ezc-acc:#e0991c;--ezc-shadow:0 18px 50px rgba(0,0,0,.18);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ezc-fg)}
+.ezc{--ezc-bg:#fff;--ezc-fg:#1d2125;--ezc-mute:#68717a;--ezc-line:rgba(0,0,0,.12);--ezc-soft:rgba(0,0,0,.04);--ezc-acc:var(--ezc-app,#e0991c);--ezc-shadow:0 18px 50px rgba(0,0,0,.18);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ezc-fg)}
 .ezc.ezc-dark{--ezc-bg:#1c1f23;--ezc-fg:#eceef0;--ezc-mute:#9aa3ab;--ezc-line:rgba(255,255,255,.12);--ezc-soft:rgba(255,255,255,.05);--ezc-shadow:0 18px 50px rgba(0,0,0,.5)}
 .ezc-user{position:relative;display:inline-flex;flex:none}
-.ezc-ubtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--ezc-line);background:var(--ezc-soft);color:var(--ezc-fg);display:grid;place-items:center;cursor:pointer;padding:0;overflow:hidden;transition:border-color .15s,box-shadow .15s}
-.ezc-ubtn:hover,.ezc-ubtn:focus-visible,.ezc-ubtn[aria-expanded=true]{border-color:var(--ezc-acc);outline:none;box-shadow:0 0 0 3px rgba(224,153,28,.25)}
+.ezc-ubtn{width:36px;height:36px;border-radius:9px;border:1px solid var(--ezc-line);background:var(--ezc-soft);color:var(--ezc-fg);display:grid;place-items:center;cursor:pointer;padding:0;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.ezc-ubtn:hover,.ezc-ubtn:focus-visible,.ezc-ubtn[aria-expanded=true]{border-color:var(--ezc-acc);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ezc-acc) 25%,transparent)}
 .ezc-ubtn img{width:100%;height:100%;object-fit:cover}
 .ezc-ubtn .ezc-ini{font-weight:700;font-size:14px;color:#1d2125;background:var(--ezc-acc);width:100%;height:100%;display:grid;place-items:center}
 .ezc-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:10050;width:280px;padding:10px;border-radius:12px;background:var(--ezc-bg);border:1px solid var(--ezc-line);box-shadow:var(--ezc-shadow);text-align:left}
@@ -338,7 +338,7 @@
 .ezc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding:12px 18px 18px;overflow:auto}
 .ezc-card{border:1px solid var(--ezc-line);border-radius:12px;overflow:hidden;background:var(--ezc-soft);display:flex;flex-direction:column;transition:border-color .15s}
 .ezc-card:hover,.ezc-card:focus-within{border-color:var(--ezc-acc)}
-.ezc-card.ezc-cur{border-color:var(--ezc-acc);box-shadow:0 0 0 2px rgba(224,153,28,.3)}
+.ezc-card.ezc-cur{border-color:var(--ezc-acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--ezc-acc) 30%,transparent)}
 .ezc-th{aspect-ratio:1;display:grid;place-items:center;background:repeating-conic-gradient(var(--ezc-soft) 0 25%,transparent 0 50%) 0 0/16px 16px;color:var(--ezc-mute);cursor:pointer;border:0;padding:0;width:100%;position:relative}
 .ezc-th img{width:100%;height:100%;object-fit:cover;display:block}
 .ezc-th .ezc-need{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;padding:8px;text-align:center}
@@ -351,7 +351,11 @@
 .ezc-ca button:hover{background:var(--ezc-soft);color:var(--ezc-fg)}
 .ezc-empty{grid-column:1/-1;text-align:center;color:var(--ezc-mute);padding:40px 10px;font-size:14px;line-height:1.5}
 .ezc-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10060;max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:10px;background:#1d2125;color:#eceef0;font:14px/1.4 "IBM Plex Sans",system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.ezsplash .ezc-user{position:absolute;top:12px;right:52px}
+.ezsplash .ezc-user{display:flex;justify-content:center;margin:14px auto 0}
+.ezsplash .ezc-ubtn.ezc-link{display:inline-block;white-space:nowrap;width:auto;height:auto;border:0;border-radius:6px;background:none;box-shadow:none;padding:4px 8px;font:inherit;font-size:14px;color:#c3c9ce;overflow:visible}
+.ezsplash .ezc-ubtn.ezc-link b{color:#e0991c;font-weight:600}
+.ezsplash .ezc-ubtn.ezc-link:hover b,.ezsplash .ezc-ubtn.ezc-link:focus-visible b,.ezsplash .ezc-ubtn.ezc-link[aria-expanded=true] b{text-decoration:underline;text-underline-offset:3px}
+.ezsplash .ezc-user .ezc-menu{top:auto;bottom:calc(100% + 8px);right:auto;left:50%;transform:translateX(-50%)}
 @media (max-width:640px){.ezc-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.ezc-ph,.ezc-bar{padding-left:12px;padding-right:12px}}`;
     document.head.appendChild(st);
   }
@@ -397,6 +401,10 @@
       if (user && pic) { b.innerHTML = '<img alt="" referrerpolicy="no-referrer">'; b.firstChild.src = pic; b.firstChild.onerror = () => { b.innerHTML = '<span class="ezc-ini"></span>'; b.firstChild.textContent = (name[0] || '?').toUpperCase(); }; }
       else if (user) { b.innerHTML = '<span class="ezc-ini"></span>'; b.firstChild.textContent = (name[0] || '?').toUpperCase(); }
       else b.innerHTML = ICON_USER;
+      if (opts.text) { // en el splash: texto en vez de ícono
+        b.classList.add('ezc-link'); b.innerHTML = user ? L('Conectado como ', 'Signed in as ') + '<b></b>' : L('<b>Iniciá sesión</b> o <b>registrate</b>', '<b>Sign in</b> or <b>sign up</b>');
+        if (user) b.querySelector('b').textContent = name;
+      }
     };
     w._paint(); buttons.add(w);
     return w;
@@ -541,7 +549,7 @@
     return btn;
   }
   function splashButton(box) {
-    const w = makeButton({ splash: true }); w.classList.add('ezc-dark'); box.appendChild(w); return w;
+    const w = makeButton({ splash: true, text: true }); w.classList.add('ezc-dark'); box.appendChild(w); return w;
   }
 
   window.EzCloud = { init, splashButton, save, open: openPanel, close: closePanel, sync, enabled: ENABLED,
