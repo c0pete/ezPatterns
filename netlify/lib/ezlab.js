@@ -345,7 +345,7 @@
 .ezsplash .ezsp-box::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,#e0991c 20%,#f5c25a 50%,#e0991c 80%,transparent)}
 @keyframes ezsp-up{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 .ezsplash h2{margin:0 0 6px;font-size:24px;font-weight:700;letter-spacing:-.01em;text-align:center}.ezsplash h2 span{color:#e0991c}
-.ezsplash .ezsp-sub{margin:0 0 24px;color:#aab1b7;font-size:14px;text-align:center}
+.ezsplash .ezsp-sub{margin:4px 0 24px;color:#aab1b7;font-size:14px;text-align:center}
 .ezsplash .ezsp-apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .ezsplash .ezsp-app{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 18px 20px;text-align:center;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;text-decoration:none;text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,background .15s,transform .15s}
 .ezsplash .ezsp-app:hover,.ezsplash .ezsp-app:focus-visible{border-color:#e0991c;background:rgba(224,153,28,.1);outline:none;transform:translateY(-2px)}
@@ -353,16 +353,16 @@
 .ezsplash .ezsp-ic{display:grid;place-items:center;width:44px;height:44px;flex:none}
 .ezsplash .ezsp-ic svg{width:40px;height:40px}
 .ezsplash .ezsp-name{font-size:25px;font-weight:700;letter-spacing:-.02em;line-height:1;white-space:nowrap}.ezsplash .ezsp-name b{color:#e0991c;font-weight:inherit}.ezsplash .ezsp-name sup{color:#e0991c;font-size:11px;font-weight:600;letter-spacing:.04em;margin-left:3px;vertical-align:top;position:relative;top:1px}
-.ezsplash .ezsp-mark{display:block;width:auto;height:30px;max-width:100%}.ezsplash .ezsp-mark-m{height:22px}.ezsplash .ezsp-tag{color:#e0991c;font-size:11px;font-weight:600;letter-spacing:.04em;align-self:flex-start;margin-top:6px}
+.ezsplash .ezsp-mark{display:block;width:auto;height:24px;max-width:100%}.ezsplash .ezsp-mark-m{height:18px}
 .ezsplash .ezsp-desc{font-size:13px;line-height:1.45;color:#b9c0c6}
 .ezsplash .ezsp-x{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:#aab1b7;cursor:pointer;display:grid;place-items:center}
 .ezsplash .ezsp-x:hover{background:rgba(255,255,255,.08);color:#fff}
-@media (max-width:640px){.ezsplash .ezsp-apps{grid-template-columns:1fr}.ezsplash .ezsp-box{padding:22px 16px 16px}.ezsplash .ezsp-app{align-items:flex-start;text-align:left;padding:14px;gap:6px}.ezsplash .ezsp-lock{justify-content:flex-start;height:40px}.ezsplash .ezsp-ic,.ezsplash .ezsp-ic svg{width:32px;height:32px}.ezsplash .ezsp-name{font-size:21px}.ezsplash .ezsp-mark{height:24px}.ezsplash .ezsp-mark-m{height:19px}}`;
+@media (max-width:640px){.ezsplash .ezsp-apps{grid-template-columns:1fr}.ezsplash .ezsp-box{padding:22px 16px 16px}.ezsplash .ezsp-app{align-items:flex-start;text-align:left;padding:14px;gap:6px}.ezsplash .ezsp-lock{justify-content:flex-start;height:40px}.ezsplash .ezsp-ic,.ezsplash .ezsp-ic svg{width:32px;height:32px}.ezsplash .ezsp-name{font-size:21px}.ezsplash .ezsp-sub{padding:0 30px}.ezsplash .ezsp-mark{height:21px}.ezsplash .ezsp-mark-m{height:16px}}`;
       document.head.appendChild(st);
     }
     const WORD = { ezpatterns: '<b>ez</b>Patterns', filter: 'filterLab', materia: 'Materia<sup>PBR</sup>' };
     // filterLab y Materia usan su logo (wordmark) en lugar de ícono + nombre
-    const MARK = { filter: '<img class="ezsp-mark" src="/lib/logos/filterlab-dark.svg" alt="" width="180" height="31">', materia: '<img class="ezsp-mark ezsp-mark-m" src="/lib/logos/materia.svg" alt="" width="210" height="24"><sup class="ezsp-tag">PBR</sup>' };
+    const MARK = { filter: '<img class="ezsp-mark" src="/lib/logos/filterlab-dark.svg" alt="" width="180" height="31">', materia: '<img class="ezsp-mark ezsp-mark-m" src="/lib/logos/materia.svg" alt="" width="180" height="20">' };
     const apps = [
       ['ezpatterns', 'ezPatterns', en ? 'Procedural patterns and textures' : 'Patrones y texturas procedurales', en ? '/en/' : '/'],
       ['filter', 'filterLab', en ? 'Effects and styles with nodes' : 'Efectos y estilos con nodos', PAGES.filter],
@@ -371,7 +371,7 @@
     const el = document.createElement('div'); el.className = 'ezsplash'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'ezpatterns.app');
     const box = document.createElement('div'); box.className = 'ezsp-box';
     box.innerHTML = '<button type="button" class="ezsp-x" aria-label="' + (en ? 'Close' : 'Cerrar') + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
-      + '<h2>ez<span>Suite</span></h2><p class="ezsp-sub">' + (en ? 'Create patterns, style them and turn them into 3D materials' : 'Creá patrones, estilizalos y convertilos en materiales 3D') + '</p><div class="ezsp-apps"></div>';
+      + '<p class="ezsp-sub">' + (en ? 'Create patterns, style them and turn them into 3D materials' : 'Creá patrones, estilizalos y convertilos en materiales 3D') + '</p><div class="ezsp-apps"></div>';
     const grid = box.querySelector('.ezsp-apps');
     const close = () => { el.remove(); document.removeEventListener('keydown', onKey); };
     const onKey = e => { if (e.key === 'Escape') close(); };

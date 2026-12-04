@@ -351,7 +351,11 @@
 .ezc-ca button:hover{background:var(--ezc-soft);color:var(--ezc-fg)}
 .ezc-empty{grid-column:1/-1;text-align:center;color:var(--ezc-mute);padding:40px 10px;font-size:14px;line-height:1.5}
 .ezc-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10060;max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:10px;background:#1d2125;color:#eceef0;font:14px/1.4 "IBM Plex Sans",system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.ezsplash .ezc-user{position:absolute;top:12px;right:52px}
+.ezsplash .ezc-user{display:flex;justify-content:center;margin:20px auto 0}
+.ezsplash .ezc-ubtn.ezc-link{display:inline-block;white-space:nowrap;width:auto;height:auto;border:0;border-radius:6px;background:none;box-shadow:none;padding:4px 8px;font:inherit;font-size:14px;color:#c3c9ce;overflow:visible}
+.ezsplash .ezc-ubtn.ezc-link b{color:#e0991c;font-weight:600}
+.ezsplash .ezc-ubtn.ezc-link:hover b,.ezsplash .ezc-ubtn.ezc-link:focus-visible b,.ezsplash .ezc-ubtn.ezc-link[aria-expanded=true] b{text-decoration:underline;text-underline-offset:3px}
+.ezsplash .ezc-user .ezc-menu{top:auto;bottom:calc(100% + 8px);right:auto;left:50%;transform:translateX(-50%)}
 @media (max-width:640px){.ezc-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.ezc-ph,.ezc-bar{padding-left:12px;padding-right:12px}}`;
     document.head.appendChild(st);
   }
@@ -397,6 +401,10 @@
       if (user && pic) { b.innerHTML = '<img alt="" referrerpolicy="no-referrer">'; b.firstChild.src = pic; b.firstChild.onerror = () => { b.innerHTML = '<span class="ezc-ini"></span>'; b.firstChild.textContent = (name[0] || '?').toUpperCase(); }; }
       else if (user) { b.innerHTML = '<span class="ezc-ini"></span>'; b.firstChild.textContent = (name[0] || '?').toUpperCase(); }
       else b.innerHTML = ICON_USER;
+      if (opts.text) { // en el splash: texto en vez de ícono
+        b.classList.add('ezc-link'); b.innerHTML = user ? L('Conectado como ', 'Signed in as ') + '<b></b>' : L('<b>Iniciá sesión</b> o <b>registrate</b>', '<b>Sign in</b> or <b>sign up</b>');
+        if (user) b.querySelector('b').textContent = name;
+      }
     };
     w._paint(); buttons.add(w);
     return w;
@@ -541,7 +549,7 @@
     return btn;
   }
   function splashButton(box) {
-    const w = makeButton({ splash: true }); w.classList.add('ezc-dark'); box.appendChild(w); return w;
+    const w = makeButton({ splash: true, text: true }); w.classList.add('ezc-dark'); box.appendChild(w); return w;
   }
 
   window.EzCloud = { init, splashButton, save, open: openPanel, close: closePanel, sync, enabled: ENABLED,
