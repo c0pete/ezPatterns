@@ -2816,7 +2816,7 @@ function freeImageIfUnused(rec){if(!rec)return;for(const v of images.values())if
 let CHAIN=null;
 async function setNodeImage(uid,file){CHAIN=null;if(typeof syncSend==='function')syncSend();
   if(!file||!file.type.startsWith('image/')){toast('Ese archivo no es una imagen');return;}
-  try{const im=await loadImageFile(file);const rec=makeSourceTex(im);rec.name=file.name.replace(/\.[^.]+$/,'');const old=images.get(uid);images.set(uid,rec);freeImageIfUnused(old);
+  try{const im=await loadImageFile(file);const rec=makeSourceTex(im);rec.name=file.name.replace(/\.[^.]+$/,'');rec.file=file;const old=images.get(uid);images.set(uid,rec);freeImageIfUnused(old);
     pushHistory();buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast(`Imagen cargada: ${rec.w}×${rec.h} px`);}catch(e){toast(e.message);}
 }
 let nodeFileTarget=null;
@@ -3015,14 +3015,24 @@ function syncSend(){if(!SENDM)return;const ez=!!(CHAIN&&CHAIN.ezpatterns&&CHAIN.
   SENDM.set('materia',{title:RETURN?'Volver a Materia: actualiza '+(RETURN.label||'el mapa')+' con esta salida':'Convertir la salida en material PBR'});}
 if(SENDM){$('#xsplit').before(SENDM.el);syncSend();}
 /* Cuenta y Mis proyectos (lib/ezcloud.js): botón de usuario primero en el grupo de arriba a la derecha.
-   Se guarda el grafo (y de dónde vino la imagen); la imagen del nodo Imagen o la pintura no se guardan. */
+   Se guarda el grafo (y de dónde vino la imagen). Las imágenes de los nodos Imagen van como inputs ("img:<n>", en el orden
+   de los nodos Imagen del grafo): quedan en este navegador y, si el usuario lo activó, en su Google Drive. La pintura no. */
+function cloudInputs(){const o={},ns=G.nodes.filter(n=>n.type==='image');
+  // Si la imagen vino de ezPatterns, el primer nodo Imagen se regenera desde la receta: no hace falta guardarla.
+  const ezn=CHAIN&&CHAIN.ezpatterns?ns.slice().sort((a,b)=>a.uid-b.uid)[0]:null;
+  ns.forEach((n,i)=>{const r=images.get(n.uid);if(!r||n===ezn||n.bypass||r.name==='ejemplo')return;o['img:'+i]={src:r.file||r.src,name:r.name||'imagen'};});return o;}
+async function cloudApply(f){const ns=G.nodes.filter(n=>n.type==='image');
+  for(const k of Object.keys(f)){const n=ns[+k.slice(4)];if(!n)continue;
+    try{const im=await loadImageFile(f[k]);const rec=makeSourceTex(im);rec.name=f[k].name.replace(/\.[^.]+$/,'');rec.file=f[k];
+      const old=images.get(n.uid);images.set(n.uid,rec);freeImageIfUnused(old);}catch(e){toast(e.message);}}
+  buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast('Proyecto abierto con tus imágenes');}
 if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:'filter',toast,
   place:b=>$('.lib-brand').appendChild(b), // usuario en la línea del logo, a la derecha
   current:()=>{const ez=!!(CHAIN&&CHAIN.ezpatterns);
     return{name:$('#cfgName').textContent.trim()||'filterLab',kind:'filter',thumb:cv,
-      recipe:EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),
+      recipe:EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),inputs:cloudInputs,
       needsInput:G.nodes.some(n=>(n.type==='image'&&!n.bypass&&!ez)||n.type==='paint')};},
-  open:r=>receiveRecipe({recipe:r.recipe})}); // orden: copiar · Enviar a ezPatterns · Enviar a Materia · Exportar (pegado al margen)
+  open:r=>receiveRecipe({recipe:r.recipe}),inputs:cloudApply}); // orden: copiar · Enviar a ezPatterns · Enviar a Materia · Exportar (pegado al margen)
 /* Motor para las otras herramientas (lib/ezlab.js lo usa desde un iframe oculto en /filter/?engine):
    render(grafo, imagen) → PNG de la salida del grafo aplicado a esa imagen, a su tamaño. */
 const ENGINE_MODE=/[?&]engine\b/.test(location.search);
@@ -3041,6 +3051,7 @@ async function receiveRecipe(inc){if(!window.EzLab)return;inc=inc||await EzLab.r
     else if(inc.image)file=await EzLab.toFile(inc.image,(inc.reply&&inc.reply.file||'imagen')+'.png');
     busy(false);if(file){let n=primaryImageNode();if(!n)n=addFromLibrary('image');await setNodeImage(n.uid,file);}
     CHAIN=EzLab.recipe(r);if(inc.reply)RETURN=inc.reply;syncSend();
+    if(window.EzCloud&&EzCloud.received)EzCloud.received(inc);
     if(inc.reply){RETURN=inc.reply;const b=$('#returnBtn');b.textContent='Volver a Materia · '+(inc.reply.label||'mapa');b.hidden=!!SENDM;
       toast((inc.reply.label||'El mapa')+' de Materia en el nodo Imagen. Editalo y volvé con Enviar a Materia.');}
     else toast(r.ezpatterns?'Diseño de ezPatterns ('+label+') en el nodo Imagen':'Receta abierta');}
