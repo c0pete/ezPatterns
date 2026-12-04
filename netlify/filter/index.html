@@ -12,7 +12,7 @@
 /* Layout: biblioteca a la izquierda · mapa de nodos y vista previa en un panel dividido y redimensionable. Tema oscuro neutro a propósito, para no teñir la lectura del color. */
 :root{
   --bg:#151513;--panel:#1c1b19;--panel-2:#24231f;--line:#34322c;--fg:#ece8de;--muted:#9b968a;
-  --accent:#9cca2f;--accent-ink:#1a2306;--ezc-app:#9cca2f;--sel:#8a9099;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
+  --accent:#bdda1b;--accent-ink:#1a2306;--ezc-app:#bdda1b;--sel:#45433d;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
   --stage:#0f0f0e;--graph:#121211;--grid:#1d1c1a;--gmin:#1b1a18;--gmaj:#272520;--node:#22211e;--node-h:#2b2a26;--wire:#8f8a7e;
   --f-display:"Familjen Grotesk","IBM Plex Sans",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -118,8 +118,8 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .tab[class*=" k-"][aria-selected="true"]{background:var(--cc);border-color:var(--cc);color:#151513;font-weight:500}
 
 .flist[class*=" k-"] .fitem b,.fitem[class*=" k-"] b{color:var(--cc)}
-/* Familias del menú: herramientas #ca872f, generar #cac02f, estilos #9cca2f (los íconos de nodo usan el mismo color) */
-.k-entrada{--cc:#ca872f}.k-salida{--cc:#ca872f}.k-color{--cc:#ca872f}.k-composicion{--cc:#ca872f}.k-desenfoque{--cc:#ca872f}.k-distorsion{--cc:#ca872f}.k-general{--cc:#ca872f}.k-basicos{--cc:#ca872f}.k-patrones{--cc:#cac02f}.k-texturas{--cc:#cac02f}.k-generar{--cc:#cac02f}.k-impreso{--cc:#9cca2f}.k-pantalla{--cc:#9cca2f}.k-textil{--cc:#9cca2f}.k-analogico{--cc:#9cca2f}.k-artistico{--cc:#9cca2f}.c-entrada{color:#ca872f}.c-salida{color:#ca872f}.c-color{color:#ca872f}.c-composicion{color:#ca872f}.c-desenfoque{color:#ca872f}.c-distorsion{color:#ca872f}.c-general{color:#ca872f}.c-basicos{color:#ca872f}.c-patrones{color:#cac02f}.c-texturas{color:#cac02f}.c-generar{color:#cac02f}.c-impreso{color:#9cca2f}.c-pantalla{color:#9cca2f}.c-textil{color:#9cca2f}.c-analogico{color:#9cca2f}.c-artistico{color:#9cca2f}
+/* Familias del menú: herramientas #dab11b, generar #bdda1b, estilos #77da1b (los íconos de nodo usan el mismo color) */
+.k-entrada{--cc:#dab11b}.k-salida{--cc:#dab11b}.k-color{--cc:#dab11b}.k-composicion{--cc:#dab11b}.k-desenfoque{--cc:#dab11b}.k-distorsion{--cc:#dab11b}.k-general{--cc:#dab11b}.k-basicos{--cc:#dab11b}.k-patrones{--cc:#bdda1b}.k-texturas{--cc:#bdda1b}.k-generar{--cc:#bdda1b}.k-impreso{--cc:#77da1b}.k-pantalla{--cc:#77da1b}.k-textil{--cc:#77da1b}.k-analogico{--cc:#77da1b}.k-artistico{--cc:#77da1b}.c-entrada{color:#dab11b}.c-salida{color:#dab11b}.c-color{color:#dab11b}.c-composicion{color:#dab11b}.c-desenfoque{color:#dab11b}.c-distorsion{color:#dab11b}.c-general{color:#dab11b}.c-basicos{color:#dab11b}.c-patrones{color:#bdda1b}.c-texturas{color:#bdda1b}.c-generar{color:#bdda1b}.c-impreso{color:#77da1b}.c-pantalla{color:#77da1b}.c-textil{color:#77da1b}.c-analogico{color:#77da1b}.c-artistico{color:#77da1b}
 .lib-brand{display:flex;align-items:center;gap:10px;padding:10px 2px 20px;margin:0 0 12px;border-bottom:1px solid var(--line)}
 .lib-brand h1{font:600 19px/1 var(--f-display);letter-spacing:-.01em;margin:0}.lib-brand small{font:400 11px/1 var(--f-mono);color:var(--muted);letter-spacing:.04em}.lib-brand svg{flex:none}.lib-brand .logo{display:block;height:21px;width:auto}.lib-brand .mini-ic{display:none}.lib-brand .ezc-user{margin-left:auto}.lib-brand .ezc-menu{right:auto;left:0}.app.libmini .lib-brand .ezc-user{display:none}.app.libmini .lib-brand .mini-ic{display:block}
 .libstrip{grid-area:strip;border:0;border-right:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}
@@ -208,7 +208,7 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .cmpline i::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .cmpline span{position:absolute;top:8px;font:500 10.5px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;background:rgba(0,0,0,.55);color:#fff;padding:2px 6px;border-radius:3px;white-space:nowrap}
 .cmpline .cl-a{right:10px}.cmpline .cl-b{left:10px}
-.selbox{position:absolute;border:1px solid var(--accent);background:rgba(156,202,47,.1);pointer-events:none;z-index:4}
+.selbox{position:absolute;border:1px solid var(--accent);background:rgba(189,218,27,.1);pointer-events:none;z-index:4}
 .world{position:absolute;left:0;top:0;transform-origin:0 0}
 svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
 .wire{fill:none;stroke:var(--wire);stroke-width:2.2}
@@ -355,7 +355,7 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
 .viewing-tag{display:inline-flex;align-items:center;gap:5px;font:500 11px var(--f-mono);background:var(--yel);color:#1c1a10;border-radius:4px;padding:2px 6px;border:0;cursor:pointer}
 .seed{display:flex;align-items:center;gap:4px}
 .seed input{width:58px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:3px 5px;font:11.5px var(--f-mono)}
-.drop{position:absolute;inset:0;display:none;place-items:center;background:rgba(156,202,47,.12);border:2px dashed var(--accent);font:600 17px var(--f-display);z-index:5;pointer-events:none;text-align:center;padding:16px}
+.drop{position:absolute;inset:0;display:none;place-items:center;background:rgba(189,218,27,.12);border:2px dashed var(--accent);font:600 17px var(--f-display);z-index:5;pointer-events:none;text-align:center;padding:16px}
 .dragging .drop{display:grid}
 .dlg{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:18px 20px;width:min(440px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .dlg::backdrop{background:rgba(0,0,0,.5)}
@@ -480,7 +480,7 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
         </div>
         <button class="ib" id="orient" title="Cambiar a paneles arriba y abajo" aria-label="Cambiar orientación de paneles"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.5" width="12" height="11" rx="1"/><path d="M8 2.5v11"/></svg></button>
       </div>
-      <div class="pv" id="pv"><canvas id="cv" width="16" height="16"></canvas><div class="drop">Soltá la imagen para cargarla en el nodo Imagen</div><div class="players" id="players" hidden aria-label="Capas de la vista previa"></div><div class="gedit" id="gedit" hidden><svg><rect id="teBox"/><line id="geL"/><rect id="geM" width="9" height="9"/><circle id="geA" r="5"/><circle id="geB" r="8"/></svg><div class="ge-bar" id="geBar"><span id="geLbl">Punto B</span><button class="ge-sw" id="geSw" title="Cambiar color (o doble clic en el punto)"></button><label>Opacidad <input type="range" id="geOp" min="0" max="100" value="100"><output id="geOpV">100</output></label></div><input type="color" id="geCol" hidden></div><div class="cmpline" id="cmpLine" hidden><span class="cl-a">Antes</span><span class="cl-b">Después</span><i></i></div><svg class="povl" id="povl" aria-hidden="true"><circle id="pcur" r="10" fill="none" stroke="#fff" stroke-width="1.2" vector-effect="non-scaling-stroke" style="mix-blend-mode:difference" visibility="hidden"/><polyline id="plasso" fill="rgba(156,202,47,.15)" stroke="#4fc3d3" stroke-width="1.4" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" points=""/></svg>
+      <div class="pv" id="pv"><canvas id="cv" width="16" height="16"></canvas><div class="drop">Soltá la imagen para cargarla en el nodo Imagen</div><div class="players" id="players" hidden aria-label="Capas de la vista previa"></div><div class="gedit" id="gedit" hidden><svg><rect id="teBox"/><line id="geL"/><rect id="geM" width="9" height="9"/><circle id="geA" r="5"/><circle id="geB" r="8"/></svg><div class="ge-bar" id="geBar"><span id="geLbl">Punto B</span><button class="ge-sw" id="geSw" title="Cambiar color (o doble clic en el punto)"></button><label>Opacidad <input type="range" id="geOp" min="0" max="100" value="100"><output id="geOpV">100</output></label></div><input type="color" id="geCol" hidden></div><div class="cmpline" id="cmpLine" hidden><span class="cl-a">Antes</span><span class="cl-b">Después</span><i></i></div><svg class="povl" id="povl" aria-hidden="true"><circle id="pcur" r="10" fill="none" stroke="#fff" stroke-width="1.2" vector-effect="non-scaling-stroke" style="mix-blend-mode:difference" visibility="hidden"/><polyline id="plasso" fill="rgba(189,218,27,.15)" stroke="#4fc3d3" stroke-width="1.4" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" points=""/></svg>
         <div class="ptools" id="ptools" hidden role="toolbar" aria-label="Herramientas de pintura">
           <div class="seg" id="ptTool">
             <button data-t="brush" title="Pincel (B)" aria-label="Pincel"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5 9 11"/><path d="M8.5 11.5c-2 0-3.5 1.4-3.5 3.3 0 .9-.6 1.6-1.5 1.7 3.4 1 6.9-.3 6.9-3.3"/></svg></button>
@@ -3218,7 +3218,7 @@ function drawMinimap(){if(!mm||mm.offsetParent===null)return;const d=window.devi
   const r=graphEl.getBoundingClientRect();const vx0=-view.x/view.z,vy0=-view.y/view.z,vw=r.width/view.z,vh=r.height/view.z;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const rects=G.nodes.map(n=>{const el=nodeEl(n.uid);const w=el?el.offsetWidth:224,h=el?el.offsetHeight:120;x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+w);y1=Math.max(y1,n.y+h);return[n,w,h,el];});
   x0-=40;y0-=40;x1+=40;y1+=40;const pad=8,k=Math.min((W-pad*2)/(x1-x0),(H-pad*2)/(y1-y0)),ox=pad+((W-pad*2)-(x1-x0)*k)/2-x0*k,oy=pad+((H-pad*2)-(y1-y0)*k)/2-y0*k;mmBox={k,ox,oy,x0,y0,x1,y1};
-  rects.forEach(([n,w,h,el])=>{const c=el?getComputedStyle(el).getPropertyValue('--cc').trim():'';x.fillStyle=selSet.has(n.uid)?'#9cca2f':(c||'#8a867c');x.globalAlpha=selSet.has(n.uid)?1:.75;x.fillRect(n.x*k+ox,n.y*k+oy,Math.max(2,w*k),Math.max(2,h*k));});
+  rects.forEach(([n,w,h,el])=>{const c=el?getComputedStyle(el).getPropertyValue('--cc').trim():'';x.fillStyle=selSet.has(n.uid)?'#bdda1b':(c||'#8a867c');x.globalAlpha=selSet.has(n.uid)?1:.75;x.fillRect(n.x*k+ox,n.y*k+oy,Math.max(2,w*k),Math.max(2,h*k));});
   x.globalAlpha=1;x.save();x.beginPath();x.rect(0,0,W,H);x.clip();x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1;x.strokeRect(vx0*k+ox+.5,vy0*k+oy+.5,vw*k-1,vh*k-1);x.restore();}
 function mmGo(e){if(!mmBox)return;const b=mm.getBoundingClientRect();const cl=(v,a,c)=>Math.min(c,Math.max(a,v));const wx=cl((e.clientX-b.left-mmBox.ox)/mmBox.k,mmBox.x0,mmBox.x1),wy=cl((e.clientY-b.top-mmBox.oy)/mmBox.k,mmBox.y0,mmBox.y1);const r=graphEl.getBoundingClientRect();view.x=r.width/2-wx*view.z;view.y=r.height/2-wy*view.z;applyView();}
 mm.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();mm.setPointerCapture(e.pointerId);mmGo(e);mm.onpointermove=ev=>mmGo(ev);});
