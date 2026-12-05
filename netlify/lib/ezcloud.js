@@ -558,7 +558,7 @@
       setCurrent(r.id);
       await O.open(r);
       const had = await restoreInputs(r.recipe);
-      if (!had && r.needs_input) toast(L('Esta receta usa una imagen tuya que no se guarda: cargala de nuevo.', 'This recipe uses an image of yours that is not stored: load it again.'));
+      if (!had && r.needs_input) toast(L('Este proyecto se guardó sin su imagen (de antes de que se guardaran las imágenes). Cargala de nuevo y tocá Guardar: desde ahí queda guardada.', 'This project was saved without its image (from before images were stored). Load it again and press Save: from then on it is kept.'));
     } else if (window.EzLab) {
       // data.ezcloud: la otra herramienta llama a EzCloud.received() y busca las imágenes de la receta.
       await EzLab.send(target, r.recipe, { from: O.app, newTab: true, data: { ezcloud: r.id } });
