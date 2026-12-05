@@ -65,7 +65,7 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .pbar.fbar .fgroup.fl{flex-wrap:wrap}
 .pbar.fbar h3{padding:0 4px 0 6px}
 .pbar.fbar .vtabs{margin-right:2px;border:0;background:none;padding:0;gap:0}
-.pbar.fbar .vtabs button{padding:7px 16px;border-radius:7px;font-size:14px}
+.pbar.fbar .vtabs button{padding:7px 13px;border-radius:7px;font-size:14px}
 .pbar.fbar .vtabs button[aria-selected="true"]{background:var(--panel-2);box-shadow:none}
 .pbar.fbar .vtabs button+button{border-left:1px solid var(--line);border-radius:0 7px 7px 0}.pbar.fbar .vtabs button:first-child[aria-selected="true"]{border-radius:7px 0 0 7px}
 .pbar.fbar .fl #undo{border-left:1px solid var(--line);border-radius:0;padding-left:10px;margin-left:2px}
@@ -86,7 +86,7 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .cfg-t{padding:9px 12px 11px;display:grid;gap:2px}.cfg-t b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cfg-t span{font:400 11.5px var(--f-mono);color:var(--muted)}
 .cfg-nr{display:flex;align-items:center;gap:2px;min-width:0}.cfg-nr b{min-width:0}.cfg-pen{width:24px;height:22px;color:var(--muted)}.cfg-pen svg{width:13px;height:13px}
 .cfg-a .ib.on{color:var(--yel)}.cfg-t .cfg-lk{display:inline-grid;place-items:center;color:var(--yel);margin-left:2px}.cfg-lk svg{width:13px;height:13px}
-#saveBtn{color:var(--accent)}
+#saveBtn{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;margin-left:4px;border:1px solid var(--line);border-radius:7px;background:none;color:var(--fg);font:600 13px var(--f-display);cursor:pointer;white-space:nowrap}#saveBtn svg{width:15px;height:15px;color:var(--accent)}#saveBtn:hover{border-color:var(--accent)}
 .lv-login{max-width:380px;margin:40px auto;padding:22px;border-radius:14px;background:var(--node);border:1px solid var(--line);--ezc-bg:var(--node)}
 .lv-login h3{margin:0 0 6px;font-size:17px;font-weight:600}.lv-login>p{margin:0 0 14px;color:var(--muted);font-size:13.5px;line-height:1.5}
 .cfg-grid:has(.lv-login){display:block}
@@ -433,7 +433,7 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
   <div class="center h" id="center">
     <section class="pane" id="gpane" aria-label="Mapa de nodos">
       <div class="pbar">
-        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false">Biblioteca</button></div><span class="cfgname" id="cfgName" title=""></span><button class="ib savebtn" id="saveBtn" title="Guardar proyecto (Ctrl+S)" aria-label="Guardar proyecto"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button>
+        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false">Mis proyectos</button></div><span class="cfgname" id="cfgName" title=""></span><button class="savebtn" id="saveBtn" title="Guardar proyecto (Ctrl+S)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg><span>Guardar</span></button>
         <button class="ib" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3 2 6l3 3M2 6h7a4 4 0 0 1 0 8H7"/></svg></button>
         <button class="ib" id="redo" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 3l3 3-3 3M14 6H7a4 4 0 0 0 0 8h2"/></svg></button>
         <span class="sp"></span>
@@ -452,7 +452,7 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
         <div class="ghelp">Presioná <b>?</b> para ver los atajos</div>
         <canvas class="minimap" id="minimap" width="200" height="130" title="Minimapa: clic o arrastrá para moverte por la mesa"></canvas>
       </div>
-      <section class="libview" id="libview" aria-label="Biblioteca de configs">
+      <section class="libview" id="libview" aria-label="Mis proyectos">
         <div class="lv-bar" id="lvBar"><span class="muted" id="cfgCount"></span>
           <button class="ib" id="cfgSave" title="Guardar lo que está en la mesa (Ctrl+S)" aria-label="Guardar proyecto" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button></div>
         <p class="lv-tip" id="lvTip">Tus proyectos de filterLab, guardados en tu cuenta. Se guarda el grafo, no las imágenes: esas quedan en este navegador o en tu Google Drive si lo elegís al guardar. Clic para abrir · el lápiz renombra.</p>
