@@ -86,7 +86,7 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .cfg-t{padding:9px 12px 11px;display:grid;gap:2px}.cfg-t b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cfg-t span{font:400 11.5px var(--f-mono);color:var(--muted)}
 .cfg-nr{display:flex;align-items:center;gap:2px;min-width:0}.cfg-nr b{min-width:0}.cfg-pen{width:24px;height:22px;color:var(--muted)}.cfg-pen svg{width:13px;height:13px}
 .cfg-a .ib.on{color:var(--yel)}.cfg-t .cfg-lk{display:inline-grid;place-items:center;color:var(--yel);margin-left:2px}.cfg-lk svg{width:13px;height:13px}
-#saveBtn{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;margin-left:4px;border:1px solid var(--line);border-radius:7px;background:none;color:var(--fg);font:600 13px var(--f-display);cursor:pointer;white-space:nowrap}#saveBtn svg{width:15px;height:15px;color:var(--accent)}#saveBtn:hover{border-color:var(--accent)}
+.side-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:-2px 0 14px}.side-acts .savebtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 8px;min-width:0;border:1px solid var(--line);border-radius:8px;background:none;color:var(--fg);font:600 13px var(--f-display);cursor:pointer;white-space:nowrap;overflow:hidden}.side-acts .savebtn svg{flex:none;width:15px;height:15px;color:var(--accent)}.side-acts .savebtn:hover{border-color:var(--accent)}.side-acts .savebtn[aria-pressed="true"]{background:var(--panel-2);border-color:var(--accent)}#viewTabs{display:none!important}
 .lv-login{max-width:380px;margin:40px auto;padding:22px;border-radius:14px;background:var(--node);border:1px solid var(--line);--ezc-bg:var(--node)}
 .lv-login h3{margin:0 0 6px;font-size:17px;font-weight:600}.lv-login>p{margin:0 0 14px;color:var(--muted);font-size:13.5px;line-height:1.5}
 .cfg-grid:has(.lv-login){display:block}
@@ -230,7 +230,7 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .node.off .thumb,.node.off .nb{opacity:.4}.node.off .nh b{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--fg) 45%,transparent)}
 .nh .eyeb[aria-pressed="true"]{color:var(--yel)}
 /* Capas pineadas: contorno punteado amarillo de la suite, separado por negro; si además está seleccionado, verde + negro + amarillo */
-.node.pinned{box-shadow:0 0 0 2px var(--gap),0 6px 18px rgba(0,0,0,.35);outline:2px dashed var(--suite);outline-offset:2px}
+.node.pinned{box-shadow:0 0 0 2px var(--gap),0 6px 18px rgba(0,0,0,.35);outline:2px solid color-mix(in srgb,var(--sel) 50%,transparent);outline-offset:2px}
 .node.pinned.sel{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel),0 0 0 4px var(--gap),0 6px 18px rgba(0,0,0,.4);outline-offset:4px}
 .nh .pinb{visibility:hidden;color:var(--muted)}.node:hover .pinb,.nh .pinb:focus-visible{visibility:visible}.node.pinned .pinb{visibility:visible;color:var(--suite)}
 .players{pointer-events:auto;display:flex;flex-direction:row;flex-wrap:wrap;row-gap:5px;align-items:center;gap:6px;min-width:0;max-width:100%;cursor:default;padding:4px 4px 4px 12px;background:color-mix(in srgb,var(--panel) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.35)}.players[hidden]{display:none}
@@ -419,6 +419,7 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
 
   <aside class="lib" aria-label="Lista de nodos">
     <div class="lib-brand"><svg class="mini-ic" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="#4fc3d3" stroke-width="2"/><circle cx="17" cy="11" r="7" fill="none" stroke="#e2508f" stroke-width="2"/><circle cx="14" cy="16" r="7" fill="none" stroke="#e9cf3a" stroke-width="2"/><path d="M14 2v24M2 14h24" stroke="#ece8de" stroke-width="1"/></svg><div class="bt"><h1><img class="logo" src="/lib/logos/filterlab-dark.svg" alt="filterLab" width="140" height="24"></h1></div></div>
+    <div class="side-acts" id="sideActs"><button class="savebtn" id="saveBtn" title="Guardar proyecto (Ctrl+S)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg><span>Guardar</span></button><button class="savebtn" id="projBtn" title="Mis proyectos" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 4.5h4.5l1.5 1.5h6v7.5H2z"/></svg><span>Mis proyectos</span></button></div>
     <div id="tabs"></div>
     <div id="flist" hidden></div>
     <div class="graphs-sec" hidden>
@@ -433,7 +434,7 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
   <div class="center h" id="center">
     <section class="pane" id="gpane" aria-label="Mapa de nodos">
       <div class="pbar">
-        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false">Mis proyectos</button></div><span class="cfgname" id="cfgName" title=""></span><button class="savebtn" id="saveBtn" title="Guardar proyecto (Ctrl+S)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg><span>Guardar</span></button>
+        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false">Mis proyectos</button></div><span class="cfgname" id="cfgName" title=""></span>
         <button class="ib" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3 2 6l3 3M2 6h7a4 4 0 0 1 0 8H7"/></svg></button>
         <button class="ib" id="redo" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 3l3 3-3 3M14 6H7a4 4 0 0 0 0 8h2"/></svg></button>
         <span class="sp"></span>
@@ -524,6 +525,8 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
     <kbd>Shift + clic</kbd><span>Sumar a la selección · arrastrar en el fondo: recuadro</span>
     <kbd>Clic central</kbd><span>Mover la mesa (también Espacio + arrastrar o el minimapa)</span>
     <kbd>Rueda</kbd><span>Zoom de a 25%</span>
+    <kbd>Trackpad</kbd><span>Dos dedos: mover la mesa · pellizcar: zoom</span>
+    <kbd>A</kbd><span>Seleccionar todos los nodos</span>
     <kbd>F</kbd><span>Encuadrar todo</span>
     <h4>General</h4>
     <kbd>Ctrl + Z</kbd><span>Deshacer · Ctrl + Shift + Z: rehacer</span>
@@ -1451,8 +1454,8 @@ FILTERS.forEach(f=>{NT[f.id]={name:f.name,cat:['posterize','threshold','chmixer'
 const NGROUPS=[['Herramientas',[['entrada','Entrada'],['color','Ajustes'],['composicion','Composición'],['desenfoque','Efectos'],['distorsion','Transformar']]],
  ['Generar',[['patrones','Patrones'],['texturas','Texturas']]],
  ['Estilos',[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['artistico','Artístico']]]];
-const RECAT={tunnel:'desenfoque',lensdistort:'desenfoque',eyedrop:'entrada',opacity:'composicion',dropshadow:'desenfoque',outerglow:'desenfoque',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',paint:'entrada',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',
- blend:'composicion',expand:'composicion',lumamask:'composicion',channel:'composicion',merge:'composicion',edges:'desenfoque',transform:'distorsion',
+const RECAT={tunnel:'distorsion',lensdistort:'distorsion',duotone:'color',crossproc:'color',grain:'desenfoque',eyedrop:'entrada',opacity:'color',dropshadow:'desenfoque',outerglow:'desenfoque',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',paint:'entrada',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',
+ blend:'composicion',expand:'desenfoque',lumamask:'composicion',channel:'composicion',merge:'composicion',edges:'desenfoque',transform:'distorsion',
  invert:'color',gray:'color',levels:'color',oil:'artistico',hsl:'color',posterize:'color',threshold:'color',chmixer:'color',selective:'color',recolor:'color',adjust:'color',curves:'color',gradmap:'color'};
 Object.entries(NT).forEach(([k,T])=>{if(RECAT[k])T.cat=RECAT[k];else if(T.cat==='general')T.cat='desenfoque';});
 NGROUPS[0][0]='Herramientas';NGROUPS.forEach(g=>g[1].forEach(c=>{if(!NCATS.some(x=>x[0]===c[0]))NCATS.push(c);CATNAME[c[0]]=c[1];}));
@@ -2014,7 +2017,13 @@ function zoomGraph(f,cx,cy){const r=graphEl.getBoundingClientRect();if(cx==null)
   const nz=Math.min(2,Math.max(.25,view.z*f));const mx=cx-r.left,my=cy-r.top;view.x=mx-(mx-view.x)*nz/view.z;view.y=my-(my-view.y)*nz/view.z;view.z=nz;applyView();}
 let gwAcc=0;function wheelSteps(e,accRef){const d=e.deltaMode===1?e.deltaY*33:e.deltaY;if(Math.abs(d)>=50)return[-Math.sign(d),0];const a=accRef+d;if(Math.abs(a)>=60)return[-Math.sign(a),0];return[0,a];}
 const snap25=(cur,dir,lo,hi)=>Math.min(hi,Math.max(lo,dir>0?Math.floor(cur/25+1e-6)*25+25:Math.ceil(cur/25-1e-6)*25-25));
-graphEl.addEventListener('wheel',e=>{if(e.target.closest('.nb select'))return;e.preventDefault();const [st,acc]=wheelSteps(e,gwAcc);gwAcc=acc;if(!st)return;
+/* Trackpad (Mac y touchpads de precisión): dos dedos mueven el lienzo y pellizcar (llega como wheel con ctrlKey) hace zoom continuo.
+   La rueda del mouse (saltos grandes y enteros, sin deltaX) sigue haciendo zoom de a 25% */
+const isTrackpad=e=>{if(e.deltaX!==0)return true;if(e.wheelDeltaY)return e.wheelDeltaY===-3*e.deltaY;return e.deltaMode===0&&Math.abs(e.deltaY)<50;};
+graphEl.addEventListener('wheel',e=>{if(e.target.closest('.nb select'))return;
+  if(e.ctrlKey&&!e.target.closest('.nb')){e.preventDefault();const nz=Math.min(2,Math.max(.25,view.z*Math.exp(-e.deltaY*.01)));zoomGraph(nz/view.z,e.clientX,e.clientY);return;}
+  if(isTrackpad(e)){e.preventDefault();view.x-=e.deltaX;view.y-=e.deltaY;applyView();return;}
+  e.preventDefault();const [st,acc]=wheelSteps(e,gwAcc);gwAcc=acc;if(!st)return;
   const nz=snap25(view.z*100,st,25,200);zoomGraph(nz/100/view.z,e.clientX,e.clientY);},{passive:false});
 const gzStep=d=>{const cur=Math.round(view.z*100);const nx=d>0?Math.floor(cur/25+1e-6)*25+25:Math.ceil(cur/25-1e-6)*25-25;zoomGraph(Math.min(200,Math.max(25,nx))/100/view.z);};
 $('#gzIn').onclick=()=>gzStep(1);$('#gzOut').onclick=()=>gzStep(-1);
@@ -2778,6 +2787,7 @@ window.addEventListener('keydown',e=>{
   if(typing)return;
   if(e.key==='Delete'||e.key==='Backspace'){if(selEdge>=0){unlinkRestore(G.edges.splice(selEdge,1));selEdge=-1;pushHistory();buildGraphDOM();scheduleRender();}else if(selSet.size)deleteNodes([...selSet]);e.preventDefault();}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&sel){e.preventDefault();const ns=[...selSet].map(byId).filter(n=>n&&n.type!=='output');const fresh=new Set();ns.forEach(n=>{const c=addNode(n.type,n.x+30,n.y+30,JSON.parse(JSON.stringify(n.params)));c.collapsed=n.collapsed;if(n.bypass)c.bypass=true;if(n.pv)c.pv=n.pv;if(images.has(n.uid))images.set(c.uid,images.get(n.uid));fresh.add(c.uid);});if(fresh.size){selSet=fresh;sel=[...fresh].pop();pushHistory();buildGraphDOM();scheduleRender();}}
+  else if((e.key==='a'||e.key==='A')&&!e.altKey&&!e.shiftKey&&!$('#app').classList.contains('libmode')){e.preventDefault();selSet=new Set(G.nodes.map(n=>n.uid));sel=G.nodes.length?G.nodes[G.nodes.length-1].uid:null;selEdge=-1;markSelection();drawWires();}
   else if(e.key==='?'){e.preventDefault();toggleKeys();}
   else if(e.key==='f'||e.key==='F')frameAll();
   else if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const u=sel!=null?sel:(previewUid&&byId(previewUid)?previewUid:null);if(u!=null)togglePin(u);else toast('Elegí un nodo para pinearlo como capa');}
@@ -3243,9 +3253,10 @@ function refreshCfgName(){if(window.EzCloud&&EzCloud.currentRow)EzCloud.currentR
 function initConfigs(){const g=serialize();defThumb=makeThumb(g,G.nodes.filter(n=>n.type==='image').map(n=>images.get(n.uid)||null)).url;refreshCfgName();}
 function legacyCfgs(){try{const a=JSON.parse(localStorage.getItem(CFG_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.graph&&Array.isArray(x.graph.nodes)):[];}catch(_){return[];}}
 /* Vistas */
-function showView(v){const lib=v==='lib';$('#app').classList.toggle('libmode',lib);document.querySelectorAll('#viewTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
+function showView(v){const lib=v==='lib';$('#app').classList.toggle('libmode',lib);{const pb=$('#projBtn');if(pb){pb.setAttribute('aria-pressed',String(lib));pb.querySelector('span').textContent=lib?'Mapa de nodos':'Mis proyectos';pb.title=lib?'Volver al mapa de nodos':'Mis proyectos';}}document.querySelectorAll('#viewTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
   if(lib)buildCfgGrid();else scheduleRender();}
 $('#viewTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showView(b.dataset.v);});
+$('#projBtn').onclick=()=>showView($('#app').classList.contains('libmode')?'mesa':'lib');
 function newProject(){if(window.EzCloud&&EzCloud.detach)EzCloud.detach();loadGraph(chainGraph([]));
   const p=primaryImageNode();if(p&&!images.get(p.uid)){const rec=makeSourceTex(sampleImage());rec.name='ejemplo';images.set(p.uid,rec);}
   hist=[];hi=-1;pushHistory();buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();setCfgName('');showView('mesa');}
