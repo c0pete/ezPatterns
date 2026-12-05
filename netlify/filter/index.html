@@ -3034,7 +3034,7 @@ if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:'filter
   current:()=>{const ez=!!(CHAIN&&CHAIN.ezpatterns);
     return{name:$('#cfgName').textContent.trim()||'filterLab',kind:'filter',thumb:cv,
       recipe:EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),inputs:cloudInputs,
-      needsInput:G.nodes.some(n=>(n.type==='image'&&!n.bypass&&!ez)||n.type==='paint')};},
+      needsInput:G.nodes.some(n=>(n.type==='image'&&!n.bypass&&!ez&&!((images.get(n.uid)||{}).name==='ejemplo'))||n.type==='paint')};}, // la imagen de ejemplo no cuenta: siempre está
   open:async r=>{await receiveRecipe({recipe:r.recipe});setCfgName(r.name);showView('mesa');},inputs:cloudApply,saveDialog:true});
 if(window.EzCloud&&EzCloud.onChange)EzCloud.onChange(()=>{refreshCfgName();if($('#app').classList.contains('libmode'))buildCfgGrid();}); // orden: copiar · Enviar a ezPatterns · Enviar a Materia · Exportar (pegado al margen)
 /* Motor para las otras herramientas (lib/ezlab.js lo usa desde un iframe oculto en /filter/?engine):
