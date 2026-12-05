@@ -201,9 +201,10 @@
 
   /* Google Drive: Google Identity Services pide un token con drive.file (dura 1 hora, sin servidor de por medio). */
   const DRIVE_PREF = () => 'ezcloud.drive.' + (user ? user.id : '');
-  const driveWanted = () => { if (!DRIVE_ON || !user) return false; try { return localStorage.getItem(DRIVE_PREF()) === '1'; } catch (e) { return false; } };
-  const setDriveWanted = on => { try { on ? localStorage.setItem(DRIVE_PREF(), '1') : localStorage.removeItem(DRIVE_PREF()); } catch (e) {} };
-  let gisp = null, tok = null, tokWait = null, folderP = null;
+  // Con cuenta de Google viene prendido; si el usuario lo apaga, queda apagado ('0').
+  const driveWanted = () => { if (!DRIVE_ON || !user || !hasGoogle()) return false; try { return localStorage.getItem(DRIVE_PREF()) !== '0'; } catch (e) { return true; } };
+  const setDriveWanted = on => { try { localStorage.setItem(DRIVE_PREF(), on ? '1' : '0'); } catch (e) {} };
+  let gisp = null, tok = null, tokWait = null;
   const gisReady = () => !!(window.google && google.accounts && google.accounts.oauth2);
   function gis() {
     if (gisReady()) return Promise.resolve();
@@ -214,7 +215,7 @@
     try { const s = JSON.parse(sessionStorage.getItem('ezcloud.gtok') || 'null'); if (s && s.exp > Date.now() + 6e4) { tok = s; return s.v; } } catch (e) {}
     return null;
   }
-  function dropToken() { tok = null; folderP = null; try { sessionStorage.removeItem('ezcloud.gtok'); } catch (e) {} }
+  function dropToken() { tok = null; folders.clear(); try { sessionStorage.removeItem('ezcloud.gtok'); } catch (e) {} }
   // interactive: true solo desde un clic (abre la ventanita de Google si hace falta).
   function driveToken(interactive) {
     const c = cachedToken(); if (c) return Promise.resolve(c);
@@ -255,23 +256,34 @@
     return r;
   }
   const dq = q => 'files?spaces=drive&fields=files(id)&q=' + encodeURIComponent(q);
-  function driveFolder() {
-    return folderP || (folderP = (async () => {
-      const j = await (await gfetch(dq("name='" + DRIVE_FOLDER + "' and mimeType='application/vnd.google-apps.folder' and trashed=false"))).json();
+  // Carpetas: ezSuite y adentro una por herramienta (ezSuite/ezPatterns, ezSuite/filterLab, ezSuite/Materia).
+  // drive.file alcanza: la app crea sus propias carpetas y solo ve lo que creó ella.
+  const folders = new Map();
+  function findOrMake(name, parent, desc) {
+    const key = (parent || '') + '/' + name;
+    if (!folders.has(key)) folders.set(key, (async () => {
+      const q = "name='" + name.replace(/'/g, "\\'") + "' and mimeType='application/vnd.google-apps.folder' and trashed=false" + (parent ? " and '" + parent + "' in parents" : '');
+      const j = await (await gfetch(dq(q))).json();
       if (j.files && j.files[0]) return j.files[0].id;
       const r = await gfetch('files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: DRIVE_FOLDER, mimeType: 'application/vnd.google-apps.folder', description: 'Imágenes de ezPatterns, filterLab y Materia (ezpatterns.app)' }) });
+        body: JSON.stringify(Object.assign({ name, mimeType: 'application/vnd.google-apps.folder' }, parent ? { parents: [parent] } : {}, desc ? { description: desc } : {})) });
       return (await r.json()).id;
-    })().catch(e => { folderP = null; throw e; }));
+    })().catch(e => { folders.delete(key); throw e; }));
+    return folders.get(key);
+  }
+  async function driveFolder(app) {
+    const root = await findOrMake(DRIVE_FOLDER, null, 'Imágenes de ezPatterns, filterLab y Materia (ezpatterns.app)');
+    const sub = KIND_NAME()[APP_KIND[app]];
+    return sub ? findOrMake(sub, root) : root;
   }
   const EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'image/avif': '.avif', 'image/bmp': '.bmp' };
   // Sube una imagen (si ya está en el Drive, por su huella, devuelve ese archivo) y devuelve su id de Drive.
-  async function driveUpload(id, m) {
+  async function driveUpload(id, m, app) {
     const hex = id.replace(/^[a-z0-9]+:/, '');
     const j = await (await gfetch(dq("appProperties has { key='ezhash' and value='" + hex + "' } and trashed=false"))).json();
     if (j.files && j.files[0]) return j.files[0].id;
     const type = m.type || 'image/png';
-    const meta = { name: String(m.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, '') + (EXT[type] || ''), parents: [await driveFolder()], mimeType: type, appProperties: { ezhash: hex } };
+    const meta = { name: String(m.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, '') + (EXT[type] || ''), parents: [await driveFolder(app || O.app)], mimeType: type, appProperties: { ezhash: hex } };
     const UP = 'https://www.googleapis.com/upload/drive/v3/files';
     if (m.blob.size <= 4.5e6) {
       const bd = 'ezsuite' + Math.random().toString(36).slice(2);
@@ -284,12 +296,12 @@
     return (await (await gfetch(loc, { method: 'PUT', body: m.blob })).json()).id;
   }
   // Sube las imágenes de unas referencias que todavía no estén en Drive. Devuelve cuántas cambiaron.
-  async function uploadRefs(refs) {
+  async function uploadRefs(refs, app) {
     let n = 0;
     for (const slot of Object.keys(refs || {})) {
       const r = refs[slot]; if (!r || r.drive) continue;
       const m = await getMedia(r.id); if (!m) continue;
-      r.drive = await driveUpload(r.id, m); n++;
+      r.drive = await driveUpload(r.id, m, app); n++;
     }
     return n;
   }
@@ -314,7 +326,7 @@
     for (const r of await allRows()) {
       if (r.deleted_at || r.owner !== user.id) continue;
       const refs = refsOf(r.recipe, kindApp(r.kind)); if (!refs) continue;
-      const k = await uploadRefs(refs); if (k) { n += k; await update(r.id, { recipe: r.recipe }); }
+      const k = await uploadRefs(refs, kindApp(r.kind)); if (k) { n += k; await update(r.id, { recipe: r.recipe }); }
     }
     return n;
   }
@@ -689,6 +701,8 @@
 .ezc-ck input{margin:2px 0 0;width:16px;height:16px;accent-color:var(--ezc-acc);flex:none}
 .ezc-ck span{display:flex;flex-direction:column;gap:3px}.ezc-ck b{font-weight:600}.ezc-ck small{font-size:12px;line-height:1.45;color:var(--ezc-mute)}
 .ezc-ck.ezc-off{cursor:default}.ezc-ck.ezc-off b{color:var(--ezc-mute)}
+.ezc-swd{padding:10px 12px;border:1px solid var(--ezc-line)}
+.ezc-sw.ezc-off{cursor:default;opacity:.75}.ezc-sw.ezc-off b{color:var(--ezc-mute)}.ezc-sw.ezc-off>svg{filter:grayscale(1);opacity:.6}
 .ezc-fa{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
 @media (max-width:640px){.ezc-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.ezc-ph,.ezc-bar{padding-left:12px;padding-right:12px}}`;
     document.head.appendChild(st);
@@ -777,7 +791,8 @@
       d.querySelector('b').textContent = L('Almacenar origen en Google Drive', 'Store source in Google Drive');
       d.querySelector('small').textContent = L('Permitir a ' + app + ' usar tus imágenes de origen desde Google Drive, no solo desde esta computadora.',
         'Let ' + app + ' use your source images from Google Drive, not only from this computer.');
-      d.onclick = () => { close(); toggleDrive().catch(e => toast(errMsg(e))); };
+      if (hasGoogle()) d.onclick = () => { close(); toggleDrive().catch(e => toast(errMsg(e))); };
+      else { d.disabled = true; d.classList.add('ezc-off'); d.querySelector('small').textContent = L('Para usar Google Drive tenés que entrar con una cuenta de Google.', 'To use Google Drive you need to sign in with a Google account.'); }
       m.appendChild(d);
       m.appendChild(Object.assign(document.createElement('div'), { className: 'ezc-sep' }));
     }
@@ -835,35 +850,48 @@
     if (!user) return false; const a = user.app_metadata || {};
     return a.provider === 'google' || (a.providers || []).includes('google') || (user.identities || []).some(i => i.provider === 'google');
   }
+  // Nombre por defecto: el que propone la herramienta (estilos, nombre del material…) o la herramienta y la fecha.
+  function defaultName(cur) {
+    const n = String((cur && cur.name) || '').trim();
+    const d = new Intl.DateTimeFormat(en() ? 'en' : 'es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date());
+    return (n && !/^(ezPatterns|filterLab|material|imagen|Sin nombre|Untitled)$/i.test(n) ? n : KIND_NAME()[APP_KIND[O.app]] + ' ' + d).slice(0, 120);
+  }
   async function saveDialog() {
-    if (ENABLED && !user) { loginDialog(L('Iniciá sesión o registrate para guardar tus proyectos', 'Sign in or sign up to save your projects')); return; }
-    const cur = O.current && O.current(); if (!cur) return;
-    const cid = getCurrent(); let prev = cid ? await getRow(cid) : null; if (prev && (prev.deleted_at || KINDS[prev.kind] !== O.app)) prev = null;
-    if (DRIVE_ON && hasGoogle()) gis().catch(() => {});   // así la ventana de Google sale dentro del clic
-    const { box, close } = dialog(L('Guardar proyecto', 'Save project'));
-    const f = document.createElement('form'); f.className = 'ezc-sf';
-    f.innerHTML = '<label class="ezc-fl"><span></span><input type="text" maxlength="120" required></label>'
-      + (DRIVE_ON && user ? '<label class="ezc-ck"><input type="checkbox"><span><b></b><small></small></span></label>' : '')
-      + '<div class="ezc-fa"><button type="button" class="ezc-btn ezc-cancel"></button><button type="submit" class="ezc-btn ezc-pri"></button></div>';
-    f.querySelector('.ezc-fl span').textContent = L('Nombre', 'Name');
-    const inp = f.querySelector('input[type=text]'); inp.value = (prev && prev.name) || cur.name || '';
-    const ck = f.querySelector('input[type=checkbox]');
-    if (ck) {
-      const g = hasGoogle(); ck.checked = g && driveWanted(); ck.disabled = !g;
-      f.querySelector('.ezc-ck b').textContent = L('Guardar la imagen de origen en Google Drive', 'Save the source image to Google Drive');
-      f.querySelector('.ezc-ck small').textContent = g ? L('Va a tu Drive, carpeta ' + DRIVE_FOLDER + ', para abrir el proyecto desde cualquier computadora. Si no, queda solo en este navegador.', 'It goes to your Drive, ' + DRIVE_FOLDER + ' folder, so you can open the project on any computer. Otherwise it stays in this browser only.')
-        : L('Tenés que registrarte con una cuenta de Google para guardar tus imágenes en la nube.', 'You need to sign up with a Google account to save your images to the cloud.');
-      if (!g) f.querySelector('.ezc-ck').classList.add('ezc-off');
-    }
-    const cancel = f.querySelector('.ezc-cancel'); cancel.textContent = L('Cancelar', 'Cancel'); cancel.onclick = close;
-    f.querySelector('.ezc-pri').textContent = L('Guardar', 'Save');
-    f.onsubmit = e => {
-      e.preventDefault(); const n = inp.value.trim(); if (!n) return;
-      if (ck && !ck.disabled) setDriveWanted(ck.checked);
-      close();
-      save({ name: n, asNew: !prev || n !== prev.name }).catch(e2 => toast(errMsg(e2)));
-    };
-    box.appendChild(f); inp.focus(); inp.select();
+    try {
+      // Sesión guardada que todavía está cargando: se espera, así no se le pide entrar a quien ya entró.
+      if (ENABLED && !user && hasStoredSession()) await client().catch(() => null);
+      if (ENABLED && !user) { loginDialog(L('Iniciá sesión o registrate para guardar tus proyectos', 'Sign in or sign up to save your projects')); return; }
+      const cur = O.current && O.current(); if (!cur) { toast(L('No hay nada para guardar.', 'Nothing to save.')); return; }
+      const cid = getCurrent(); let prev = cid ? await getRow(cid).catch(() => null) : null; if (prev && (prev.deleted_at || KINDS[prev.kind] !== O.app)) prev = null;
+      const g = DRIVE_ON && hasGoogle();
+      if (g) gis().catch(() => {});   // así la ventana de Google sale dentro del clic
+      const { box, close } = dialog(L('Guardar proyecto', 'Save project'));
+      const f = document.createElement('form'); f.className = 'ezc-sf';
+      f.innerHTML = '<label class="ezc-fl"><span></span><input type="text" maxlength="120" required></label>'
+        + (DRIVE_ON && user ? '<button type="button" class="ezc-sw ezc-swd"></button>' : '')
+        + '<div class="ezc-fa"><button type="button" class="ezc-btn ezc-cancel"></button><button type="submit" class="ezc-btn ezc-pri"></button></div>';
+      f.querySelector('.ezc-fl span').textContent = L('Nombre del proyecto', 'Project name');
+      const inp = f.querySelector('input[type=text]'); inp.value = (prev && prev.name) || defaultName(cur);
+      const sw = f.querySelector('.ezc-sw'); let on = g && driveWanted();
+      if (sw) {
+        sw.innerHTML = ICON_DRIVE + '<span class="ezc-swt"><b></b><small></small></span><span class="ezc-tog" aria-hidden="true"></span>';
+        sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(on));
+        sw.querySelector('b').textContent = L('Guardar en Google Drive', 'Save to Google Drive');
+        sw.querySelector('small').textContent = g ? L('La imagen de origen va a tu Drive (carpeta ' + DRIVE_FOLDER + '/' + KIND_NAME()[APP_KIND[O.app]] + ') para abrir el proyecto desde cualquier computadora.', 'The source image goes to your Drive (' + DRIVE_FOLDER + '/' + KIND_NAME()[APP_KIND[O.app]] + ' folder) so you can open the project on any computer.')
+          : L('Para guardar en Google Drive tenés que entrar con una cuenta de Google. Con email la imagen queda solo en este navegador.', 'To save to Google Drive you need to sign in with a Google account. With email the image stays in this browser only.');
+        if (g) sw.onclick = () => { on = !on; sw.setAttribute('aria-checked', String(on)); };
+        else { sw.disabled = true; sw.classList.add('ezc-off'); }
+      }
+      const cancel = f.querySelector('.ezc-cancel'); cancel.textContent = L('Cancelar', 'Cancel'); cancel.onclick = close;
+      f.querySelector('.ezc-pri').textContent = L('Guardar', 'Save');
+      f.onsubmit = e => {
+        e.preventDefault(); const n = inp.value.trim(); if (!n) return;
+        if (g) setDriveWanted(on);
+        close();
+        save({ name: n, asNew: !prev || n !== prev.name }).catch(e2 => toast(errMsg(e2)));
+      };
+      box.appendChild(f); inp.focus(); inp.select();
+    } catch (e) { console.error('ezcloud: saveDialog', e); toast(L('No se pudo abrir Guardar: ', 'Could not open Save: ') + errMsg(e)); }
   }
 
   /* ---------- Lista para bibliotecas propias (filterLab) ---------- */
