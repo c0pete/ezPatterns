@@ -14,8 +14,17 @@
        app: 'ezpatterns' | 'filter' | 'materia', lang: 'es' | 'en',
        place: btn => contenedor.prepend(btn),        // dónde va el botón de usuario
        current: () => ({ name, kind, recipe, needsInput, thumb }),   // lo que se guarda (thumb: canvas o imagen, opcional)
-       open: row => { ... }                          // abrir una receta de este tipo en esta herramienta
+       open: row => { ... },                         // abrir una receta de este tipo en esta herramienta
+       inputs: (files, recipe) => { ... }            // opcional: volver a poner las imágenes del usuario (ver abajo)
      });
+     EzCloud.received(inc)      // en el receptor de EzLab: si el pase vino de "Mis proyectos", trae las imágenes
+
+   Imágenes del usuario (fotos cargadas, mapas propios): current() puede devolver inputs: { ranura: canvas | Blob | {src, name} }.
+   Al guardar, cada imagen se guarda en ESTE navegador (IndexedDB "ezmedia", por su huella SHA-256) y, si el usuario lo
+   activó, en SU Google Drive (carpeta "ezSuite", permiso drive.file: la app solo ve lo que ella misma creó). La receta
+   lleva solo la referencia, en el bloque de la herramienta: recipe.<bloque>.inputs = { ranura: { id: "sha256:…", name,
+   type, w, h, bytes, drive?: "<id de archivo de Drive>" } }. Al abrir, se buscan acá; si faltan y están en Drive, se
+   bajan (pide un clic para el permiso de Google). Nuestro servidor nunca recibe la imagen.
      EzCloud.splashButton(box)  // el botón dentro del splash de la suite
 
    Para activar el login: completar SUPABASE_URL y SUPABASE_KEY (la "anon public key", es pública por diseño: la
@@ -29,6 +38,13 @@
   const MAX_BYTES = 64 * 1024;
   const KINDS = { pattern: 'ezpatterns', filter: 'filter', material: 'materia' };
   const APP_KIND = { ezpatterns: 'pattern', filter: 'filter', materia: 'material' };
+  const BLOCK = { ezpatterns: 'ezpatterns', filter: 'filterlab', materia: 'materia' };   // bloque de la receta de cada herramienta
+  // Google Drive (opcional): ID de cliente OAuth "Aplicación web" de Google Cloud. Es público (va en el HTML).
+  // Vacío = no se ofrece Drive y las imágenes quedan solo en el navegador. Pasos en supabase/LEEME.md.
+  const GOOGLE_CLIENT_ID = '566995596064-ptmu3fmb91krpk2ea8rkn8ebldfmouit.apps.googleusercontent.com';
+  const DRIVE_ON = !!GOOGLE_CLIENT_ID;
+  const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  const DRIVE_FOLDER = 'ezSuite';
 
   let O = { app: 'ezpatterns', lang: 'es' };
   const en = () => O.lang === 'en';
@@ -88,6 +104,267 @@
     return { recipe, needs_input: !!(cur.needsInput || stripped) };
   }
 
+  /* ---------- Imágenes del usuario: en este navegador (IndexedDB) y, si quiere, en su Google Drive ---------- */
+  // Base aparte ("ezmedia") para no tener que migrar la de recetas. Clave: la huella del archivo ("sha256:<hex>").
+  let mdbp = null;
+  function mdb() {
+    if (mdbp) return mdbp;
+    mdbp = new Promise((res, rej) => {
+      const q = indexedDB.open('ezmedia', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('media');
+      q.onsuccess = () => res(q.result); q.onerror = () => { mdbp = null; rej(q.error); };
+    });
+    return mdbp;
+  }
+  async function mtx(mode, fn) {
+    const d = await mdb();
+    return new Promise((res, rej) => {
+      const t = d.transaction('media', mode), s = t.objectStore('media'); let out;
+      const r = fn(s); if (r && 'onsuccess' in r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  }
+  const getMedia = id => mtx('readonly', s => s.get(id)).catch(() => null);
+  const putMedia = (id, v) => mtx('readwrite', s => s.put(v, id));
+  const mediaKeys = () => mtx('readonly', s => s.getAllKeys()).then(a => a || []).catch(() => []);
+  const delMedia = id => mtx('readwrite', s => s.delete(id)).catch(() => {});
+  let persisted = false;
+  function persist() { if (persisted) return; persisted = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
+
+  const isBlob = x => !!x && typeof x.arrayBuffer === 'function' && typeof x.size === 'number';   // también Blobs de otra pestaña o iframe
+  function asBlob(x) {
+    if (isBlob(x)) return Promise.resolve(x);
+    if (x && typeof x.toBlob === 'function') return new Promise((res, rej) => x.toBlob(b => b ? res(b) : rej(new Error(L('No se pudo leer la imagen.', 'Could not read the image.'))), 'image/png'));
+    const w = x && (x.naturalWidth || x.width), h = x && (x.naturalHeight || x.height);
+    if (!w || !h) return Promise.reject(new Error(L('Imagen vacía.', 'Empty image.')));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(x, 0, 0); return asBlob(c);
+  }
+  async function sizeOf(b) { try { const bm = await createImageBitmap(b); const r = { w: bm.width, h: bm.height }; if (bm.close) bm.close(); return r; } catch (e) { return { w: 0, h: 0 }; } }
+  // Huella del archivo: SHA-256 (o, fuera de https, donde no hay crypto.subtle, un FNV-1a doble que alcanza para no duplicar).
+  async function hashOf(b) {
+    const buf = await b.arrayBuffer();
+    if (window.crypto && crypto.subtle) { const d = await crypto.subtle.digest('SHA-256', buf); return 'sha256:' + Array.from(new Uint8Array(d), x => x.toString(16).padStart(2, '0')).join(''); }
+    const u = new Uint8Array(buf); let h1 = 0x811c9dc5, h2 = 0x01000193 ^ u.length;
+    for (let i = 0; i < u.length; i++) { h1 = Math.imul(h1 ^ u[i], 16777619); h2 = Math.imul(h2 ^ u[u.length - 1 - i], 16777619); }
+    return 'fnv:' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0') + u.length.toString(16);
+  }
+  const blockOf = (recipe, app) => recipe && recipe[BLOCK[app]];
+  const refsOf = (recipe, app) => { const b = blockOf(recipe, app); return b && b.inputs && typeof b.inputs === 'object' ? b.inputs : null; };
+  const kindApp = kind => KINDS[kind] || O.app;
+
+  // Guarda en este navegador lo que la herramienta dio como inputs y devuelve las referencias para la receta.
+  async function keepInputs(inputs, prevRefs) {
+    const refs = {};
+    for (const slot of Object.keys(inputs || {})) {
+      const v = inputs[slot]; if (!v) continue;
+      const src = v.src || v, b = await asBlob(src), id = await hashOf(b);
+      let m = await getMedia(id);
+      if (!m) {
+        const wh = !isBlob(src) && src.width && src.height ? { w: src.naturalWidth || src.width, h: src.naturalHeight || src.height } : await sizeOf(b);
+        m = { blob: b, type: b.type || 'image/png', name: String(v.name || src.name || slot).slice(0, 80), w: wh.w, h: wh.h, bytes: b.size, at: now() };
+        await putMedia(id, m); persist();
+      }
+      const ref = { id, name: String(v.name || m.name || slot).slice(0, 80), type: m.type, w: m.w, h: m.h, bytes: m.bytes };
+      const old = prevRefs && Object.values(prevRefs).find(r => r && r.id === id && r.drive);
+      if (old) ref.drive = old.drive;
+      refs[slot] = ref;
+    }
+    return refs;
+  }
+  // Las referencias de una receta → archivos de este navegador; lo que no está queda en missing.
+  async function resolveInputs(refs) {
+    const files = {}, missing = [];
+    for (const slot of Object.keys(refs || {})) {
+      const r = refs[slot]; if (!r || !r.id) continue;
+      const m = await getMedia(r.id);
+      if (m && m.blob) files[slot] = new File([m.blob], r.name || m.name || slot, { type: m.type || m.blob.type });
+      else missing.push(slot);
+    }
+    return { files, missing };
+  }
+  // Estado de las imágenes de una receta, para la ficha: none | local | drive | missing
+  async function inputState(r) {
+    const refs = refsOf(r.recipe, kindApp(r.kind));
+    if (!refs || !Object.keys(refs).length) return r.needs_input ? 'missing' : 'none';
+    const { missing } = await resolveInputs(refs);
+    if (!missing.length) return 'local';
+    return DRIVE_ON && missing.every(s => refs[s].drive) ? 'drive' : 'missing';
+  }
+  // Borra del navegador las imágenes que ya no usa ninguna receta guardada acá.
+  async function gcMedia() {
+    try {
+      const used = new Set();
+      for (const r of await allRows()) if (!r.deleted_at) { const refs = refsOf(r.recipe, kindApp(r.kind)); if (refs) for (const k in refs) if (refs[k] && refs[k].id) used.add(refs[k].id); }
+      for (const id of await mediaKeys()) if (!used.has(id)) await delMedia(id);
+    } catch (e) {}
+  }
+
+  /* Google Drive: Google Identity Services pide un token con drive.file (dura 1 hora, sin servidor de por medio). */
+  const DRIVE_PREF = () => 'ezcloud.drive.' + (user ? user.id : '');
+  const driveWanted = () => { if (!DRIVE_ON || !user) return false; try { return localStorage.getItem(DRIVE_PREF()) === '1'; } catch (e) { return false; } };
+  const setDriveWanted = on => { try { on ? localStorage.setItem(DRIVE_PREF(), '1') : localStorage.removeItem(DRIVE_PREF()); } catch (e) {} };
+  let gisp = null, tok = null, tokWait = null, folderP = null;
+  const gisReady = () => !!(window.google && google.accounts && google.accounts.oauth2);
+  function gis() {
+    if (gisReady()) return Promise.resolve();
+    return gisp || (gisp = loadScript('https://accounts.google.com/gsi/client').catch(e => { gisp = null; throw e; }));
+  }
+  function cachedToken() {
+    if (tok && tok.exp > Date.now() + 6e4) return tok.v;
+    try { const s = JSON.parse(sessionStorage.getItem('ezcloud.gtok') || 'null'); if (s && s.exp > Date.now() + 6e4) { tok = s; return s.v; } } catch (e) {}
+    return null;
+  }
+  function dropToken() { tok = null; folderP = null; try { sessionStorage.removeItem('ezcloud.gtok'); } catch (e) {} }
+  // interactive: true solo desde un clic (abre la ventanita de Google si hace falta).
+  function driveToken(interactive) {
+    const c = cachedToken(); if (c) return Promise.resolve(c);
+    if (!interactive) return Promise.reject(Object.assign(new Error('drive-auth'), { auth: true }));
+    if (tokWait) return tokWait;
+    tokWait = new Promise((res, rej) => {
+      const go = () => {
+        const tc = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID, scope: DRIVE_SCOPE, prompt: '', login_hint: (user && user.email) || undefined,
+          callback: r => {
+            tokWait = null;
+            if (!r || r.error) return rej(new Error((r && (r.error_description || r.error)) || 'Google'));
+            if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, DRIVE_SCOPE))
+              return rej(new Error(L('No se dio permiso para Google Drive.', 'Google Drive permission was not granted.')));
+            tok = { v: r.access_token, exp: Date.now() + (+r.expires_in || 3600) * 1000 };
+            try { sessionStorage.setItem('ezcloud.gtok', JSON.stringify(tok)); } catch (e) {}
+            res(tok.v);
+          },
+          error_callback: e => {
+            tokWait = null; const t = e && e.type;
+            rej(new Error(t === 'popup_failed_to_open' ? L('El navegador bloqueó la ventana de Google. Permití ventanas emergentes para este sitio y probá de nuevo.', 'The browser blocked the Google window. Allow pop-ups for this site and try again.')
+              : t === 'popup_closed' ? L('Se cerró la ventana de Google sin dar permiso.', 'The Google window was closed without granting access.') : (e && e.message) || 'Google'));
+          }
+        });
+        tc.requestAccessToken();
+      };
+      // Si la librería ya está, la ventana se abre dentro del mismo clic (así el navegador no la bloquea).
+      if (gisReady()) go(); else gis().then(go, e => { tokWait = null; rej(e); });
+    });
+    return tokWait;
+  }
+  async function gfetch(url, opts = {}) {
+    const t = await driveToken(false);
+    const r = await fetch(/^https:/.test(url) ? url : 'https://www.googleapis.com/drive/v3/' + url,
+      Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + t }, opts.headers || {}) }));
+    if (r.status === 401) { dropToken(); throw Object.assign(new Error('drive-auth'), { auth: true }); }
+    if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) {} throw Object.assign(new Error('Google Drive: ' + (m || r.status)), { status: r.status }); }
+    return r;
+  }
+  const dq = q => 'files?spaces=drive&fields=files(id)&q=' + encodeURIComponent(q);
+  function driveFolder() {
+    return folderP || (folderP = (async () => {
+      const j = await (await gfetch(dq("name='" + DRIVE_FOLDER + "' and mimeType='application/vnd.google-apps.folder' and trashed=false"))).json();
+      if (j.files && j.files[0]) return j.files[0].id;
+      const r = await gfetch('files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: DRIVE_FOLDER, mimeType: 'application/vnd.google-apps.folder', description: 'Imágenes de ezPatterns, filterLab y Materia (ezpatterns.app)' }) });
+      return (await r.json()).id;
+    })().catch(e => { folderP = null; throw e; }));
+  }
+  const EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'image/avif': '.avif', 'image/bmp': '.bmp' };
+  // Sube una imagen (si ya está en el Drive, por su huella, devuelve ese archivo) y devuelve su id de Drive.
+  async function driveUpload(id, m) {
+    const hex = id.replace(/^[a-z0-9]+:/, '');
+    const j = await (await gfetch(dq("appProperties has { key='ezhash' and value='" + hex + "' } and trashed=false"))).json();
+    if (j.files && j.files[0]) return j.files[0].id;
+    const type = m.type || 'image/png';
+    const meta = { name: String(m.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, '') + (EXT[type] || ''), parents: [await driveFolder()], mimeType: type, appProperties: { ezhash: hex } };
+    const UP = 'https://www.googleapis.com/upload/drive/v3/files';
+    if (m.blob.size <= 4.5e6) {
+      const bd = 'ezsuite' + Math.random().toString(36).slice(2);
+      const body = new Blob(['--' + bd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + bd + '\r\nContent-Type: ' + type + '\r\n\r\n', m.blob, '\r\n--' + bd + '--']);
+      return (await (await gfetch(UP + '?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + bd }, body })).json()).id;
+    }
+    const r1 = await gfetch(UP + '?uploadType=resumable&fields=id', { method: 'POST', body: JSON.stringify(meta),
+      headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': type } });
+    const loc = r1.headers.get('Location'); if (!loc) throw new Error('Google Drive: sin URL de subida');
+    return (await (await gfetch(loc, { method: 'PUT', body: m.blob })).json()).id;
+  }
+  // Sube las imágenes de unas referencias que todavía no estén en Drive. Devuelve cuántas cambiaron.
+  async function uploadRefs(refs) {
+    let n = 0;
+    for (const slot of Object.keys(refs || {})) {
+      const r = refs[slot]; if (!r || r.drive) continue;
+      const m = await getMedia(r.id); if (!m) continue;
+      r.drive = await driveUpload(r.id, m); n++;
+    }
+    return n;
+  }
+  // Trae de Drive las que faltan en este navegador y las deja guardadas acá.
+  async function downloadRefs(refs, slots) {
+    const files = {}, gone = [];
+    for (const slot of slots) {
+      const r = refs[slot]; if (!r || !r.drive) continue;
+      try {
+        const b = await (await gfetch('files/' + encodeURIComponent(r.drive) + '?alt=media')).blob();
+        const type = r.type || b.type || 'image/png', blob = b.type ? b : new Blob([b], { type });
+        await putMedia(r.id, { blob, type, name: r.name, w: r.w, h: r.h, bytes: blob.size, at: now(), drive: r.drive }); persist();
+        files[slot] = new File([blob], r.name || slot, { type });
+      } catch (e) { if (e.auth) throw e; gone.push(r.name || slot); }
+    }
+    return { files, gone };
+  }
+  // Sube a Drive las imágenes de todas las recetas de esta cuenta que todavía no estén (al activar la opción).
+  async function driveBackfill() {
+    if (!driveWanted()) return 0;
+    let n = 0;
+    for (const r of await allRows()) {
+      if (r.deleted_at || r.owner !== user.id) continue;
+      const refs = refsOf(r.recipe, kindApp(r.kind)); if (!refs) continue;
+      const k = await uploadRefs(refs); if (k) { n += k; await update(r.id, { recipe: r.recipe }); }
+    }
+    return n;
+  }
+  async function toggleDrive() {
+    if (driveWanted()) {
+      setDriveWanted(false); dropToken();
+      toast(L('Listo: tus imágenes se guardan solo en este navegador. Las que ya están en tu Drive quedan ahí.', 'Done: your images are saved in this browser only. The ones already in your Drive stay there.'));
+      refreshPanel(); return;
+    }
+    await driveToken(true);
+    setDriveWanted(true);
+    toast(L('Google Drive conectado: tus imágenes se guardan también en tu Drive, en la carpeta ' + DRIVE_FOLDER + '.', 'Google Drive connected: your images are also saved to your Drive, in the ' + DRIVE_FOLDER + ' folder.'));
+    refreshPanel();
+    const n = await driveBackfill();
+    if (n) toast(L('Subí a tu Drive ' + n + ' imagen' + (n > 1 ? 'es' : '') + ' de tus proyectos.', 'Uploaded ' + n + ' image' + (n > 1 ? 's' : '') + ' from your projects to your Drive.'));
+  }
+
+  /* Volver a poner las imágenes de una receta en la herramienta (al abrir desde Mis proyectos). */
+  async function restoreInputs(recipe) {
+    const refs = refsOf(recipe, O.app); if (!refs || !O.inputs) return false;
+    const { files, missing } = await resolveInputs(refs);
+    if (Object.keys(files).length) await O.inputs(files, recipe);
+    if (!missing.length) return true;
+    const inDrive = missing.filter(s => refs[s].drive);
+    if (DRIVE_ON && inDrive.length) {
+      const fetchNow = async () => {
+        const { files: f2, gone } = await downloadRefs(refs, inDrive);
+        if (Object.keys(f2).length) await O.inputs(f2, recipe);
+        if (gone.length) toast(L('No encontré en tu Drive: ' + gone.join(', ') + '. Cargala de nuevo.', 'Not found in your Drive: ' + gone.join(', ') + '. Load it again.'));
+        else toast(L('Imágenes traídas de tu Google Drive.', 'Images loaded from your Google Drive.'));
+      };
+      if (cachedToken()) { try { await fetchNow(); return true; } catch (e) { if (!e.auth) { toast(errMsg(e)); return true; } } }
+      askBar(L('Este proyecto usa ' + (inDrive.length > 1 ? inDrive.length + ' imágenes tuyas que están' : 'una imagen tuya que está') + ' en tu Google Drive.', 'This project uses ' + (inDrive.length > 1 ? inDrive.length + ' of your images' : 'an image of yours') + ' stored in your Google Drive.'),
+        L('Traer de Drive', 'Get from Drive'), () => driveToken(true).then(fetchNow));
+      return true;
+    }
+    toast(L('Este proyecto usa una imagen tuya que no está en este navegador: cargala de nuevo.', 'This project uses an image of yours that is not in this browser: load it again.'));
+    return true;
+  }
+  // Barra con un botón (abrir la ventana de Google tiene que salir de un clic del usuario).
+  function askBar(text, label, fn) {
+    css(); document.querySelectorAll('.ezc-ask').forEach(x => x.remove());
+    const b = document.createElement('div'); b.className = 'ezc ezc-ask'; b.setAttribute('role', 'status');
+    b.innerHTML = '<span></span><button type="button" class="ezc-btn ezc-pri"></button><button type="button" class="ezc-x" aria-label="Cerrar">×</button>';
+    b.querySelector('span').textContent = text; const go = b.querySelector('.ezc-pri'); go.textContent = label;
+    go.onclick = () => { go.disabled = true; fn().then(() => b.remove(), e => { go.disabled = false; toast(errMsg(e)); }); };
+    b.querySelector('.ezc-x').onclick = () => b.remove();
+    document.body.appendChild(b);
+  }
+
   /* ---------- Supabase (se carga solo si hace falta) ---------- */
   let sbp = null, user = null;
   const tokenKey = () => { try { return 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token'; } catch (e) { return ''; } };
@@ -129,7 +406,7 @@
   }
   function setUser(u) {
     const was = user && user.id; user = u || null;
-    renderButtons();
+    renderButtons(); if ((user && user.id) !== was) changed();
     if (user && user.id !== was) afterLogin();
   }
   function returnTo() { return location.origin + location.pathname + location.search.replace(/([?&])code=[^&]*&?/, '$1').replace(/[?&]$/, ''); }
@@ -149,6 +426,7 @@
     // Lo de esta cuenta deja de estar en este navegador (lo que no tiene dueño queda).
     if (uid) for (const r of await allRows()) if (r.owner === uid) await delRow(r.id);
     try { localStorage.removeItem('ezcloud.sync.' + uid); } catch (e) {}
+    dropToken(); gcMedia();
     toast(L('Saliste de tu cuenta.', 'Signed out.'));
     refreshPanel();
   }
@@ -207,11 +485,22 @@
   const setCurrent = id => { try { id ? sessionStorage.setItem(curKey(), id) : sessionStorage.removeItem(curKey()); } catch (e) {} };
 
   async function save(opts = {}) {
+    // El permiso de Drive se pide ya, dentro del clic (después el navegador bloquearía la ventana de Google).
+    const tokP = driveWanted() ? driveToken(true).catch(e => e) : null;
     const cur = O.current && O.current();
     const { recipe, needs_input } = prepare(cur);
     const kind = cur.kind || APP_KIND[O.app];
     let id = opts.asNew ? null : getCurrent(), prev = id ? await getRow(id) : null;
     if (prev && (prev.deleted_at || prev.kind !== kind)) prev = null;
+    // Imágenes del usuario: quedan en este navegador; la receta guarda solo la referencia.
+    let refs = null;
+    if (cur.inputs) {
+      const inp = await (typeof cur.inputs === 'function' ? cur.inputs() : cur.inputs);
+      refs = await keepInputs(inp, prev && refsOf(prev.recipe, kindApp(kind)));
+      const blk = BLOCK[kindApp(kind)];
+      if (Object.keys(refs).length) { recipe[blk] = Object.assign({}, recipe[blk], { inputs: refs }); }
+      else { refs = null; if (recipe[blk]) delete recipe[blk].inputs; }
+    }
     const name = String(opts.name || (prev && prev.name) || cur.name || L('Sin nombre', 'Untitled')).trim().slice(0, 120) || L('Sin nombre', 'Untitled');
     const t = now();
     const row = { id: prev ? prev.id : uuid(), name, kind, recipe, needs_input, tags: [], favorite: false,
@@ -219,9 +508,16 @@
     await putRow(row); setCurrent(row.id);
     const th = cur.thumb && await thumbBlob(cur.thumb); if (th) await putThumb(row.id, th);
     if (user) sync().catch(e => toast(errMsg(e)));
+    const toDrive = !!(tokP && refs && Object.values(refs).some(r => !r.drive));
     toast((prev ? L('Guardado: ', 'Saved: ') : L('Guardado en Mis proyectos: ', 'Saved to My projects: ')) + name
-      + (needs_input ? L(' (tu imagen no se guarda: al abrirla te la va a pedir)', ' (your image is not stored: you will be asked for it when opening)') : ''));
+      + (refs ? (toDrive ? L(' · subiendo tus imágenes a tu Google Drive…', ' · uploading your images to your Google Drive…') : tokP ? '' : L(' · tus imágenes quedan en este navegador', ' · your images stay in this browser'))
+        : needs_input ? L(' (tu imagen no se guarda: al abrirla te la va a pedir)', ' (your image is not stored: you will be asked for it when opening)') : ''));
     refreshPanel();
+    if (toDrive) tokP.then(async t => {
+      if (t instanceof Error) throw t;
+      if (await uploadRefs(refs)) await update(row.id, { recipe: row.recipe });
+      toast(L('Imágenes guardadas en tu Google Drive (carpeta ' + DRIVE_FOLDER + ').', 'Images saved to your Google Drive (' + DRIVE_FOLDER + ' folder).'));
+    }).catch(e => toast(L('No se pudieron subir las imágenes a Drive (quedan en este navegador): ', 'Could not upload the images to Drive (they stay in this browser): ') + errMsg(e)));
     return row;
   }
   async function update(id, patch) {
@@ -234,6 +530,7 @@
     if (r.owner && user && r.owner === user.id) await update(id, { deleted_at: now() });
     else { await delRow(id); refreshPanel(); }
     if (getCurrent() === id) setCurrent(null);
+    gcMedia();
   }
   async function duplicate(id) {
     const r = await getRow(id); if (!r) return;
@@ -248,10 +545,18 @@
     if (target === O.app && O.open) {
       setCurrent(r.id);
       await O.open(r);
-      if (r.needs_input) toast(L('Esta receta usa una imagen tuya que no se guarda: cargala de nuevo.', 'This recipe uses an image of yours that is not stored: load it again.'));
+      const had = await restoreInputs(r.recipe);
+      if (!had && r.needs_input) toast(L('Esta receta usa una imagen tuya que no se guarda: cargala de nuevo.', 'This recipe uses an image of yours that is not stored: load it again.'));
     } else if (window.EzLab) {
-      await EzLab.send(target, r.recipe, { from: O.app, newTab: true });
+      // data.ezcloud: la otra herramienta llama a EzCloud.received() y busca las imágenes de la receta.
+      await EzLab.send(target, r.recipe, { from: O.app, newTab: true, data: { ezcloud: r.id } });
     }
+  }
+  // En el receptor de EzLab de cada herramienta: si el pase vino de "Mis proyectos" de otra, pone las imágenes.
+  async function received(inc) {
+    if (!inc || !inc.recipe || !inc.data || !inc.data.ezcloud) return false;
+    if (typeof inc.data.ezcloud === 'string') setCurrent(inc.data.ezcloud);
+    return restoreInputs(inc.recipe).catch(e => { toast(errMsg(e)); return false; });
   }
   function download(r) {
     const a = document.createElement('a');
@@ -289,6 +594,7 @@
   /* ---------- Interfaz ---------- */
   const ICON_USER = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>';
   const ICON_G = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>';
+  const ICON_DRIVE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#0066DA" d="M2.6 18.9 3.7 20.8c.2.4.5.6.9.8L8.5 15H.8c0 .4.1.8.3 1.2z"/><path fill="#00AC47" d="M12 8.5 8.2 2c-.4.2-.7.5-.9.8L.3 14.8c-.2.4-.3.8-.3 1.2h7.7z"/><path fill="#EA4335" d="M19.4 21.6c.4-.2.7-.5.9-.8l.4-.7 2.1-3.6c.2-.4.3-.8.3-1.2h-7.7l1.6 3.2z"/><path fill="#00832D" d="M12 8.5 15.8 2c-.4-.2-.8-.3-1.3-.3H9.5c-.5 0-.9.1-1.3.3z"/><path fill="#2684FC" d="M16.3 15H7.7l-3.8 6.6c.4.2.8.3 1.3.3h13.6c.5 0 .9-.1 1.3-.3z"/><path fill="#FFBA00" d="m20.3 9-3.5-6.2c-.2-.4-.5-.6-.9-.8L12 8.5l4.3 6.5h7.7c0-.4-.1-.8-.3-1.2z"/></svg>';
   const ICON_KIND = {
     pattern: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
     filter: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg>',
@@ -356,6 +662,34 @@
 .ezsplash .ezc-ubtn.ezc-link b{color:#e0991c;font-weight:600}
 .ezsplash .ezc-ubtn.ezc-link:hover b,.ezsplash .ezc-ubtn.ezc-link:focus-visible b,.ezsplash .ezc-ubtn.ezc-link[aria-expanded=true] b{text-decoration:underline;text-underline-offset:3px}
 .ezsplash .ezc-user .ezc-menu{top:auto;bottom:calc(100% + 8px);right:auto;left:50%;transform:translateX(-50%)}
+.ezc-sw{display:flex;align-items:flex-start;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.ezc-sw:hover,.ezc-sw:focus-visible{background:var(--ezc-soft);outline:none}
+.ezc-sw>svg{flex:none;margin-top:1px}
+.ezc-swt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ezc-swt b{font-size:14px;font-weight:600}
+.ezc-swt small,.ezc-ck small{font:12px/1.45 "IBM Plex Sans",system-ui,sans-serif;color:var(--ezc-mute)}
+.ezc-tog{flex:none;position:relative;width:34px;height:20px;margin-top:1px;border-radius:10px;background:var(--ezc-line);transition:background .15s}
+.ezc-tog::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+.ezc-sw[aria-checked=true] .ezc-tog{background:var(--ezc-acc)}
+.ezc-sw[aria-checked=true] .ezc-tog::after{transform:translateX(14px)}
+.ezc-ask{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10055;display:flex;align-items:center;gap:10px;max-width:min(620px,calc(100vw - 32px));padding:8px 8px 8px 16px;border-radius:12px;background:#1d2125;color:#eceef0;font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.35);--ezc-line:rgba(255,255,255,.14);--ezc-soft:rgba(255,255,255,.06)}
+.ezc-ask span{flex:1}
+.ezc-ask .ezc-x{width:30px;height:30px;border:0;border-radius:8px;background:none;color:#9aa3ab;font-size:20px;line-height:1;cursor:pointer}
+.ezc-ask .ezc-x:hover{background:var(--ezc-soft);color:#fff}
+.ezc-dlg{position:relative;width:min(400px,100%);padding:22px 22px 18px;border-radius:16px;background:var(--ezc-bg);border:1px solid var(--ezc-line);box-shadow:var(--ezc-shadow)}
+.ezc-dlg h2{margin:0 30px 14px 0;font-size:17px;font-weight:600;line-height:1.3}
+.ezc-dlg h2.ezc-dlgmsg{font-size:16px}
+.ezc-dlg .ezc-x{position:absolute;top:12px;right:12px;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--ezc-mute);font-size:20px;line-height:1;cursor:pointer}
+.ezc-dlg .ezc-x:hover{background:var(--ezc-soft);color:var(--ezc-fg)}
+.ezc-sf{display:flex;flex-direction:column;gap:14px}
+.ezc-fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ezc-mute)}
+.ezc-fl input{height:38px;padding:0 12px;border-radius:9px;border:1px solid var(--ezc-line);background:transparent;color:var(--ezc-fg);font:inherit;font-size:14px}
+.ezc-fl input:focus{outline:none;border-color:var(--ezc-acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--ezc-acc) 25%,transparent)}
+.ezc-ck{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:14px}
+.ezc-ck input{margin:2px 0 0;width:16px;height:16px;accent-color:var(--ezc-acc);flex:none}
+.ezc-ck span{display:flex;flex-direction:column;gap:3px}.ezc-ck b{font-weight:600}.ezc-ck small{font-size:12px;line-height:1.45;color:var(--ezc-mute)}
+.ezc-ck.ezc-off{cursor:default}.ezc-ck.ezc-off b{color:var(--ezc-mute)}
+.ezc-fa{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
 @media (max-width:640px){.ezc-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.ezc-ph,.ezc-bar{padding-left:12px;padding-right:12px}}`;
     document.head.appendChild(st);
   }
@@ -412,7 +746,8 @@
   }
   function placeMenu(b, m) {
     const r = b.getBoundingClientRect(), W = m.offsetWidth || 280, H = m.offsetHeight;
-    let left = r.right - W; if (left < 8) left = Math.min(r.left, innerWidth - W - 8);
+    // Hacia la derecha del botón; si no entra, alineado a su borde derecho.
+    let left = r.left; if (left + W > innerWidth - 8) left = Math.max(8, r.right - W);
     let top = r.bottom + 8; if (top + H > innerHeight - 8) top = Math.max(8, r.top - H - 8);
     Object.assign(m.style, { position: 'fixed', left: left + 'px', top: top + 'px', right: 'auto', bottom: 'auto' });
   }
@@ -430,9 +765,22 @@
       who.querySelector('span').textContent = user.email || '';
       m.appendChild(who);
     }
-    if (!opts.splash && O.current) item(m, L('Guardar en Mis proyectos', 'Save to My projects'), () => { close(); save().catch(e => toast(errMsg(e))); });
+    if (!opts.splash && O.current) item(m, L('Guardar en Mis proyectos', 'Save to My projects'), () => { close(); if (O.saveDialog) saveDialog(); else save().catch(e => toast(errMsg(e))); });
     item(m, L('Mis proyectos…', 'My projects…'), () => { close(); openPanel(); });
     m.appendChild(Object.assign(document.createElement('div'), { className: 'ezc-sep' }));
+    if (user && DRIVE_ON) {
+      gis().catch(() => {});   // así la ventana de Google sale dentro del clic
+      const on = driveWanted(), app = KIND_NAME()[APP_KIND[O.app]] || 'ezSuite';
+      const d = document.createElement('button'); d.type = 'button'; d.className = 'ezc-sw';
+      d.setAttribute('role', 'menuitemcheckbox'); d.setAttribute('aria-checked', String(on));
+      d.innerHTML = ICON_DRIVE + '<span class="ezc-swt"><b></b><small></small></span><span class="ezc-tog" aria-hidden="true"></span>';
+      d.querySelector('b').textContent = L('Almacenar origen en Google Drive', 'Store source in Google Drive');
+      d.querySelector('small').textContent = L('Permitir a ' + app + ' usar tus imágenes de origen desde Google Drive, no solo desde esta computadora.',
+        'Let ' + app + ' use your source images from Google Drive, not only from this computer.');
+      d.onclick = () => { close(); toggleDrive().catch(e => toast(errMsg(e))); };
+      m.appendChild(d);
+      m.appendChild(Object.assign(document.createElement('div'), { className: 'ezc-sep' }));
+    }
     if (user) { item(m, L('Salir', 'Sign out'), () => { close(); logout().catch(e => toast(errMsg(e))); }); return; }
     if (!ENABLED) {
       const p = document.createElement('p'); p.className = 'ezc-note';
@@ -440,18 +788,106 @@
         'For now everything is saved in this browser only. Soon you will be able to sign in with Google or email to have it on all your computers.');
       m.appendChild(p); return;
     }
-    item(m, L('Entrar con Google', 'Sign in with Google'), () => { close(); loginGoogle().catch(e => toast(errMsg(e))); }, ICON_G);
+    loginBlock(m, close);
+  }
+
+  // Entrar con Google o con un link por email (menú, ventana de login y biblioteca de filterLab).
+  function loginBlock(box, done) {
+    item(box, L('Entrar con Google', 'Sign in with Google'), () => { done && done(); loginGoogle().catch(e => toast(errMsg(e))); }, ICON_G);
     const f = document.createElement('form'); f.className = 'ezc-email';
     f.innerHTML = '<input type="email" required autocomplete="email"><button class="ezc-btn" type="submit"></button>';
     const inp = f.querySelector('input'); inp.placeholder = L('o tu email', 'or your email'); inp.setAttribute('aria-label', 'Email');
     f.querySelector('button').textContent = L('Enviar link', 'Send link');
     f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return;
-      loginEmail(v).then(() => { close(); toast(L('Te mandamos un link a ' + v + '. Abrilo en este navegador para entrar.', 'We sent a link to ' + v + '. Open it in this browser to sign in.')); }, e2 => toast(errMsg(e2))); };
-    m.appendChild(f);
+      loginEmail(v).then(() => { done && done(); toast(L('Te mandamos un link a ' + v + '. Abrilo en este navegador para entrar.', 'We sent a link to ' + v + '. Open it in this browser to sign in.')); }, e2 => toast(errMsg(e2))); };
+    box.appendChild(f);
     const p = document.createElement('p'); p.className = 'ezc-note';
-    p.textContent = L('Guardamos solo tus recetas (el código de cada diseño), nunca tus imágenes.', 'We only store your recipes (the code of each design), never your images.');
-    m.appendChild(p);
+    p.textContent = L('Guardamos solo tus recetas (el código de cada diseño), nunca tus imágenes: esas quedan en tu navegador o, si querés, en tu Google Drive.', 'We only store your recipes (the code of each design), never your images: those stay in your browser or, if you want, in your Google Drive.');
+    box.appendChild(p);
+    if (DRIVE_ON) {
+      const q = document.createElement('p'); q.className = 'ezc-note';
+      q.textContent = L('Con email se guardan tus proyectos, pero para guardar tus imágenes en la nube tenés que registrarte con una cuenta de Google.', 'With email your projects are saved, but to save your images to the cloud you need to sign up with a Google account.');
+      box.appendChild(q);
+    }
   }
+
+  /* ---------- Ventanas: guardar con nombre y pedir login ---------- */
+  function dialog(title) {
+    css();
+    const ov = document.createElement('div'); ov.className = 'ezc ezc-ov ezc-dlgov'; ov.classList.toggle('ezc-dark', isDark(document.body));
+    ov.innerHTML = '<div class="ezc-dlg" role="dialog" aria-modal="true"><button type="button" class="ezc-x">×</button><h2></h2></div>';
+    const box = ov.firstChild; box.querySelector('h2').textContent = title; box.setAttribute('aria-label', title);
+    const close = () => { document.removeEventListener('keydown', esc); ov.remove(); };
+    const esc = e => { if (e.key === 'Escape') close(); };
+    box.querySelector('.ezc-x').setAttribute('aria-label', L('Cerrar', 'Close')); box.querySelector('.ezc-x').onclick = close;
+    ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); });
+    document.addEventListener('keydown', esc); document.body.appendChild(ov);
+    return { box, close };
+  }
+  function loginDialog(msg) {
+    const { box, close } = dialog(msg || L('Iniciá sesión o registrate', 'Sign in or sign up'));
+    if (msg) box.querySelector('h2').classList.add('ezc-dlgmsg');
+    loginBlock(box, close);
+    const b = box.querySelector('.ezc-mi'); if (b) b.focus();
+  }
+  // Con Google: solo así se pueden guardar las imágenes en su Drive.
+  function hasGoogle() {
+    if (!user) return false; const a = user.app_metadata || {};
+    return a.provider === 'google' || (a.providers || []).includes('google') || (user.identities || []).some(i => i.provider === 'google');
+  }
+  async function saveDialog() {
+    if (ENABLED && !user) { loginDialog(L('Iniciá sesión o registrate para guardar tus proyectos', 'Sign in or sign up to save your projects')); return; }
+    const cur = O.current && O.current(); if (!cur) return;
+    const cid = getCurrent(); let prev = cid ? await getRow(cid) : null; if (prev && (prev.deleted_at || KINDS[prev.kind] !== O.app)) prev = null;
+    if (DRIVE_ON && hasGoogle()) gis().catch(() => {});   // así la ventana de Google sale dentro del clic
+    const { box, close } = dialog(L('Guardar proyecto', 'Save project'));
+    const f = document.createElement('form'); f.className = 'ezc-sf';
+    f.innerHTML = '<label class="ezc-fl"><span></span><input type="text" maxlength="120" required></label>'
+      + (DRIVE_ON && user ? '<label class="ezc-ck"><input type="checkbox"><span><b></b><small></small></span></label>' : '')
+      + '<div class="ezc-fa"><button type="button" class="ezc-btn ezc-cancel"></button><button type="submit" class="ezc-btn ezc-pri"></button></div>';
+    f.querySelector('.ezc-fl span').textContent = L('Nombre', 'Name');
+    const inp = f.querySelector('input[type=text]'); inp.value = (prev && prev.name) || cur.name || '';
+    const ck = f.querySelector('input[type=checkbox]');
+    if (ck) {
+      const g = hasGoogle(); ck.checked = g && driveWanted(); ck.disabled = !g;
+      f.querySelector('.ezc-ck b').textContent = L('Guardar la imagen de origen en Google Drive', 'Save the source image to Google Drive');
+      f.querySelector('.ezc-ck small').textContent = g ? L('Va a tu Drive, carpeta ' + DRIVE_FOLDER + ', para abrir el proyecto desde cualquier computadora. Si no, queda solo en este navegador.', 'It goes to your Drive, ' + DRIVE_FOLDER + ' folder, so you can open the project on any computer. Otherwise it stays in this browser only.')
+        : L('Tenés que registrarte con una cuenta de Google para guardar tus imágenes en la nube.', 'You need to sign up with a Google account to save your images to the cloud.');
+      if (!g) f.querySelector('.ezc-ck').classList.add('ezc-off');
+    }
+    const cancel = f.querySelector('.ezc-cancel'); cancel.textContent = L('Cancelar', 'Cancel'); cancel.onclick = close;
+    f.querySelector('.ezc-pri').textContent = L('Guardar', 'Save');
+    f.onsubmit = e => {
+      e.preventDefault(); const n = inp.value.trim(); if (!n) return;
+      if (ck && !ck.disabled) setDriveWanted(ck.checked);
+      close();
+      save({ name: n, asNew: !prev || n !== prev.name }).catch(e2 => toast(errMsg(e2)));
+    };
+    box.appendChild(f); inp.focus(); inp.select();
+  }
+
+  /* ---------- Lista para bibliotecas propias (filterLab) ---------- */
+  async function list(kind) {
+    const uid = user && user.id;
+    return (await allRows()).filter(r => !r.deleted_at && (!r.owner || r.owner === uid) && (!kind || r.kind === kind))
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  }
+  async function thumbURL(r) {
+    const b = await getThumb(r.id); if (!b) return null;
+    let u = thumbURLs.get(r.id + r.updated_at); if (!u) { u = URL.createObjectURL(b); thumbURLs.set(r.id + r.updated_at, u); }
+    return u;
+  }
+  // Agrega una receta que vino de otro lado (por ejemplo, configs viejas de este navegador).
+  async function add(o) {
+    const { recipe, needs_input } = prepare({ recipe: o.recipe, needsInput: o.needsInput });
+    const t = now(), row = { id: uuid(), name: String(o.name || L('Sin nombre', 'Untitled')).slice(0, 120), kind: o.kind || APP_KIND[O.app], recipe, needs_input,
+      tags: [], favorite: false, created_at: t, updated_at: t, deleted_at: null, owner: user ? user.id : null, dirty: !!user };
+    await putRow(row);
+    if (o.thumb) { try { const b = typeof o.thumb === 'string' ? await (await fetch(o.thumb)).blob() : await thumbBlob(o.thumb); if (b) await putThumb(row.id, b); } catch (e) {} }
+    if (user) sync().catch(e => toast(errMsg(e)));
+    refreshPanel(); return row;
+  }
+  async function currentRow() { const cid = getCurrent(); const r = cid ? await getRow(cid) : null; return r && !r.deleted_at && KINDS[r.kind] === O.app ? r : null; }
 
   /* Panel "Mis proyectos" */
   let panel = null, filt = { kind: 'all', q: '' };
@@ -464,7 +900,7 @@
     P.setAttribute('aria-label', L('Mis proyectos', 'My projects'));
     ov.querySelector('h2').textContent = L('Mis proyectos', 'My projects');
     const sv = ov.querySelector('.ezc-save');
-    if (O.current) { sv.textContent = L('Guardar lo actual', 'Save current'); sv.onclick = () => askName(); } else sv.remove();
+    if (O.current) { sv.textContent = L('Guardar lo actual', 'Save current'); sv.onclick = () => { if (O.saveDialog) { closePanel(); saveDialog(); } else askName(); }; } else sv.remove();
     const x = ov.querySelector('.ezc-x'); x.setAttribute('aria-label', L('Cerrar', 'Close')); x.onclick = closePanel;
     const s = ov.querySelector('input[type=search]'); s.placeholder = L('Buscar por nombre', 'Search by name'); s.value = filt.q;
     s.oninput = () => { filt.q = s.value; draw(); };
@@ -483,7 +919,9 @@
     else if (ENABLED && hasStoredSession()) client().catch(() => {});
   }
   function closePanel() { if (!panel) return; document.removeEventListener('keydown', panel._esc); panel.remove(); panel = null; }
-  function refreshPanel() { if (panel) draw(); }
+  const listeners = new Set();
+  function changed() { for (const f of listeners) try { f(); } catch (e) { console.error(e); } }
+  function refreshPanel() { if (panel) draw(); changed(); }
   function askName() {
     const cur = O.current && O.current(); const id = getCurrent();
     getRow(id).then(prev => {
@@ -496,7 +934,7 @@
   async function draw() {
     const P = panel; if (!P) return;
     const grid = P.querySelector('.ezc-grid'), st = P.querySelector('.ezc-status');
-    st.textContent = user ? L('Sincronizado con tu cuenta (' + (user.email || '') + '). Solo recetas: tus imágenes no se suben.', 'Synced with your account (' + (user.email || '') + '). Recipes only: your images are never uploaded.')
+    st.textContent = user ? L('Sincronizado con tu cuenta (' + (user.email || '') + '). Solo recetas: tus imágenes quedan ' + (driveWanted() ? 'en este navegador y en tu Google Drive.' : 'en este navegador.'), 'Synced with your account (' + (user.email || '') + '). Recipes only: your images stay ' + (driveWanted() ? 'in this browser and in your Google Drive.' : 'in this browser.'))
       : L('Guardado solo en este navegador.' + (ENABLED ? ' Entrá con tu cuenta para no perderlo.' : ''), 'Saved in this browser only.' + (ENABLED ? ' Sign in to keep it safe.' : ''));
     const uid = user && user.id, q = filt.q.trim().toLowerCase(), curId = getCurrent();
     const rows = (await allRows()).filter(r => !r.deleted_at && (!r.owner || r.owner === uid)
@@ -532,13 +970,16 @@
   }
   async function paintThumb(th, r) {
     let b = await getThumb(r.id);
+    const ist = await inputState(r).catch(() => r.needs_input ? 'missing' : 'none');
     if (!b && r.recipe && r.recipe.ezpatterns && r.recipe.ezpatterns.code && !r.recipe.filterlab && !r.recipe.materia) b = await makeThumb(r);
     if (b) {
       let u = thumbURLs.get(r.id + r.updated_at); if (!u) { u = URL.createObjectURL(b); thumbURLs.set(r.id + r.updated_at, u); }
       th.innerHTML = '<img alt="">'; th.firstChild.src = u;
-      if (r.needs_input) th.insertAdjacentHTML('beforeend', '<span class="ezc-badge">' + ICON_PHOTO.replace(/22/g, '12') + L('Necesita tu imagen', 'Needs your image') + '</span>');
+      if (ist === 'missing') th.insertAdjacentHTML('beforeend', '<span class="ezc-badge">' + ICON_PHOTO.replace(/22/g, '12') + L('Necesita tu imagen', 'Needs your image') + '</span>');
+      else if (ist === 'drive') th.insertAdjacentHTML('beforeend', '<span class="ezc-badge">' + ICON_DRIVE.replace(/18/g, '12') + L('En tu Drive', 'In your Drive') + '</span>');
     } else {
-      th.innerHTML = '<span class="ezc-need">' + (r.needs_input ? ICON_PHOTO + L('Necesita tu imagen', 'Needs your image') : ICON_KIND[r.kind].replace(/14/g, '30')) + '</span>';
+      th.innerHTML = '<span class="ezc-need">' + (ist === 'missing' ? ICON_PHOTO + L('Necesita tu imagen', 'Needs your image')
+        : ist === 'drive' ? ICON_DRIVE.replace(/18/g, '30') + L('En tu Drive', 'In your Drive') : ICON_KIND[r.kind].replace(/14/g, '30')) + '</span>';
     }
   }
 
@@ -553,12 +994,16 @@
     if (cbErr) setTimeout(() => toast(L('No se pudo iniciar sesión: ', 'Sign-in failed: ') + cbErr), 600);
     if (ENABLED && (hasStoredSession() || isCallback())) client().catch(e => toast(errMsg(e)));
     else if (!ENABLED) pendingCode = null;
+    if (DRIVE_ON && hasStoredSession()) setTimeout(() => { if (driveWanted()) gis().catch(() => {}); }, 1500);
     return btn;
   }
   function splashButton(box) {
     const w = makeButton({ splash: true, text: true }); w.classList.add('ezc-dark'); box.appendChild(w); return w;
   }
 
-  window.EzCloud = { init, splashButton, save, open: openPanel, close: closePanel, sync, enabled: ENABLED,
-    get user() { return user; }, strip, prepare };
+  window.EzCloud = { init, splashButton, save, open: openPanel, close: closePanel, sync, enabled: ENABLED, received,
+    drive: DRIVE_ON, get user() { return user; }, strip, prepare,
+    saveDialog: () => saveDialog().catch(e => toast(errMsg(e))), loginDialog, loginBlock, hasGoogle, list, thumb: thumbURL, add, currentRow,
+    openRow: id => open(id), rename: (id, name) => update(id, { name: String(name).trim().slice(0, 120) }), duplicate, remove,
+    detach: () => setCurrent(null), onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
 })();

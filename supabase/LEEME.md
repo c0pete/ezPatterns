@@ -33,3 +33,24 @@ Van en las dos constantes de arriba de `netlify/lib/ezcloud.js`.
 ## 5. Antes de publicar con login
 - `/privacidad/` ya está actualizada (cuenta opcional, solo recetas).
 - El plan Free de Supabase se pausa tras 1 semana sin uso. Con usuarios reales no pasa; si no, Pro (USD 25/mes) o un ping semanal.
+
+## 6. Google Drive para las imágenes (opcional)
+Las imágenes del usuario nunca van a Supabase. Siempre quedan en su navegador (IndexedDB "ezmedia") y, si el usuario
+lo activa desde el menú de su cuenta, también en **su** Google Drive, carpeta `ezSuite`. La receta guarda solo la
+referencia (`recipe.<bloque>.inputs`: huella SHA-256, nombre, tamaño e id del archivo de Drive). El navegador habla
+directo con Google (Google Identity Services + Drive API), sin pasar por nuestro servidor.
+
+En el mismo proyecto de Google Cloud del login:
+1. **APIs y servicios → Biblioteca** → buscá **Google Drive API** → **Habilitar**.
+2. **Google Auth Platform → Acceso a los datos** (antes "Pantalla de consentimiento → Permisos") → **Agregar o quitar
+   permisos** → marcá `.../auth/drive.file` ("Ver, editar, crear y borrar solo los archivos de Google Drive que uses con
+   esta app") → Actualizar → Guardar. Es un permiso "no sensible": no hace falta la auditoría de seguridad.
+3. **Clientes** (o Credenciales) → el ID de cliente web que ya usa Supabase → **Orígenes autorizados de JavaScript**:
+   que esté `https://ezpatterns.app`. Para probar en una vista previa de Cloudflare, agregá también esa URL exacta
+   (por ejemplo `https://claude-project-thread-5i5m15.ezpatterns.pages.dev`; Google no acepta comodines). Guardar.
+4. Pasame el **ID de cliente** (termina en `.apps.googleusercontent.com`). Es público; va en `GOOGLE_CLIENT_ID`, arriba
+   de `netlify/lib/ezcloud.js`. **No** hace falta el secreto. Vacío = no se ofrece Drive.
+5. Mientras la app esté "En prueba", solo los usuarios de prueba que cargues ahí pueden conectar Drive. Para todos:
+   **Público → Publicar app**, y en **Desarrollo de la marca** enviá la verificación (logo, dominio, `/privacidad/`).
+   Para `drive.file` es una revisión de marca simple, sin auditoría.
+
