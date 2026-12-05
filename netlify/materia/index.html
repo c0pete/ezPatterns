@@ -16,17 +16,17 @@
 /* Layout: banco de trabajo. Fuente y modificadores a la izquierda; escenario 3D, tira de mapas y exportación a la derecha. */
 :root{
   --bg:#e9ecee; --panel:#f8f9fa; --fg:#1a1e22; --muted:#5b646d; --line:#d3d8dc;
-  --accent:#f18700; --accent-fg:#1a1206; --accent-text:#b05f00; --ezc-app:#f18700; --stage-a:#cfd5d9; --stage-b:#aab2b8; --chip:#e2e6e9; --drop:#eef3f1; --sel:#f18700;
+  --accent:#22bde0; --accent-fg:#04232c; --accent-text:#0a7ea3; --ezc-app:#22bde0; --stage-a:#cfd5d9; --stage-b:#aab2b8; --chip:#e2e6e9; --drop:#eaf4f7; --sel:#22bde0;
   --f-display:"Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
   --f-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#14171a; --panel:#1b1f23; --fg:#e4e7e9; --muted:#97a0a8; --line:#2b3136;
-  --accent:#f18700; --accent-fg:#1a1206; --accent-text:#ff9d2e; --ezc-app:#f18700; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#f18700; color-scheme:dark}}
+  --accent:#22bde0; --accent-fg:#04232c; --accent-text:#5fd6f0; --ezc-app:#22bde0; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1a2529; --sel:#22bde0; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14171a; --panel:#1b1f23; --fg:#e4e7e9; --muted:#97a0a8; --line:#2b3136;
-  --accent:#f18700; --accent-fg:#1a1206; --accent-text:#ff9d2e; --ezc-app:#f18700; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1d2624; --sel:#f18700; color-scheme:dark}
+  --accent:#22bde0; --accent-fg:#04232c; --accent-text:#5fd6f0; --ezc-app:#22bde0; --stage-a:#262b30; --stage-b:#0e1012; --chip:#242a2f; --drop:#1a2529; --sel:#22bde0; color-scheme:dark}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px;box-sizing:border-box}
@@ -102,6 +102,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 .row select,.field select,.field input{font:inherit;font-size:13px;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--fg);min-width:0}
 .check{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
 .check input{accent-color:var(--sel);width:16px;height:16px;margin:0}
+/* Interruptor (switch): mismo input checkbox, dibujado como pastilla */
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:34px;height:20px;margin:0;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+.switch input:checked{background:var(--sel)}
+.switch input:checked::after{transform:translateX(14px)}
+#tileParams{padding-top:12px}
 .btn{font:inherit;font-size:13px;font-weight:500;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn .bi{width:15px;height:15px;flex:none}
 .btn:hover{background:var(--chip)}
 .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
@@ -129,7 +136,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 .map{position:relative;display:flex;flex-direction:column;gap:2px;min-width:0}
 .map canvas{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:2px solid transparent;outline:1px solid var(--line);display:block;max-width:100%;cursor:pointer;background:var(--chip)}
 .map.sel canvas{border-color:var(--sel);outline-color:var(--sel)}
-.map .pin{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;display:none;place-items:center;background:var(--sel);color:#1a1600;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none}
+.map .pin{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;display:none;place-items:center;background:var(--sel);color:var(--accent-fg);box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none}
 .map .pin svg{width:12px;height:12px}.map.fixed .pin{display:grid}
 .map .name{font-family:var(--f-mono);font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .map.sel .name{color:var(--fg)}
@@ -141,7 +148,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 .export{display:flex;flex-direction:column;gap:9px}
 
 .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
-.exbtns{display:flex;flex-wrap:wrap;gap:8px}.ex3d{display:grid;grid-template-columns:1fr 1fr}
+.exbtns{display:flex;flex-wrap:wrap;gap:8px}.ex3d,.exproj{display:grid;grid-template-columns:1fr 1fr}.exproj .btn{white-space:nowrap;padding-inline:8px}
 .note{font-size:12px;color:var(--muted);line-height:1.45;margin:0}
 .note code{font-family:var(--f-mono);font-size:11px}
 .status{font-size:12px;color:var(--accent-text);min-height:1em;margin:0}
@@ -197,9 +204,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
         <button class="btn primary" id="expUsdz" type="button" title="USDZ: el modelo con el material, para Quick Look y Realidad Aumentada en iPhone/iPad, y Reality Composer"><svg class="bi" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.8 7.3 8 10.5l3.2-3.2M3 13.5h10"/></svg>.usdz</button>
       </div>
       <button class="btn primary" id="exp" type="button"><svg class="bi" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.8 7.3 8 10.5l3.2-3.2M3 13.5h10"/></svg>Descargar .zip</button>
-      <div class="exbtns">
+      <div class="exbtns exproj">
         <button class="btn" id="saveRecipe" type="button" title="Guarda el proyecto en Mis proyectos. A la cuenta va solo la receta; tus imágenes quedan en este navegador (o en tu Google Drive, si lo activaste)"><svg class="bi" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg>Guardar</button>
-        <button class="btn" id="loadRecipe" type="button" title="Abrir lo que guardaste. Un .json de receta también se puede soltar en Abrir">Mis proyectos</button>
+        <button class="btn" id="loadRecipe" type="button" title="Abrir lo que guardaste. Un .json de receta también se puede soltar en Abrir"><svg class="bi" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5h4.5l1.5 1.5h7v8h-13z"/><path d="M1.5 7h13"/></svg>Mis proyectos</button>
         <input type="file" id="recipeFile" accept=".json,application/json" hidden>
       </div>
       <p class="note" id="expNote" hidden></p>
@@ -627,7 +634,7 @@ async function loadSource(x,name,opts={}){
 function control(q,obj,host){
   if(q.when&&!q.when(obj))return;
   const id="c-"+(obj===P.tile?"tile":sel)+"-"+q.id,row=document.createElement("div");
-  if(q.t==="bool"){row.innerHTML=`<label class="check"><input type="checkbox" id="${id}"> <span></span></label>`;
+  if(q.t==="bool"){row.innerHTML=obj===P.tile?`<label class="switch"><span></span><input type="checkbox" role="switch" id="${id}"></label>`:`<label class="check"><input type="checkbox" id="${id}"> <span></span></label>`;
     const i=row.querySelector("input");row.querySelector("span").textContent=q.label;i.checked=obj[q.id];i.onchange=()=>{obj[q.id]=i.checked;schedule();};}
   else if(q.t==="select"){row.className="row";row.innerHTML=`<label for="${id}"></label><select id="${id}"></select>`;row.querySelector("label").textContent=q.label;
     const s=row.querySelector("select");q.opts.forEach(([v,l])=>s.add(new Option(l,v)));s.value=obj[q.id];s.onchange=()=>{obj[q.id]=s.value;buildParams();schedule();};}
@@ -1210,7 +1217,7 @@ async function saveRecipeFile(){
   try{const fn=matName()+".materia.json";await save(fn,new Blob([JSON.stringify(toJSON(),null,2)],{type:"application/json"}));status("Receta guardada: "+fn);}
   catch(e){status(e&&e.code==="declined"?"Descarga cancelada.":"No se pudo guardar: "+(e&&e.message||e));}
 }
-$("saveRecipe").onclick=()=>window.EzCloud?EzCloud.save({name:matName()}).catch(e=>status("No se pudo guardar: "+(e&&e.message||e))):saveRecipeFile();
+$("saveRecipe").onclick=()=>window.EzCloud?EzCloud.saveDialog():saveRecipeFile(); // ventana con nombre (y Drive), igual en las tres apps
 function readme(target,name,m){
   const t=TARGETS[target];
   return `Materia PBR - ${name} (${m.W}x${m.H})
@@ -1406,7 +1413,7 @@ async function handleInc(inc){
   else if(inc&&inc.recipe){try{await openRecipe(inc.recipe,inc.image);if(window.EzCloud&&EzCloud.received)await EzCloud.received(inc);}catch(e){status("No se pudo abrir lo que llegó: "+(e&&e.message||e));}}
 }
 /* Cuenta y Mis proyectos (lib/ezcloud.js): botón de usuario en el encabezado, a la derecha del nombre. */
-if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:"materia",toast:status,
+if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:"materia",toast:status,saveDialog:true,
   place:b=>document.querySelector(".left>header").appendChild(b),current:cloudCurrent,open:r=>openRecipe(r.recipe),inputs:cloudInputs});
 (async()=>{
   await handleInc(await EzLab.receive());
