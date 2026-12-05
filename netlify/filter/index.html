@@ -12,7 +12,7 @@
 /* Layout: biblioteca a la izquierda · mapa de nodos y vista previa en un panel dividido y redimensionable. Tema oscuro neutro a propósito, para no teñir la lectura del color. */
 :root{
   --bg:#151513;--panel:#1c1b19;--panel-2:#24231f;--line:#34322c;--fg:#ece8de;--muted:#9b968a;
-  --accent:#bdda1b;--accent-ink:#1a2306;--ezc-app:#bdda1b;--sel:#45433d;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
+  --accent:#bdda1b;--accent-ink:#1a2306;--ezc-app:#bdda1b;--sel:#bdda1b;--suite:#e0991c;--gap:#0b0b0a;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
   --stage:#0f0f0e;--graph:#121211;--grid:#1d1c1a;--gmin:#1b1a18;--gmaj:#272520;--node:#22211e;--node-h:#2b2a26;--wire:#8f8a7e;
   --f-display:"Familjen Grotesk","IBM Plex Sans",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -222,17 +222,17 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .wire.col{stroke-width:2.6;stroke-dasharray:2 3;stroke-linecap:round}
 .whit{fill:none;stroke:transparent;stroke-width:12;pointer-events:stroke;cursor:pointer}
 .node{position:absolute;width:224px;background:var(--node);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.35);user-select:none}
-.node.sel{z-index:2;padding:0;border-radius:8px;border-color:var(--sel);box-shadow:0 0 0 1px var(--sel),0 6px 18px rgba(0,0,0,.4)}
+.node.sel{z-index:2;padding:0;border-radius:8px;border-color:var(--sel);box-shadow:0 0 0 2px var(--sel),0 6px 18px rgba(0,0,0,.4)}
 .node.sel .prm input[type=range]{accent-color:var(--cc,var(--accent));--fill:var(--cc,var(--accent))}
 .node.viewing .thumb{outline:2px dashed var(--yel);outline-offset:1px}
 .vpin{display:none;width:18px;height:18px;place-items:center;color:var(--yel);flex:none}.vpin svg{width:13px;height:13px}.node.viewing .vpin{display:grid}
 .node.viewing .nh{box-shadow:inset 0 -2px 0 var(--yel)}
 .node.off .thumb,.node.off .nb{opacity:.4}.node.off .nh b{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--fg) 45%,transparent)}
 .nh .eyeb[aria-pressed="true"]{color:var(--yel)}
-/* Capas pineadas: el nodo queda bordeado de amarillo hasta que se saca el pin */
-.node.pinned{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 6px 18px rgba(0,0,0,.35)}
-.node.pinned.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 0 3px var(--sel),0 6px 18px rgba(0,0,0,.4)}
-.nh .pinb{visibility:hidden;color:var(--muted)}.node:hover .pinb,.nh .pinb:focus-visible{visibility:visible}.node.pinned .pinb{visibility:visible;color:var(--accent)}
+/* Capas pineadas: contorno punteado amarillo de la suite, separado por negro; si además está seleccionado, verde + negro + amarillo */
+.node.pinned{box-shadow:0 0 0 2px var(--gap),0 6px 18px rgba(0,0,0,.35);outline:2px dashed var(--suite);outline-offset:2px}
+.node.pinned.sel{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel),0 0 0 4px var(--gap),0 6px 18px rgba(0,0,0,.4);outline-offset:4px}
+.nh .pinb{visibility:hidden;color:var(--muted)}.node:hover .pinb,.nh .pinb:focus-visible{visibility:visible}.node.pinned .pinb{visibility:visible;color:var(--suite)}
 .players{pointer-events:auto;display:flex;flex-direction:row;flex-wrap:wrap;row-gap:5px;align-items:center;gap:6px;min-width:0;max-width:100%;cursor:default;padding:4px 4px 4px 12px;background:color-mix(in srgb,var(--panel) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.35)}.players[hidden]{display:none}
 #ppane>.pbar .players{flex:0 1 auto}.players>*{flex:none}.sbar[hidden]{display:none!important}.pzbar .pxs{font:500 11.5px var(--f-mono);color:var(--muted);white-space:nowrap;padding:0 4px 0 8px;border-left:1px solid var(--line);margin-left:3px;font-variant-numeric:tabular-nums}
 .players .pvt{font:600 14px var(--f-display);color:var(--fg);white-space:nowrap;padding-right:2px;min-height:26px;display:flex;align-items:center}.players .pvt{gap:6px}.players .pvt:last-child{padding-right:8px}.players .pvt .nico{display:grid;place-items:center;width:18px;height:18px;flex:none}.players .pvt .nico svg{width:16px;height:16px}.players .psep{color:var(--muted);font:500 14px var(--f-mono);padding:0 1px}
@@ -954,6 +954,13 @@ const FILTERS=[
  else{vec2 d=e*A;float r=max(length(d),1e-4);float v=p_depth*.25/r+p_adv;float u=atan(d.y,d.x)/6.2831853*p_rep+p_rot/360.+p_twist/360.*v;
   col=tunS(1.-abs(1.-mod(vec2(u,v),2.)));f=p_fog*(1.-ss(0.,.5,r));}
  f=clamp(f,0.,1.);return vec4(mix(col.rgb,p_fogc,f),mix(col.a,1.,f));}`},
+{id:'lensdistort',cat:'general',name:'Distorsión de lente',desc:'Curva la imagen como un lente: barril (hacia afuera) o cojín (hacia adentro), con distorsión tangencial',
+ params:[R('k1','Distorsión',-2,2,-.6,.01),R('k2','Distorsión fina',-2,2,0,.01),R('p1','Tangencial X',-1,1,0,.01),R('p2','Tangencial Y',-1,1,0,.01),R('scale','Escala',.2,3,1,.01),...CEN(),EDGE(3)],
+ ownAlpha:true,
+ glsl:`vec4 lenS(vec2 q){q=WQ(q);int m=int(p_edge+.5);if(m==1)q=fract(q);else if(m==2)q=1.-abs(1.-mod(q,2.));else if(m==3&&(q.x<0.||q.x>1.||q.y<0.||q.y>1.))return vec4(0.);return textureLod(u_tex,clamp(q,0.,1.),0.);}
+ vec4 fx(vec2 uv){vec2 A=vec2(u_res.x/u_res.y,1.),c=vec2(p_cx,p_cy);float R=.5*length(A);vec2 d=(uv-c)*A/R/p_scale;float r2=dot(d,d);
+ vec2 s=d*(1.+p_k1*r2+p_k2*r2*r2)+vec2(2.*p_p1*d.x*d.y+p_p2*(r2+2.*d.x*d.x),p_p1*(r2+2.*d.y*d.y)+2.*p_p2*d.x*d.y);
+ return lenS(c+s*R/A);}`},
 {id:'shear',cat:'distorsion',name:'Cizalla',desc:'Inclina la imagen en horizontal o vertical',
  params:[R('sx','Horizontal',-2,2,.3,.01),R('sy','Vertical',-2,2,0,.01),...CEN(),EDGE()],
  glsl:`${DEDGE}
@@ -1358,7 +1365,7 @@ FILTERS.forEach(f=>{NT[f.id]={name:f.name,cat:['posterize','threshold','chmixer'
 const NGROUPS=[['Herramientas',[['entrada','Entrada'],['color','Ajustes'],['composicion','Composición'],['desenfoque','Efectos'],['distorsion','Transformar']]],
  ['Generar',[['patrones','Patrones'],['texturas','Texturas']]],
  ['Estilos',[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Analógico'],['artistico','Artístico']]]];
-const RECAT={tunnel:'desenfoque',eyedrop:'entrada',opacity:'composicion',dropshadow:'desenfoque',outerglow:'desenfoque',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',paint:'entrada',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',
+const RECAT={tunnel:'desenfoque',lensdistort:'desenfoque',eyedrop:'entrada',opacity:'composicion',dropshadow:'desenfoque',outerglow:'desenfoque',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',paint:'entrada',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',
  blend:'composicion',expand:'composicion',lumamask:'composicion',channel:'composicion',merge:'composicion',edges:'desenfoque',transform:'distorsion',
  invert:'color',gray:'color',levels:'color',oil:'artistico',hsl:'color',posterize:'color',threshold:'color',chmixer:'color',selective:'color',recolor:'color',adjust:'color',curves:'color',gradmap:'color'};
 Object.entries(NT).forEach(([k,T])=>{if(RECAT[k])T.cat=RECAT[k];else if(T.cat==='general')T.cat='desenfoque';});
@@ -1985,6 +1992,7 @@ smudge:'<path d="M3 13c3-1 5-5 8-5s3 3 6 2"/><path d="M3 16c3-1 5-4 8-4s3 2 6 1"
 ripple:'<circle cx="10" cy="10" r="1.5" fill="currentColor"/><circle cx="10" cy="10" r="4.2"/><circle cx="10" cy="10" r="7" stroke-opacity=".5"/>',
 wave:'<path d="M2.5 10c1.9-4 3.8-4 5.6 0s3.8 4 5.6 0 2.5-3 3.8-2"/>',
 turbulence:'<path d="M3 6c2-2 4 1 6-1s4-1 5 1 3 0 3 0M3 11c3 1 4-2 7 0s3 2 7-1M3 16c2-2 5 1 7-1s4 0 7-1"/>',
+lensdistort:'<rect x="3" y="3" width="14" height="14" rx="1.5" stroke-opacity=".45"/><path d="M7 3.5c-1.6 4-1.6 9 0 13M13 3.5c1.6 4 1.6 9 0 13M3.5 7c4-1.6 9-1.6 13 0M3.5 13c4 1.6 9 1.6 13 0"/>',
 tunnel:'<rect x="8" y="8" width="4" height="4"/><path d="M8 8 3 3M12 8l5-5M8 12l-5 5M12 12l5 5M10 8V3M10 12v5M8 10H3M12 10h5" stroke-opacity=".6"/>',
 kaleido:'<path d="M10 2.5v15M3.5 6.2l13 7.6M3.5 13.8l13-7.6"/><path d="M10 6l1.5 2.5h-3z" fill="currentColor"/>',
 shear:'<path d="M6 4h11l-3 12H3z"/>',
