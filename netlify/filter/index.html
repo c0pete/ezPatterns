@@ -1180,18 +1180,12 @@ const NCATS=[['basicos','Básicos'],['patrones','Patrones'],['texturas','Textura
 const CATNAME=Object.fromEntries(NCATS);
 const CANVAS_PRESETS=[['Personalizado',0,0],['Cuadrado 1080×1080',1080,1080],['Vertical 4:5 · 1080×1350',1080,1350],['Historia 9:16 · 1080×1920',1080,1920],['Horizontal 16:9 · 1920×1080',1920,1080],['Miniatura de video · 1280×720',1280,720],['Banner 3:1 · 1500×500',1500,500],['Portada web · 1200×630',1200,630],['Foto 3:2 · 1800×1200',1800,1200],['Foto 4:3 · 1600×1200',1600,1200],['A4 a 300 ppp · 2480×3508',2480,3508]];
 const GFONTS=[['Inter','300;400;500;700;900'],['Roboto','300;400;500;700;900'],['Montserrat','300;400;500;700;900'],['Poppins','300;400;500;700;900'],['Rubik','300;400;500;700;900'],['Space Grotesk','300;400;500;700'],['Familjen Grotesk','400;500;700'],['Oswald','300;400;500;700'],['Bebas Neue',''],['Anton',''],['Archivo Black',''],['Bungee',''],['Black Ops One',''],['Playfair Display','400;500;700;900'],['Lora','400;500;700'],['Merriweather','300;400;700;900'],['Abril Fatface',''],['IBM Plex Mono','300;400;500;700'],['Space Mono','400;700'],['VT323',''],['Press Start 2P',''],['Permanent Marker',''],['Caveat','400;500;700'],['Pacifico',''],['Lobster','']];
-/* Formas básicas: figuras vectoriales por SDF, en px del documento. Sirven como máscara generativa (blanco sobre negro por defecto). */
-const SHP_TAIL=(extra)=>[R('cx','Posición X',0,1,.5,.001),R('cy','Posición Y',0,1,.5,.001),R('rot','Rotación',-180,180,0,1,'°'),R('soft','Borde suave',0,300,0,.5,'px'),
- S('mode','Dibujo',['Relleno','Contorno','Relleno y contorno']),R('stroke','Grosor de contorno',.5,200,8,.5,'px'),C('fill','Relleno','#ffffff'),C('line','Contorno','#e9c46a'),C('bg','Fondo','#000000'),B('transp','Fondo transparente'),B('invert','Invertir')];
-const SHP_GLSL=`vec2 shpP(vec2 uv){vec2 P=(uv-vec2(p_cx,1.-p_cy))*u_res/u_scale;return rot(P,radians(-p_rot));}
+/* Formas básicas: figuras por SDF, centradas, blanco sobre negro (sirven como máscara). Posición, color, etc. se hacen con otros nodos. */
+const SHP_GLSL=`vec2 shpP(vec2 uv){return (uv-.5)*u_res/u_scale;}
  float shpM(){return min(u_res.x,u_res.y)/u_scale;}
  float shpStar(vec2 p,float r,float ri,float n){float an=PI/n;float bn=mod(atan(p.y,p.x)+an,2.*an)-an;vec2 q=length(p)*vec2(cos(bn),abs(sin(bn)));
   vec2 a=vec2(r,0.),b=ri*vec2(cos(an),sin(an));vec2 e=b-a,w=q-a;float h=clamp(dot(w,e)/dot(e,e),0.,1.);float d=length(w-e*h);return (e.x*w.y-e.y*w.x)>0.?-d:d;}
- vec4 shpOut(float d){float aa=max(fwidth(d),1e-4)*.75;float w=max(p_soft*.5,aa);int m=int(p_mode+.5);
-  float fa=1.-ss(-w,w,d);float sa=1.-ss(-w,w,abs(d)-p_stroke*.5);
-  vec3 c;float a;if(m==0){c=p_fill;a=fa;}else if(m==1){c=p_line;a=sa;}else{a=sa+fa*(1.-sa);c=(p_line*sa+p_fill*fa*(1.-sa))/max(a,1e-5);}
-  if(p_invert>.5){if(m==1)c=p_line;else c=p_fill;a=1.-a;}
-  if(p_transp>.5)return vec4(c,a);return vec4(mix(p_bg,c,a),1.);}`;
+ vec4 shpOut(float d){float w=max(fwidth(d),1e-4)*.75;return vec4(vec3(1.-ss(-w,w,d)),1.);}`;
 const NT={
  image:{name:'Imagen',cat:'basicos',desc:'Carga una imagen a su tamaño original. Para escalarla o moverla usá Transformar; para combinarla, Mezclar',inputs:[],image:true,
   params:[],
@@ -1287,21 +1281,19 @@ const NT={
    acc/=max(ws,1e-4);acc=max(acc,0.);return vec4(acc.a>1e-4?pow(acc.rgb/acc.a,vec3(1./2.2)):vec3(0.),clamp(acc.a,0.,1.));}`},
 
  sh_prim:{name:'Primitivos',cat:'formas',desc:'Rectángulo o elipse (cuadrado y círculo con el mismo ancho y alto)',inputs:[],
-  params:[S('shape','Forma',['Rectángulo','Elipse']),R('w','Ancho',0,200,50,.1,'%'),R('h','Alto',0,200,50,.1,'%'),B('same','Mismo ancho y alto',1),R('round','Esquinas redondeadas',0,1,0,.01)].concat(SHP_TAIL()),
+  params:[S('shape','Forma',['Rectángulo','Elipse']),R('w','Ancho',0,200,50,.1,'%'),R('h','Alto',0,200,50,.1,'%'),B('same','Mismo ancho y alto',1)],
   glsl:SHP_GLSL+`vec4 node(vec2 uv){vec2 p=shpP(uv);float M=shpM();vec2 b=vec2(p_w,p_same>.5?p_w:p_h)*.005*M;b=max(b,vec2(1e-3));float d;
-   if(int(p_shape+.5)==0){float r=p_round*min(b.x,b.y);vec2 q=abs(p)-b+r;d=length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+   if(int(p_shape+.5)==0){vec2 q=abs(p)-b;d=length(max(q,0.))+min(max(q.x,q.y),0.);}
    else{float k0=length(p/b),k1=length(p/(b*b));d=k0<1e-5?-min(b.x,b.y):k0*(k0-1.)/k1;}
    return shpOut(d);}`},
  sh_poly:{name:'Polígono',cat:'formas',desc:'Polígono regular de 3 a 24 lados',inputs:[],
-  params:[R('sides','Lados',3,24,6,1),R('size','Tamaño',0,200,50,.1,'%'),R('stretch','Proporción',.2,5,1,.01),R('round','Esquinas redondeadas',0,1,0,.01)].concat(SHP_TAIL()),
+  params:[R('sides','Lados',3,24,6,1),R('size','Tamaño',0,200,50,.1,'%'),R('stretch','Proporción',.2,5,1,.01)],
   glsl:SHP_GLSL+`vec4 node(vec2 uv){vec2 p=shpP(uv);float n=floor(p_sides+.5);float r=max(p_size*.005*shpM(),1e-3);float sx=sqrt(p_stretch);p=vec2(p.x/sx,p.y*sx);p=rot(p,-PI*.5);
-   float an=PI/n;float rr=p_round*r*cos(an)*.98;float k=(r-rr/cos(an))/r;float d=shpStar(p/k,r,r*cos(an),n)*k-rr;d*=min(sx,1./sx);
-   return shpOut(d);}`},
+   float d=shpStar(p,r,r*cos(PI/n),n)*min(sx,1./sx);return shpOut(d);}`},
  sh_star:{name:'Estrella',cat:'formas',desc:'Estrella con puntas y radio interior',inputs:[],
-  params:[R('points','Puntas',3,32,5,1),R('size','Tamaño',0,200,50,.1,'%'),R('inner','Radio interior',.05,1,.45,.01),R('stretch','Proporción',.2,5,1,.01),R('round','Esquinas redondeadas',0,1,0,.01)].concat(SHP_TAIL()),
-  glsl:SHP_GLSL+`vec4 node(vec2 uv){vec2 p=shpP(uv);float n=floor(p_points+.5);float r=max(p_size*.005*shpM(),1e-3);float sx=sqrt(p_stretch);p=vec2(p.x/sx,p.y*sx);p=rot(p,-PI*.5);
-   float ri=r*p_inner;float rr=p_round*ri*.6;float k=max(r-rr*2.,r*.05)/r;float d=shpStar(p/k,r,ri,n)*k-rr;d*=min(sx,1./sx);
-   return shpOut(d);}`},
+  params:[R('points','Puntas',3,32,5,1),R('size','Tamaño',0,200,50,.1,'%'),R('inner','Radio interior',.05,1,.45,.01),R('round','Esquinas redondeadas',0,1,0,.01)],
+  glsl:SHP_GLSL+`vec4 node(vec2 uv){vec2 p=rot(shpP(uv),-PI*.5);float n=floor(p_points+.5);float r=max(p_size*.005*shpM(),1e-3);
+   float ri=r*p_inner;float rr=p_round*ri*.6;float k=max(r-rr*2.,r*.05)/r;float d=shpStar(p/k,r,ri,n)*k-rr;return shpOut(d);}`},
  p_stripes:{name:'Rayas',cat:'patrones',desc:'Franjas paralelas',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('thick','Grosor',.02,.98,.5,.01),C('c1','Color A','#1c1b19'),C('c2','Color B','#ece6d8')],
   glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;float d=abs(fract(q.x)-.5)*2.;float m=1.-ss(p_thick-aa*2.,p_thick+aa*2.,d);return vec4(mix(p_c2,p_c1,m),1.);}`},
  p_checker:{name:'Damero',cat:'patrones',desc:'Cuadros alternados',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),C('c1','Color A','#1c1b19'),C('c2','Color B','#ece6d8')],
