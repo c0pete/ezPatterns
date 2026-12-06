@@ -387,6 +387,85 @@
     document.body.appendChild(b);
   }
 
+
+  /* ---------- Recargar imágenes (botón de la biblioteca) ----------
+     Para cada proyecto de tu cuenta: trae de Drive la miniatura que falte acá; si no existe en ningún lado, la arma
+     (ezPatterns con su motor, filterLab corriendo el grafo sobre su imagen, Materia con su imagen base); y con Drive
+     prendido sube a ezSuite/<App>/thumbs las miniaturas y a ezSuite/<App> las imágenes que todavía no estén. */
+  let refreshing = null;
+  function refreshImages(opts = {}) {
+    if (refreshing) return refreshing;
+    const useDrive = DRIVE_ON && !!user && hasGoogle() && driveWanted();
+    const tokP = useDrive && !cachedToken() ? driveToken(true) : Promise.resolve();   // dentro del clic
+    refreshing = (async () => {
+      let drive = useDrive;
+      try { await tokP; } catch (e) { drive = false; toast(L('Sin permiso de Drive: solo se arman las miniaturas en este navegador. ', 'No Drive permission: thumbnails are only built in this browser. ') + errMsg(e)); }
+      const uid = user && user.id;
+      const rows = (await allRows()).filter(r => !r.deleted_at && (!r.owner || r.owner === uid) && (!opts.kind || r.kind === opts.kind));
+      let made = 0, fetched = 0, up = 0, fail = 0, i = 0;
+      for (const r of rows) {
+        i++; if (opts.progress) try { opts.progress(i, rows.length); } catch (e) {}
+        try {
+          const app = kindApp(r.kind), blk = BLOCK[app];
+          let b = await getThumb(r.id);
+          if (!b && drive) { b = await driveThumb(r); if (b) fetched++; }
+          if (!b) { b = await buildThumb(r, drive).catch(e => { console.warn('ezcloud: miniatura', r.name, e); return null; }); if (b) { await putThumb(r.id, b); made++; } else fail++; }
+          if (!drive || r.owner !== uid) continue;
+          let ch = 0; const refs = refsOf(r.recipe, app);
+          if (refs) ch += await uploadRefs(refs, app);
+          if (b && !(r.recipe[blk] && r.recipe[blk].thumb && r.recipe[blk].thumb.drive)) {
+            const fid = await driveUpload(await hashOf(b), { blob: b, type: b.type || 'image/webp', name: r.name + ' (miniatura)' }, app, true);
+            r.recipe[blk] = Object.assign({}, r.recipe[blk], { thumb: { drive: fid } }); ch++;
+          }
+          if (ch) { up += ch; await update(r.id, { recipe: r.recipe }); }
+        } catch (e) { fail++; console.warn('ezcloud: recargar', r.name, e); if (e && e.auth) drive = false; }
+      }
+      changed(); refreshPanel();
+      const parts = [];
+      if (made) parts.push(L(made + ' miniatura' + (made > 1 ? 's armadas' : ' armada'), made + ' thumbnail' + (made > 1 ? 's' : '') + ' built'));
+      if (fetched) parts.push(L(fetched + ' traída' + (fetched > 1 ? 's' : '') + ' de Drive', fetched + ' from Drive'));
+      if (up) parts.push(L(up + ' archivo' + (up > 1 ? 's subidos' : ' subido') + ' a Drive', up + ' file' + (up > 1 ? 's' : '') + ' uploaded to Drive'));
+      if (fail) parts.push(L(fail + ' sin imagen (abrilos y cargá la imagen)', fail + ' without image (open them and load the image)'));
+      toast(parts.length ? L('Imágenes recargadas: ', 'Images reloaded: ') + parts.join(' · ') + '.' : L('Todo al día: no faltaba ninguna imagen.', 'All up to date: no image was missing.'));
+      return { made, fetched, up, fail };
+    })().finally(() => { refreshing = null; });
+    return refreshing;
+  }
+  // Las imágenes de un proyecto como archivos (de este navegador o, si hace falta, de Drive).
+  async function projectFiles(r, app, drive) {
+    const refs = refsOf(r.recipe, app); if (!refs) return {};
+    const { files, missing } = await resolveInputs(refs);
+    if (missing.length && drive) Object.assign(files, (await downloadRefs(refs, missing.filter(sl => refs[sl].drive))).files);
+    return files;
+  }
+  async function bitmapThumb(blob) { const bm = await createImageBitmap(blob); const t = await thumbBlob(bm); if (bm.close) bm.close(); return t; }
+  async function buildThumb(r, drive) {
+    const app = kindApp(r.kind), rc = r.recipe || {};
+    if (r.kind === 'pattern') return makeThumb(r);
+    const files = await projectFiles(r, app, drive);
+    const ezImg = async () => { const cv = await (await EzLab.ezpatterns()).render(rc.ezpatterns, 768); return new Promise(res => cv.toBlob(res, 'image/png')); };
+    if (r.kind === 'filter') {
+      const g = rc.filterlab && rc.filterlab.graph; if (!g || !window.EzLab || !EzLab.filterlab) return null;
+      const img = files['img:0'] || (rc.ezpatterns ? await ezImg() : null); if (!img) return null;
+      return bitmapThumb(await (await EzLab.filterlab()).render(g, img));
+    }
+    // Materia: la imagen base (o el diseño de ezPatterns del que sale).
+    const src = files.src || (rc.ezpatterns && window.EzLab ? await ezImg() : null);
+    return src ? bitmapThumb(src) : null;
+  }
+  const ICON_RELOAD = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>';
+  // Botón "Recargar imágenes" para poner en una biblioteca.
+  function reloadButton(opts = {}) {
+    css();
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ezc-reload ' + (opts.className || '');
+    b.innerHTML = ICON_RELOAD + '<span></span>'; const t = b.querySelector('span'), label = L('Recargar imágenes', 'Reload images');
+    t.textContent = label; b.title = L('Arma las miniaturas que falten y las sube a tu Google Drive', 'Builds missing thumbnails and uploads them to your Google Drive');
+    b.onclick = () => { b.disabled = true; b.classList.add('ezc-spin');
+      refreshImages({ kind: opts.kind, progress: (i, n) => { t.textContent = L('Recargando ', 'Reloading ') + i + '/' + n + '…'; } })
+        .catch(e => toast(errMsg(e))).finally(() => { b.disabled = false; b.classList.remove('ezc-spin'); t.textContent = label; }); };
+    return b;
+  }
+
   /* ---------- Supabase (se carga solo si hace falta) ---------- */
   let sbp = null, user = null;
   const tokenKey = () => { try { return 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token'; } catch (e) { return ''; } };
@@ -699,6 +778,9 @@
 .ezsplash .ezc-ubtn.ezc-link b{color:#e0991c;font-weight:600}
 .ezsplash .ezc-ubtn.ezc-link:hover b,.ezsplash .ezc-ubtn.ezc-link:focus-visible b,.ezsplash .ezc-ubtn.ezc-link[aria-expanded=true] b{text-decoration:underline;text-underline-offset:3px}
 .ezsplash .ezc-user .ezc-menu{top:auto;bottom:calc(100% + 8px);right:auto;left:50%;transform:translateX(-50%)}
+.ezc-reload{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;margin-left:6px;border-radius:7px;border:1px solid var(--ezc-line,rgba(128,128,128,.3));background:none;color:inherit;font:inherit;font-size:12px;cursor:pointer;vertical-align:middle;white-space:nowrap}
+.ezc-reload:hover{border-color:var(--ezc-acc,#e0991c)}.ezc-reload:disabled{opacity:.7;cursor:default}
+.ezc-spin svg{animation:ezc-rot 1s linear infinite}@keyframes ezc-rot{to{transform:rotate(360deg)}}
 .ezc-sw{display:flex;align-items:flex-start;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
 .ezc-sw:hover,.ezc-sw:focus-visible{background:var(--ezc-soft);outline:none}
 .ezc-sw>svg{flex:none;margin-top:1px}
@@ -1001,6 +1083,7 @@
     const grid = P.querySelector('.ezc-grid'), st = P.querySelector('.ezc-status');
     st.textContent = user ? L('Sincronizado con tu cuenta (' + (user.email || '') + '). Solo recetas: tus imágenes quedan ' + (driveWanted() ? 'en este navegador y en tu Google Drive.' : 'en este navegador.'), 'Synced with your account (' + (user.email || '') + '). Recipes only: your images stay ' + (driveWanted() ? 'in this browser and in your Google Drive.' : 'in this browser.'))
       : L('Guardado solo en este navegador.' + (ENABLED ? ' Entrá con tu cuenta para no perderlo.' : ''), 'Saved in this browser only.' + (ENABLED ? ' Sign in to keep it safe.' : ''));
+    if (user || !ENABLED) st.appendChild(P._rb || (P._rb = reloadButton()));
     const uid = user && user.id, q = filt.q.trim().toLowerCase(), curId = getCurrent();
     const rows = (await allRows()).filter(r => !r.deleted_at && (!r.owner || r.owner === uid)
       && (filt.kind === 'all' || r.kind === filt.kind) && (!q || r.name.toLowerCase().includes(q)))
@@ -1071,5 +1154,5 @@
     drive: DRIVE_ON, get user() { return user; }, strip, prepare,
     saveDialog: () => saveDialog().catch(e => toast(errMsg(e))), loginDialog, loginBlock, hasGoogle, list, thumb: thumbURL, add, currentRow,
     openRow: id => open(id), rename: (id, name) => update(id, { name: String(name).trim().slice(0, 120) }), duplicate, remove,
-    detach: () => setCurrent(null), onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
+    detach: () => setCurrent(null), refreshImages, reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
 })();
