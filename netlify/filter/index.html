@@ -2922,8 +2922,8 @@ $('#exGo').onclick=async()=>{dlg.close();const n=byId(+expState.node)||outputNod
 {const quickPNG=$('#exportBtn').onclick;$('#exportBtn').onclick=e=>(e&&(e.shiftKey||e.altKey))?openExport(previewUid&&byId(previewUid)?previewUid:null):quickPNG();}
 $('#copyBtn').onclick=()=>copyNode(previewUid&&byId(previewUid)?previewUid:outputNode().uid);
 /* Nodos de Salida: Exportar guarda un archivo por cada uno, al tamaño del documento × escala de exportación. */
-function tgaBlob(px,W,H){const b=new Uint8Array(18+W*H*4);b[2]=2;b[12]=W&255;b[13]=W>>8;b[14]=H&255;b[15]=H>>8;b[16]=32;b[17]=0x28; // arriba-izquierda, 8 bits de alfa
-  for(let i=0,j=18;i<px.length;i+=4,j+=4){b[j]=px[i+2];b[j+1]=px[i+1];b[j+2]=px[i];b[j+3]=px[i+3];}return new Blob([b],{type:'image/x-tga'});}
+function tgaBlob(px,W,H){const b=new Uint8Array(18+W*H*3);b[2]=2;b[12]=W&255;b[13]=W>>8;b[14]=H&255;b[15]=H>>8;b[16]=24;b[17]=0x20; // 24 bits sin alfa, arriba-izquierda
+  for(let i=0,j=18;i<px.length;i+=4,j+=3){b[j]=px[i+2];b[j+1]=px[i+1];b[j+2]=px[i];}return new Blob([b],{type:'image/x-tga'});}
 function toGray(px){for(let i=0;i<px.length;i+=4){const y=Math.round(px[i]*.2126+px[i+1]*.7152+px[i+2]*.0722);px[i]=px[i+1]=px[i+2]=y;px[i+3]=255;}return px;}
 function opaque(px){for(let i=3;i<px.length;i+=4)px[i]=255;return px;}
 const slugName=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'capa';
