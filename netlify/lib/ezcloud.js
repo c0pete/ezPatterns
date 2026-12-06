@@ -273,19 +273,20 @@
     })().catch(e => { folders.delete(key); throw e; }));
     return folders.get(key);
   }
-  async function driveFolder(app) {
+  // ezSuite/<App> para las imágenes y ezSuite/<App>/thumbs para las miniaturas (una imagen puede estar en varios proyectos).
+  async function driveFolder(app, thumbs) {
     const root = await findOrMake(DRIVE_FOLDER, null, 'Imágenes de ezPatterns, filterLab y Materia (ezpatterns.app)');
-    const sub = KIND_NAME()[APP_KIND[app]];
-    return sub ? findOrMake(sub, root) : root;
+    const sub = KIND_NAME()[APP_KIND[app]], dir = sub ? await findOrMake(sub, root) : root;
+    return thumbs ? findOrMake('thumbs', dir) : dir;
   }
   const EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'image/avif': '.avif', 'image/bmp': '.bmp' };
   // Sube una imagen (si ya está en el Drive, por su huella, devuelve ese archivo) y devuelve su id de Drive.
-  async function driveUpload(id, m, app) {
+  async function driveUpload(id, m, app, thumbs) {
     const hex = id.replace(/^[a-z0-9]+:/, '');
     const j = await (await gfetch(dq("appProperties has { key='ezhash' and value='" + hex + "' } and trashed=false"))).json();
     if (j.files && j.files[0]) return j.files[0].id;
     const type = m.type || 'image/png';
-    const meta = { name: String(m.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, '') + (EXT[type] || ''), parents: [await driveFolder(app || O.app)], mimeType: type, appProperties: { ezhash: hex } };
+    const meta = { name: String(m.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, '') + (EXT[type] || ''), parents: [await driveFolder(app || O.app, thumbs)], mimeType: type, appProperties: { ezhash: hex } };
     const UP = 'https://www.googleapis.com/upload/drive/v3/files';
     if (m.blob.size <= 4.5e6) {
       const bd = 'ezsuite' + Math.random().toString(36).slice(2);
@@ -535,11 +536,18 @@
       + (refs ? (toDrive ? L(' · subiendo tus imágenes a tu Google Drive…', ' · uploading your images to your Google Drive…') : tokP ? '' : L(' · tus imágenes quedan en este navegador', ' · your images stay in this browser'))
         : needs_input ? L(' (tu imagen no se guarda: al abrirla te la va a pedir)', ' (your image is not stored: you will be asked for it when opening)') : ''));
     refreshPanel();
-    if (toDrive) tokP.then(async t => {
+    // Con Drive: las imágenes y también la miniatura (para verla en Mis proyectos desde otra computadora).
+    if (tokP) tokP.then(async t => {
       if (t instanceof Error) throw t;
-      if (await uploadRefs(refs)) await update(row.id, { recipe: row.recipe });
-      toast(L('Imágenes guardadas en tu Google Drive (carpeta ' + DRIVE_FOLDER + ').', 'Images saved to your Google Drive (' + DRIVE_FOLDER + ' folder).'));
-    }).catch(e => toast(L('No se pudieron subir las imágenes a Drive (quedan en este navegador): ', 'Could not upload the images to Drive (they stay in this browser): ') + errMsg(e)));
+      let ch = refs ? await uploadRefs(refs) : 0;
+      if (th) {
+        const fid = await driveUpload(await hashOf(th), { blob: th, type: th.type || 'image/webp', name: name + ' (miniatura)' }, kindApp(kind), true);
+        const blk = BLOCK[kindApp(kind)];
+        if (!(row.recipe[blk] && row.recipe[blk].thumb && row.recipe[blk].thumb.drive === fid)) { row.recipe[blk] = Object.assign({}, row.recipe[blk], { thumb: { drive: fid } }); ch++; }
+      }
+      if (ch) await update(row.id, { recipe: row.recipe });
+      if (toDrive) toast(L('Imágenes guardadas en tu Google Drive (carpeta ' + DRIVE_FOLDER + ').', 'Images saved to your Google Drive (' + DRIVE_FOLDER + ' folder).'));
+    }).catch(e => { if (toDrive) toast(L('No se pudieron subir las imágenes a Drive (quedan en este navegador): ', 'Could not upload the images to Drive (they stay in this browser): ') + errMsg(e)); else console.warn('ezcloud: miniatura a Drive', e); });
     return row;
   }
   async function update(id, patch) {
@@ -572,6 +580,9 @@
       setCurrent(r.id);
       await O.open(r);
       const had = await restoreInputs(r.recipe);
+      // Sin miniatura en este navegador: se arma con lo que se ve, cuando termina de dibujar.
+      getThumb(r.id).then(b => { if (!b) setTimeout(async () => { try { const cur = O.current && O.current(); const t = cur && cur.thumb && await thumbBlob(cur.thumb);
+        if (t && getCurrent() === r.id) { await putThumb(r.id, t); changed(); refreshPanel(); } } catch (e) {} }, 2500); });
       if (!had && r.needs_input) toast(L('Este proyecto se guardó sin su imagen (de antes de que se guardaran las imágenes). Cargala de nuevo y tocá Guardar: desde ahí queda guardada.', 'This project was saved without its image (from before images were stored). Load it again and press Save: from then on it is kept.'));
     } else if (window.EzLab) {
       // data.ezcloud: la otra herramienta llama a EzCloud.received() y busca las imágenes de la receta.
@@ -914,8 +925,20 @@
     return (await allRows()).filter(r => !r.deleted_at && (!r.owner || r.owner === uid) && (!kind || r.kind === kind))
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   }
+  // Miniatura que no está en este navegador (proyecto guardado en otra computadora): se trae de Drive si ya hay permiso.
+  const driveThumbs = new Map();
+  function driveThumb(r) {
+    const b = r.recipe && r.recipe[BLOCK[kindApp(r.kind)]], fid = b && b.thumb && b.thumb.drive;
+    if (!fid || !DRIVE_ON || !user || !cachedToken()) return Promise.resolve(null);
+    if (!driveThumbs.has(r.id)) driveThumbs.set(r.id, (async () => {
+      const blob = await (await gfetch('files/' + encodeURIComponent(fid) + '?alt=media')).blob();
+      if (!blob || !blob.size) return null;
+      await putThumb(r.id, blob); return blob;
+    })().catch(() => { driveThumbs.delete(r.id); return null; }));
+    return driveThumbs.get(r.id);
+  }
   async function thumbURL(r) {
-    const b = await getThumb(r.id); if (!b) return null;
+    const b = (await getThumb(r.id)) || (await driveThumb(r)); if (!b) return null;
     let u = thumbURLs.get(r.id + r.updated_at); if (!u) { u = URL.createObjectURL(b); thumbURLs.set(r.id + r.updated_at, u); }
     return u;
   }
@@ -1014,6 +1037,7 @@
     let b = await getThumb(r.id);
     const ist = await inputState(r).catch(() => r.needs_input ? 'missing' : 'none');
     if (!b && r.recipe && r.recipe.ezpatterns && r.recipe.ezpatterns.code && !r.recipe.filterlab && !r.recipe.materia) b = await makeThumb(r);
+    if (!b) b = await driveThumb(r);
     if (b) {
       let u = thumbURLs.get(r.id + r.updated_at); if (!u) { u = URL.createObjectURL(b); thumbURLs.set(r.id + r.updated_at, u); }
       th.innerHTML = '<img alt="">'; th.firstChild.src = u;
