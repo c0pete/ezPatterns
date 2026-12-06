@@ -210,12 +210,14 @@
     if (gisReady()) return Promise.resolve();
     return gisp || (gisp = loadScript('https://accounts.google.com/gsi/client').catch(e => { gisp = null; throw e; }));
   }
+  // El permiso de Drive dura una hora y sirve para todas las pestañas del sitio (así abrir otra app no lo vuelve a pedir).
+  const TOKKEY = () => 'ezcloud.gtok.' + (user ? user.id : '');
   function cachedToken() {
     if (tok && tok.exp > Date.now() + 6e4) return tok.v;
-    try { const s = JSON.parse(sessionStorage.getItem('ezcloud.gtok') || 'null'); if (s && s.exp > Date.now() + 6e4) { tok = s; return s.v; } } catch (e) {}
+    try { const s = JSON.parse(localStorage.getItem(TOKKEY()) || 'null'); if (s && s.exp > Date.now() + 6e4) { tok = s; return s.v; } } catch (e) {}
     return null;
   }
-  function dropToken() { tok = null; folders.clear(); try { sessionStorage.removeItem('ezcloud.gtok'); } catch (e) {} }
+  function dropToken() { tok = null; folders.clear(); try { localStorage.removeItem(TOKKEY()); sessionStorage.removeItem('ezcloud.gtok'); } catch (e) {} }
   // interactive: true solo desde un clic (abre la ventanita de Google si hace falta).
   function driveToken(interactive) {
     const c = cachedToken(); if (c) return Promise.resolve(c);
@@ -231,7 +233,7 @@
             if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, DRIVE_SCOPE))
               return rej(new Error(L('No se dio permiso para Google Drive.', 'Google Drive permission was not granted.')));
             tok = { v: r.access_token, exp: Date.now() + (+r.expires_in || 3600) * 1000 };
-            try { sessionStorage.setItem('ezcloud.gtok', JSON.stringify(tok)); } catch (e) {}
+            try { localStorage.setItem(TOKKEY(), JSON.stringify(tok)); } catch (e) {}
             res(tok.v);
           },
           error_callback: e => {
@@ -358,6 +360,7 @@
         if (gone.length) toast(L('No encontré en tu Drive: ' + gone.join(', ') + '. Cargala de nuevo.', 'Not found in your Drive: ' + gone.join(', ') + '. Load it again.'));
         else toast(L('Imágenes traídas de tu Google Drive.', 'Images loaded from your Google Drive.'));
       };
+      if (tokWait) await tokWait.catch(() => {});
       if (cachedToken()) { try { await fetchNow(); return true; } catch (e) { if (!e.auth) { toast(errMsg(e)); return true; } } }
       askBar(L('Este proyecto usa ' + (inDrive.length > 1 ? inDrive.length + ' imágenes tuyas que están' : 'una imagen tuya que está') + ' en tu Google Drive.', 'This project uses ' + (inDrive.length > 1 ? inDrive.length + ' of your images' : 'an image of yours') + ' stored in your Google Drive.'),
         L('Traer de Drive', 'Get from Drive'), () => driveToken(true).then(fetchNow));
@@ -365,6 +368,12 @@
     }
     toast(L('Este proyecto usa una imagen tuya que no está en este navegador: cargala de nuevo.', 'This project uses an image of yours that is not in this browser: load it again.'));
     return true;
+  }
+  async function needsDrive(r) {
+    if (!DRIVE_ON || !user || !hasGoogle()) return false;
+    const refs = refsOf(r.recipe, kindApp(r.kind)); if (!refs) return false;
+    const { missing } = await resolveInputs(refs);
+    return missing.some(sl => refs[sl] && refs[sl].drive);
   }
   // Barra con un botón (abrir la ventana de Google tiene que salir de un clic del usuario).
   function askBar(text, label, fn) {
@@ -420,6 +429,7 @@
     const was = user && user.id; user = u || null;
     renderButtons(); if ((user && user.id) !== was) changed();
     if (user && user.id !== was) afterLogin();
+    if (user && DRIVE_ON && hasGoogle()) setTimeout(() => gis().catch(() => {}), 800);   // así la ventana de Google sale dentro del clic
   }
   function returnTo() { return location.origin + location.pathname + location.search.replace(/([?&])code=[^&]*&?/, '$1').replace(/[?&]$/, ''); }
   async function loginGoogle() {
@@ -553,6 +563,10 @@
   async function open(id) {
     const r = await getRow(id); if (!r) return;
     const target = KINDS[r.kind];
+    // Otra computadora: si faltan imágenes que están en tu Drive, el permiso se pide ya, dentro del clic que abre el
+    // proyecto (fuera de un clic el navegador bloquea la ventana de Google). Con permiso vigente se traen solas.
+    const pre = await needsDrive(r);
+    if (pre && !cachedToken()) driveToken(true).catch(() => {});
     closePanel();
     if (target === O.app && O.open) {
       setCurrent(r.id);
