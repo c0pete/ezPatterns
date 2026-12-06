@@ -453,9 +453,9 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
         <canvas class="minimap" id="minimap" width="200" height="130" title="Minimapa: clic o arrastrá para moverte por la mesa"></canvas>
       </div>
       <section class="libview" id="libview" aria-label="Mis proyectos">
-        <div class="lv-bar" id="lvBar"><span class="muted" id="cfgCount"></span>
+        <div class="lv-bar" id="lvBar"><span id="lvReload"></span><span class="muted" id="cfgCount"></span>
           <button class="ib" id="cfgSave" title="Guardar lo que está en la mesa (Ctrl+S)" aria-label="Guardar proyecto" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button></div>
-        <p class="lv-tip" id="lvTip">Tus proyectos de filterLab, guardados en tu cuenta. Se guarda el grafo, no las imágenes: esas quedan en este navegador o en tu Google Drive si lo elegís al guardar. Clic para abrir · el lápiz renombra.<span id="lvReload"></span></p>
+        <p class="lv-tip" id="lvTip" hidden></p>
         <div class="lv-mig" id="lvMig" hidden><span></span><button class="btn" type="button">Pasarlas a mi biblioteca</button></div>
         <div class="cfg-grid" id="cfgGrid"></div>
       </section>
@@ -3283,7 +3283,7 @@ async function buildCfgGrid(){const g=$('#cfgGrid'),tip=$('#lvTip'),seq=++libSeq
   if(!C||(C.enabled&&!C.user)){g.innerHTML='';$('#cfgCount').textContent='';tip.hidden=true;$('#lvMig').hidden=true;$('#cfgSave').hidden=true;
     const w=el('div','lv-login ezc ezc-dark');w.innerHTML='<h3>Tu biblioteca</h3><p>Iniciá sesión o registrate para guardar tus configuraciones y abrirlas desde cualquier computadora.</p>';
     if(C)C.loginBlock(w);g.appendChild(w);return;}
-  tip.hidden=false;$('#cfgSave').hidden=false;
+  tip.hidden=true;$('#cfgSave').hidden=false;
   {const h=$('#lvReload');if(h&&C.reloadButton&&!h.firstChild)h.appendChild(C.reloadButton({kind:'filter'}));} // Recargar imágenes: arma y sube a Drive las miniaturas que falten
   const rows=await C.list('filter');const cur=await C.currentRow();if(seq!==libSeq)return;
   g.innerHTML='';
