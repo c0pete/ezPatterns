@@ -153,17 +153,21 @@
   const kindApp = kind => KINDS[kind] || O.app;
 
   // Guarda en este navegador lo que la herramienta dio como inputs y devuelve las referencias para la receta.
-  async function keepInputs(inputs, prevRefs) {
+  // fast (guardado automático): una imagen que ya se guardó en esta página no se vuelve a leer ni a calcular su huella.
+  const keptIds = new WeakMap();
+  async function keepInputs(inputs, prevRefs, fast) {
     const refs = {};
     for (const slot of Object.keys(inputs || {})) {
       const v = inputs[slot]; if (!v) continue;
-      const src = v.src || v, b = await asBlob(src), id = await hashOf(b);
-      let m = await getMedia(id);
+      const src = v.src || v, known = fast && typeof src === 'object' && keptIds.get(src);
+      let m = known ? await getMedia(known) : null, id = m ? known : null;
+      if (!m) { const b = await asBlob(src); id = await hashOf(b); m = await getMedia(id);
+      if (typeof src === 'object') keptIds.set(src, id);
       if (!m) {
         const wh = !isBlob(src) && src.width && src.height ? { w: src.naturalWidth || src.width, h: src.naturalHeight || src.height } : await sizeOf(b);
         m = { blob: b, type: b.type || 'image/png', name: String(v.name || src.name || slot).slice(0, 80), w: wh.w, h: wh.h, bytes: b.size, at: now() };
         await putMedia(id, m); persist();
-      }
+      } }
       const ref = { id, name: String(v.name || m.name || slot).slice(0, 80), type: m.type, w: m.w, h: m.h, bytes: m.bytes };
       const old = prevRefs && Object.values(prevRefs).find(r => r && r.id === id && r.drive);
       if (old) ref.drive = old.drive;
@@ -587,28 +591,40 @@
   const setCurrent = id => { try { id ? sessionStorage.setItem(curKey(), id) : sessionStorage.removeItem(curKey()); } catch (e) {} };
 
   async function save(opts = {}) {
+    // auto: guardado automático. Sin avisos, sin ventana de Google y sin subir ya: eso lo hace autoCloud cada 2 minutos.
+    // Devuelve null si no cambió nada respecto de lo guardado.
+    const auto = !!opts.auto;
     // El permiso de Drive se pide ya, dentro del clic (después el navegador bloquearía la ventana de Google).
-    const tokP = driveWanted() ? driveToken(true).catch(e => e) : null;
+    const tokP = !auto && driveWanted() ? driveToken(true).catch(e => e) : null;
     const cur = O.current && O.current();
     const { recipe, needs_input } = prepare(cur);
     const kind = cur.kind || APP_KIND[O.app];
-    let id = opts.asNew ? null : getCurrent(), prev = id ? await getRow(id) : null;
+    let id = auto ? autoId : opts.asNew ? null : getCurrent(), prev = id ? await getRow(id) : null;
     if (prev && (prev.deleted_at || prev.kind !== kind)) prev = null;
+    if (auto && !prev) return null;
     // Imágenes del usuario: quedan en este navegador; la receta guarda solo la referencia.
     let refs = null;
     if (cur.inputs) {
       const inp = await (typeof cur.inputs === 'function' ? cur.inputs() : cur.inputs);
-      refs = await keepInputs(inp, prev && refsOf(prev.recipe, kindApp(kind)));
+      refs = await keepInputs(inp, prev && refsOf(prev.recipe, kindApp(kind)), auto);
       const blk = BLOCK[kindApp(kind)];
       if (Object.keys(refs).length) { recipe[blk] = Object.assign({}, recipe[blk], { inputs: refs }); }
       else { refs = null; if (recipe[blk]) delete recipe[blk].inputs; }
     }
+    if (auto) {
+      // La miniatura de Drive se mantiene hasta que autoCloud suba la nueva.
+      const blk = BLOCK[kindApp(kind)], pt = prev.recipe && prev.recipe[blk] && prev.recipe[blk].thumb;
+      if (pt) recipe[blk] = Object.assign({}, recipe[blk], { thumb: pt });
+      if (canon(noThumb(recipe, blk)) === canon(noThumb(prev.recipe, blk)) && !!prev.needs_input === needs_input) return null;
+    }
     const name = String(opts.name || (prev && prev.name) || cur.name || L('Sin nombre', 'Untitled')).trim().slice(0, 120) || L('Sin nombre', 'Untitled');
     const t = now();
-    const row = { id: prev ? prev.id : uuid(), name, kind, recipe, needs_input, tags: [], favorite: false,
+    const row = { id: prev ? prev.id : uuid(), name, kind, recipe, needs_input, tags: prev && prev.tags || [], favorite: !!(prev && prev.favorite),
       created_at: prev ? prev.created_at : t, updated_at: t, deleted_at: null, owner: user ? user.id : null, dirty: !!user };
     await putRow(row); setCurrent(row.id);
     const th = cur.thumb && await thumbBlob(cur.thumb); if (th) await putThumb(row.id, th);
+    if (auto) { refreshPanel(); return row; }
+    autoId = row.id; autoArm = 0; cloudDue = driveDue = false; try { autoSaved = autoSeen = autoSig(); } catch (e) {} startAuto();
     if (user) sync().catch(e => toast(errMsg(e)));
     const toDrive = !!(tokP && refs && Object.values(refs).some(r => !r.drive));
     toast((prev ? L('Guardado: ', 'Saved: ') : L('Guardado en Mis proyectos: ', 'Saved to My projects: ')) + name
@@ -618,16 +634,114 @@
     // Con Drive: las imágenes y también la miniatura (para verla en Mis proyectos desde otra computadora).
     if (tokP) tokP.then(async t => {
       if (t instanceof Error) throw t;
-      let ch = refs ? await uploadRefs(refs) : 0;
-      if (th) {
-        const fid = await driveUpload(await hashOf(th), { blob: th, type: th.type || 'image/webp', name: name + ' (miniatura)' }, kindApp(kind), true);
-        const blk = BLOCK[kindApp(kind)];
-        if (!(row.recipe[blk] && row.recipe[blk].thumb && row.recipe[blk].thumb.drive === fid)) { row.recipe[blk] = Object.assign({}, row.recipe[blk], { thumb: { drive: fid } }); ch++; }
-      }
-      if (ch) await update(row.id, { recipe: row.recipe });
+      await pushDrive(row, th, refs);
       if (toDrive) toast(L('Imágenes guardadas en tu Google Drive (carpeta ' + DRIVE_FOLDER + ').', 'Images saved to your Google Drive (' + DRIVE_FOLDER + ' folder).'));
     }).catch(e => { if (toDrive) toast(L('No se pudieron subir las imágenes a Drive (quedan en este navegador): ', 'Could not upload the images to Drive (they stay in this browser): ') + errMsg(e)); else console.warn('ezcloud: miniatura a Drive', e); });
     return row;
+  }
+  // Sube a Drive las imágenes que falten y la miniatura actual; la miniatura anterior va a la papelera de Drive.
+  async function pushDrive(row, th, refs) {
+    const app = kindApp(row.kind), blk = BLOCK[app];
+    refs = refs || (row.recipe[blk] && row.recipe[blk].inputs) || null;
+    let ch = refs ? await uploadRefs(refs, app) : 0;
+    th = th || await getThumb(row.id);
+    if (th) {
+      const fid = await driveUpload(await hashOf(th), { blob: th, type: th.type || 'image/webp', name: row.name + ' (miniatura)' }, app, true);
+      const old = row.recipe[blk] && row.recipe[blk].thumb && row.recipe[blk].thumb.drive;
+      if (old !== fid) { row.recipe[blk] = Object.assign({}, row.recipe[blk], { thumb: { drive: fid } }); ch++; if (old) trashDrive(old, row.id); }
+    }
+    if (ch) await update(row.id, { recipe: row.recipe });
+    return ch;
+  }
+  async function trashDrive(fid, rowId) {
+    try {
+      const used = (await allRows()).some(r => r.id !== rowId && !r.deleted_at && JSON.stringify(r.recipe || {}).includes('"' + fid + '"'));
+      if (!used) await gfetch('files/' + encodeURIComponent(fid), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
+    } catch (e) { console.warn('ezcloud: miniatura vieja en Drive', e); }
+  }
+  const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object'
+    ? '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+  function noThumb(recipe, blk) {
+    const r = Object.assign({}, recipe || {}); if (r[blk] && r[blk].thumb) { r[blk] = Object.assign({}, r[blk]); delete r[blk].thumb; } return r;
+  }
+
+  /* ---------- Guardado automático ---------- */
+  // Solo el proyecto que se abrió o se guardó en esta página (ya tiene nombre): al recargar nunca se pisa con lo que haya.
+  // En este navegador: unos segundos después de cada cambio. En la cuenta (y Drive): cada 2 minutos si hubo cambios, y al salir de la pestaña.
+  const AUTO_TICK = 2500, AUTO_QUIET = 2000, AUTO_CLOUD = 12e4;
+  let autoId = null, autoSeen = null, autoSaved = null, autoAt = 0, autoArm = 0, autoBusy = null, autoTimer = null,
+    cloudDue = false, driveDue = false, cloudAt = 0, mainBtn = null, badgeEl = null, badgeT = 0;
+  const objIds = new WeakMap(); let objN = 0;
+  const oid = o => { if (!o || typeof o !== 'object') return String(o); if (!objIds.has(o)) objIds.set(o, ++objN); return objIds.get(o); };
+  // Huella barata de lo que se ve: la receta y qué imagen hay en cada ranura (por identidad, sin leer los píxeles).
+  function autoSig() {
+    const cur = O.current && O.current(); if (!cur || !cur.recipe) return null;
+    let s = JSON.stringify(cur.recipe);
+    try {
+      const inp = typeof cur.inputs === 'function' ? cur.inputs() : cur.inputs;
+      if (inp && typeof inp.then !== 'function') for (const k of Object.keys(inp).sort()) { const v = inp[k]; if (v) s += '|' + k + ':' + oid(v.src || v) + ':' + (v.name || ''); }
+    } catch (e) {}
+    return s;
+  }
+  function arm(id) { autoId = id; autoSeen = autoSaved = null; autoArm = Date.now() + 5000; cloudDue = driveDue = false; startAuto(); }
+  function startAuto() {
+    if (autoTimer) return;
+    autoTimer = setInterval(autoTick, AUTO_TICK);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoFlush(); });
+    window.addEventListener('pagehide', autoFlush);
+  }
+  function autoLive() { if (autoId && getCurrent() !== autoId) autoId = null; return !!autoId; }
+  function autoTick() {
+    if (!autoLive() || autoBusy || document.visibilityState === 'hidden') return;
+    let s; try { s = autoSig(); } catch (e) { return; } if (s == null) return;
+    const t = Date.now();
+    // Recién abierto: la app todavía está dibujando y poniendo las imágenes; eso no es un cambio.
+    if (t < autoArm || autoSaved == null) { autoSaved = autoSeen = s; return; }
+    if (s !== autoSeen) { autoSeen = s; autoAt = t; return; }
+    if (s !== autoSaved) { if (t - autoAt >= AUTO_QUIET) autoSave(s); }
+    else if ((cloudDue || driveDue) && t - cloudAt >= AUTO_CLOUD) autoCloud();
+  }
+  function autoSave(s) {
+    badge('saving');
+    autoBusy = save({ auto: true }).then(r => {
+      autoSaved = s; if (r) { cloudDue = !!user; driveDue = DRIVE_ON && !!user && driveWanted(); }
+      badge('saved');
+    }, e => { autoSaved = s; console.warn('ezcloud: guardado automático', e); badge('error', errMsg(e)); })
+      .finally(() => { autoBusy = null; });
+    return autoBusy;
+  }
+  function autoCloud(quick) {
+    cloudAt = Date.now();
+    const wantSync = cloudDue, wantDrive = driveDue && DRIVE_ON && !!user && driveWanted() && !!cachedToken();
+    cloudDue = false; if (wantDrive) driveDue = false;
+    const p = (async () => {
+      if (wantSync) await sync();
+      const r = wantDrive && autoId && await getRow(autoId);
+      if (r && !r.deleted_at) { const d = pushDrive(r); if (!quick) await d; else d.catch(() => {}); }
+    })().catch(e => { console.warn('ezcloud: subida automática', e); if (wantSync) cloudDue = true; if (wantDrive) driveDue = true; });
+    if (!quick) autoBusy = p.finally(() => { autoBusy = null; });
+    return p;
+  }
+  // Al cambiar de pestaña o cerrar: lo que falte se guarda ya y se sube a la cuenta sin esperar los 2 minutos.
+  async function autoFlush() {
+    if (!autoLive()) return;
+    try {
+      if (autoBusy) await autoBusy;
+      const s = autoSig();
+      if (s != null && autoSaved != null && Date.now() >= autoArm && s !== autoSaved) await autoSave(s);
+      if (cloudDue || driveDue) await autoCloud(true);
+    } catch (e) {}
+  }
+  // Indicador chico al lado del botón de la cuenta: "Guardando…" y después "Guardado", que se apaga solo.
+  function badge(st, why) {
+    if (!mainBtn || !mainBtn.isConnected) return;
+    if (!badgeEl) { badgeEl = document.createElement('span'); badgeEl.className = 'ezc-auto'; badgeEl.setAttribute('role', 'status'); mainBtn.appendChild(badgeEl); }
+    clearTimeout(badgeT);
+    badgeEl.dataset.st = st;
+    badgeEl.textContent = st === 'saving' ? L('Guardando…', 'Saving…') : st === 'saved' ? '✓ ' + L('Guardado', 'Saved') : L('No se guardó', 'Not saved');
+    badgeEl.title = st === 'error' ? (why || '') : L('Guardado automático en Mis proyectos', 'Autosaved to My projects');
+    badgeEl.classList.add('ezc-on');
+    if (st !== 'saving') badgeT = setTimeout(() => badgeEl.classList.remove('ezc-on'), st === 'error' ? 6000 : 2500);
   }
   async function update(id, patch) {
     const r = await getRow(id); if (!r) return;
@@ -639,6 +753,7 @@
     if (r.owner && user && r.owner === user.id) await update(id, { deleted_at: now() });
     else { await delRow(id); refreshPanel(); }
     if (getCurrent() === id) setCurrent(null);
+    if (autoId === id) autoId = null;
     gcMedia();
   }
   async function duplicate(id) {
@@ -656,9 +771,10 @@
     if (pre && !cachedToken()) driveToken(true).catch(() => {});
     closePanel();
     if (target === O.app && O.open) {
-      setCurrent(r.id);
+      setCurrent(r.id); autoId = null;
       await O.open(r);
       const had = await restoreInputs(r.recipe);
+      if (getCurrent() === r.id) arm(r.id);
       // Sin miniatura en este navegador: se arma con lo que se ve, cuando termina de dibujar.
       getThumb(r.id).then(b => { if (!b) setTimeout(async () => { try { const cur = O.current && O.current(); const t = cur && cur.thumb && await thumbBlob(cur.thumb);
         if (t && getCurrent() === r.id) { await putThumb(r.id, t); changed(); refreshPanel(); } } catch (e) {} }, 2500); });
@@ -671,8 +787,11 @@
   // En el receptor de EzLab de cada herramienta: si el pase vino de "Mis proyectos" de otra, pone las imágenes.
   async function received(inc) {
     if (!inc || !inc.recipe || !inc.data || !inc.data.ezcloud) return false;
-    if (typeof inc.data.ezcloud === 'string') setCurrent(inc.data.ezcloud);
-    return restoreInputs(inc.recipe).catch(e => { toast(errMsg(e)); return false; });
+    const id = typeof inc.data.ezcloud === 'string' ? inc.data.ezcloud : null;
+    if (id) { setCurrent(id); autoId = null; }
+    const ok = await restoreInputs(inc.recipe).catch(e => { toast(errMsg(e)); return false; });
+    if (id && getCurrent() === id) arm(id);
+    return ok;
   }
   function download(r) {
     const a = document.createElement('a');
@@ -726,6 +845,10 @@
 .ezc{--ezc-bg:#fff;--ezc-fg:#1d2125;--ezc-mute:#68717a;--ezc-line:rgba(0,0,0,.12);--ezc-soft:rgba(0,0,0,.04);--ezc-acc:var(--ezc-app,#e0991c);--ezc-shadow:0 18px 50px rgba(0,0,0,.18);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ezc-fg)}
 .ezc.ezc-dark{--ezc-bg:#1c1f23;--ezc-fg:#eceef0;--ezc-mute:#9aa3ab;--ezc-line:rgba(255,255,255,.12);--ezc-soft:rgba(255,255,255,.05);--ezc-shadow:0 18px 50px rgba(0,0,0,.5)}
 .ezc-user{position:relative;display:inline-flex;flex:none}
+.ezc-auto{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;pointer-events:none;font-size:12px;line-height:1;padding:5px 8px;border-radius:7px;background:var(--ezc-bg);border:1px solid var(--ezc-line);color:var(--ezc-mute);opacity:0;transition:opacity .3s;z-index:5}
+.ezc-auto.ezc-on{opacity:1}
+.ezc-auto[data-st=saved]{color:var(--ezc-acc)}
+.ezc-auto[data-st=error]{color:#d4483b}
 .ezc-ubtn{width:36px;height:36px;border-radius:9px;border:1px solid var(--ezc-line);background:var(--ezc-soft);color:var(--ezc-fg);display:grid;place-items:center;cursor:pointer;padding:0;overflow:hidden;transition:border-color .15s,box-shadow .15s}
 .ezc-ubtn:hover,.ezc-ubtn:focus-visible,.ezc-ubtn[aria-expanded=true]{border-color:var(--ezc-acc);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ezc-acc) 25%,transparent)}
 .ezc-ubtn img{width:100%;height:100%;object-fit:cover}
@@ -1135,7 +1258,7 @@
   /* ---------- Arranque ---------- */
   function init(opts) {
     O = Object.assign({ app: 'ezpatterns', lang: 'es' }, opts || {});
-    const btn = makeButton();
+    const btn = makeButton(); mainBtn = btn;
     if (O.place) O.place(btn);
     btn.classList.toggle('ezc-dark', isDark(btn.parentElement || document.body));
     // Sesión guardada o vuelta del login: se carga Supabase ya; si no, recién cuando haga falta.
@@ -1154,5 +1277,5 @@
     drive: DRIVE_ON, get user() { return user; }, strip, prepare,
     saveDialog: () => saveDialog().catch(e => toast(errMsg(e))), loginDialog, loginBlock, hasGoogle, list, thumb: thumbURL, add, currentRow,
     openRow: id => open(id), rename: (id, name) => update(id, { name: String(name).trim().slice(0, 120) }), duplicate, remove,
-    detach: () => setCurrent(null), refreshImages, reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
+    detach: () => { setCurrent(null); autoId = null; }, refreshImages, reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
 })();
