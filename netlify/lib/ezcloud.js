@@ -273,19 +273,20 @@
     })().catch(e => { folders.delete(key); throw e; }));
     return folders.get(key);
   }
-  async function driveFolder(app) {
+  // ezSuite/<App> para las imágenes y ezSuite/<App>/thumbs para las miniaturas (una imagen puede estar en varios proyectos).
+  async function driveFolder(app, thumbs) {
     const root = await findOrMake(DRIVE_FOLDER, null, 'Imágenes de ezPatterns, filterLab y Materia (ezpatterns.app)');
-    const sub = KIND_NAME()[APP_KIND[app]];
-    return sub ? findOrMake(sub, root) : root;
+    const sub = KIND_NAME()[APP_KIND[app]], dir = sub ? await findOrMake(sub, root) : root;
+    return thumbs ? findOrMake('thumbs', dir) : dir;
   }
   const EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'image/avif': '.avif', 'image/bmp': '.bmp' };
   // Sube una imagen (si ya está en el Drive, por su huella, devuelve ese archivo) y devuelve su id de Drive.
-  async function driveUpload(id, m, app) {
+  async function driveUpload(id, m, app, thumbs) {
     const hex = id.replace(/^[a-z0-9]+:/, '');
     const j = await (await gfetch(dq("appProperties has { key='ezhash' and value='" + hex + "' } and trashed=false"))).json();
     if (j.files && j.files[0]) return j.files[0].id;
     const type = m.type || 'image/png';
-    const meta = { name: String(m.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, '') + (EXT[type] || ''), parents: [await driveFolder(app || O.app)], mimeType: type, appProperties: { ezhash: hex } };
+    const meta = { name: String(m.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, '') + (EXT[type] || ''), parents: [await driveFolder(app || O.app, thumbs)], mimeType: type, appProperties: { ezhash: hex } };
     const UP = 'https://www.googleapis.com/upload/drive/v3/files';
     if (m.blob.size <= 4.5e6) {
       const bd = 'ezsuite' + Math.random().toString(36).slice(2);
@@ -540,7 +541,7 @@
       if (t instanceof Error) throw t;
       let ch = refs ? await uploadRefs(refs) : 0;
       if (th) {
-        const fid = await driveUpload(await hashOf(th), { blob: th, type: th.type || 'image/webp', name: name + ' (miniatura)' }, kindApp(kind));
+        const fid = await driveUpload(await hashOf(th), { blob: th, type: th.type || 'image/webp', name: name + ' (miniatura)' }, kindApp(kind), true);
         const blk = BLOCK[kindApp(kind)];
         if (!(row.recipe[blk] && row.recipe[blk].thumb && row.recipe[blk].thumb.drive === fid)) { row.recipe[blk] = Object.assign({}, row.recipe[blk], { thumb: { drive: fid } }); ch++; }
       }
