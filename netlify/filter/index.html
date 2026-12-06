@@ -121,7 +121,7 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 
 .flist[class*=" k-"] .fitem b,.fitem[class*=" k-"] b{color:var(--cc)}
 /* Familias del menú: herramientas #dab11b, generar #bdda1b, estilos #77da1b (los íconos de nodo usan el mismo color) */
-.k-entrada{--cc:#dab11b}.k-salida{--cc:#dab11b}.k-color{--cc:#dab11b}.k-composicion{--cc:#dab11b}.k-desenfoque{--cc:#dab11b}.k-distorsion{--cc:#dab11b}.k-general{--cc:#dab11b}.k-basicos{--cc:#dab11b}.k-patrones{--cc:#bdda1b}.k-texturas{--cc:#bdda1b}.k-generar{--cc:#bdda1b}.k-impreso{--cc:#77da1b}.k-pantalla{--cc:#77da1b}.k-textil{--cc:#77da1b}.k-analogico{--cc:#77da1b}.k-artistico{--cc:#77da1b}.c-entrada{color:#dab11b}.c-salida{color:#dab11b}.c-color{color:#dab11b}.c-composicion{color:#dab11b}.c-desenfoque{color:#dab11b}.c-distorsion{color:#dab11b}.c-general{color:#dab11b}.c-basicos{color:#dab11b}.c-patrones{color:#bdda1b}.c-texturas{color:#bdda1b}.c-generar{color:#bdda1b}.c-impreso{color:#77da1b}.c-pantalla{color:#77da1b}.c-textil{color:#77da1b}.c-analogico{color:#77da1b}.c-artistico{color:#77da1b}
+.k-entrada{--cc:#dab11b}.k-salida{--cc:#dab11b}.k-color{--cc:#dab11b}.k-composicion{--cc:#dab11b}.k-desenfoque{--cc:#dab11b}.k-distorsion{--cc:#dab11b}.k-general{--cc:#dab11b}.k-basicos{--cc:#dab11b}.k-formas{--cc:#bdda1b}.k-patrones{--cc:#bdda1b}.k-texturas{--cc:#bdda1b}.k-generar{--cc:#bdda1b}.k-impreso{--cc:#77da1b}.k-pantalla{--cc:#77da1b}.k-textil{--cc:#77da1b}.k-analogico{--cc:#77da1b}.k-artistico{--cc:#77da1b}.c-entrada{color:#dab11b}.c-salida{color:#dab11b}.c-color{color:#dab11b}.c-composicion{color:#dab11b}.c-desenfoque{color:#dab11b}.c-distorsion{color:#dab11b}.c-general{color:#dab11b}.c-basicos{color:#dab11b}.c-formas{color:#bdda1b}.c-patrones{color:#bdda1b}.c-texturas{color:#bdda1b}.c-generar{color:#bdda1b}.c-impreso{color:#77da1b}.c-pantalla{color:#77da1b}.c-textil{color:#77da1b}.c-analogico{color:#77da1b}.c-artistico{color:#77da1b}
 .lib-brand{display:flex;align-items:center;gap:10px;padding:10px 2px 20px;margin:0 0 12px;border-bottom:1px solid var(--line)}
 .lib-brand h1{font:600 19px/1 var(--f-display);letter-spacing:-.01em;margin:0}.lib-brand small{font:400 11px/1 var(--f-mono);color:var(--muted);letter-spacing:.04em}.lib-brand svg{flex:none}.lib-brand .logo{display:block;height:21px;width:auto}.lib-brand .mini-ic{display:none}.lib-brand .ezc-user{margin-left:auto}.app.libmini .lib-brand .ezc-user{display:none}.app.libmini .lib-brand .mini-ic{display:block}
 .libstrip{grid-area:strip;border:0;border-right:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}
@@ -261,7 +261,7 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .nh .tt{flex:1;min-width:0}
 .nh b{display:block;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nh i{display:block;font:normal 400 9.5px var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-.nh .cat-distorsion{color:#8fa8ff}.nh .cat-impreso{color:#e9a0c3}.nh .cat-pantalla{color:#8ad3df}.nh .cat-textil{color:#d8c27a}.nh .cat-analogico{color:#e0a27a}.nh .cat-general{color:#b9b3a6}.nh .cat-basicos{color:#9fd49a}.nh .cat-patrones{color:#b7a6ec}.nh .cat-texturas{color:#d4b48c}
+.nh .cat-distorsion{color:#8fa8ff}.nh .cat-impreso{color:#e9a0c3}.nh .cat-pantalla{color:#8ad3df}.nh .cat-textil{color:#d8c27a}.nh .cat-analogico{color:#e0a27a}.nh .cat-general{color:#b9b3a6}.nh .cat-basicos{color:#9fd49a}.nh .cat-formas{color:#bdda1b}.nh .cat-patrones{color:#b7a6ec}.nh .cat-texturas{color:#d4b48c}
 .nh .ib{width:22px;height:22px}
 .nh .ib svg{width:13px;height:13px}
 .eye{color:var(--yel)!important}
@@ -1180,6 +1180,12 @@ const NCATS=[['basicos','Básicos'],['patrones','Patrones'],['texturas','Textura
 const CATNAME=Object.fromEntries(NCATS);
 const CANVAS_PRESETS=[['Personalizado',0,0],['Cuadrado 1080×1080',1080,1080],['Vertical 4:5 · 1080×1350',1080,1350],['Historia 9:16 · 1080×1920',1080,1920],['Horizontal 16:9 · 1920×1080',1920,1080],['Miniatura de video · 1280×720',1280,720],['Banner 3:1 · 1500×500',1500,500],['Portada web · 1200×630',1200,630],['Foto 3:2 · 1800×1200',1800,1200],['Foto 4:3 · 1600×1200',1600,1200],['A4 a 300 ppp · 2480×3508',2480,3508]];
 const GFONTS=[['Inter','300;400;500;700;900'],['Roboto','300;400;500;700;900'],['Montserrat','300;400;500;700;900'],['Poppins','300;400;500;700;900'],['Rubik','300;400;500;700;900'],['Space Grotesk','300;400;500;700'],['Familjen Grotesk','400;500;700'],['Oswald','300;400;500;700'],['Bebas Neue',''],['Anton',''],['Archivo Black',''],['Bungee',''],['Black Ops One',''],['Playfair Display','400;500;700;900'],['Lora','400;500;700'],['Merriweather','300;400;700;900'],['Abril Fatface',''],['IBM Plex Mono','300;400;500;700'],['Space Mono','400;700'],['VT323',''],['Press Start 2P',''],['Permanent Marker',''],['Caveat','400;500;700'],['Pacifico',''],['Lobster','']];
+/* Formas básicas: figuras por SDF, centradas, blanco sobre negro (sirven como máscara). Posición, color, etc. se hacen con otros nodos. */
+const SHP_GLSL=`vec2 shpP(vec2 uv){return (uv-.5)*u_res/u_scale;}
+ float shpM(){return min(u_res.x,u_res.y)/u_scale;}
+ float shpStar(vec2 p,float r,float ri,float n){float an=PI/n;float bn=mod(atan(p.y,p.x)+an,2.*an)-an;vec2 q=length(p)*vec2(cos(bn),abs(sin(bn)));
+  vec2 a=vec2(r,0.),b=ri*vec2(cos(an),sin(an));vec2 e=b-a,w=q-a;float h=clamp(dot(w,e)/dot(e,e),0.,1.);float d=length(w-e*h);return (e.x*w.y-e.y*w.x)>0.?-d:d;}
+ vec4 shpOut(float d){float w=max(fwidth(d),1e-4)*.75;return vec4(vec3(1.-ss(-w,w,d)),1.);}`;
 const NT={
  image:{name:'Imagen',cat:'basicos',desc:'Carga una imagen a su tamaño original. Para escalarla o moverla usá Transformar; para combinarla, Mezclar',inputs:[],image:true,
   params:[],
@@ -1274,6 +1280,20 @@ const NT={
      vec4 c=tap(p+du*o.x+dv*o.y,lod);c.rgb=pow(c.rgb,vec3(2.2))*c.a;acc+=c*w;ws+=w;}}
    acc/=max(ws,1e-4);acc=max(acc,0.);return vec4(acc.a>1e-4?pow(acc.rgb/acc.a,vec3(1./2.2)):vec3(0.),clamp(acc.a,0.,1.));}`},
 
+ sh_prim:{name:'Primitivos',cat:'formas',desc:'Rectángulo o elipse (cuadrado y círculo con el mismo ancho y alto)',inputs:[],
+  params:[S('shape','Forma',['Rectángulo','Elipse']),R('w','Ancho',0,200,50,.1,'%'),R('h','Alto',0,200,50,.1,'%'),B('same','Mismo ancho y alto',1)],
+  glsl:SHP_GLSL+`vec4 node(vec2 uv){vec2 p=shpP(uv);float M=shpM();vec2 b=vec2(p_w,p_same>.5?p_w:p_h)*.005*M;b=max(b,vec2(1e-3));float d;
+   if(int(p_shape+.5)==0){vec2 q=abs(p)-b;d=length(max(q,0.))+min(max(q.x,q.y),0.);}
+   else{float k0=length(p/b),k1=length(p/(b*b));d=k0<1e-5?-min(b.x,b.y):k0*(k0-1.)/k1;}
+   return shpOut(d);}`},
+ sh_poly:{name:'Polígono',cat:'formas',desc:'Polígono regular de 3 a 24 lados',inputs:[],
+  params:[R('sides','Lados',3,24,6,1),R('size','Tamaño',0,200,50,.1,'%'),R('stretch','Proporción',.2,5,1,.01)],
+  glsl:SHP_GLSL+`vec4 node(vec2 uv){vec2 p=shpP(uv);float n=floor(p_sides+.5);float r=max(p_size*.005*shpM(),1e-3);float sx=sqrt(p_stretch);p=vec2(p.x/sx,p.y*sx);p=rot(p,-PI*.5);
+   float d=shpStar(p,r,r*cos(PI/n),n)*min(sx,1./sx);return shpOut(d);}`},
+ sh_star:{name:'Estrella',cat:'formas',desc:'Estrella con puntas y radio interior',inputs:[],
+  params:[R('points','Puntas',3,32,5,1),R('size','Tamaño',0,200,50,.1,'%'),R('inner','Radio interior',.05,1,.45,.01),R('round','Esquinas redondeadas',0,1,0,.01)],
+  glsl:SHP_GLSL+`vec4 node(vec2 uv){vec2 p=rot(shpP(uv),-PI*.5);float n=floor(p_points+.5);float r=max(p_size*.005*shpM(),1e-3);
+   float ri=r*p_inner;float rr=p_round*ri*.6;float k=max(r-rr*2.,r*.05)/r;float d=shpStar(p/k,r,ri,n)*k-rr;return shpOut(d);}`},
  p_stripes:{name:'Rayas',cat:'patrones',desc:'Franjas paralelas',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('thick','Grosor',.02,.98,.5,.01),C('c1','Color A','#1c1b19'),C('c2','Color B','#ece6d8')],
   glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;float d=abs(fract(q.x)-.5)*2.;float m=1.-ss(p_thick-aa*2.,p_thick+aa*2.,d);return vec4(mix(p_c2,p_c1,m),1.);}`},
  p_checker:{name:'Damero',cat:'patrones',desc:'Cuadros alternados',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),C('c1','Color A','#1c1b19'),C('c2','Color B','#ece6d8')],
@@ -1415,7 +1435,7 @@ FILTERS.forEach(f=>{NT[f.id]={name:f.name,cat:['posterize','threshold','chmixer'
   params:[R('_mix','Intensidad',0,1,1,.01)].concat(f.params)};});
 /* Reorganización de la biblioteca: por función y no por origen */
 const NGROUPS=[['Herramientas',[['entrada','Entrada'],['color','Ajustes'],['composicion','Composición'],['desenfoque','Efectos'],['distorsion','Transformar']]],
- ['Generar',[['patrones','Patrones'],['texturas','Texturas']]],
+ ['Generar',[['formas','Formas básicas'],['patrones','Patrones'],['texturas','Texturas']]],
  ['Estilos',[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['artistico','Artístico']]]];
 const RECAT={tunnel:'distorsion',lensdistort:'distorsion',duotone:'color',crossproc:'color',grain:'desenfoque',eyedrop:'entrada',opacity:'color',dropshadow:'desenfoque',outerglow:'desenfoque',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',
  blend:'composicion',expand:'desenfoque',lumamask:'composicion',channel:'composicion',merge:'composicion',edges:'desenfoque',transform:'distorsion',
@@ -1886,6 +1906,9 @@ const ICON={
 
 const DOTS='<g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1"/><circle cx="9" cy="4" r="1"/><circle cx="14" cy="6" r="1"/><circle cx="6" cy="9" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="13" cy="14.5" r="1"/></g>';
 const ICONS={
+sh_prim:'<rect x="2.5" y="5" width="8" height="8" rx="1"/><circle cx="13" cy="11" r="4.5"/>',
+sh_poly:'<path d="M10 2.5l7.1 5.2-2.7 8.3H5.6L2.9 7.7z"/>',
+sh_star:'<path d="M10 2.5l2.2 4.8 5.2.6-3.9 3.5 1.1 5.1L10 13.9l-4.6 2.6 1.1-5.1-3.9-3.5 5.2-.6z"/>',
 palette:'<circle cx="10" cy="10" r="7"/><circle cx="10" cy="5.6" r="1.3"/><circle cx="14" cy="8.6" r="1.3"/><circle cx="12.6" cy="13.4" r="1.3"/><circle cx="7.4" cy="13.4" r="1.3"/><circle cx="6" cy="8.6" r="1.3"/>',
 canvas:'<path d="M5.5 2.5v12h12"/><path d="M2.5 5.5h12v12"/>',
 opacity:'<circle cx="10" cy="10" r="7"/><path d="M10 3v14"/><path d="M10 5h3M10 8h5M10 11h5M10 14h3" stroke-opacity=".55"/>',
