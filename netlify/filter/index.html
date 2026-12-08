@@ -1394,6 +1394,19 @@ const NT={
  alpha:{name:'Alfa',cat:'composicion',desc:'Recorta la imagen con una máscara: blanco queda, negro se vuelve transparente y los grises quedan semitransparentes. Cualquier nodo sirve de máscara (se usa su luz). Exportá en PNG para conservar la transparencia',inputs:[{k:'in',l:'Imagen'},{k:'mask',l:'Máscara',mask:1}],
   params:[B('inv','Invertir')],
   glsl:`vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec4 c=texture(u_t0,uv);if(u_has1==0)return c;float k=luma(texture(u_t1,uv).rgb);if(p_inv>.5)k=1.-k;return vec4(c.rgb,c.a*clamp(k,0.,1.));}`},
+ chromakey:{name:'Croma',cat:'composicion',desc:'Vuelve transparente un color elegido (o su tono, o su luz). Tolerancia: qué tan lejos del color también se quita. Suavizado 0 = bordes duros, píxel exacto (pixel art); 1 a 3 = bordes cada vez más suaves. Invertir deja solo ese color. Con Salida Máscara da blanco y negro para usarlo en la Máscara de otros nodos',inputs:[{k:'in',l:'Entrada'}],
+  params:[C('key','Color','#00b140'),S('mode','Comparar',['Color','Tono','Luz (valor)']),R('tol','Tolerancia',0,1,.15,.01),R('soft','Suavizado',0,3,1,1),B('inv','Invertir'),S('out','Salida',['Recorte','Máscara'])],
+  glsl:`vec3 ckHsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}
+  float ckDist(vec3 c){int m=int(p_mode+.5);
+   if(m==1){vec3 a=ckHsv(c),b=ckHsv(p_key);float dh=abs(a.x-b.x);dh=min(dh,1.-dh)*2.;return mix(1.,dh,smoothstep(.04,.15,a.y));}
+   if(m==2)return abs(luma(c)-luma(p_key));
+   return length(c-p_key)*.57735;}
+  float ckMatte(vec2 uv){float d=ckDist(texture(u_t0,uv).rgb);float s=floor(p_soft+.5);
+   if(s<.5)return d<=p_tol+.003?1.:0.;
+   float w=s==1.?.04:s==2.?.1:.2;return 1.-smoothstep(p_tol,p_tol+w,d);}
+  vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec4 c=texture(u_t0,uv);int s=int(p_soft+.5);float m;
+   if(s<2)m=ckMatte(uv);else{int r=s-1;vec2 px=u_scale/u_res;float a=0.,n=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){if(abs(x)>r||abs(y)>r)continue;a+=ckMatte(uv+vec2(float(x),float(y))*px);n+=1.;}m=a/n;}
+   float k=p_inv>.5?m:1.-m;if(p_out>.5)return vec4(vec3(k),1.);return vec4(c.rgb,c.a*k);}`},
  eyedrop:{name:'Cuentagotas',cat:'basicos',desc:'Guarda hasta 10 colores (cuadro, hexadecimal o tomados de la pantalla). Conectá cada color a los parámetros de color de otros nodos',inputs:[],noOut:true,swatch:true,
   params:[Object.assign(R('count','Colores',1,10,1,1),{hid:1}),...[0,1,2,3,4,5,6,7,8,9].map(i=>Object.assign(C('c'+i,'Color '+(i+1),['#e2508f','#4fc3d3','#f6c945','#6bdc7b','#8f7bff','#1c1b19','#f4efe4','#ff8a3d','#3a2bd6','#9b6b4a'][i]),{hid:1}))],
   glsl:`vec4 node(vec2 uv){int n=int(p_count+.5);int i=min(int(uv.x*float(n)),n-1);vec3 c=i==0?p_c0:i==1?p_c1:i==2?p_c2:i==3?p_c3:i==4?p_c4:i==5?p_c5:i==6?p_c6:i==7?p_c7:i==8?p_c8:p_c9;return vec4(c,1.);}`},
@@ -2018,6 +2031,7 @@ sh_star:'<path d="M10 2.5l2.2 4.8 5.2.6-3.9 3.5 1.1 5.1L10 13.9l-4.6 2.6 1.1-5.1
 palette:'<circle cx="10" cy="10" r="7"/><circle cx="10" cy="5.6" r="1.3"/><circle cx="14" cy="8.6" r="1.3"/><circle cx="12.6" cy="13.4" r="1.3"/><circle cx="7.4" cy="13.4" r="1.3"/><circle cx="6" cy="8.6" r="1.3"/>',
 canvas:'<path d="M5.5 2.5v12h12"/><path d="M2.5 5.5h12v12"/>',
 alpha:'<g fill="currentColor" stroke="none" fill-opacity=".45"><rect x="3" y="3" width="3.5" height="3.5"/><rect x="10" y="3" width="3.5" height="3.5"/><rect x="6.5" y="6.5" width="3.5" height="3.5"/><rect x="3" y="10" width="3.5" height="3.5"/><rect x="6.5" y="13.5" width="3.5" height="3.5"/></g><rect x="3" y="3" width="14" height="14" rx="1.5" stroke-opacity=".45"/><circle cx="12.5" cy="12.5" r="4.5" fill="currentColor"/>',
+chromakey:'<g fill="currentColor" stroke="none" fill-opacity=".45"><rect x="3" y="11" width="3" height="3"/><rect x="9" y="11" width="3" height="3"/><rect x="6" y="14" width="3" height="3"/><rect x="12" y="14" width="3" height="3"/></g><path d="M10 2.5c2.6 3 4.2 5.2 4.2 7.2a4.2 4.2 0 0 1-8.4 0c0-2 1.6-4.2 4.2-7.2z" fill="currentColor"/>',
 opacity:'<circle cx="10" cy="10" r="7"/><path d="M10 3v14"/><path d="M10 5h3M10 8h5M10 11h5M10 14h3" stroke-opacity=".55"/>',
 dropshadow:'<rect x="3" y="3" width="10" height="10" rx="1.5"/><path d="M15.5 6.5v9h-9" stroke-opacity=".55" stroke-width="2.2"/>',
 outerglow:'<circle cx="10" cy="10" r="3.5"/><circle cx="10" cy="10" r="6.8" stroke-opacity=".45" stroke-dasharray="1.6 1.6"/>',
