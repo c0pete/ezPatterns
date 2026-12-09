@@ -1437,7 +1437,7 @@ const NT={
  expand:{name:'Expandir / Contraer',cat:'composicion',desc:'Agranda o achica zonas de la imagen: el contorno de un PNG transparente (alfa), lo claro sobre lo oscuro (luminancia), cada canal por separado o un color elegido. Negativo contrae',inputs:[{k:'in',l:'Entrada'}],custom:'expand',
   params:[S('mode','Actúa sobre',['Alfa (contorno)','Luminancia','Por canal','Color elegido']),R('amt','Expandir',-100,300,8,.5,'px'),
    Object.assign(S('fill','Relleno',['Color','Colores del borde (sangrado)']),{show:P=>+P.mode===0}),Object.assign(C('color','Color','#ffffff'),{show:P=>+P.mode===0&&+P.fill===0}),
-   Object.assign(S('shape','Forma',['Redonda','Cuadrada']),{show:P=>+P.mode>0}),
+   Object.assign(S('ch','Canales',['RGB','R','G','B','RG','GB','BR']),{show:P=>+P.mode===2}),Object.assign(S('shape','Forma',['Redonda','Cuadrada']),{show:P=>+P.mode>0}),
    Object.assign(C('key','Color que crece','#ffffff'),{show:P=>+P.mode===3}),Object.assign(R('tol','Tolerancia',0,1,.15,.01),{show:P=>+P.mode===3})],
   onParam(P,k){return k==='fill'||k==='mode';}},
  canvas:{name:'Recortar',cat:'basicos',desc:'Fija el tamaño en píxeles de lo que sigue después. Lo que entra queda centrado a tamaño real: lo que sobra se recorta y lo que falta se rellena con el fondo',inputs:[{k:'in',l:'Entrada'}],
@@ -1744,7 +1744,7 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texture(u_tex,v_uv);float e=p_
 let morphProg=null;
 function morphNode(T,P,inT,out,W,H,scale){
   if(!morphProg)morphProg=program(HEAD+`
-uniform float u_r;uniform int u_mode;uniform int u_sq;uniform int u_grow;uniform vec3 u_key;uniform float u_tol;
+uniform float u_r;uniform int u_mode;uniform vec3 u_ch;uniform int u_sq;uniform int u_grow;uniform vec3 u_key;uniform float u_tol;
 float K(vec4 c){if(u_mode==3){vec3 d=abs(c.rgb-u_key);float m=1.-smoothstep(u_tol,u_tol+.04,max(d.r,max(d.g,d.b)));return m*c.a;}return luma(c.rgb)*c.a;}
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);ivec2 sz=textureSize(u_tex,0);vec4 best=texelFetch(u_tex,q,0);float bk=K(best);vec4 acc=best;
  int ri=int(ceil(u_r));float r2=u_r*u_r+.01;
@@ -1752,9 +1752,9 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);ivec2 sz=textureSize(u_tex,0);vec4 be
   vec4 c=texelFetch(u_tex,clamp(q+ivec2(x,y),ivec2(0),sz-1),0);
   if(u_mode==2){acc=u_grow==1?max(acc,c):min(acc,c);}
   else{float k=K(c);if(u_grow==1?k>bk:k<bk){bk=k;best=c;}}}
- o=u_mode==2?acc:best;}`);
+ vec4 I=texelFetch(u_tex,q,0);o=u_mode==2?vec4(mix(I.rgb,acc.rgb,u_ch),I.a):best;}`);
   const pr=morphProg;gl.useProgram(pr.p);const mode=+P.mode,e=+P.amt*scale;let left=Math.abs(e);
-  gl.uniform1i(pr.U('u_mode'),mode);gl.uniform1i(pr.U('u_sq'),+P.shape===1?1:0);gl.uniform1i(pr.U('u_grow'),e>=0?1:0);gl.uniform3fv(pr.U('u_key'),hex(P.key||'#ffffff'));gl.uniform1f(pr.U('u_tol'),+P.tol||0);
+  gl.uniform1i(pr.U('u_mode'),mode);gl.uniform3fv(pr.U('u_ch'),[[1,1,1],[1,0,0],[0,1,0],[0,0,1],[1,1,0],[0,1,1],[1,0,1]][+P.ch||0]);gl.uniform1i(pr.U('u_sq'),+P.shape===1?1:0);gl.uniform1i(pr.U('u_grow'),e>=0?1:0);gl.uniform3fv(pr.U('u_key'),hex(P.key||'#ffffff'));gl.uniform1f(pr.U('u_tol'),+P.tol||0);
   if(left<.5){bindUnits([inT]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
   /* radios parejos por pasada (p. ej. 10 = 3.33+3.33+3.33) para que el disco quede redondo */
   const n=Math.ceil(left/4),rp=left/n;let src=inT,a=null,b=null;
