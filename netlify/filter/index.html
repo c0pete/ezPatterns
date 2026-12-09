@@ -337,7 +337,15 @@ input.txin{min-height:0;height:28px;grid-column:1!important;resize:none}.prm.ful
 .txin{grid-column:1/-1;width:100%;resize:vertical;min-height:40px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:5px 7px;font:13px var(--f-body);color:var(--fg)}
 .prm select{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:2px 4px;font-size:12px;max-width:128px}
 .prm input[type=color]{width:40px;height:22px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:1px;cursor:pointer}
-.prm input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent)}
+.prm input[type=checkbox]{flex:none}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:28px;height:16px;margin:0;border-radius:8px;background:#45433d;border:1px solid #57544c;cursor:pointer;transition:background .15s,border-color .15s;vertical-align:middle}
+input[type=checkbox]::before{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#cfcabe;transition:transform .15s,background .15s;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:checked::before{transform:translateX(12px);background:var(--accent-ink)}
+input[type=checkbox]:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:2px}
+input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
+.pico{display:inline-grid;place-items:center;width:12px;height:12px;color:#77736a;flex:none;transition:color .12s}.pico svg{width:11px;height:11px}.pico.txt{font:500 10px var(--f-mono);width:auto}
+.pin:hover .pico,.pout:hover .pico{color:#cfcabe}
 .prm.strong label{color:var(--fg)}
 .imgrow{display:flex;gap:6px;align-items:center;padding-top:6px}
 .imgrow .nm{flex:1;min-width:0;font:400 11px var(--f-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2029,6 +2037,21 @@ const ICON={
   eye:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>'
 };
 
+/* Íconos de los puertos (el nombre queda en el tooltip) */
+const PSVG=b=>'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+b+'</svg>';
+const PCH=c=>'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="'+c+'" fill-opacity=".75"/></svg>';
+const PORTICON={
+  img:PSVG('<path d="M7 3h5.5A1.5 1.5 0 0 1 14 4.5v7a1.5 1.5 0 0 1-1.5 1.5H7"/><path d="M2 8h7M6.5 5.5 9 8l-2.5 2.5"/>'),
+  out:PSVG('<path d="M9 3H3.5A1.5 1.5 0 0 0 2 4.5v7A1.5 1.5 0 0 0 3.5 13H9"/><path d="M7 8h7M11.5 5.5 14 8l-2.5 2.5"/>'),
+  mask:PSVG('<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/>'),
+  back:PSVG('<rect x="5.5" y="5.5" width="8" height="8" rx="1"/><rect x="2.5" y="2.5" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".55" stroke="none"/>'),
+  front:PSVG('<rect x="2.5" y="2.5" width="8" height="8" rx="1"/><rect x="5.5" y="5.5" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".55"/>'),
+  layer:PSVG('<path d="M8 2.5 14 5.5 8 8.5 2 5.5z"/><path d="M2 8.5l6 3 6-3" stroke-opacity=".6"/><path d="M2 11.2l6 3 6-3" stroke-opacity=".35"/>'),
+  map:PSVG('<path d="M2 5c2-2 4 2 6 0s4-2 6 0M2 8.5c2-2 4 2 6 0s4-2 6 0M2 12c2-2 4 2 6 0s4-2 6 0"/>'),
+  r:PCH('#ff5a5a'),g:PCH('#4bd16a'),b:PCH('#3fb8ff')
+};
+const PORTBYLABEL={Entrada:'img',Imagen:'img',Salida:'out','Máscara':'mask',Fondo:'back',Base:'back',Frente:'front',Capa:'layer',Mapa:'map',Rojo:'r',Verde:'g',Azul:'b'};
+function portIcon(l){const k=PORTBYLABEL[l];if(!l)return document.createTextNode('');if(!k)return el('span','pico txt',l);const s=el('span','pico');s.innerHTML=PORTICON[k];s.setAttribute('aria-label',l);return s;}
 const DOTS='<g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1"/><circle cx="9" cy="4" r="1"/><circle cx="14" cy="6" r="1"/><circle cx="6" cy="9" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="13" cy="14.5" r="1"/></g>';
 const ICONS={
 sh_prim:'<rect x="2.5" y="5" width="8" height="8" rx="1"/><circle cx="13" cy="11" r="4.5"/>',
@@ -2183,9 +2206,9 @@ function makeNode(n){
   h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;startNodeDrag(e,n,d);});
   d.appendChild(h);
   const ports=el('div','ports');const pins=el('div','pins');
-  (T.pinOrder?T.pinOrder.map(i=>T.inputs[i]):T.inputs).forEach(inp=>{const p=el('div','pin'+(inp.mask?' mask':'')+(inp.gray?' gray':inp.rgb?' rgb':'')+(edgeInto(n.uid,inp.k)?' on':''));p.dataset.port=inp.k;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=inp.k;dot.dataset.dir='in';p.append(dot,document.createTextNode(inp.l));pins.appendChild(p);});
+  (T.pinOrder?T.pinOrder.map(i=>T.inputs[i]):T.inputs).forEach(inp=>{const p=el('div','pin'+(inp.mask?' mask':'')+(inp.gray?' gray':inp.rgb?' rgb':'')+(edgeInto(n.uid,inp.k)?' on':''));p.dataset.port=inp.k;if(inp.l)p.title=inp.l;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=inp.k;dot.dataset.dir='in';p.append(dot,portIcon(inp.l));pins.appendChild(p);});
   ports.appendChild(pins);
-  if(!T.noOut){const po=el('div','pout');const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(document.createTextNode('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
+  if(!T.noOut){const po=el('div','pout');po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
   d.appendChild(ports);
   const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette)d.appendChild(th);
   const err=el('div','nerr');err.hidden=true;d.appendChild(err);
@@ -2492,7 +2515,7 @@ function paramCtl(p,n){
     if(n.type!=='eyedrop'){w.classList.add('pc');w.dataset.port='p:'+p.k;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='p:'+p.k;dot.dataset.dir='in';dot.title='Conectá acá un color de un Cuentagotas';w.prepend(dot);
       if(isLinked(n.uid,p.k)){w.classList.add('lk');inp.disabled=true;inp.title='Viene del Cuentagotas. Desconectá el cable para elegirlo a mano';}}}
   else if(p.t==='s'){inp=el('select');p.opts.forEach((o,i)=>{const op=el('option',null,o);op.value=i;inp.appendChild(op);});inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
-  else{inp=el('input');inp.type='checkbox';inp.checked=!!+n.params[p.k];inp.onchange=()=>{n.params[p.k]=inp.checked?1:0;paramHook(n,p);scheduleRender();pushHistory();};w.appendChild(inp);}
+  else{inp=el('input');inp.type='checkbox';inp.setAttribute('role','switch');inp.checked=!!+n.params[p.k];inp.onchange=()=>{n.params[p.k]=inp.checked?1:0;paramHook(n,p);scheduleRender();pushHistory();};w.appendChild(inp);}
   inp.id=id;inp.addEventListener('pointerdown',stop);
   return w;
 }
@@ -2768,7 +2791,7 @@ function makeGroupBox(g){const {ins,outs}=grpPorts(g);const ms=members(g);
   ins.forEach(p=>{const pe=el('div','pin'+(p.inp.mask?' mask':'')+(p.inp.gray?' gray':p.inp.rgb?' rgb':'')+(edgeInto(p.uid,p.port)?' on':''));pe.dataset.port=p.port;pe.dataset.uid=p.uid;
     const dot=el('span','dot');dot.dataset.uid=p.uid;dot.dataset.port=p.port;dot.dataset.dir='in';const lb=nodeLabel(p.n)+(NT[p.n.type].inputs[0]!==p.inp?' · '+p.inp.l:'');
     pe.title=lb;pe.append(dot,el('span','gpl',lb));pins.appendChild(pe);});
-  const pouts=el('div','pouts');outs.forEach(p=>{const po=el('div','pout');const dot=el('span','dot');dot.dataset.uid=p.uid;dot.dataset.dir='out';const lb=outs.length>1?nodeLabel(p.n):'Salida';po.title=nodeLabel(p.n);po.append(el('span','gpl',lb),dot);pouts.appendChild(po);});
+  const pouts=el('div','pouts');outs.forEach(p=>{const po=el('div','pout');const dot=el('span','dot');dot.dataset.uid=p.uid;dot.dataset.dir='out';const lb=outs.length>1?nodeLabel(p.n):'Salida';po.title=outs.length>1?nodeLabel(p.n):'Salida';po.append(outs.length>1?el('span','gpl',lb):portIcon('Salida'),dot);pouts.appendChild(po);});
   ports.append(pins,pouts);d.appendChild(ports);
   const main=grpMain(g);if(main!=null){d.dataset.tu=main;const th=el('canvas','thumb');th.width=208;th.height=138;d.appendChild(th);}
   d.addEventListener('pointerdown',e=>selectGroup(e,g),true);
