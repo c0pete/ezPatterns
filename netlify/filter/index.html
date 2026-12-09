@@ -2058,7 +2058,10 @@ const PORTICON={
 const PORTBYLABEL={Entrada:'img',Imagen:'img',Salida:'out','Máscara':'mask',Fondo:'back',Base:'back',Frente:'front',Capa:'layer',Mapa:'map',Rojo:'r',Verde:'g',Azul:'b'};
 function portIcon(l){if(!l)return document.createTextNode('');const k=PORTBYLABEL[l];if(!k)return el('span','ptx',l);const w=el('span','plab'),s=el('span','pico');s.innerHTML=PORTICON[k];s.setAttribute('aria-hidden','true');const t=el('span','ptx',l);w.append(s,t);return w;}
 /* texto pixel de los puertos: corre cada etiqueta lo que le falte para caer en píxel entero de pantalla */
-let pxSnapQ=0;function snapPxText(){if(pxSnapQ)return;pxSnapQ=requestAnimationFrame(()=>{pxSnapQ=0;const d=window.devicePixelRatio||1,z=view.z;world.querySelectorAll('.ptx').forEach(t=>{const ox=+t.dataset.sx||0,oy=+t.dataset.sy||0,r=t.getBoundingClientRect();const fx=r.left-Math.round(r.left*d)/d,fy=r.top-Math.round(r.top*d)/d;const nx=ox-fx/z,ny=oy-fy/z;t.dataset.sx=nx;t.dataset.sy=ny;t.style.translate=nx+'px '+ny+'px';});});}
+let pxSnapQ=0;function snapPxText(){if(pxSnapQ)return;pxSnapQ=requestAnimationFrame(()=>{pxSnapQ=0;const d=window.devicePixelRatio||1,z=view.z,ts=[...world.querySelectorAll('.ptx')];
+  /* sin acumular: se mide la posición sin corrimiento y se corre desde cero */
+  ts.forEach(t=>t.style.translate='');const rs=ts.map(t=>t.getBoundingClientRect());
+  ts.forEach((t,i)=>{const r=rs[i],fx=r.left-Math.round(r.left*d)/d,fy=r.top-Math.round(r.top*d)/d;if(fx||fy)t.style.translate=(-fx/z)+'px '+(-fy/z)+'px';});});}
 const DOTS='<g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1"/><circle cx="9" cy="4" r="1"/><circle cx="14" cy="6" r="1"/><circle cx="6" cy="9" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="13" cy="14.5" r="1"/></g>';
 const ICONS={
 sh_prim:'<rect x="2.5" y="5" width="8" height="8" rx="1"/><circle cx="13" cy="11" r="4.5"/>',
