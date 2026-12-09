@@ -1051,6 +1051,35 @@ const FILTERS=[
   float s=2.*t-1.,cd=p_chroma*.22*f;vec3 hl=vec3(1.,.95,.86)*(exp(-pow((s+.45+vec3(cd,0.,-cd))*7.,vec3(2.)))*.55+exp(-pow((s-.8+vec3(-cd,0.,cd))*14.,vec3(2.)))*.25);float ed=ss(.75,1.,abs(s));
   col=col*(1.+(h-.5)*.18*p_shine*f)+hl*p_shine*(.4+.6*f)*(.6+.4*luma(col));
   col*=1.-ed*.22*p_shine;return vec4(clamp(col,0.,1.),1.);}`},
+{id:'bokeh',cat:'analogico',name:'Bokeh',desc:'Desenfoque de lente: las luces se abren en discos con la forma del diafragma. La entrada Profundidad es un mapa: blanco desenfocado, negro nítido',passes:2,ownAlpha:true,ownMix:true,
+ params:[R('size','Tamaño del disco',0,200,28,.5,'px'),S('shape','Forma del diafragma',['Redondo','Hexágono','Pentágono','Octógono','Triángulo','Estrella','Corazón']),Object.assign(R('rot','Rotación',0,360,0,1,'°'),{show:P=>+P.shape>0}),
+  R('thr','Umbral de luces',0,1,.75,.01),R('boost','Brillo de las luces',0,1,.6,.01),R('ring','Borde del disco',0,1,.25,.01),R('fringe','Borde de color',0,1,.2,.01),
+  S('focus','Zona nítida',['Ninguna','Centro','Franja horizontal']),Object.assign(R('fsize','Tamaño de la zona nítida',0,1,.3,.01),{show:P=>+P.focus>0}),Object.assign(R('fy','Altura de la zona nítida',0,1,.5,.01),{show:P=>+P.focus>0})],
+ glsl:`vec2 ASP(){return vec2(u_res.x/u_res.y,1.);}
+ float bkW(vec3 c){float l=max(c.r,max(c.g,c.b));float h=ss(p_thr-.08,min(p_thr+.12,1.001),l);return 1.+h*(exp2(p_boost*10.)-1.);}
+ float bkS(float a,float n,float ri){float s=PI/n;float b=mod(a,2.*s);if(b>s)b=2.*s-b;vec2 P=vec2(1.,0.),D=ri*vec2(cos(s),sin(s))-P,d=vec2(cos(b),sin(b));return D.y/(d.x*D.y-d.y*D.x);}
+ /* o: punto en el cuadrado [-1,1]; devuelve (distancia al borde, radio relativo 0 centro .. 1 borde) */
+ vec2 bkD(vec2 o){o=rot(o,radians(p_rot));int m=int(p_shape+.5);
+  if(m==0){float l=length(o);return vec2(l-1.,l);}
+  if(m==6){vec2 q=o*2.32-vec2(0.,1.68);float l=length(q);vec2 d=q/max(l,1e-4);float s=d.y,rh=2.-2.*s+s*sqrt(abs(d.x))/(s+1.4);return vec2((l-rh)/2.32,l/rh);}
+  float n=m==1?6.:m==2?5.:m==3?8.:m==4?3.:5.;float l=length(o),rr=bkS(atan(o.y,o.x)-PI*.5,n,m==5?.42:cos(PI/n));return vec2((l-rr)*.8,l/rr);}
+ float bkF(vec2 uv){float m=1.;int f=int(p_focus+.5);vec2 d=(uv-vec2(.5,p_fy))*ASP();float z=p_fsize*.5;
+  if(f==1)m=ss(z,z+.25,length(d));else if(f==2)m=ss(z*.6,z*.6+.2,abs(d.y));
+  if(u_hasMask==1)m*=mluma(texture(u_mask,uv));return m;}
+ vec4 fx(vec2 uv){float r=p_size*u_scale*bkF(uv);
+  if(u_pass==0){if(r<.75)return T(uv);float s0=r*.13;vec3 acc=vec3(0.);float ws=0.,aa=0.;
+   for(int i=0;i<16;i++){float t=float(i)*2.39996;vec4 c=T(uv+vec2(cos(t),sin(t))*sqrt((float(i)+.5)/16.)*s0/u_res);float w=bkW(c.rgb)*c.a;acc+=c.rgb*w;ws+=w;aa+=c.a;}
+   return vec4(ws>0.?acc/ws:vec3(0.),aa/16.);}
+  vec4 I=texture(u_in,uv);if(r<.75)return I;
+  float cf=p_fringe*.14;vec3 acc=vec3(0.),ws=vec3(0.);float aa=0.,ks=0.;vec2 P=uv*u_res;vec2 j=vec2(hash(P),hash(P+17.3))-.5;
+  for(int y=0;y<16;y++)for(int x=0;x<16;x++){vec2 o=(vec2(float(x),float(y))+.5+j)/8.-1.;vec2 dd=bkD(-o);
+   float k=clamp(.5-dd.x*4.,0.,1.);if(k<=0.)continue;k*=max(1.+p_ring*(3.2*pow(min(dd.y,1.),6.)-.7),.05);
+   vec2 q=o*r/u_res;vec4 c=T(uv+q);float w=bkW(c.rgb)*c.a*k;
+   if(cf>.001){vec4 cr=T(uv+q*(1.+cf)),cb=T(uv+q*(1.-cf));float wr=bkW(cr.rgb)*cr.a*k,wb=bkW(cb.rgb)*cb.a*k;
+    acc+=vec3(cr.r*wr,c.g*w,cb.b*wb);ws+=vec3(wr,w,wb);}
+   else{acc+=c.rgb*w;ws+=vec3(w);}
+   aa+=c.a*k;ks+=k;}
+  vec4 B=vec4(acc/max(ws,vec3(1e-5)),aa/max(ks,1e-5));return mix(I,B,u_mix);}`},
 {id:'shear',cat:'distorsion',name:'Cizalla',desc:'Inclina la imagen en horizontal o vertical',
  params:[R('sx','Horizontal',-2,2,.3,.01),R('sy','Vertical',-2,2,0,.01),...CEN(),EDGE()],
  glsl:`${DEDGE}
@@ -1485,6 +1514,7 @@ const OUT_FMT=['PNG','JPG','WebP','TGA','Lote PSD','Lote ZIP'],OUT_MAX=32;
 Object.assign(NT.output,{desc:'Lo que se ve y se exporta. Exportar guarda en el formato elegido acá',params:[S('fmt','Formato',OUT_FMT,0)],onParam:()=>true});
 FILTERS.forEach(f=>{NT[f.id]={name:f.name,cat:['posterize','threshold','chmixer','selective','recolor'].includes(f.id)?'basicos':f.cat,desc:f.desc,filter:f,inputs:[{k:'in',l:'Entrada'},{k:'mask',l:'Máscara',mask:1}],
   params:[R('_mix','Intensidad',0,1,1,.01)].concat(f.params)};});
+NT.bokeh.inputs[1].l='Profundidad';
 /* Reorganización de la biblioteca: por función y no por origen */
 const NGROUPS=[['Herramientas',[['entrada','Entrada'],['color','Ajustes'],['composicion','Composición'],['desenfoque','Efectos'],['distorsion','Transformar']]],
  ['Generar',[['formas','Formas básicas'],['patrones','Patrones'],['texturas','Texturas']]],
@@ -1564,7 +1594,7 @@ function program(fs){const p=gl.createProgram();gl.attachShader(p,vsObj);gl.atta
   const cache=new Map();const U=n=>{if(!cache.has(n))cache.set(n,gl.getUniformLocation(p,n));return cache.get(n);};
   gl.useProgram(p);UNITS.forEach(([n,u])=>{const l=U(n);if(l)gl.uniform1i(l,u);});return{p,U};}
 const decl=ps=>ps.filter(p=>p.k[0]!=='_'&&p.t!=='x').map(p=>p.t==='c'?`uniform vec3 p_${p.k};`:`uniform float p_${p.k};`).join('\n');
-function filterProg(f){if(!f._prog)f._prog=program(HEAD.replace('\n','\n'+(f.ownAlpha?'#define OWN_A\n':'')+(/\b(sampE|WQ)\(/.test(f.glsl)?'#define WARP_MIX\n':''))+decl(f.params)+'\n'+(f.uniforms||'')+'\n'+f.glsl+FMAIN);return f._prog;}
+function filterProg(f){if(!f._prog)f._prog=program(HEAD.replace('\n','\n'+(f.ownAlpha?'#define OWN_A\n':'')+(f.ownMix||/\b(sampE|WQ)\(/.test(f.glsl)?'#define WARP_MIX\n':''))+decl(f.params)+'\n'+(f.uniforms||'')+'\n'+f.glsl+FMAIN);return f._prog;}
 let placeProg=null;
 /* Copia una textura centrada a escala 1:1 en otra de distinto tamaño (lo que sobra queda transparente) */
 function placeInto(src,dst){if(!placeProg)placeProg=program(`#version 300 es
@@ -2061,7 +2091,7 @@ const PORTICON={
   map:PSVG('<path d="M2 5c2-2 4 2 6 0s4-2 6 0M2 8.5c2-2 4 2 6 0s4-2 6 0M2 12c2-2 4 2 6 0s4-2 6 0"/>'),
   r:PCH('#ff5a5a'),g:PCH('#4bd16a'),b:PCH('#3fb8ff')
 };
-const PORTBYLABEL={Entrada:'img',Imagen:'img',Salida:'out','Máscara':'mask',Fondo:'back',Base:'back',Frente:'front',Capa:'layer',Mapa:'map',Rojo:'r',Verde:'g',Azul:'b'};
+const PORTBYLABEL={Entrada:'img',Imagen:'img',Salida:'out','Máscara':'mask',Fondo:'back',Base:'back',Frente:'front',Capa:'layer',Mapa:'map',Rojo:'r',Verde:'g',Azul:'b',Profundidad:'mask'};
 function portIcon(l){if(!l)return document.createTextNode('');const k=PORTBYLABEL[l];if(!k)return el('span','ptx',l);const w=el('span','plab'),s=el('span','pico');s.innerHTML=PORTICON[k];s.setAttribute('aria-hidden','true');const t=el('span','ptx',l);w.append(s,t);return w;}
 const DOTS='<g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1"/><circle cx="9" cy="4" r="1"/><circle cx="14" cy="6" r="1"/><circle cx="6" cy="9" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="13" cy="14.5" r="1"/></g>';
 const ICONS={
@@ -2115,6 +2145,7 @@ ripple:'<circle cx="10" cy="10" r="1.5" fill="currentColor"/><circle cx="10" cy=
 wave:'<path d="M2.5 10c1.9-4 3.8-4 5.6 0s3.8 4 5.6 0 2.5-3 3.8-2"/>',
 turbulence:'<path d="M3 6c2-2 4 1 6-1s4-1 5 1 3 0 3 0M3 11c3 1 4-2 7 0s3 2 7-1M3 16c2-2 5 1 7-1s4 0 7-1"/>',
 lensdistort:'<rect x="3" y="3" width="14" height="14" rx="1.5" stroke-opacity=".45"/><path d="M7 3.5c-1.6 4-1.6 9 0 13M13 3.5c1.6 4 1.6 9 0 13M3.5 7c4-1.6 9-1.6 13 0M3.5 13c4 1.6 9 1.6 13 0"/>',
+bokeh:'<circle cx="6.5" cy="7" r="3.5" fill="currentColor" fill-opacity=".35"/><circle cx="6.5" cy="7" r="3.5"/><path d="M13.5 7.2l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/><circle cx="9" cy="15" r="2.3" stroke-opacity=".55"/>',
 fluted:'<rect x="3" y="3" width="14" height="14" rx="1.5" stroke-opacity=".45"/><path d="M6.5 3.5v13M10 3.5v13M13.5 3.5v13"/><path d="M5 5v4M8.5 6v6M12 5v3" stroke-opacity=".5"/>',
 tunnel:'<rect x="8" y="8" width="4" height="4"/><path d="M8 8 3 3M12 8l5-5M8 12l-5 5M12 12l5 5M10 8V3M10 12v5M8 10H3M12 10h5" stroke-opacity=".6"/>',
 kaleido:'<path d="M10 2.5v15M3.5 6.2l13 7.6M3.5 13.8l13-7.6"/><path d="M10 6l1.5 2.5h-3z" fill="currentColor"/>',
