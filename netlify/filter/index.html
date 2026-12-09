@@ -7,7 +7,7 @@
 <link rel="canonical" href="https://ezpatterns.app/filter/">
 <link rel="icon" href="/lib/logos/favicon-filter.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Familjen+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Familjen+Grotesk:wght@500;600;700&family=Silkscreen&display=swap">
 <style>
 /* Layout: biblioteca a la izquierda · mapa de nodos y vista previa en un panel dividido y redimensionable. Tema oscuro neutro a propósito, para no teñir la lectura del color. */
 :root{
@@ -16,6 +16,7 @@
   --stage:#0f0f0e;--graph:#121211;--grid:#1d1c1a;--gmin:#1b1a18;--gmaj:#272520;--node:#22211e;--node-h:#2b2a26;--wire:#8f8a7e;
   --f-display:"Familjen Grotesk","IBM Plex Sans",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-pixel:"Silkscreen",var(--f-mono);--px-size:8px; /* fuente pixel de los puertos: solo en su tamaño nativo (o múltiplos) */
   --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
   color-scheme:dark;
 }
@@ -344,7 +345,7 @@ input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)
 input[type=checkbox]:checked::before{transform:translateX(12px);background:var(--accent-ink)}
 input[type=checkbox]:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:2px}
 input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
-.pico{display:inline-grid;place-items:center;width:12px;height:12px;color:#77736a;flex:none;transition:color .12s}.pico svg{width:11px;height:11px}.pico.txt{font:500 10px var(--f-mono);width:auto}
+.pico{display:inline-grid;place-items:center;width:12px;height:12px;color:#77736a;flex:none;transition:color .12s}.pico svg{width:11px;height:11px}.pico.txt{font:500 10px var(--f-mono);width:auto}.plab{display:inline-flex;align-items:center;gap:5px}.ptx{font:400 var(--px-size)/1 var(--f-pixel);letter-spacing:0;text-transform:uppercase;color:#8f8a7e;white-space:nowrap;-webkit-font-smoothing:none;font-synthesis:none;transition:color .12s}.pin:hover .ptx,.pout:hover .ptx{color:#cfcabe}.pout .plab{flex-direction:row-reverse}
 .pin:hover .pico,.pout:hover .pico{color:#cfcabe}
 .prm.strong label{color:var(--fg)}
 .imgrow{display:flex;gap:6px;align-items:center;padding-top:6px}
@@ -1947,7 +1948,9 @@ function renderThumbs(){
    ============================================================ */
 const graphEl=$('#graph'),world=$('#world'),wiresSvg=$('#wires');
 const view={x:30,y:30,z:.9};
-function applyView(){requestAnimationFrame(()=>drawMinimap());world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.z})`;
+function applyView(){requestAnimationFrame(()=>drawMinimap());const dpr=window.devicePixelRatio||1,sx=Math.round(view.x*dpr)/dpr,sy=Math.round(view.y*dpr)/dpr;world.style.transform=`translate(${sx}px,${sy}px) scale(${view.z})`;
+  /* fuente pixel de los puertos: siempre a 8 px físicos (o múltiplos enteros) para que cada píxel caiga en uno de pantalla */
+  world.style.setProperty('--px-size',(8*Math.max(1,Math.floor(view.z*dpr+1e-6))/(view.z*dpr))+'px');snapPxText();
   const s=24*view.z,S=s*5;graphEl.style.backgroundImage='linear-gradient(var(--gmaj) 1px,transparent 1px),linear-gradient(90deg,var(--gmaj) 1px,transparent 1px),linear-gradient(var(--gmin) 1px,transparent 1px),linear-gradient(90deg,var(--gmin) 1px,transparent 1px)';graphEl.style.backgroundSize=`${S}px ${S}px,${S}px ${S}px,${s}px ${s}px,${s}px ${s}px`;const bp=`${view.x}px ${view.y}px`;graphEl.style.backgroundPosition=[bp,bp,bp,bp].join(',');
   $('#gzl').textContent=Math.round(view.z*100)+'%';const zr=$('#gzr');if(zr&&document.activeElement!==zr)zr.value=Math.round(view.z*4)*25;}
 function toWorld(cx,cy){const r=graphEl.getBoundingClientRect();return{x:(cx-r.left-view.x)/view.z,y:(cy-r.top-view.y)/view.z};}
@@ -2053,7 +2056,9 @@ const PORTICON={
   r:PCH('#ff5a5a'),g:PCH('#4bd16a'),b:PCH('#3fb8ff')
 };
 const PORTBYLABEL={Entrada:'img',Imagen:'img',Salida:'out','Máscara':'mask',Fondo:'back',Base:'back',Frente:'front',Capa:'layer',Mapa:'map',Rojo:'r',Verde:'g',Azul:'b'};
-function portIcon(l){const k=PORTBYLABEL[l];if(!l)return document.createTextNode('');if(!k)return el('span','pico txt',l);const s=el('span','pico');s.innerHTML=PORTICON[k];s.setAttribute('aria-label',l);return s;}
+function portIcon(l){if(!l)return document.createTextNode('');const k=PORTBYLABEL[l];if(!k)return el('span','ptx',l);const w=el('span','plab'),s=el('span','pico');s.innerHTML=PORTICON[k];s.setAttribute('aria-hidden','true');const t=el('span','ptx',l);w.append(s,t);return w;}
+/* texto pixel de los puertos: corre cada etiqueta lo que le falte para caer en píxel entero de pantalla */
+let pxSnapQ=0;function snapPxText(){if(pxSnapQ)return;pxSnapQ=requestAnimationFrame(()=>{pxSnapQ=0;const d=window.devicePixelRatio||1,z=view.z;world.querySelectorAll('.ptx').forEach(t=>{const ox=+t.dataset.sx||0,oy=+t.dataset.sy||0,r=t.getBoundingClientRect();const fx=r.left-Math.round(r.left*d)/d,fy=r.top-Math.round(r.top*d)/d;const nx=ox-fx/z,ny=oy-fy/z;t.dataset.sx=nx;t.dataset.sy=ny;t.style.translate=nx+'px '+ny+'px';});});}
 const DOTS='<g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1"/><circle cx="9" cy="4" r="1"/><circle cx="14" cy="6" r="1"/><circle cx="6" cy="9" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="13" cy="14.5" r="1"/></g>';
 const ICONS={
 sh_prim:'<rect x="2.5" y="5" width="8" height="8" rx="1"/><circle cx="13" cy="11" r="4.5"/>',
@@ -2630,7 +2635,7 @@ function portPos(uid,port,dir,slot){const cg=closedGrp(uid);
   const dot=dir==='out'?(slot!=null?nd.querySelector(`.swr[data-slot="${slot}"] .dot[data-dir="out"]`):nd.querySelector('.pout .dot')):nd.querySelector(`[data-port="${port}"]>.dot`);if(!dot)return null;
   const r=dot.getBoundingClientRect(),g=graphEl.getBoundingClientRect();return{x:(r.left+r.width/2-g.left-view.x)/view.z,y:(r.top+r.height/2-g.top-view.y)/view.z};}
 const curve=(a,b)=>{const dx=Math.max(40,Math.abs(b.x-a.x)*.5);return`M${a.x} ${a.y}C${a.x+dx} ${a.y},${b.x-dx} ${b.y},${b.x} ${b.y}`;};
-function drawWires(){drawMinimap();layoutGroupFrames();
+function drawWires(){drawMinimap();layoutGroupFrames();snapPxText();
   const temp=wiresSvg.querySelector('.temp');wiresSvg.innerHTML='';
   G.edges.forEach((e,i)=>{{const ga=closedGrp(e.from);if(ga&&ga===closedGrp(e.to))return;}const a=portPos(e.from,null,'out',e.slot),b=portPos(e.to,e.port,'in');if(!a||!b)return;
     const T=NT[byId(e.to).type];const isMask=(T.inputs.find(x=>x.k===e.port)||{}).mask;const isC=e.slot!=null;
