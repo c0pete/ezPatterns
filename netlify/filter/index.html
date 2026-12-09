@@ -344,8 +344,8 @@ input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)
 input[type=checkbox]:checked::before{transform:translateX(12px);background:var(--accent-ink)}
 input[type=checkbox]:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:2px}
 input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
-.pico{display:inline-grid;place-items:center;width:16px;height:16px;color:#cfcabe;flex:none}.pico svg{width:14px;height:14px}.pico.txt{font:600 11px var(--f-mono);width:auto}
-.pin.on .pico,.pout .pico{color:var(--fg)}
+.pico{display:inline-grid;place-items:center;width:12px;height:12px;color:#77736a;flex:none;transition:color .12s}.pico svg{width:11px;height:11px}.pico.txt{font:500 10px var(--f-mono);width:auto}
+.pin:hover .pico,.pout:hover .pico{color:#cfcabe}
 .prm.strong label{color:var(--fg)}
 .imgrow{display:flex;gap:6px;align-items:center;padding-top:6px}
 .imgrow .nm{flex:1;min-width:0;font:400 11px var(--f-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2032,11 +2032,11 @@ const ICON={
 };
 
 /* Íconos de los puertos (el nombre queda en el tooltip) */
-const PSVG=b=>'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">'+b+'</svg>';
-const PCH=c=>'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="'+c+'"/></svg>';
+const PSVG=b=>'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+b+'</svg>';
+const PCH=c=>'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="'+c+'" fill-opacity=".75"/></svg>';
 const PORTICON={
-  img:PSVG('<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><path d="M2.5 12l3.5-3.5 2.5 2.5 2-2 3 3"/>'),
-  out:PSVG('<rect x="2" y="3" width="8" height="10" rx="1.5"/><path d="M7 8h7M11.5 5.5 14 8l-2.5 2.5"/>'),
+  img:PSVG('<path d="M7 3h5.5A1.5 1.5 0 0 1 14 4.5v7a1.5 1.5 0 0 1-1.5 1.5H7"/><path d="M2 8h7M6.5 5.5 9 8l-2.5 2.5"/>'),
+  out:PSVG('<path d="M9 3H3.5A1.5 1.5 0 0 0 2 4.5v7A1.5 1.5 0 0 0 3.5 13H9"/><path d="M7 8h7M11.5 5.5 14 8l-2.5 2.5"/>'),
   mask:PSVG('<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/>'),
   back:PSVG('<rect x="5.5" y="5.5" width="8" height="8" rx="1"/><rect x="2.5" y="2.5" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".55" stroke="none"/>'),
   front:PSVG('<rect x="2.5" y="2.5" width="8" height="8" rx="1"/><rect x="5.5" y="5.5" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".55"/>'),
