@@ -1463,9 +1463,12 @@ const NT={
   onParam(P,k,n){if(k==='base')palFromBase(P);palApply(P);syncLinks();if(typeof drawWires==='function')drawWires();
    if(k!=='base'&&n&&typeof world!=='undefined'){const i=world.querySelector(`.node[data-uid="${n.uid}"] .prm[data-k="base"] input[type=color]`);if(i)i.value=P.base;}return k==='base';},
   glsl:`vec4 node(vec2 uv){int i=min(int(uv.x*5.),4);vec3 c=i==0?p_c0:i==1?p_c1:i==2?p_c2:i==3?p_c3:p_c4;return vec4(c,1.);}`},
- expand:{name:'Expandir contorno',cat:'composicion',desc:'Agranda o achica parejo el contorno de un PNG transparente (sobreimpresión). Relleno de color o estirando los colores del borde',inputs:[{k:'in',l:'Entrada'}],custom:'expand',
-  params:[R('amt','Expandir',-100,300,8,.5,'px'),S('fill','Relleno',['Color','Colores del borde (sangrado)']),Object.assign(C('color','Color','#ffffff'),{show:P=>+P.fill===0})],
-  onParam(P,k){return k==='fill';}},
+ expand:{name:'Expandir / Contraer',cat:'composicion',desc:'Agranda o achica zonas de la imagen: el contorno de un PNG transparente (alfa), lo claro sobre lo oscuro (luminancia), cada canal por separado o un color elegido. Negativo contrae',inputs:[{k:'in',l:'Entrada'}],custom:'expand',
+  params:[S('mode','Actúa sobre',['Alfa (contorno)','Luminancia','Por canal','Color elegido']),R('amt','Expandir',-100,300,8,.5,'px'),
+   Object.assign(S('fill','Relleno',['Color','Colores del borde (sangrado)']),{show:P=>+P.mode===0}),Object.assign(C('color','Color','#ffffff'),{show:P=>+P.mode===0&&+P.fill===0}),
+   Object.assign(S('ch','Canales',['RGB','R','G','B','RG','GB','BR']),{show:P=>+P.mode===2}),Object.assign(B('tog','Canales juntos',1),{show:P=>+P.mode===2&&+P.ch>=4}),Object.assign(S('shape','Forma',['Redonda','Cuadrada']),{show:P=>+P.mode>0}),
+   Object.assign(C('key','Color que crece','#ffffff'),{show:P=>+P.mode===3}),Object.assign(R('tol','Tolerancia',0,1,.15,.01),{show:P=>+P.mode===3})],
+  onParam(P,k){return k==='fill'||k==='mode'||k==='ch';}},
  canvas:{name:'Recortar',cat:'basicos',desc:'Fija el tamaño en píxeles de lo que sigue después. Lo que entra queda centrado a tamaño real: lo que sobra se recorta y lo que falta se rellena con el fondo',inputs:[{k:'in',l:'Entrada'}],
   params:[S('preset','Formato',CANVAS_PRESETS.map(x=>x[0]),0),N('w','Ancho',1080,16,8192,'px'),N('h','Alto',1080,16,8192,'px'),S('fit','Ajuste',['Tamaño real','Encajar','Cubrir']),S('anchor','Anclaje',['Centro','Arriba','Abajo','Izquierda','Derecha','Arriba izquierda','Arriba derecha','Abajo izquierda','Abajo derecha']),C('bg','Fondo vacío','#000000')],noFit:true,
   onParam(P,k){if(k==='preset'){const pr=CANVAS_PRESETS[+P.preset];if(pr&&pr[1]){P.w=pr[1];P.h=pr[2];return true;}}else if(k==='w'||k==='h'){const i=CANVAS_PRESETS.findIndex(x=>x[1]===+P.w&&x[2]===+P.h);const np=i>0?i:0;if(np!==+P.preset){P.preset=np;return true;}}},
@@ -1755,6 +1758,7 @@ void main(){vec2 uv=v_uv;vec4 I=texture(u_tex,uv);ivec2 q=ivec2(gl_FragCoord.xy)
   gl.uniform2f(pr.U('u_res'),W,H);gl.uniform1f(pr.U('u_scale'),scale);gl.uniform1f(pr.U('u_mix'),P._mix==null?1:+P._mix);gl.uniform1i(pr.U('u_hasMask'),maskT?1:0);setParams(pr,f.params,P);
   bindUnits([inT,sd.tex,maskT]);drawTo(out,W,H);release(sd);}
 function expandNode(T,P,inT,out,W,H,scale){
+  if(+P.mode>0&&inT){morphNode(T,P,inT,out,W,H,scale);return;}
   if(!T._prog)T._prog=program(HEAD+decl(T.params)+'\n'+JFA_E+`
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texture(u_tex,v_uv);float e=p_amt*u_scale;
  if(e>=0.){vec2 s=dec(texelFetch(u_t1,q,0));float d=I.a>=.5?0.:jd(u_t1,q);float sm=e<.01?0.:1.-smoothstep(e-.5,e+.5,d);
@@ -1765,6 +1769,37 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texture(u_tex,v_uv);float e=p_
   const e=+P.amt*scale,R=Math.ceil(Math.abs(e))+3;const so=e>=0?jfa(inT,W,H,R,false):null,si=e<0?jfa(inT,W,H,R,true):null;
   const pr=T._prog;gl.useProgram(pr.p);gl.uniform2f(pr.U('u_res'),W,H);gl.uniform1f(pr.U('u_scale'),scale);setParams(pr,T.params,P);
   bindUnits([inT,so?so.tex:null,si?si.tex:null]);drawTo(out,W,H);release(so);release(si);}
+/* Expandir / Contraer sin alfa: min/max morfológico con disco exacto (o cuadrado).
+   Truco: niveles H_k = el "ganador" de cada tramo horizontal de 2^k píxeles; cada fila del disco (ancho 2w+1) se cubre con dos tramos de un nivel,
+   así cualquier radio cuesta ~2 lecturas por fila. Las texturas de nivel llevan un margen de R a cada lado (borde estirado) para que sea exacto en los bordes.
+   Luminancia y Color elegido mueven píxeles enteros (gana el vecino con más o menos clave), así no aparecen colores nuevos; Por canal es el min/max clásico */
+const MORPH_C=`
+uniform int u_mode;uniform vec3 u_ch;uniform int u_tog;uniform int u_grow;uniform vec3 u_key;uniform float u_tol;
+float K(vec4 c){if(u_mode==2)return dot(c.rgb,u_ch)*c.a;if(u_mode==3){vec3 d=abs(c.rgb-u_key);float m=1.-smoothstep(u_tol,u_tol+.04,max(d.r,max(d.g,d.b)));return m*c.a;}return luma(c.rgb)*c.a;}
+vec4 cmb(vec4 a,vec4 b){if(u_mode==2&&u_tog==0)return u_grow==1?max(a,b):min(a,b);float ka=K(a),kb=K(b);return (u_grow==1?kb>ka:kb<ka)?b:a;}`;
+let morphP=null;
+function morphProgs(){if(morphP)return morphP;morphP={
+  pad:program(HEAD+`uniform int u_pad;void main(){ivec2 q=ivec2(gl_FragCoord.xy);ivec2 sz=textureSize(u_tex,0);o=texelFetch(u_tex,clamp(ivec2(q.x-u_pad,q.y),ivec2(0),sz-1),0);}`),
+  lvl:program(HEAD+MORPH_C+`uniform int u_off;void main(){ivec2 q=ivec2(gl_FragCoord.xy);ivec2 sz=textureSize(u_tex,0);o=cmb(texelFetch(u_tex,q,0),texelFetch(u_tex,ivec2(min(q.x+u_off,sz.x-1),q.y),0));}`),
+  acc:program(HEAD+MORPH_C+`uniform int u_k;uniform int u_pad;uniform float u_r;uniform int u_sq;
+void main(){ivec2 q=ivec2(gl_FragCoord.xy);ivec2 sz=textureSize(u_t1,0);vec4 r=texelFetch(u_t1,q,0);int R=u_pad,len=1<<u_k;float r2=u_r*u_r+.01;
+ for(int dy=-R;dy<=R;dy++){int w=u_sq==1?R:int(floor(sqrt(max(r2-float(dy*dy),0.))));int L=2*w+1,k=0;while((2<<k)<=L)k++;if(k!=u_k)continue;
+  int y=clamp(q.y+dy,0,sz.y-1),x=q.x+R;r=cmb(cmb(r,texelFetch(u_tex,ivec2(x-w,y),0)),texelFetch(u_tex,ivec2(x+w-len+1,y),0));}
+ o=r;}`),
+  fin:program(HEAD+MORPH_C+`void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 A=texelFetch(u_tex,q,0),I=texelFetch(u_t1,q,0);o=u_mode==2?vec4(mix(I.rgb,A.rgb,u_ch),I.a):A;}`)};return morphP;}
+function morphNode(T,P,inT,out,W,H,scale){
+  const M=morphProgs(),mode=+P.mode,e=+P.amt*scale,r=Math.abs(e),R=Math.floor(r+.005);
+  if(R<1){bindUnits([inT]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
+  const set=pr=>{gl.useProgram(pr.p);gl.uniform1i(pr.U('u_mode'),mode);gl.uniform1i(pr.U('u_tog'),+P.tog&&+P.ch>=4?1:0);gl.uniform3fv(pr.U('u_ch'),[[1,1,1],[1,0,0],[0,1,0],[0,0,1],[1,1,0],[0,1,1],[1,0,1]][+P.ch||0]);
+   gl.uniform1i(pr.U('u_grow'),e>=0?1:0);gl.uniform3fv(pr.U('u_key'),hex(P.key||'#ffffff'));gl.uniform1f(pr.U('u_tol'),+P.tol||0);};
+  const Wp=W+2*R;let kmax=0;while((2<<kmax)<=2*R+1)kmax++;
+  let lv=acquire(Wp,H);gl.useProgram(M.pad.p);gl.uniform1i(M.pad.U('u_pad'),R);bindUnits([inT]);drawTo(lv,Wp,H);
+  let acc=null;
+  for(let k=0;k<=kmax;k++){
+   if(k>0){const nl=acquire(Wp,H);set(M.lvl);gl.uniform1i(M.lvl.U('u_off'),1<<(k-1));bindUnits([lv.tex]);drawTo(nl,Wp,H);release(lv);lv=nl;}
+   const na=acquire(W,H);set(M.acc);gl.uniform1i(M.acc.U('u_k'),k);gl.uniform1i(M.acc.U('u_pad'),R);gl.uniform1f(M.acc.U('u_r'),r);gl.uniform1i(M.acc.U('u_sq'),+P.shape===1?1:0);
+   bindUnits([lv.tex,acc?acc.tex:inT]);drawTo(na,W,H);release(acc);acc=na;}
+  release(lv);set(M.fin);bindUnits([acc.tex,inT]);drawTo(out,W,H);release(acc);}
 function runNode(n,T,ins,out,W,H,scale){
   const P=n.params;
   if(T.custom==='expand'){expandNode(T,P,ins[0]?ins[0].tex:null,out,W,H,scale);return;}
