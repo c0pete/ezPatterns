@@ -1233,19 +1233,23 @@ const NT={
    if(n==2){float s=t<p_mid?t/p_mid*.5:.5+(t-p_mid)/(1.-p_mid)*.5;return vec4(mix(C[0],C[1],s),mix(Al[0],Al[1],s));}
    for(int i=0;i<4;i++){if(i>=n-1)break;if(t<=P[i+1]||i==n-2){float f=clamp((t-P[i])/max(P[i+1]-P[i],1e-5),0.,1.);return vec4(mix(C[i],C[i+1],f),mix(Al[i],Al[i+1],f));}}
    return vec4(C[n-1],Al[n-1]);}`},
- blend:{name:'Mezclar',cat:'basicos',desc:'Funde un frente sobre un fondo, con modo, opacidad y máscara (blanco muestra el frente). Sin frente, la máscara recorta el fondo: blanco queda, negro se vuelve transparente. Para mover o escalar el frente, poné un Transformar antes',inputs:[{k:'a',l:'Fondo'},{k:'b',l:'Frente'},{k:'mask',l:'Máscara',mask:1}],pinOrder:[1,0,2],
-  params:[S('mode','Fusión',BLEND_NAMES,0),R('opacity','Opacidad',0,1,1,.01)],
-  glsl:`vec4 node(vec2 uv){vec4 A=texture(u_t0,uv);vec3 a=u_has0==1?A.rgb:vec3(0.);float aa=u_has0==1?A.a:0.;if(u_has1==0){float k=u_has2==1?luma(texture(u_t2,uv).rgb):1.;return vec4(a,(u_has0==1?aa:1.)*mix(1.,k,p_opacity));}
+ blend:{name:'Mezclar',cat:'basicos',desc:'Funde un frente sobre un fondo, con modo, opacidad y máscara (blanco muestra el frente). Sin frente, la máscara recorta el fondo: blanco queda, negro se vuelve transparente. Recortar al fondo: el frente solo aparece donde el fondo es visible (apagado, se suma donde el fondo es transparente). Para mover o escalar el frente, poné un Transformar antes',inputs:[{k:'a',l:'Fondo'},{k:'b',l:'Frente'},{k:'mask',l:'Máscara',mask:1}],pinOrder:[1,0,2],
+  params:[S('mode','Fusión',BLEND_NAMES,0),R('opacity','Opacidad',0,1,1,.01),B('clip','Recortar al fondo',1)],
+  glsl:`vec4 node(vec2 uv){vec4 A=texture(u_t0,uv);vec3 a=u_has0==1?A.rgb:vec3(0.);float aa=u_has0==1?A.a:0.;if(u_has1==0){float k=u_has2==1?mluma(texture(u_t2,uv)):1.;return vec4(a,(u_has0==1?aa:1.)*mix(1.,k,p_opacity));}
    vec4 B=texture(u_t1,uv);
-   float m=p_opacity*B.a;if(u_has2==1)m*=luma(texture(u_t2,uv).rgb);return vec4(mix(a,blendMode(a,B.rgb,int(p_mode+.5)),m),max(aa,m));}`},
+   float m=p_opacity*B.a;if(u_has2==1)m*=mluma(texture(u_t2,uv));vec3 bm=blendMode(a,B.rgb,int(p_mode+.5));
+   /* Recortar al fondo: el frente solo pinta donde el fondo se ve (como máscara de recorte) */
+   if(p_clip>.5&&u_has0==1)return vec4(mix(a,bm,m),aa);
+   /* Frente sobre fondo (Porter-Duff): la fusión solo actúa donde hay fondo; donde no, queda el frente tal cual */
+   vec3 cs=mix(B.rgb,bm,aa);float ao=m+aa*(1.-m);if(ao<=0.)return vec4(0.);return vec4((cs*m+a*aa*(1.-m))/ao,ao);}`},
  lumamask:{name:'Máscara de luminancia',cat:'basicos',desc:'Convierte tonos en una máscara blanco y negro',inputs:[{k:'in',l:'Entrada'}],
   params:[R('low','Negro hasta',0,1,.25,.01),R('high','Blanco desde',0,1,.75,.01),B('inv','Invertir')],
   glsl:`vec4 node(vec2 uv){float l=luma(texture(u_t0,uv).rgb);float lo=min(p_low,p_high-.002);l=ss(lo,max(p_high,lo+.002),l);if(p_inv>.5)l=1.-l;l*=texture(u_t0,uv).a;return vec4(vec3(l),1.);}`},
  channel:{name:'Separar canal',cat:'basicos',desc:'Un canal como imagen en grises',inputs:[{k:'in',l:'Entrada'}],
   params:[S('ch','Canal',['Rojo','Verde','Azul','Luminancia','Saturación','Alfa (transparencia)'],3)],
-  glsl:`vec4 node(vec2 uv){vec3 c=texture(u_t0,uv).rgb;int k=int(p_ch+.5);float v=k==5?texture(u_t0,uv).a:k==0?c.r:k==1?c.g:k==2?c.b:k==3?luma(c):(max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)));return vec4(vec3(v),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec4 C=texture(u_t0,uv);vec3 c=C.rgb;int k=int(p_ch+.5);float v=k==5?C.a:(k==0?c.r:k==1?c.g:k==2?c.b:k==3?luma(c):(max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))))*C.a;return vec4(vec3(v),1.);}`},
  merge:{name:'Unir canales',cat:'basicos',desc:'Arma RGB con tres imágenes en grises',inputs:[{k:'r',l:'Rojo'},{k:'g',l:'Verde'},{k:'b',l:'Azul'}],params:[],
-  glsl:`vec4 node(vec2 uv){return vec4(u_has0==1?luma(texture(u_t0,uv).rgb):0.,u_has1==1?luma(texture(u_t1,uv).rgb):0.,u_has2==1?luma(texture(u_t2,uv).rgb):0.,1.);}`},
+  glsl:`vec4 node(vec2 uv){return vec4(u_has0==1?mluma(texture(u_t0,uv)):0.,u_has1==1?mluma(texture(u_t1,uv)):0.,u_has2==1?mluma(texture(u_t2,uv)):0.,1.);}`},
  gray:{name:'Escala de grises',cat:'basicos',desc:'Pasa la entrada a grises: luminancia (como la ve el ojo), promedio o claridad',inputs:[{k:'in',l:'Entrada'}],
   params:[S('mode','Método',['Luminancia','Promedio','Claridad'],0)],
   glsl:`vec4 node(vec2 uv){vec4 c=texture(u_t0,uv);float y=p_mode<.5?dot(c.rgb,vec3(.2126,.7152,.0722)):p_mode<1.5?(c.r+c.g+c.b)/3.:(max(c.r,max(c.g,c.b))+min(c.r,min(c.g,c.b)))*.5;return vec4(vec3(y),c.a);}`},
@@ -1390,10 +1394,10 @@ const NT={
   return sampE(uv+o*p_amt*u_scale/u_res);}`},
  opacity:{name:'Opacidad',cat:'composicion',desc:'Baja la opacidad de lo que entra (queda transparente). Para verlo sobre otra imagen usá Mezclar',inputs:[{k:'in',l:'Entrada'},{k:'mask',l:'Máscara',mask:1}],
   params:[R('op','Opacidad',0,1,.5,.01)],
-  glsl:`vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec4 c=texture(u_t0,uv);float o=p_op;if(u_has1==1)o*=luma(texture(u_t1,uv).rgb);return vec4(c.rgb,c.a*o);}`},
+  glsl:`vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec4 c=texture(u_t0,uv);float o=p_op;if(u_has1==1)o*=mluma(texture(u_t1,uv));return vec4(c.rgb,c.a*o);}`},
  alpha:{name:'Alfa',cat:'composicion',desc:'Recorta la imagen con una máscara: blanco queda, negro se vuelve transparente y los grises quedan semitransparentes. Cualquier nodo sirve de máscara (se usa su luz). Exportá en PNG para conservar la transparencia',inputs:[{k:'in',l:'Imagen'},{k:'mask',l:'Máscara',mask:1}],
   params:[B('inv','Invertir')],
-  glsl:`vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec4 c=texture(u_t0,uv);if(u_has1==0)return c;float k=luma(texture(u_t1,uv).rgb);if(p_inv>.5)k=1.-k;return vec4(c.rgb,c.a*clamp(k,0.,1.));}`},
+  glsl:`vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec4 c=texture(u_t0,uv);if(u_has1==0)return c;float k=mluma(texture(u_t1,uv));if(p_inv>.5)k=1.-k;float oa=c.a*clamp(k,0.,1.);return oa<=0.?vec4(0.):vec4(c.rgb,oa);}`},
  chromakey:{name:'Croma',cat:'composicion',desc:'Vuelve transparente un color elegido (o su tono, o su luz). Tolerancia: qué tan lejos del color también se quita. Suavizado 0 = bordes duros, píxel exacto (pixel art); 1 a 3 = bordes cada vez más suaves. Invertir deja solo ese color. Con Salida Máscara da blanco y negro para usarlo en la Máscara de otros nodos',inputs:[{k:'in',l:'Entrada'}],
   params:[C('key','Color','#00b140'),S('mode','Comparar',['Color','Tono','Luz (valor)']),R('tol','Tolerancia',0,1,.15,.01),R('soft','Suavizado',0,3,1,1),B('inv','Invertir'),S('out','Salida',['Recorte','Máscara'])],
   glsl:`vec3 ckHsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}
@@ -1406,7 +1410,7 @@ const NT={
    float w=s==1.?.04:s==2.?.1:.2;return 1.-smoothstep(p_tol,p_tol+w,d);}
   vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec4 c=texture(u_t0,uv);int s=int(p_soft+.5);float m;
    if(s<2)m=ckMatte(uv);else{int r=s-1;vec2 px=u_scale/u_res;float a=0.,n=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){if(abs(x)>r||abs(y)>r)continue;a+=ckMatte(uv+vec2(float(x),float(y))*px);n+=1.;}m=a/n;}
-   float k=p_inv>.5?m:1.-m;if(p_out>.5)return vec4(vec3(k),1.);return vec4(c.rgb,c.a*k);}`},
+   float k=p_inv>.5?m:1.-m;if(p_out>.5)return vec4(vec3(k),1.);float oa=c.a*k;return oa<=0.?vec4(0.):vec4(c.rgb,oa);}`},
  eyedrop:{name:'Cuentagotas',cat:'basicos',desc:'Guarda hasta 10 colores (cuadro, hexadecimal o tomados de la pantalla). Conectá cada color a los parámetros de color de otros nodos',inputs:[],noOut:true,swatch:true,
   params:[Object.assign(R('count','Colores',1,10,1,1),{hid:1}),...[0,1,2,3,4,5,6,7,8,9].map(i=>Object.assign(C('c'+i,'Color '+(i+1),['#e2508f','#4fc3d3','#f6c945','#6bdc7b','#8f7bff','#1c1b19','#f4efe4','#ff8a3d','#3a2bd6','#9b6b4a'][i]),{hid:1}))],
   glsl:`vec4 node(vec2 uv){int n=int(p_count+.5);int i=min(int(uv.x*float(n)),n-1);vec3 c=i==0?p_c0:i==1?p_c1:i==2?p_c2:i==3?p_c3:i==4?p_c4:i==5?p_c5:i==6?p_c6:i==7?p_c7:i==8?p_c8:p_c9;return vec4(c,1.);}`},
@@ -1496,8 +1500,10 @@ in vec2 v_uv;out vec4 o;
 #define PI 3.14159265
 float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 float luma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+/* Máscaras: lo transparente cuenta como negro (si no, reaparece el color oculto bajo el alfa) */
+float mluma(vec4 c){return luma(c.rgb)*c.a;}
 /* Deformaciones: Intensidad y Máscara escalan cuánto se mueve cada píxel, en vez de fundir con el original */
-vec2 WQ(vec2 q){float m=u_mix;if(u_hasMask==1)m*=luma(texture(u_mask,v_uv).rgb);return mix(v_uv,q,m);}
+vec2 WQ(vec2 q){float m=u_mix;if(u_hasMask==1)m*=mluma(texture(u_mask,v_uv));return mix(v_uv,q,m);}
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031+fract(u_seed*.61803)*7.13);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vnoise(p);p=p*2.03+17.1;a*=.5;}return s;}
@@ -1531,7 +1537,7 @@ if(false){
 #else
 if(u_last==1){
 #endif
-float m=u_mix;if(u_hasMask==1)m*=luma(texture(u_mask,v_uv).rgb);c.rgb=mix(texture(u_in,v_uv).rgb,c.rgb,m);oa=mix(ia,oa,m);}o=vec4(clamp(c.rgb,0.,1.),clamp(oa,0.,1.));}`;
+float m=u_mix;if(u_hasMask==1)m*=mluma(texture(u_mask,v_uv));c.rgb=mix(texture(u_in,v_uv).rgb,c.rgb,m);oa=mix(ia,oa,m);}o=vec4(clamp(c.rgb,0.,1.),clamp(oa,0.,1.));}`;
 const NMAIN=`
 void main(){o=clamp(node(v_uv),0.,1.);}`;
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
@@ -1566,7 +1572,7 @@ function initGL(){
 precision highp float;uniform sampler2D u_tex;in vec2 v_uv;out vec4 o;void main(){o=texture(u_tex,v_uv);}`);
   mixProg=program(`#version 300 es
 precision highp float;uniform sampler2D u_tex;uniform sampler2D u_in;uniform sampler2D u_mask;uniform int u_hasMask;uniform float u_mix;in vec2 v_uv;out vec4 o;
-void main(){float m=u_mix;if(u_hasMask==1)m*=dot(texture(u_mask,v_uv).rgb,vec3(.2126,.7152,.0722));o=vec4(mix(texture(u_in,v_uv).rgb,texture(u_tex,v_uv).rgb,m),texture(u_in,v_uv).a);}`);
+void main(){float m=u_mix;if(u_hasMask==1){vec4 q=texture(u_mask,v_uv);m*=dot(q.rgb,vec3(.2126,.7152,.0722))*q.a;};o=vec4(mix(texture(u_in,v_uv).rgb,texture(u_tex,v_uv).rgb,m),texture(u_in,v_uv).a);}`);
   /* Deformaciones: el alfa se pasa como gris, se deforma igual que el color y se vuelve a unir */
   alphaProg=program(`#version 300 es
 precision highp float;uniform sampler2D u_tex;in vec2 v_uv;out vec4 o;void main(){float a=texture(u_tex,v_uv).a;o=vec4(a,a,a,1.);}`);
@@ -1701,7 +1707,7 @@ void main(){vec2 uv=v_uv;vec4 I=texture(u_tex,uv);ivec2 q=ivec2(gl_FragCoord.xy)
  else if(t==2)g=1.-clamp(d/max(w,1.),0.,1.);
  vec3 col=mix(p_c1,p_c2,clamp(g,0.,1.));float lm=lw>0.?(1.-smoothstep(lw-.5,lw+.5,d))*sm:0.;col=mix(col,p_lc,lm);
  float a=I.a+sm*(1.-I.a);vec3 rgb=a>0.?(I.rgb*I.a+col*sm*(1.-I.a))/a:vec3(0.);
- float m=u_mix;if(u_hasMask==1)m*=luma(texture(u_mask,uv).rgb);o=vec4(clamp(mix(I.rgb,rgb,m),0.,1.),mix(I.a,a,m));}`);
+ float m=u_mix;if(u_hasMask==1)m*=mluma(texture(u_mask,uv));o=vec4(clamp(mix(I.rgb,rgb,m),0.,1.),mix(I.a,a,m));}`);
   const sd=jfa(inT,W,H,Math.ceil(+P.w*scale)+3,false);const pr=f._cprog;gl.useProgram(pr.p);
   gl.uniform2f(pr.U('u_res'),W,H);gl.uniform1f(pr.U('u_scale'),scale);gl.uniform1f(pr.U('u_mix'),P._mix==null?1:+P._mix);gl.uniform1i(pr.U('u_hasMask'),maskT?1:0);setParams(pr,f.params,P);
   bindUnits([inT,sd.tex,maskT]);drawTo(out,W,H);release(sd);}
