@@ -601,12 +601,12 @@ function palFromBase(P){const v=String(P.base||'').replace('#','');if(!/^[0-9a-f
   P.h=Math.round(h)%360;P.s=+(d?d/(1-Math.abs(2*l-1)):0).toFixed(3);P.l=+Math.min(.9,Math.max(.1,l)).toFixed(3);}
 const FILTERS=[
 /* ---------------- IMPRESO ---------------- */
-{id:'halftone',cat:'impreso',name:'Semitono',desc:'Trama de puntos, líneas o cruces con ángulo',
- params:[R('size','Tamaño de celda',2,80,10,.5,'px'),R('angle','Ángulo',0,180,45,1,'°'),S('shape','Forma',['Punto','Línea','Cruz','Cuadrado','Elipse']),R('gain','Ganancia de punto',-.5,.5,0,.01),C('ink','Tinta','#1a1a1a'),C('paper','Papel','#f2ede3'),B('invert','Invertir')],
+{id:'halftone',cat:'impreso',name:'Semitono',ownAlpha:true,desc:'Trama de puntos, líneas o cruces con ángulo. Tinta "De la imagen": cada punto toma el color de la imagen en su celda. Sin fondo: solo quedan los puntos, el resto es transparente (exportá en PNG)',
+ params:[R('size','Tamaño de celda',2,80,10,.5,'px'),R('angle','Ángulo',0,180,45,1,'°'),S('shape','Forma',['Punto','Línea','Cruz','Cuadrado','Elipse']),R('gain','Ganancia de punto',-.5,.5,0,.01),S('cmode','Tinta',['Un color','De la imagen']),Object.assign(C('ink','Color de tinta','#1a1a1a'),{show:P=>+P.cmode<.5}),B('transp','Sin fondo'),Object.assign(C('paper','Papel','#f2ede3'),{show:P=>!+P.transp}),B('invert','Invertir')],
  glsl:`float htR(float d){if(d<=PI*.25)return sqrt(d/PI);float lo=.5,hi=.70711;for(int i=0;i<16;i++){float r=(lo+hi)*.5;float c=PI*r*r-4.*(r*r*acos(.5/r)-.5*sqrt(r*r-.25));if(c<d)lo=r;else hi=r;}return (lo+hi)*.5;}
  vec4 fx(vec2 uv){float s=max(p_size*u_scale,1.5);vec2 P=uv*u_res;float a=radians(p_angle);
  vec2 q=rot(P,a)/s;vec2 cell=floor(q)+.5;vec2 f=q-cell;vec2 cc=rot(cell*s,-a)/u_res;
- float d=1.-luma(Tc(cc));if(p_invert>.5)d=1.-d;d=clamp(d+p_gain,0.,1.);
+ vec4 sc=T(cc);float d=1.-luma(sc.rgb);if(p_invert>.5)d=1.-d;d=clamp(d+p_gain,0.,1.)*step(.004,sc.a);
  float aa=1.2/s;float m;int sh=int(p_shape+.5);
  if(sh==0){float r=htR(d);m=ss(r+aa,r-aa,length(f));}
  else if(sh==1){float w=d*.5;m=ss(w+aa,w-aa,abs(f.y));}
@@ -614,7 +614,9 @@ const FILTERS=[
  else if(sh==3){float h=sqrt(d)*.5;m=ss(h+aa,h-aa,max(abs(f.x),abs(f.y)));}
  else{float r=sqrt(d/PI)*mix(1.,1.388,d*d);m=ss(r+aa,r-aa,length(f*vec2(.72,1.39)));}
  m=max(m,ss(.98,1.,d));m*=ss(0.,.03,d);
- return vec4(mix(p_paper,p_ink,m),1.);}`},
+ vec3 ink=p_cmode>.5?sc.rgb:p_ink;float ia=texture(u_in,uv).a;
+ if(p_transp>.5)return vec4(ink,m*sc.a);
+ return vec4(mix(p_paper,ink,m),ia);}`},
 {id:'cmyk',cat:'impreso',name:'Semitono CMYK',desc:'Cuatro tramas con ángulos de imprenta',
  params:[R('size','Tamaño de celda',3,60,8,.5,'px'),R('rot','Rotación',0,90,0,1,'°'),R('black','Generación de negro',0,1,.6,.01),R('gain','Ganancia de punto',-.3,.3,0,.01),C('paper','Papel','#f7f4ec')],
  glsl:`vec4 cmyk(vec3 c){float k=1.-max(c.r,max(c.g,c.b));float ik=max(1.-k,1e-4);return vec4((1.-c.r-k)/ik,(1.-c.g-k)/ik,(1.-c.b-k)/ik,k);}
@@ -2515,7 +2517,7 @@ function paramCtl(p,n){
     if(n.type!=='eyedrop'){w.classList.add('pc');w.dataset.port='p:'+p.k;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='p:'+p.k;dot.dataset.dir='in';dot.title='Conectá acá un color de un Cuentagotas';w.prepend(dot);
       if(isLinked(n.uid,p.k)){w.classList.add('lk');inp.disabled=true;inp.title='Viene del Cuentagotas. Desconectá el cable para elegirlo a mano';}}}
   else if(p.t==='s'){inp=el('select');p.opts.forEach((o,i)=>{const op=el('option',null,o);op.value=i;inp.appendChild(op);});inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
-  else{inp=el('input');inp.type='checkbox';inp.setAttribute('role','switch');inp.checked=!!+n.params[p.k];inp.onchange=()=>{n.params[p.k]=inp.checked?1:0;paramHook(n,p);scheduleRender();pushHistory();};w.appendChild(inp);}
+  else{inp=el('input');inp.type='checkbox';inp.setAttribute('role','switch');inp.checked=!!+n.params[p.k];inp.onchange=()=>{n.params[p.k]=inp.checked?1:0;paramHook(n,p);if(NT[n.type].params.some(q=>q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   inp.id=id;inp.addEventListener('pointerdown',stop);
   return w;
 }
@@ -3197,10 +3199,11 @@ function halftoneSVG(n,W,H){const P=n.params;const e=edgeInto(n.uid,'in');if(!e)
   const parts=[];const f=v=>+v.toFixed(2);
   for(let j=Math.floor(qy0)-1;j<=Math.ceil(qy1);j++)for(let i=Math.floor(qx0)-1;i<=Math.ceil(qx1);i++){const c=rotf((i+.5)*s,(j+.5)*s,-a);const x=c[0],yg=c[1];if(x<-s||yg<-s||x>W+s||yg>H+s)continue;
     const px=Math.min(W-1,Math.max(0,Math.round(x))),py=Math.min(H-1,Math.max(0,Math.round(H-1-yg)));const k=(py*W+px)*4;let d=1-(src[k]*.2126+src[k+1]*.7152+src[k+2]*.0722)/255;
-    if(+P.invert)d=1-d;d=Math.min(1,Math.max(0,d+ +P.gain));if(d<.004)continue;const y=H-yg;
-    if(sh===3){const side=Math.sqrt(d)*s+(d>.98?.6:0);parts.push(`<rect x="${f(-side/2)}" y="${f(-side/2)}" width="${f(side)}" height="${f(side)}" transform="translate(${f(x)} ${f(y)}) rotate(${f(-+P.angle)})"/>`);}
-    else{const r=htRjs(d)*s;parts.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`);}}
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="${P.paper}"/><g fill="${P.ink}">${parts.join('')}</g></svg>`;
+    if(+P.invert)d=1-d;d=Math.min(1,Math.max(0,d+ +P.gain));if(d<.004||src[k+3]<1)continue;const y=H-yg;
+    const fc=+P.cmode?` fill="#${[0,1,2].map(o=>src[k+o].toString(16).padStart(2,'0')).join('')}"`:'';const op=+P.transp&&src[k+3]<255?` fill-opacity="${f(src[k+3]/255)}"`:'';
+    if(sh===3){const side=Math.sqrt(d)*s+(d>.98?.6:0);parts.push(`<rect x="${f(-side/2)}" y="${f(-side/2)}" width="${f(side)}" height="${f(side)}" transform="translate(${f(x)} ${f(y)}) rotate(${f(-+P.angle)})"${fc}${op}/>`);}
+    else{const r=htRjs(d)*s;parts.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"${fc}${op}/>`);}}
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${+P.transp?'':`<rect width="100%" height="100%" fill="${P.paper}"/>`}<g fill="${P.ink}">${parts.join('')}</g></svg>`;
   return new Blob([svg],{type:'image/svg+xml'});}
 function baseName(){const p=primaryImageNode();return (p&&images.get(p.uid)&&images.get(p.uid).name)||'imagen';}
 async function encodeCanvas(c,type,q){return await new Promise(r=>c.toBlob(r,type,q));}
