@@ -233,12 +233,26 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .wire.temp{stroke:var(--accent);stroke-dasharray:4 4}
 .wire.col{stroke-width:2.6;stroke-dasharray:2 3;stroke-linecap:round}
 .wire.tpl{stroke:var(--accent);stroke-opacity:.55;stroke-width:1.6;stroke-dasharray:3 5;stroke-linecap:round;pointer-events:none}
-.nh b.tpt .tpn{font-weight:500;color:var(--accent);margin-left:6px}
-.node.tpoff .nh b.tpt .tpn{color:var(--danger)}
+.node.tiny .plab,.node.tiny .ptx,.node.tiny .pico{display:none!important}
+.node.tpnode{width:auto;min-width:0;background:none;border:0;box-shadow:none;padding:0}
+.tpb{display:flex;align-items:center;gap:5px;height:24px;padding:0 10px 0 8px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);cursor:grab;white-space:nowrap;position:relative}
+.tps .tpb{padding-left:10px}.tpr .tpb{padding-right:12px}
+.tpb .pin,.tpb .pout{position:static;min-height:0;padding:0;display:block;width:0}
+.tpb .pin .dot{left:-6px;top:6px}.tpb .pout .dot{right:-6px;left:auto;top:6px}
+.tpi{display:flex;color:var(--accent)}.tpi svg{width:14px;height:14px}
+.tpn{font:500 11px var(--f-body);color:var(--fg);max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.tpk{font:500 9px var(--f-mono);color:var(--muted)}
+.tpoff .tpb{border-style:dashed;border-color:var(--danger)}.tpoff .tpi{color:var(--danger)}
+.node.tpnode.sel{box-shadow:none}.node.tpnode.sel .tpb{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}
+.node.tpnode.tpeer{box-shadow:none}.node.tpnode.tpeer .tpb{border-color:rgba(189,218,27,.6)}
+.tppop{display:none;position:absolute;left:0;top:30px;width:210px;padding:8px 10px;background:var(--node);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:default}
+.node.tpnode.sel .tppop{display:block}
+.tppop .prm{margin:0}
+.node.tpnode.tpflash{animation:none}.node.tpnode.tpflash .tpb{animation:tpflash .9s ease-out}
 .node.tpeer{box-shadow:0 0 0 2px rgba(189,218,27,.45),0 6px 18px rgba(0,0,0,.4)}
 .node.tpflash{animation:tpflash .9s ease-out}
 @keyframes tpflash{0%{box-shadow:0 0 0 2px var(--sel),0 0 0 10px rgba(189,218,27,.45)}100%{box-shadow:0 0 0 2px var(--sel),0 0 0 22px rgba(189,218,27,0)}}
-.tpinfo{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px}.tpinfo .docinfo{padding-top:0}
+.tpinfo{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px}.tpinfo .docinfo{padding-top:0;white-space:nowrap}
 .tpwarn{color:var(--danger)}
 .whit{fill:none;stroke:transparent;stroke-width:12;pointer-events:stroke;cursor:pointer}
 .node{position:absolute;width:224px;background:var(--node);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.35);user-select:none}
@@ -1514,7 +1528,7 @@ const NT={
  reroute:{name:'Desvío',cat:'composicion',desc:'Punto para ordenar cables. También: doble clic sobre un cable',inputs:[{k:'in',l:''}],params:[],tiny:true,
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`},
  /* Enviar / Recibir: la imagen viaja por nombre, sin cable (como los Named Reroute de Unreal o Set/Get de ComfyUI) */
- tpsend:{name:'Enviar',cat:'composicion',desc:'Le pone un nombre a una imagen para usarla en otro lado de la mesa con un Recibir, sin estirar el cable. Doble clic: saltar a sus Recibir',inputs:[{k:'in',l:'Entrada'}],params:[{k:'name',l:'Nombre',t:'t',d:''}],tp:true,custom:'out',
+ tpsend:{name:'Enviar',cat:'composicion',desc:'Le pone un nombre a una imagen para usarla en otro lado de la mesa con un Recibir, sin estirar el cable. Doble clic: saltar a sus Recibir',inputs:[{k:'in',l:'Entrada'}],params:[{k:'name',l:'Nombre',t:'t',d:''}],tp:true,noOut:true,custom:'out',
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`},
  tprecv:{name:'Recibir',cat:'composicion',desc:'Saca la imagen de un Enviar elegido por nombre, sin cable. Doble clic: saltar al Enviar',inputs:[],params:[{k:'name',l:'Desde',t:'tp',d:''}],tp:true,tpr:true,custom:'out',
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`},
@@ -2297,13 +2311,37 @@ function buildGraphDOM(){
   G.groups.forEach(g=>{if(!g.open)world.appendChild(makeGroupBox(g));});buildGroupFrames();
   markSelection();drawWires();if(state.thumbs)paintCachedThumbs();scheduleThumbs();
 }
+/* Enviar / Recibir: pastilla chica de conector (como el Desvío) con el nombre; al elegirla aparece debajo el control */
+function makeTpNode(n){const T=NT[n.type],send=!T.tpr,ok=send||!!tpSender(n);
+  const d=el('div','node tpnode '+(send?'tps':'tpr')+(ok?'':' tpoff'));d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
+  const k=send?tpRecvs(n).length:0;
+  d.title=send?`Enviar “${tpName(n)}” · ${k?`llega a ${k} Recibir`:'nadie la recibe todavía'} · doble clic: saltar a sus Recibir`:(ok?`Recibir “${tpName(n)}” · doble clic: saltar al Enviar`:`No hay ningún Enviar llamado “${tpName(n)}”`);
+  const pill=el('div','tpb');
+  if(send){const p=el('div','pin'+(edgeInto(n.uid,'in')?' on':''));p.dataset.port='in';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='in';dot.dataset.dir='in';p.appendChild(dot);pill.appendChild(p);}
+  const ic=el('span','tpi');ic.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS[n.type]+'</svg>';
+  pill.append(ic,el('span','tpn',tpName(n)||'sin nombre'));if(send&&k>1)pill.appendChild(el('span','tpk','×'+k));
+  if(!send){const po=el('div','pout');const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.appendChild(dot);pill.appendChild(po);}
+  pill.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});
+  d.appendChild(pill);
+  const pop=el('div','tppop');pop.addEventListener('pointerdown',e=>e.stopPropagation());
+  pop.appendChild(paramCtl(T.params[0],n));
+  if(send){const r=el('div','tpinfo');r.append(el('span','docinfo',k?`Llega a ${k} Recibir`:'Nadie la recibe todavía'));
+    const b=el('button','btn small','+ Recibir');b.title='Crea un Recibir de esta señal al lado, para llevarlo donde lo necesites';
+    b.onclick=e=>{e.stopPropagation();const r2=addNode('tprecv',n.x+d.offsetWidth+70,n.y+k*34,{name:tpName(n)});sel=r2.uid;selSet=new Set([r2.uid]);pushHistory();buildGraphDOM();scheduleRender();};
+    r.append(b);pop.appendChild(r);}
+  else if(!ok)pop.appendChild(el('div','docinfo tpwarn',tpName(n)?`No hay ningún Enviar llamado “${tpName(n)}”`:'Elegí de qué Enviar recibe'));
+  d.appendChild(pop);
+  d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
+    if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
+    else if(!selSet.has(n.uid)){selSet=new Set([n.uid]);sel=n.uid;}else sel=n.uid;
+    markSelection();drawWires();},true);
+  return d;}
 function makeNode(n){
-  const T=NT[n.type];const d=el('div','node k-'+T.cat+(n.collapsed?' collapsed':'')+(n.bypass?' off':'')+(T.tiny?' tiny':'')+(isPinned(n.uid)?' pinned':''));if(T.tiny){d.title='Desvío';d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});}d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
+  const T=NT[n.type];if(T.tp)return makeTpNode(n);const d=el('div','node k-'+T.cat+(n.collapsed?' collapsed':'')+(n.bypass?' off':'')+(T.tiny?' tiny':'')+(isPinned(n.uid)?' pinned':''));if(T.tiny){d.title='Desvío';d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});}d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
   const h=el('div','nh');
   const cb=el('button','ib');cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';cb.setAttribute('aria-label',cb.title);
   cb.onclick=e=>{e.stopPropagation();n.collapsed=!n.collapsed;d.classList.toggle('collapsed',n.collapsed);cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';pushHistory();drawWires();};
   const tt=el('div','tt');tt.append(el('b',null,T.name));tt.title=CATNAME[T.cat];
-  if(T.tp){const b=tt.firstChild;b.classList.add('tpt');const nm=el('span','tpn',tpName(n)||'sin nombre');b.append(nm);if(T.tpr&&!tpSender(n))d.classList.add('tpoff');}
   const vp=el('span','vpin');vp.title='Se está viendo en la vista previa';vp.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.8" y="3" width="12.4" height="8.4" rx="1.2"/><path d="M5.5 13.6h5"/></svg>';
   h.append(cb,iconEl(n.type,'nico'),tt,vp);
   if(n.type!=='output'){const pb=el('button','ib pinb');const on=isPinned(n.uid);pb.innerHTML=ICON.pin;pb.title=on?'Sacar de las capas de la vista previa (P)':'Pinear como capa en la vista previa (P)';pb.setAttribute('aria-label',pb.title);pb.setAttribute('aria-pressed',on);
@@ -2318,7 +2356,7 @@ function makeNode(n){
   ports.appendChild(pins);
   if(!T.noOut){const po=el('div','pout');po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
   d.appendChild(ports);
-  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();if(T.tp)tpJump(n.uid);else togglePreview(n.uid);});if(T.tp)th.title=T.tpr?'Doble clic: saltar al Enviar':'Doble clic: saltar a sus Recibir';th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette)d.appendChild(th);
+  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette)d.appendChild(th);
   const err=el('div','nerr');err.hidden=true;d.appendChild(err);
   const body=el('div','nb');
   if(T.image){const row=el('div','imgrow');const b=el('button','btn small','Cargar imagen…');b.onclick=()=>{nodeFileTarget=n.uid;$('#nodeFileIn').click();};
@@ -2332,11 +2370,6 @@ function makeNode(n){
   if(T.palette)body.appendChild(paletteCtl(n));
   T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params))return;body.appendChild(paramCtl(p,n));});
   if(T.gstops)body.appendChild(gradStopsCtl(n));
-  if(T.tp&&!T.tpr){const k=tpRecvs(n).length;const r=el('div','tpinfo');r.append(el('span','docinfo',k?`Llega a ${k} Recibir`:'Nadie la recibe todavía'));
-    const b=el('button','btn small','+ Recibir');b.title='Crea un Recibir de esta señal al lado, para llevarlo donde lo necesites';b.addEventListener('pointerdown',e=>e.stopPropagation());
-    b.onclick=e=>{e.stopPropagation();const el2=nodeEl(n.uid);const r2=addNode('tprecv',n.x+(el2?el2.offsetWidth:224)+60,n.y+(k*40),{name:tpName(n)});sel=r2.uid;selSet=new Set([r2.uid]);pushHistory();buildGraphDOM();scheduleRender();};
-    r.append(b);body.appendChild(r);}
-  if(T.tpr&&!tpSender(n))body.appendChild(el('div','docinfo tpwarn',tpName(n)?`No hay ningún Enviar llamado “${tpName(n)}”`:'Elegí de qué Enviar recibe'));
   if(body.childNodes.length)d.appendChild(body);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
     if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
@@ -2626,7 +2659,7 @@ function paramCtl(p,n){
     ensureSysFontList();w.classList.add('full');w.append(inp,b);}
   else if(p.t==='t'){/* Nombre del Enviar: al cambiarlo, sus Recibir lo siguen */
     inp=el('input','txin');inp.type='text';inp.value=n.params[p.k];inp.spellcheck=false;inp.maxLength=40;
-    inp.oninput=()=>{const s=world.querySelector(`.node[data-uid="${n.uid}"] .tpn`);if(s)s.textContent=inp.value.trim()||'sin nombre';};
+    inp.oninput=()=>{const s=world.querySelector(`.node[data-uid="${n.uid}"] .tpb .tpn`);if(s)s.textContent=inp.value.trim()||'sin nombre';};
     inp.onchange=()=>{const old=tpName(n),v=inp.value.trim().replace(/\s+/g,' ');
       if(!v||v===old){inp.value=old;inp.oninput();return;}
       if(tpSenders().some(m=>m!==n&&tpName(m)===v)){toast(`Ya hay un Enviar llamado “${v}”`);inp.value=old;inp.oninput();return;}
@@ -2775,7 +2808,7 @@ function drawWires(){drawMinimap();layoutGroupFrames();
 }
 /* Con un Enviar o Recibir elegido, una línea punteada muestra a dónde viaja la señal */
 function tpLinks(){const nm=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&NT[m.type].tp&&tpName(m))nm.add(tpName(m));});if(!nm.size)return;
-  const anchor=(m,side)=>{const g=closedGrp(m.uid);if(g){const b=gboxEl(g);return b?{x:g.x+(side?b.offsetWidth:0),y:g.y+16}:null;}const e=nodeEl(m.uid);return e?{x:m.x+(side?e.offsetWidth:0),y:m.y+16}:null;};
+  const anchor=(m,side)=>{const g=closedGrp(m.uid);if(g){const b=gboxEl(g);return b?{x:g.x+(side?b.offsetWidth:0),y:g.y+16}:null;}const e=nodeEl(m.uid);if(!e)return null;const pb=e.querySelector('.tpb');return{x:m.x+(side?(pb||e).offsetWidth:0),y:m.y+(pb?pb.offsetHeight/2:16)};};
   G.nodes.forEach(r=>{if(r.type!=='tprecv'||!nm.has(tpName(r)))return;const s=tpSender(r);if(!s||(closedGrp(s.uid)&&closedGrp(s.uid)===closedGrp(r.uid)))return;const a=anchor(s,1),b=anchor(r,0);if(!a||!b)return;
     const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',curve(a,b));p.setAttribute('class','wire tpl');wiresSvg.appendChild(p);});}
 /* Doble clic en Enviar/Recibir: salta a su par (si un Enviar llega a varios, cada doble clic va al siguiente) */
@@ -3528,7 +3561,7 @@ async function receiveRecipe(inc){if(!window.EzLab)return;inc=inc||await EzLab.r
   catch(e){busy(false);toast('No se pudo abrir lo que llegó: '+(e&&e.message||e));}}
 $('#psdAllBtn').onclick=()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para exportar');return;}
   const keep={node:expState.node,fmt:expState.fmt,layers:expState.layers};expState.node=o.uid;expState.fmt='psd';
-  expState.layers=G.nodes.filter(m=>m.type!=='output'&&!NT[m.type].tiny).map(m=>String(m.uid));
+  expState.layers=G.nodes.filter(m=>m.type!=='output'&&!NT[m.type].tiny&&!NT[m.type].tp).map(m=>String(m.uid));
   Promise.resolve($('#exGo').onclick()).finally(()=>{expState.node=keep.node;expState.fmt=keep.fmt;expState.layers=keep.layers;});};
 
 /* Controles varios */
