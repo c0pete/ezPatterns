@@ -1755,7 +1755,9 @@ function refreshNodeEls(list){if(typeof world==='undefined')return;let any=false
 function dupLinked(){const list=[...selSet].map(byId).filter(n=>n&&linkable(n.type)&&!closedGrp(n.uid));
   if(!list.length){toast('Elegí un nodo con ajustes para duplicarlo enlazado');return;}
   linkSync();let nid=newLinkId();list.forEach(n=>{if(n.link==null)n.link=nid++;});
-  const map=insertSub(extractSub(list.map(n=>n.uid)),30,30,images);
+  /* La copia va debajo de las originales, sin taparlas, para conectarle otra imagen */
+  let y0=Infinity,y1=-Infinity;list.forEach(n=>{const d=nodeEl(n.uid);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y+(d?d.offsetHeight:200));});
+  const map=insertSub(extractSub(list.map(n=>n.uid)),0,Math.round(y1-y0+40),images);
   map.forEach((c,o)=>{const s=byId(o),cp=byId(c);if(s&&cp&&s.link!=null)cp.link=s.link;});
   const fresh=new Set(map.values());if(!fresh.size)return;selSet=fresh;sel=[...fresh].pop();pushHistory();buildGraphDOM();scheduleRender();
   toast(list.length>1?'Copias enlazadas: lo que cambies en una cambia en su par':'Copia enlazada: lo que cambies en una cambia en la otra');}
