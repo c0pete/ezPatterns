@@ -381,6 +381,8 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 .qa li{padding:5px 8px;border-radius:5px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:13px}
 .qa li small{color:var(--muted);font:400 10.5px var(--f-mono);text-transform:uppercase}
 .qa li.on,.qa li:hover{background:var(--panel-2)}
+.nh .linkb{color:var(--sel)}.node.lkhl{outline:2px dashed color-mix(in srgb,var(--sel) 70%,transparent);outline-offset:3px}
+.qa.nctx{width:auto;min-width:240px;outline:none}.qa.nctx li.dis{opacity:.4;pointer-events:none}.qa.nctx li kbd{font:400 10.5px var(--f-mono);color:var(--muted);align-self:center;white-space:nowrap}.qa.nctx hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 .qa.qcol{outline:none;width:300px}.qa.qcol li small{white-space:nowrap;align-self:center}.qa .qn{display:flex;align-items:center;gap:7px}.qa .qi{display:inline-grid;width:16px;height:16px}.qa .qi svg{width:16px;height:16px}.qa .qsw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line)}
 
 /* Vista previa */
@@ -539,6 +541,8 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
     <kbd>Arrastrar</kbd><span>Un nodo suelto sobre un cable: se conecta en el medio</span>
     <kbd>Alt + arrastrar</kbd><span>Duplicar las fichas elegidas</span>
     <kbd>Ctrl + D</kbd><span>Duplicar (con los cables entre las fichas elegidas)</span>
+    <kbd>Alt + D</kbd><span>Duplicar enlazado: la copia comparte los ajustes con la original (clic en la cadena para desenlazar). También con clic derecho</span>
+    <kbd>Ctrl + Shift + C / V</kbd><span>Copiar los ajustes de un nodo y pegarlos en otro del mismo tipo, sin enlazarlos</span>
     <kbd>Ctrl + C / V</kbd><span>Copiar y pegar fichas o grupos, también entre pestañas · Ctrl + X: cortar</span>
     <kbd>Ctrl + G</kbd><span>Agrupar las fichas elegidas · Ctrl + Shift + G: desagrupar</span>
     <kbd>Doble clic</kbd><span>En un grupo: abrirlo · en su nombre: renombrarlo</span>
@@ -1719,6 +1723,54 @@ function syncLinks(pass=0){let again=false;G.edges.forEach(e=>{if(typeof e.port!
   if(t.type==='palette'&&typeof wheelDraw!=='undefined'){const f=wheelDraw.get(t.uid);if(f)f();}});
   if(again&&pass<3)syncLinks(pass+1);}
 const isLinked=(uid,k)=>G.edges.some(e=>e.to===uid&&e.port==='p:'+k);
+/* Nodos enlazados (Duplicar enlazado, Alt+D): las fichas con el mismo n.link comparten todos sus ajustes; cada una procesa su propia entrada.
+   Al dibujar o guardar historia, linkSync busca la ficha del grupo que cambió y copia sus ajustes a las demás.
+   Los ajustes que vienen por cable de color (p:) quedan propios de cada ficha. */
+const NOLINK=new Set(['color','eyedrop','output','image','reroute','tpsend','tprecv']);
+const linkable=t=>{const T=NT[t];return !!T&&!NOLINK.has(t)&&!T.tp&&!T.tiny&&!T.image&&T.params.length>0;};
+const linkCache=new Map();
+const linkMates=n=>n&&n.link!=null?G.nodes.filter(m=>m.link===n.link):[];
+const newLinkId=()=>Math.max(0,...G.nodes.map(n=>n.link!=null?+n.link:0))+1;
+function linkSync(){const groups=new Map(),fresh=[];
+  for(const n of G.nodes){if(n.link==null)continue;if(!linkable(n.type)){delete n.link;continue;}if(!groups.has(n.link))groups.set(n.link,[]);groups.get(n.link).push(n);}
+  for(const id of [...linkCache.keys()])if(!groups.has(id))linkCache.delete(id);
+  groups.forEach((ms,id)=>{
+    const ty=ms[0].type;ms.filter(m=>m.type!==ty).forEach(m=>delete m.link);ms=ms.filter(m=>m.type===ty);
+    if(ms.length<2){ms.forEach(m=>{delete m.link;fresh.push(m);});linkCache.delete(id);return;}
+    const own=new Set();ms.forEach(m=>G.edges.forEach(e=>{if(e.to===m.uid&&typeof e.port==='string'&&e.port.startsWith('p:'))own.add(e.port.slice(2));}));
+    const keys=NT[ty].params.map(p=>p.k).filter(k=>!own.has(k));
+    const sig=m=>JSON.stringify(keys.map(k=>m.params[k]));
+    const ref=linkCache.get(id);let src=null;
+    if(ref!=null){const diff=ms.filter(m=>sig(m)!==ref);if(diff.length)src=diff.find(m=>m.uid===sel)||diff[0];}
+    else{const s0=sig(ms[0]);if(ms.some(m=>sig(m)!==s0))src=ms.find(m=>m.uid===sel)||ms[0];}
+    if(src){const v=sig(src);ms.forEach(m=>{if(m===src||sig(m)===v)return;keys.forEach(k=>{const x=src.params[k];m.params[k]=x&&typeof x==='object'?JSON.parse(JSON.stringify(x)):x;});fresh.push(m);});}
+    linkCache.set(id,sig(src||ms[0]));});
+  if(fresh.length)refreshNodeEls(fresh);return fresh.length>0;}
+/* Rehace solo las fichas de las otras copias (no la que se está tocando), conservando la miniatura vieja hasta que llegue la nueva */
+function refreshNodeEls(list){if(typeof world==='undefined')return;let any=false;
+  list.forEach(m=>{const old=nodeEl(m.uid);if(!old||closedGrp(m.uid)||old.contains(document.activeElement))return;const d=makeNode(m);
+    const a=old.querySelector('canvas.thumb'),b=d.querySelector('canvas.thumb');if(a&&b){try{b.getContext('2d').drawImage(a,0,0);b._sig=a._sig;}catch(_){}}
+    old.replaceWith(d);any=true;});
+  if(any){markSelection();drawWires();}scheduleThumbs();}
+function dupLinked(){const list=[...selSet].map(byId).filter(n=>n&&linkable(n.type)&&!closedGrp(n.uid));
+  if(!list.length){toast('Elegí un nodo con ajustes para duplicarlo enlazado');return;}
+  linkSync();let nid=newLinkId();list.forEach(n=>{if(n.link==null)n.link=nid++;});
+  const map=insertSub(extractSub(list.map(n=>n.uid)),30,30,images);
+  map.forEach((c,o)=>{const s=byId(o),cp=byId(c);if(s&&cp&&s.link!=null)cp.link=s.link;});
+  const fresh=new Set(map.values());if(!fresh.size)return;selSet=fresh;sel=[...fresh].pop();pushHistory();buildGraphDOM();scheduleRender();
+  toast(list.length>1?'Copias enlazadas: lo que cambies en una cambia en su par':'Copia enlazada: lo que cambies en una cambia en la otra');}
+function unlinkNodes(list){let k=0;list.forEach(n=>{if(n&&n.link!=null){delete n.link;k++;}});if(!k)return;linkSync();pushHistory();buildGraphDOM();scheduleRender();toast(k>1?'Fichas desenlazadas':'Ficha desenlazada: ahora tiene ajustes propios');}
+/* Copiar / pegar ajustes (Ctrl+Shift+C / V) entre nodos del mismo tipo, sin enlazarlos. Se guarda también en localStorage para usarlo entre pestañas */
+let setClip=null;
+function copySettings(){const n=byId(sel);if(!n||!linkable(n.type)){toast('Elegí un nodo con ajustes para copiarlos');return;}
+  setClip={type:n.type,params:JSON.parse(JSON.stringify(n.params))};try{localStorage.setItem('fl-ajustes',JSON.stringify(setClip));}catch(_){}
+  toast(`Ajustes de ${NT[n.type].name} copiados · Ctrl+Shift+V en otro ${NT[n.type].name} para pegarlos`);}
+function readSetClip(){try{const s=JSON.parse(localStorage.getItem('fl-ajustes')||'null');if(s&&NT[s.type])return s;}catch(_){}return setClip;}
+function pasteSettings(){const c=readSetClip();if(!c){toast('Primero copiá los ajustes de un nodo (Ctrl+Shift+C)');return;}
+  const ts=[...selSet].map(byId).filter(n=>n&&n.type===c.type);
+  if(!ts.length){toast(`Los ajustes copiados son de ${NT[c.type].name}: elegí un ${NT[c.type].name} para pegarlos`);return;}
+  linkSync();ts.forEach(n=>{NT[n.type].params.forEach(p=>{if(isLinked(n.uid,p.k)||!(p.k in c.params))return;const x=c.params[p.k];n.params[p.k]=x&&typeof x==='object'?JSON.parse(JSON.stringify(x)):x;});});
+  pushHistory();buildGraphDOM();scheduleRender();toast(ts.length>1?`Ajustes pegados en ${ts.length} nodos`:'Ajustes pegados');}
 const outputNode=()=>G.nodes.find(n=>n.type==='output');
 function primaryImageNode(){const s=byId(sel);if(s&&s.type==='image')return s;return G.nodes.filter(n=>n.type==='image').sort((a,b)=>a.uid-b.uid)[0]||null;}
 /* Tamaño propio de cada nodo: un Lienzo fija el suyo y lo hereda todo lo que viene después;
@@ -1950,7 +2002,7 @@ function composeView(t,W,H){const doc=pvDoc();const A=evaluate(t,W,H,false);let 
 function visiblePixels(W,H){const t=previewTarget();if(t==null)return null;const V=composeView(t,W,H);const buf=new Uint8Array(W*H*4);
   try{gl.bindFramebuffer(gl.FRAMEBUFFER,V.shown.fb);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,buf);}finally{V.free();}
   const out=new Uint8ClampedArray(W*H*4);const row=W*4;for(let y=0;y<H;y++)out.set(buf.subarray((H-1-y)*row,(H-y)*row),y*row);return out;}
-let raf=0;function scheduleRender(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;renderPreview();});}
+let raf=0;function scheduleRender(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;linkSync();renderPreview();});}
 let lastMs=0;
 function renderPreview(){
   if(!gl||!copyProg)return;const t=previewTarget();const doc=pvDoc();
@@ -2305,7 +2357,7 @@ Object.assign(ICONS,{
 function iconEl(type,cls){const T=NT[type];const s=el('span',cls+' c-'+T.cat);s.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[type]||'<rect x="4" y="4" width="12" height="12" rx="2"/>')+'</svg>';return s;}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function buildGraphDOM(){
-  wheelDraw.clear();pruneGroups();buildFrames();
+  linkSync();wheelDraw.clear();pruneGroups();buildFrames();
   world.querySelectorAll('.node').forEach(n=>n.remove());
   G.nodes.forEach(n=>{if(!closedGrp(n.uid))world.appendChild(makeNode(n));});
   G.groups.forEach(g=>{if(!g.open)world.appendChild(makeGroupBox(g));});buildGroupFrames();
@@ -2344,6 +2396,10 @@ function makeNode(n){
   const tt=el('div','tt');tt.append(el('b',null,T.name));tt.title=CATNAME[T.cat];
   const vp=el('span','vpin');vp.title='Se está viendo en la vista previa';vp.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.8" y="3" width="12.4" height="8.4" rx="1.2"/><path d="M5.5 13.6h5"/></svg>';
   h.append(cb,iconEl(n.type,'nico'),tt,vp);
+  if(n.link!=null&&!T.tiny){const lb=el('button','ib linkb');const k=linkMates(n).length-1;lb.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7l-.9.9"/><path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.1 9.2a2.6 2.6 0 0 0 3.7 3.7l.9-.9"/></svg>';
+    lb.title=`Enlazado con ${k} ${k>1?'copias':'copia'}: lo que cambies acá cambia en ${k>1?'todas':'la otra'}. Clic: desenlazar`;lb.setAttribute('aria-label','Desenlazar');
+    const hl=on=>linkMates(n).forEach(m=>{const e2=nodeEl(m.uid);if(e2)e2.classList.toggle('lkhl',on);});
+    lb.onpointerenter=()=>hl(true);lb.onpointerleave=()=>hl(false);lb.onclick=e=>{e.stopPropagation();hl(false);unlinkNodes([n]);};h.appendChild(lb);}
   if(n.type!=='output'){const pb=el('button','ib pinb');const on=isPinned(n.uid);pb.innerHTML=ICON.pin;pb.title=on?'Sacar de las capas de la vista previa (P)':'Pinear como capa en la vista previa (P)';pb.setAttribute('aria-label',pb.title);pb.setAttribute('aria-pressed',on);
     pb.onclick=e=>{e.stopPropagation();togglePin(n.uid);};h.appendChild(pb);}
   if(n.type!=='output'){const eye=el('button','ib eyeb');const setEye=()=>{eye.innerHTML=n.bypass?ICON.eyeoff:ICON.eye;eye.title=n.bypass?'Efecto apagado: la entrada pasa sin cambios. Clic para encender':'Apagar este efecto sin cortar la cadena';eye.setAttribute('aria-label',eye.title);eye.setAttribute('aria-pressed',!!n.bypass);};setEye();
@@ -2893,6 +2949,19 @@ function openColorQA(cx,cy,w,to,port){const t=byId(to);if(!t)return;closeQA();co
     else if(e.key==='Enter'){opts[idx].go();}else if(e.key==='Escape')closeQA();e.stopPropagation();};
   qa.addEventListener('pointerdown',e=>e.stopPropagation());draw();setTimeout(()=>qa&&qa.focus(),0);}
 function closeQA(){if(qa){qa.remove();qa=null;}}
+/* Clic derecho en una ficha: duplicar enlazado, desenlazar, copiar / pegar ajustes */
+graphEl.addEventListener('contextmenu',e=>{const d=e.target.closest('.node[data-uid]');if(!d)return;const n=byId(+d.dataset.uid);if(!n||!linkable(n.type))return;
+  e.preventDefault();if(!selSet.has(n.uid)){selSet=new Set([n.uid]);sel=n.uid;}else sel=n.uid;selEdge=-1;markSelection();drawWires();
+  closeQA();const r=graphEl.getBoundingClientRect();qa=el('div','qa nctx');const ul=el('ul');qa.appendChild(ul);
+  const many=[...selSet].map(byId).filter(m=>m&&linkable(m.type)),lk=many.filter(m=>m.link!=null),c=readSetClip();
+  const items=[{t:many.length>1?'Duplicar enlazado ('+many.length+')':'Duplicar enlazado',k:'Alt+D',go:dupLinked},
+    {t:lk.length>1?'Desenlazar ('+lk.length+')':'Desenlazar',k:'',go:()=>unlinkNodes(lk),dis:!lk.length},null,
+    {t:'Copiar ajustes',k:'Ctrl+Shift+C',go:copySettings},
+    {t:c?'Pegar ajustes de '+NT[c.type].name:'Pegar ajustes',k:'Ctrl+Shift+V',go:pasteSettings,dis:!c||!many.some(m=>m.type===c.type)}];
+  items.forEach(o=>{if(!o){ul.appendChild(el('hr'));return;}const li=el('li',o.dis?'dis':'');li.append(el('span',null,o.t),el('kbd',null,o.k));li.onpointerdown=ev=>{ev.stopPropagation();if(ev.button!==0)return;closeQA();o.go();};ul.appendChild(li);});
+  qa.addEventListener('pointerdown',ev=>ev.stopPropagation());qa.addEventListener('contextmenu',ev=>ev.preventDefault());graphEl.appendChild(qa);
+  qa.style.left=Math.min(e.clientX-r.left,r.width-qa.offsetWidth-8)+'px';qa.style.top=Math.min(e.clientY-r.top,r.height-qa.offsetHeight-8)+'px';
+  qa.tabIndex=-1;qa.onkeydown=ev=>{if(ev.key==='Escape')closeQA();ev.stopPropagation();};setTimeout(()=>qa&&qa.focus(),0);});
 
 /* ============================================================
    Marcos (agrupan nodos), desvíos de cable y vista antes/después
@@ -3137,8 +3206,8 @@ function placePins(){
 /* Deshacer / rehacer */
 let hist=[],hi=-1;
 const snapshot=()=>JSON.stringify({nodes:G.nodes,edges:G.edges,frames:G.frames||[],groups:G.groups||[]});
-function pushHistory(){const s=snapshot();if(hist[hi]===s)return;hist=hist.slice(0,hi+1);hist.push(s);if(hist.length>120)hist.shift();hi=hist.length-1;updUndo();}
-function restore(s){const d=JSON.parse(s);G.nodes=d.nodes;G.edges=d.edges;G.frames=d.frames||[];G.groups=d.groups||[];nuid=Math.max(nuid,...G.nodes.map(n=>n.uid+1));
+function pushHistory(){linkSync();const s=snapshot();if(hist[hi]===s)return;hist=hist.slice(0,hi+1);hist.push(s);if(hist.length>120)hist.shift();hi=hist.length-1;updUndo();}
+function restore(s){const d=JSON.parse(s);linkCache.clear();G.nodes=d.nodes;G.edges=d.edges;G.frames=d.frames||[];G.groups=d.groups||[];nuid=Math.max(nuid,...G.nodes.map(n=>n.uid+1));
   if(previewUid&&!byId(previewUid))previewUid=null;if(sel&&!byId(sel))sel=null;selEdge=-1;buildGraphDOM();scheduleRender();updUndo();}
 function undo(){if(hi>0){hi--;restore(hist[hi]);}}
 function redo(){if(hi<hist.length-1){hi++;restore(hist[hi]);}}
@@ -3152,6 +3221,9 @@ window.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&!e.shiftKey){e.preventDefault();saveProject();return;}
   if(typing)return;
   if(e.key==='Delete'||e.key==='Backspace'){if(selEdge>=0){unlinkRestore(G.edges.splice(selEdge,1));selEdge=-1;pushHistory();buildGraphDOM();scheduleRender();}else if(selSet.size)deleteNodes([...selSet]);e.preventDefault();}
+  else if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyD'){e.preventDefault();if(sel!=null)dupLinked();}
+  else if((e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.code==='KeyC'){e.preventDefault();copySettings();}
+  else if((e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.code==='KeyV'){e.preventDefault();pasteSettings();}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='g'&&!$('#app').classList.contains('libmode')){e.preventDefault();e.shiftKey?ungroupSel():groupSel();}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&sel){e.preventDefault();const map=insertSub(extractSub([...selSet]),30,30,images);const fresh=new Set(map.values());if(fresh.size){selSet=fresh;sel=[...fresh].pop();pushHistory();buildGraphDOM();scheduleRender();}}
   else if((e.key==='a'||e.key==='A')&&!e.altKey&&!e.shiftKey&&!$('#app').classList.contains('libmode')){e.preventDefault();selSet=new Set(G.nodes.map(n=>n.uid));sel=G.nodes.length?G.nodes[G.nodes.length-1].uid:null;selEdge=-1;markSelection();drawWires();}
@@ -3274,7 +3346,7 @@ function loadGraph(g,opts){g=migrateGraph(g);
   if(g&&g._hadPaint){delete g._hadPaint;setTimeout(()=>toast('Este proyecto tenía Pintura a mano, que ya no está en filterLab: se quitó y el resto quedó igual.'),0);}
   const keepImg=(()=>{const p=primaryImageNode();return p?images.get(p.uid):null;})();
   const map=new Map();G.nodes=[];G.edges=[];
-  (g.nodes||[]).forEach(src=>{if(!NT[src.type])return;const n=addNode(src.type,src.x||0,src.y||0,src.params);n.collapsed=!!src.collapsed;if(src.bypass)n.bypass=true;if(src.grp!=null)n.grp=src.grp;map.set(src.uid,n.uid);
+  (g.nodes||[]).forEach(src=>{if(!NT[src.type])return;const n=addNode(src.type,src.x||0,src.y||0,src.params);n.collapsed=!!src.collapsed;if(src.bypass)n.bypass=true;if(src.grp!=null)n.grp=src.grp;if(src.link!=null)n.link=src.link;map.set(src.uid,n.uid);
     if(n.type==='image'&&keepImg)images.set(n.uid,keepImg);
     });
   (g.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(!f||!t)return;const TT=NT[byId(t).type];
@@ -3290,7 +3362,7 @@ function loadGraph(g,opts){g=migrateGraph(g);
 const LS_KEY='taller-filtros.grafos.v1';
 function readUser(){try{return JSON.parse(localStorage.getItem(LS_KEY)||'[]')}catch(_){return[]}}
 function writeUser(a){try{localStorage.setItem(LS_KEY,JSON.stringify(a));return true}catch(_){toast('Este navegador no deja guardar acá. Usá “Guardar grafo”.');return false}}
-const serialize=()=>({app:'filterlab-nodos',v:1,nodes:G.nodes.map(n=>Object.assign({uid:n.uid,type:n.type,x:n.x,y:n.y,collapsed:n.collapsed,params:n.params},n.bypass?{bypass:true}:{},n.grp!=null?{grp:n.grp}:{})),edges:G.edges,frames:G.frames||[],groups:G.groups||[],seed:state.seed});
+const serialize=()=>({app:'filterlab-nodos',v:1,nodes:G.nodes.map(n=>Object.assign({uid:n.uid,type:n.type,x:n.x,y:n.y,collapsed:n.collapsed,params:n.params},n.bypass?{bypass:true}:{},n.grp!=null?{grp:n.grp}:{},n.link!=null?{link:n.link}:{})),edges:G.edges,frames:G.frames||[],groups:G.groups||[],seed:state.seed});
 function buildPresets(){const b=$('#builtinPresets');b.innerHTML='';BUILTIN_G.forEach(p=>{const c=el('button','chip',p.n);c.onclick=()=>{loadGraph(p.g);toast('Grafo: '+p.n);};b.appendChild(c);});buildUser();}
 function buildUser(){const u=$('#userPresets');u.innerHTML='';const list=readUser();
   if(!list.length){u.appendChild(el('div','muted small','Tus grafos guardados aparecen acá.'));return;}
