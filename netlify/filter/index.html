@@ -232,6 +232,14 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .world.arranging .node,.world.arranging .gframe{transition:left .28s ease,top .28s ease,width .28s ease,height .28s ease}
 .wire.temp{stroke:var(--accent);stroke-dasharray:4 4}
 .wire.col{stroke-width:2.6;stroke-dasharray:2 3;stroke-linecap:round}
+.wire.tpl{stroke:var(--accent);stroke-opacity:.55;stroke-width:1.6;stroke-dasharray:3 5;stroke-linecap:round;pointer-events:none}
+.nh b.tpt .tpn{font-weight:500;color:var(--accent);margin-left:6px}
+.node.tpoff .nh b.tpt .tpn{color:var(--danger)}
+.node.tpeer{box-shadow:0 0 0 2px rgba(189,218,27,.45),0 6px 18px rgba(0,0,0,.4)}
+.node.tpflash{animation:tpflash .9s ease-out}
+@keyframes tpflash{0%{box-shadow:0 0 0 2px var(--sel),0 0 0 10px rgba(189,218,27,.45)}100%{box-shadow:0 0 0 2px var(--sel),0 0 0 22px rgba(189,218,27,0)}}
+.tpinfo{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px}.tpinfo .docinfo{padding-top:0}
+.tpwarn{color:var(--danger)}
 .whit{fill:none;stroke:transparent;stroke-width:12;pointer-events:stroke;cursor:pointer}
 .node{position:absolute;width:224px;background:var(--node);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.35);user-select:none}
 .node.sel{z-index:2;padding:0;border-radius:8px;border-color:var(--sel);box-shadow:0 0 0 2px var(--sel),0 6px 18px rgba(0,0,0,.4)}
@@ -513,7 +521,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   <div class="kgrid">
     <h4>Mesa</h4>
     <kbd>Espacio</kbd><span>Buscar y agregar un nodo (con una ficha elegida, se conecta después)</span>
-    <kbd>Doble clic</kbd><span>En el fondo: agregar nodo · en un cable: desvío · en un nodo: pinearlo como capa en la vista previa</span>
+    <kbd>Doble clic</kbd><span>En el fondo: agregar nodo · en un cable: desvío · en un nodo: pinearlo como capa en la vista previa · en Enviar o Recibir: saltar a su par</span>
     <kbd>Arrastrar</kbd><span>Un nodo suelto sobre un cable: se conecta en el medio</span>
     <kbd>Alt + arrastrar</kbd><span>Duplicar las fichas elegidas</span>
     <kbd>Ctrl + D</kbd><span>Duplicar (con los cables entre las fichas elegidas)</span>
@@ -1505,6 +1513,11 @@ const NT={
    return over(L,S);}`},
  reroute:{name:'Desvío',cat:'composicion',desc:'Punto para ordenar cables. También: doble clic sobre un cable',inputs:[{k:'in',l:''}],params:[],tiny:true,
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`},
+ /* Enviar / Recibir: la imagen viaja por nombre, sin cable (como los Named Reroute de Unreal o Set/Get de ComfyUI) */
+ tpsend:{name:'Enviar',cat:'composicion',desc:'Le pone un nombre a una imagen para usarla en otro lado de la mesa con un Recibir, sin estirar el cable. Doble clic: saltar a sus Recibir',inputs:[{k:'in',l:'Entrada'}],params:[{k:'name',l:'Nombre',t:'t',d:''}],tp:true,custom:'out',
+  glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`},
+ tprecv:{name:'Recibir',cat:'composicion',desc:'Saca la imagen de un Enviar elegido por nombre, sin cable. Doble clic: saltar al Enviar',inputs:[],params:[{k:'name',l:'Desde',t:'tp',d:''}],tp:true,tpr:true,custom:'out',
+  glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`},
  _pinl:{name:'Capa pineada',cat:'composicion',desc:'',inputs:[{k:'a',l:'Base'},{k:'b',l:'Capa'}],params:[R('op','Opacidad',0,1,.5,.01),R('s','División',0,1,1,.001)],noLib:true,
   glsl:`vec4 node(vec2 uv){vec4 B=texture(u_t0,uv),L=texture(u_t1,uv);float la=L.a*p_op*(uv.x<=p_s?1.:0.);float a=la+B.a*(1.-la);return vec4((L.rgb*la+B.rgb*B.a*(1.-la))/max(a,1e-5),a);}`},
  _cmp:{name:'Antes/después',cat:'composicion',desc:'',inputs:[{k:'a',l:'A'},{k:'b',l:'B'}],params:[R('split','División',0,1,.5,.01)],noLib:true,
@@ -1522,7 +1535,7 @@ NT.bokeh.inputs[1].l='Profundidad';
 const NGROUPS=[['Herramientas',[['entrada','Entrada'],['color','Ajustes'],['composicion','Composición'],['desenfoque','Efectos'],['distorsion','Transformar']]],
  ['Generar',[['formas','Formas básicas'],['patrones','Patrones'],['texturas','Texturas']]],
  ['Estilos',[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['artistico','Artístico']]]];
-const RECAT={tunnel:'distorsion',lensdistort:'distorsion',duotone:'color',crossproc:'color',grain:'desenfoque',eyedrop:'entrada',opacity:'color',dropshadow:'desenfoque',outerglow:'desenfoque',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',
+const RECAT={tunnel:'distorsion',lensdistort:'distorsion',duotone:'color',crossproc:'color',grain:'desenfoque',eyedrop:'entrada',opacity:'color',dropshadow:'desenfoque',outerglow:'desenfoque',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',tpsend:'composicion',tprecv:'composicion',
  blend:'composicion',expand:'desenfoque',lumamask:'composicion',channel:'composicion',merge:'composicion',edges:'desenfoque',transform:'distorsion',
  invert:'color',gray:'color',levels:'color',oil:'artistico',hsl:'color',posterize:'color',threshold:'color',chmixer:'color',selective:'color',recolor:'color',adjust:'color',curves:'color',gradmap:'color'};
 Object.entries(NT).forEach(([k,T])=>{if(RECAT[k])T.cat=RECAT[k];else if(T.cat==='general')T.cat='desenfoque';});
@@ -1661,8 +1674,22 @@ let sel=null,selEdge=-1,previewUid=null;let selSet=new Set();let spaceDown=false
 const byId=u=>G.nodes.find(n=>n.uid===u);
 const edgeInto=(u,k)=>G.edges.find(e=>e.to===u&&e.port===k);
 function defaults(ps){const o={};ps.forEach(p=>o[p.k]=p.d);return o;}
-function addNode(type,x,y,params){const T=NT[type];const n={uid:nuid++,type,x:Math.round(x),y:Math.round(y),collapsed:false,params:Object.assign(defaults(T.params),params||{})};G.nodes.push(n);return n;}
-function reaches(a,b){const st=[a],seen=new Set();while(st.length){const u=st.pop();if(u===b)return true;if(seen.has(u))continue;seen.add(u);for(const e of G.edges)if(e.from===u)st.push(e.to);}return false;}
+function addNode(type,x,y,params){const T=NT[type];const n={uid:nuid++,type,x:Math.round(x),y:Math.round(y),collapsed:false,params:Object.assign(defaults(T.params),params||{})};
+  if(T.tp&&!tpName(n))n.params.name=T.tpr?tpDefaultRecv():tpUnique('Señal');G.nodes.push(n);return n;}
+function reaches(a,b){const DE=depEdges();const st=[a],seen=new Set();while(st.length){const u=st.pop();if(u===b)return true;if(seen.has(u))continue;seen.add(u);for(const e of DE)if(e.from===u)st.push(e.to);}return false;}
+/* Enviar / Recibir: cada Recibir depende del Enviar con su mismo nombre por un cable invisible ("virtual").
+   La receta solo guarda el nombre; el cable se arma al evaluar, al buscar ciclos y en la firma de las miniaturas. */
+const tpName=n=>String((n&&n.params&&n.params.name)||'').trim();
+const tpSenders=()=>G.nodes.filter(n=>n.type==='tpsend');
+function tpSender(r){const nm=tpName(r);if(!nm)return null;let best=null;for(const n of G.nodes)if(n.type==='tpsend'&&tpName(n)===nm&&(!best||n.uid<best.uid))best=n;return best;}
+function tpRecvs(s){const nm=tpName(s);return G.nodes.filter(n=>n.type==='tprecv'&&tpName(n)===nm);}
+function vEdges(){const out=[];for(const n of G.nodes)if(n.type==='tprecv'){const s=tpSender(n);if(s)out.push({from:s.uid,to:n.uid,port:'tp',v:1});}return out;}
+function depEdges(){return G.nodes.some(n=>n.type==='tprecv')?G.edges.concat(vEdges()):G.edges;}
+/* Cables que alimentan a un nodo, en el orden de sus entradas (el Recibir tiene uno solo, el virtual) */
+function srcEdges(uid,T){if(T.tpr){const s=tpSender(byId(uid));return[s?{from:s.uid,to:uid,port:'tp',v:1}:null];}return T.inputs.map(inp=>edgeInto(uid,inp.k));}
+function tpUnique(base){base=String(base||'Señal').trim().replace(/\s+\d+$/,'')||'Señal';const used=new Set(tpSenders().map(tpName));if(!used.has(base)&&base!=='Señal')return base;for(let k=base==='Señal'?1:2;;k++){const c=base+' '+k;if(!used.has(c))return c;}}
+function tpDefaultRecv(){const s=byId(sel);if(s&&s.type==='tpsend')return tpName(s);const l=tpSenders().sort((a,b)=>b.uid-a.uid)[0];return l?tpName(l):'';}
+function tpHasCycle(){return G.nodes.some(r=>{if(r.type!=='tprecv')return false;const s=tpSender(r);return s&&reaches(r.uid,s.uid);});}
 function connect(from,to,port,slot){if(from===to)return false;const fn=byId(from);if(!fn)return false;
   const isP=typeof port==='string'&&port.startsWith('p:'),sw=fn.type==='eyedrop'||fn.type==='palette';
   if(isP!==sw){toast(sw?'Los colores se conectan a un parámetro de color (el punto a la izquierda de cada color)':'A un color solo se le conecta un Cuentagotas o una Paleta');return false;}
@@ -1685,8 +1712,8 @@ function primaryImageNode(){const s=byId(sel);if(s&&s.type==='image')return s;re
 function canvasDim(n){return{w:Math.max(16,Math.round(+n.params.w)||1080),h:Math.max(16,Math.round(+n.params.h)||1080)};}
 function baseSize(){for(const n of [...G.nodes].sort((a,b)=>a.uid-b.uid)){if(n.type==='image'){const im=images.get(n.uid);if(im)return{w:im.w,h:im.h};}}return{w:1600,h:1066};}
 function domUp(uid,seen){const n=byId(uid);if(!n||seen.has(uid))return null;seen.add(uid);if(n.type==='canvas')return canvasDim(n);
-  const T=NT[n.type];for(const inp of T.inputs){const e=edgeInto(uid,inp.k);if(e){const d=domUp(e.from,seen);if(d)return d;}}return null;}
-function domDown(uid,seen){if(seen.has(uid))return null;seen.add(uid);const e=G.edges.find(x=>x.from===uid&&byId(x.to));if(!e)return null;const c=byId(e.to);if(c.type==='canvas')return null;
+  const T=NT[n.type];for(const e of srcEdges(uid,T)){if(e){const d=domUp(e.from,seen);if(d)return d;}}return null;}
+function domDown(uid,seen){if(seen.has(uid))return null;seen.add(uid);const e=depEdges().find(x=>x.from===uid&&byId(x.to));if(!e)return null;const c=byId(e.to);if(c.type==='canvas')return null;
   return domUp(c.uid,new Set())||domDown(c.uid,seen);}
 function nodeDom(uid){return domUp(uid,new Set())||domDown(uid,new Set())||baseSize();}
 function docSize(){const on=outputNode();return on?nodeDom(on.uid):baseSize();}
@@ -1694,25 +1721,26 @@ function docSize(){const on=outputNode();return on?nodeDom(on.uid):baseSize();}
 /* Evalúa el subgrafo que llega a `target`. keepAll conserva todas las salidas (miniaturas). */
 let readBuf=null;
 function evaluate(target,W,H,keepAll,kFix){syncLinks();
-  pool.frame++;
+  pool.frame++;const DE=depEdges(),onStack=new Set();
   const need=new Set(),st=[target];
-  while(st.length){const u=st.pop();if(need.has(u))continue;need.add(u);for(const e of G.edges)if(e.to===u)st.push(e.from);}
+  while(st.length){const u=st.pop();if(need.has(u))continue;need.add(u);for(const e of DE)if(e.to===u)st.push(e.from);}
   const keepL=keepAll instanceof Set?[...keepAll]:keepAll?G.nodes.map(n=>n.uid):null;
-  if(keepL){const s2=[...keepL];while(s2.length){const u=s2.pop();if(need.has(u))continue;need.add(u);for(const e of G.edges)if(e.to===u)s2.push(e.from);}}
-  const refs=new Map();for(const e of G.edges)if(need.has(e.to)&&byId(e.to))refs.set(e.from,(refs.get(e.from)||0)+1);
+  if(keepL){const s2=[...keepL];while(s2.length){const u=s2.pop();if(need.has(u))continue;need.add(u);for(const e of DE)if(e.to===u)s2.push(e.from);}}
+  const refs=new Map();for(const e of DE)if(need.has(e.to)&&byId(e.to))refs.set(e.from,(refs.get(e.from)||0)+1);
   const memo=new Map();const scale=kFix||W/nodeDom(target).w;const dims=new Map();
   const sizeOf=uid=>{if(uid===target&&!kFix)return[W,H];if(!dims.has(uid)){const d=nodeDom(uid);dims.set(uid,[Math.max(1,Math.round(d.w*scale)),Math.max(1,Math.round(d.h*scale))]);}return dims.get(uid);};
   const adapted=[];const fit=(it,w,h)=>{if(!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h);placeInto(it,t);adapted.push(t);return t;};
   const ev=uid=>{
     if(memo.has(uid))return memo.get(uid);
-    const n=byId(uid);if(!n)return null;const T=NT[n.type];
-    const raw=T.inputs.map(inp=>{const e=edgeInto(uid,inp.k);return e&&byId(e.from)?ev(e.from):null;});
+    const n=byId(uid);if(!n||onStack.has(uid))return null;const T=NT[n.type];
+    const eds=srcEdges(uid,T);onStack.add(uid);
+    const raw=eds.map(e=>e&&byId(e.from)?ev(e.from):null);onStack.delete(uid);
     const [w,h]=sizeOf(uid);const ins=raw.map(it=>T.noFit?it:fit(it,w,h));
     const out=acquire(w,h);
     if(n.bypass&&n.type!=='output'){bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);errs.delete(uid);}
     else try{runNode(n,T,ins,out,w,h,scale);errs.delete(uid);}catch(err){errs.set(uid,String(err.message||err));console.error(n.type,err);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);}
     adapted.splice(0).forEach(release);
-    if(!keepAll)T.inputs.forEach(inp=>{const e=edgeInto(uid,inp.k);if(e&&memo.has(e.from)){const r=refs.get(e.from)-1;refs.set(e.from,r);if(r<=0&&e.from!==target)release(memo.get(e.from));}});
+    if(!keepAll)eds.forEach(e=>{if(e&&memo.has(e.from)){const r=refs.get(e.from)-1;refs.set(e.from,r);if(r<=0&&e.from!==target)release(memo.get(e.from));}});
     memo.set(uid,out);return out;
   };
   let res=ev(target);
@@ -1968,8 +1996,8 @@ function checkerPat(x){if(!checkerCv){checkerCv=document.createElement('canvas')
 let thumbEpoch=0;const thumbCache=new Map();let imgIds=new WeakMap(),imgIdN=0;
 const imgId=r=>{if(!r)return 0;if(!imgIds.has(r))imgIds.set(r,++imgIdN);return imgIds.get(r);};
 function strHash(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);}
-function nodeSigs(extra){const sig=new Map();const go=(uid,stack)=>{if(sig.has(uid))return sig.get(uid);const n=byId(uid);if(!n||stack.has(uid))return'x';stack.add(uid);
-    const ins=G.edges.filter(e=>e.to===uid).map(e=>e.port+'<'+(e.slot!=null?e.slot:'')+go(e.from,stack)).sort().join(',');
+function nodeSigs(extra){const sig=new Map(),DE=depEdges();const go=(uid,stack)=>{if(sig.has(uid))return sig.get(uid);const n=byId(uid);if(!n||stack.has(uid))return'x';stack.add(uid);
+    const ins=DE.filter(e=>e.to===uid).map(e=>e.port+'<'+(e.slot!=null?e.slot:'')+go(e.from,stack)).sort().join(',');
     const d=nodeDom(uid);let pj;try{pj=JSON.stringify(n.params);}catch(_){pj=String(Math.random());}
     const v=strHash(n.type+'|'+(n.bypass?1:0)+'|'+pj+'|'+imgId(images.get(uid))+'|'+d.w+'x'+d.h+'|'+extra+'|'+ins);stack.delete(uid);sig.set(uid,v);return v;};
   G.nodes.forEach(n=>go(n.uid,new Set()));return sig;}
@@ -2158,6 +2186,8 @@ t_crumple:'<path d="M3 4l5 2 4-3 5 3-2 5 2 5-5 1-4-2-5 2 1-5-2-4z"/><path d="M8 
 t_cardboard:'<rect x="3" y="4" width="14" height="12" rx="1"/><path d="M3 9c1.2-1.5 2.3 1.5 3.5 0s2.3 1.5 3.5 0 2.3 1.5 3.5 0 2.3 1.5 3.5 0" stroke-opacity=".7"/>',
 t_grunge:'<path d="M4 5c3-1 4 2 7 1s4 1 5 3-2 3-1 5-4 2-6 1-4 1-5-2 2-3 0-5z" fill="currentColor" fill-opacity=".35"/><g fill="currentColor" stroke="none"><circle cx="15.5" cy="4.5" r=".8"/><circle cx="4" cy="15.5" r=".7"/></g>',
 reroute:'<path d="M2.5 10h4M13.5 10h4"/><circle cx="10" cy="10" r="3" fill="currentColor"/>',
+tpsend:'<circle cx="4.8" cy="10" r="2.4" fill="currentColor"/><path d="M8.6 10h1.8M12.6 10h4.6M14.6 7.2l2.8 2.8-2.8 2.8"/>',
+tprecv:'<path d="M2.6 10h1.8M6.6 10h4.6M8.6 7.2l2.8 2.8-2.8 2.8"/><circle cx="15.2" cy="10" r="2.4" fill="currentColor"/>',
 chmixer:'<path d="M5 3v14M10 3v14M15 3v14"/><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="10" cy="7" r="1.8" fill="currentColor"/><circle cx="15" cy="10" r="1.8" fill="currentColor"/>',
 selective:'<circle cx="10" cy="10" r="7"/><path d="M10 3v7l6 3.5" /><path d="M10 10 3.5 12.5" stroke-opacity=".5"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/>',
 recolor:'<circle cx="10" cy="10" r="7"/><path d="M5.5 5.5h9v9h-9z"/><g fill="currentColor" stroke="none"><circle cx="5.5" cy="5.5" r="1.7"/><circle cx="14.5" cy="5.5" r="1.7"/><circle cx="14.5" cy="14.5" r="1.7"/><circle cx="5.5" cy="14.5" r="1.7"/></g>',
@@ -2273,6 +2303,7 @@ function makeNode(n){
   const cb=el('button','ib');cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';cb.setAttribute('aria-label',cb.title);
   cb.onclick=e=>{e.stopPropagation();n.collapsed=!n.collapsed;d.classList.toggle('collapsed',n.collapsed);cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';pushHistory();drawWires();};
   const tt=el('div','tt');tt.append(el('b',null,T.name));tt.title=CATNAME[T.cat];
+  if(T.tp){const b=tt.firstChild;b.classList.add('tpt');const nm=el('span','tpn',tpName(n)||'sin nombre');b.append(nm);if(T.tpr&&!tpSender(n))d.classList.add('tpoff');}
   const vp=el('span','vpin');vp.title='Se está viendo en la vista previa';vp.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.8" y="3" width="12.4" height="8.4" rx="1.2"/><path d="M5.5 13.6h5"/></svg>';
   h.append(cb,iconEl(n.type,'nico'),tt,vp);
   if(n.type!=='output'){const pb=el('button','ib pinb');const on=isPinned(n.uid);pb.innerHTML=ICON.pin;pb.title=on?'Sacar de las capas de la vista previa (P)':'Pinear como capa en la vista previa (P)';pb.setAttribute('aria-label',pb.title);pb.setAttribute('aria-pressed',on);
@@ -2287,7 +2318,7 @@ function makeNode(n){
   ports.appendChild(pins);
   if(!T.noOut){const po=el('div','pout');po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
   d.appendChild(ports);
-  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette)d.appendChild(th);
+  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();if(T.tp)tpJump(n.uid);else togglePreview(n.uid);});if(T.tp)th.title=T.tpr?'Doble clic: saltar al Enviar':'Doble clic: saltar a sus Recibir';th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette)d.appendChild(th);
   const err=el('div','nerr');err.hidden=true;d.appendChild(err);
   const body=el('div','nb');
   if(T.image){const row=el('div','imgrow');const b=el('button','btn small','Cargar imagen…');b.onclick=()=>{nodeFileTarget=n.uid;$('#nodeFileIn').click();};
@@ -2301,6 +2332,11 @@ function makeNode(n){
   if(T.palette)body.appendChild(paletteCtl(n));
   T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params))return;body.appendChild(paramCtl(p,n));});
   if(T.gstops)body.appendChild(gradStopsCtl(n));
+  if(T.tp&&!T.tpr){const k=tpRecvs(n).length;const r=el('div','tpinfo');r.append(el('span','docinfo',k?`Llega a ${k} Recibir`:'Nadie la recibe todavía'));
+    const b=el('button','btn small','+ Recibir');b.title='Crea un Recibir de esta señal al lado, para llevarlo donde lo necesites';b.addEventListener('pointerdown',e=>e.stopPropagation());
+    b.onclick=e=>{e.stopPropagation();const el2=nodeEl(n.uid);const r2=addNode('tprecv',n.x+(el2?el2.offsetWidth:224)+60,n.y+(k*40),{name:tpName(n)});sel=r2.uid;selSet=new Set([r2.uid]);pushHistory();buildGraphDOM();scheduleRender();};
+    r.append(b);body.appendChild(r);}
+  if(T.tpr&&!tpSender(n))body.appendChild(el('div','docinfo tpwarn',tpName(n)?`No hay ningún Enviar llamado “${tpName(n)}”`:'Elegí de qué Enviar recibe'));
   if(body.childNodes.length)d.appendChild(body);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
     if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
@@ -2309,7 +2345,10 @@ function makeNode(n){
   return d;
 }
 function markSelection(){if(sel==null&&!dragBoxActive)selSet.clear();else if(sel!=null&&!selSet.has(sel))selSet=new Set([sel]);[...selSet].forEach(u=>{if(!byId(u))selSet.delete(u);});
-  world.querySelectorAll('.node').forEach(e=>e.classList.toggle('sel',e.dataset.gid?gSel(+e.dataset.gid):selSet.has(+e.dataset.uid)));layoutGroupFrames();markViewing();if(typeof placeGradEdit==='function')placeGradEdit();}
+  world.querySelectorAll('.node').forEach(e=>e.classList.toggle('sel',e.dataset.gid?gSel(+e.dataset.gid):selSet.has(+e.dataset.uid)));
+  {const nm=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&NT[m.type].tp&&tpName(m))nm.add(tpName(m));});
+   world.querySelectorAll('.node[data-uid]').forEach(e=>{const m=byId(+e.dataset.uid);e.classList.toggle('tpeer',!!(m&&nm.size&&NT[m.type].tp&&!selSet.has(m.uid)&&nm.has(tpName(m))));});}
+  layoutGroupFrames();markViewing();if(typeof placeGradEdit==='function')placeGradEdit();}
 let dragBoxActive=false;
 function markViewing(){world.querySelectorAll('.node').forEach(e=>{const v=+e.dataset.uid===previewUid;e.classList.toggle('viewing',v);});}
 /* La vista previa siempre muestra la Salida; doble clic en un nodo lo pinea (o lo saca) como capa */
@@ -2585,6 +2624,22 @@ function paramCtl(p,n){
     b.onclick=async e=>{e.stopPropagation();if(!window.queryLocalFonts){toast('Este navegador no deja listar las fuentes instaladas. Escribí el nombre (sugerencias de Windows en la lista)');inp.focus();return;}
       try{const fs=await window.queryLocalFonts();const fams=[...new Set(fs.map(f=>f.family))].sort((a,b)=>a.localeCompare(b));fillSysFonts(fams);toast(fams.length+' fuentes del sistema en la lista');inp.value='';inp.focus();}catch(_){toast('No se dio permiso para ver las fuentes instaladas');}};
     ensureSysFontList();w.classList.add('full');w.append(inp,b);}
+  else if(p.t==='t'){/* Nombre del Enviar: al cambiarlo, sus Recibir lo siguen */
+    inp=el('input','txin');inp.type='text';inp.value=n.params[p.k];inp.spellcheck=false;inp.maxLength=40;
+    inp.oninput=()=>{const s=world.querySelector(`.node[data-uid="${n.uid}"] .tpn`);if(s)s.textContent=inp.value.trim()||'sin nombre';};
+    inp.onchange=()=>{const old=tpName(n),v=inp.value.trim().replace(/\s+/g,' ');
+      if(!v||v===old){inp.value=old;inp.oninput();return;}
+      if(tpSenders().some(m=>m!==n&&tpName(m)===v)){toast(`Ya hay un Enviar llamado “${v}”`);inp.value=old;inp.oninput();return;}
+      const moved=tpRecvs(n);moved.forEach(r=>r.params.name=v);n.params.name=v;
+      if(tpHasCycle()){moved.forEach(r=>r.params.name=old);n.params.name=old;inp.value=old;inp.oninput();toast('Con ese nombre se formaría un ciclo');return;}
+      pushHistory();buildGraphDOM();scheduleRender();};
+    inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')inp.blur();if(e.key==='Escape'){inp.value=tpName(n);inp.blur();}});w.classList.add('full');w.appendChild(inp);}
+  else if(p.t==='tp'){/* Recibir: lista de los Enviar de la mesa */
+    inp=el('select');const names=[...new Set(tpSenders().map(tpName))].sort((a,b)=>a.localeCompare(b));const cur=tpName(n);
+    if(!names.length||(cur&&!names.includes(cur))){const op=el('option',null,cur?cur+' (sin Enviar)':'No hay Enviar');op.value=cur;op.disabled=!cur;inp.appendChild(op);}
+    names.forEach(o=>{const op=el('option',null,o);op.value=o;inp.appendChild(op);});inp.value=cur;
+    inp.onchange=()=>{const old=n.params.name;n.params.name=inp.value;if(tpHasCycle()){n.params.name=old;inp.value=old;toast('Eso formaría un ciclo: ese Enviar ya usa lo que sale de este Recibir');return;}
+      pushHistory();buildGraphDOM();scheduleRender();};w.appendChild(inp);}
   else if(p.t==='x'){inp=el('textarea','txin');inp.rows=2;inp.value=n.params[p.k];inp.placeholder=p.ph||'';inp.spellcheck=false;
     inp.oninput=()=>{n.params[p.k]=inp.value;paramHook(n,p);scheduleRender();};inp.onchange=pushHistory;inp.addEventListener('keydown',e=>e.stopPropagation());w.classList.add('full');w.appendChild(inp);}
   else if(p.t==='c'){inp=el('input');inp.type='color';inp.value=n.params[p.k];inp.oninput=()=>{n.params[p.k]=inp.value;if(hl)hl.textContent=inp.value.toUpperCase();paramHook(n,p);scheduleRender();};inp.onchange=pushHistory;
@@ -2644,7 +2699,7 @@ graphEl.addEventListener('pointerup',e=>{
   if(dg.kind==='node'&&(dg.moved||dg.dup))pushHistory();
   if(dg.kind==='node'&&!dg.moved&&dg.isG){/* grupo: doble clic en el nombre lo renombra, en el resto de la caja lo abre */
     const g=grpOf(dg.n.uid);const now=performance.now();if(g&&lastTap.gid===g.id&&now-lastTap.t<400){lastTap={};const nm=dg.tgt&&dg.tgt.closest&&dg.tgt.closest('.gname');if(nm)renameGroup(g,nm);else if(dg.isG==='box')toggleGroup(g,true);}else lastTap={gid:g&&g.id,t:now};}
-  else if(dg.kind==='node'&&!dg.moved){const now=performance.now();if(lastTap.uid===dg.n.uid&&now-lastTap.t<400){togglePreview(dg.n.uid);lastTap={};}else lastTap={uid:dg.n.uid,t:now};}
+  else if(dg.kind==='node'&&!dg.moved){const now=performance.now();if(lastTap.uid===dg.n.uid&&now-lastTap.t<400){if(NT[dg.n.type].tp)tpJump(dg.n.uid);else togglePreview(dg.n.uid);lastTap={};}else lastTap={uid:dg.n.uid,t:now};}
   if(dg.kind==='wire'){
     document.querySelectorAll('.dot.hot').forEach(x=>x.classList.remove('hot'));
     document.querySelector('.app')&&document.querySelector('.app').classList.remove('dragcol');document.querySelectorAll('.hotrow').forEach(x=>x.classList.remove('hotrow'));
@@ -2713,10 +2768,29 @@ function drawWires(){drawMinimap();layoutGroupFrames();
     const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=s.params['c'+e.slot];}
     const h=document.createElementNS('http://www.w3.org/2000/svg','path');h.setAttribute('d',d);h.setAttribute('class','whit');h.dataset.i=i;
     wiresSvg.append(p,h);});
+  tpLinks();
   if(temp)wiresSvg.appendChild(temp);
   world.querySelectorAll('.pin').forEach(p=>{const u=+(p.dataset.uid||p.closest('.node').dataset.uid);p.classList.toggle('on',!!edgeInto(u,p.dataset.port));});
   world.querySelectorAll('.swr').forEach(r=>{const u=+r.closest('.node').dataset.uid,s=byId(u);const d=r.querySelector('.dot');if(s&&d)d.style.background=s.params['c'+r.dataset.slot];});
 }
+/* Con un Enviar o Recibir elegido, una línea punteada muestra a dónde viaja la señal */
+function tpLinks(){const nm=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&NT[m.type].tp&&tpName(m))nm.add(tpName(m));});if(!nm.size)return;
+  const anchor=(m,side)=>{const g=closedGrp(m.uid);if(g){const b=gboxEl(g);return b?{x:g.x+(side?b.offsetWidth:0),y:g.y+16}:null;}const e=nodeEl(m.uid);return e?{x:m.x+(side?e.offsetWidth:0),y:m.y+16}:null;};
+  G.nodes.forEach(r=>{if(r.type!=='tprecv'||!nm.has(tpName(r)))return;const s=tpSender(r);if(!s||(closedGrp(s.uid)&&closedGrp(s.uid)===closedGrp(r.uid)))return;const a=anchor(s,1),b=anchor(r,0);if(!a||!b)return;
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',curve(a,b));p.setAttribute('class','wire tpl');wiresSvg.appendChild(p);});}
+/* Doble clic en Enviar/Recibir: salta a su par (si un Enviar llega a varios, cada doble clic va al siguiente) */
+const tpJumpI=new Map();
+function tpPeers(n){if(n.type==='tprecv'){const s=tpSender(n);return s?[s]:[];}return tpRecvs(n).sort((a,b)=>a.x-b.x||a.y-b.y);}
+function tpJump(uid){const n=byId(uid);if(!n)return;const ps=tpPeers(n);
+  if(!ps.length){toast(n.type==='tprecv'?(tpName(n)?`No hay ningún Enviar llamado “${tpName(n)}”`:'Este Recibir no tiene Enviar'):'Todavía no hay ningún Recibir de esta señal');return;}
+  let i=0;if(ps.length>1){i=((tpJumpI.has(uid)?tpJumpI.get(uid):-1)+1)%ps.length;tpJumpI.set(uid,i);}
+  const t=ps[i];const g=closedGrp(t.uid);
+  if(g){selSet=new Set(members(g).map(m=>m.uid));sel=t.uid;}else{sel=t.uid;selSet=new Set([t.uid]);}
+  selEdge=-1;markSelection();drawWires();centerOnNode(t);if(ps.length>1)toast(`Recibir ${i+1} de ${ps.length}`);}
+function centerOnNode(n){const r=graphEl.getBoundingClientRect();const g=closedGrp(n.uid);const e=g?gboxEl(g):nodeEl(n.uid);const x=g?g.x:n.x,y=g?g.y:n.y;
+  const w=e?e.offsetWidth:220,h=e?e.offsetHeight:120;const tx=r.width/2-(x+w/2)*view.z,ty=r.height/2-(y+h/2)*view.z;const sx=view.x,sy=view.y,t0=performance.now();
+  const step=now=>{const k=Math.min(1,(now-t0)/280),q=1-Math.pow(1-k,3);view.x=sx+(tx-sx)*q;view.y=sy+(ty-sy)*q;applyView();if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);
+  if(e){e.classList.remove('tpflash');void e.offsetWidth;e.classList.add('tpflash');setTimeout(()=>e.classList.remove('tpflash'),900);}}
 function updateTemp(e){let t=wiresSvg.querySelector('.temp');if(!t){t=document.createElementNS('http://www.w3.org/2000/svg','path');t.setAttribute('class','wire temp');wiresSvg.appendChild(t);}
   const m=toWorld(e.clientX,e.clientY);
   {const ap=document.querySelector('.app');if(ap)ap.classList.toggle('dragcol',drag.from!=null&&drag.slot!=null);document.querySelectorAll('.hotrow').forEach(x=>x.classList.remove('hotrow'));
@@ -2746,7 +2820,7 @@ function addFromLibrary(type,at){
   sel=n.uid;selEdge=-1;pushHistory();buildGraphDOM();if(touchesGraph(n))scheduleRender();return n;
 }
 /* Un nodo suelto (sin cables) no cambia la imagen: no hace falta recalcular la vista previa */
-const touchesGraph=n=>n.type==='image'||G.edges.some(e=>e.from===n.uid||e.to===n.uid);
+const touchesGraph=n=>n.type==='image'||n.type==='tprecv'||G.edges.some(e=>e.from===n.uid||e.to===n.uid);
 /* Menú rápido */
 let qa=null;
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -2920,6 +2994,10 @@ function insertSub(sub,dx,dy,imgs){const map=new Map(),gmap=new Map();
   (sub.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(f==null||t==null)return;const T=NT[byId(t).type];
     if(e.slot==null&&!T.inputs.some(i=>i.k===e.port))return;G.edges.push(Object.assign({},e,{from:f,to:t}));});
   gmap.forEach(c=>{c.ins=(c.ins||[]).filter(p=>map.has(p.uid)).map(p=>({uid:map.get(p.uid),port:p.port}));c.outs=(c.outs||[]).filter(u=>map.has(u)).map(u=>map.get(u));if(!G.groups)G.groups=[];G.groups.push(c);});
+  /* Un Enviar pegado no puede repetir nombre: se renombra, y los Recibir pegados con él lo siguen. Los Recibir pegados solos siguen escuchando al Enviar original */
+  const added=new Set(map.values());
+  G.nodes.forEach(s=>{if(!added.has(s.uid)||s.type!=='tpsend')return;const old=tpName(s);if(!G.nodes.some(o=>o!==s&&o.type==='tpsend'&&tpName(o)===old))return;
+    s.params.name='';const nn=tpUnique(old);s.params.name=nn;G.nodes.forEach(r=>{if(added.has(r.uid)&&r.type==='tprecv'&&tpName(r)===old)r.params.name=nn;});});
   pruneGroups();return map;}
 let clipImgs=null,clipId='';
 function copySel(cut){const sub=extractSub([...selSet]);if(!sub.nodes.length)return false;clipId=Date.now().toString(36);clipImgs=new Map();sub.nodes.forEach(n=>{if(images.has(n.uid))clipImgs.set(n.uid,images.get(n.uid));});
@@ -2969,7 +3047,7 @@ function unpin(uid){const i=pins.findIndex(p=>p.uid===uid);if(i<0)return;pins.sp
 function pinsChanged(){world.querySelectorAll('.node').forEach(e=>{const u=+e.dataset.uid,on=isPinned(u);e.classList.toggle('pinned',on);const b=e.querySelector('.pinb');if(b){b.setAttribute('aria-pressed',on);b.title=on?'Sacar de las capas de la vista previa (P)':'Pinear como capa en la vista previa (P)';b.setAttribute('aria-label',b.title);}});
   buildPinBar();scheduleRender();}
 function dropPinCache(uid){const c=pinCache.get(uid);if(c){releaseAll(c.memo);pinCache.delete(uid);}}
-function upstreamHas(t,u){const seen=new Set(),st=[t];while(st.length){const x=st.pop();if(x===u)return true;if(seen.has(x))continue;seen.add(x);for(const e of G.edges)if(e.to===x)st.push(e.from);}return false;}
+function upstreamHas(t,u){const DE=depEdges();const seen=new Set(),st=[t];while(st.length){const x=st.pop();if(x===u)return true;if(seen.has(x))continue;seen.add(x);for(const e of DE)if(e.to===x)st.push(e.from);}return false;}
 /* Devuelve las texturas intermedias (la última es el resultado); quien llama las libera */
 function composePins(base,W,H){
   if(pins.some(p=>!byId(p.uid))){for(const p of pins.filter(p=>!byId(p.uid)))dropPinCache(p.uid);pins.splice(0,pins.length,...pins.filter(p=>byId(p.uid)));requestAnimationFrame(pinsChanged);}
@@ -3355,7 +3433,7 @@ function opaque(px){for(let i=3;i<px.length;i+=4)px[i]=255;return px;}
 const slugName=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'capa';
 // Nodos de la ruta que llega a uid, de abajo (fuentes) hacia arriba, sin desvíos; hasta max.
 function routeNodes(uid,max){const seen=new Set(),out=[];const walk=u=>{if(seen.has(u))return;seen.add(u);const n=byId(u);if(!n)return;
-  for(const inp of NT[n.type].inputs){const e=edgeInto(u,inp.k);if(e)walk(e.from);}if(!NT[n.type].tiny&&n.type!=='output')out.push(u);};walk(uid);return out.slice(-max);}
+  for(const e of srcEdges(u,NT[n.type]))if(e)walk(e.from);if(!NT[n.type].tiny&&!NT[n.type].tp&&n.type!=='output')out.push(u);};walk(uid);return out.slice(-max);}
 function compositeOver(layers,W,H){const o=new Uint8ClampedArray(W*H*4);for(const L of layers){const p=L.px;for(let i=0;i<o.length;i+=4){const a=p[i+3]/255;if(!a)continue;const b=o[i+3]/255,A=a+b*(1-a);
   for(let c=0;c<3;c++)o[i+c]=Math.round((p[i+c]*a+o[i+c]*b*(1-a))/A);o[i+3]=Math.round(A*255);}}return o;}
 // Un archivo de imagen en el formato de la Salida (PSD de una capa incluido).
