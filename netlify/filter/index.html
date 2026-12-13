@@ -626,6 +626,7 @@ const B=(k,l,d=0)=>({k,l,t:'b',d});
 const N=(k,l,d,min,max,u)=>({k,l,t:'n',d,min,max,u:u||''});
 const F=(k,l,d,min=-1e6,max=1e6)=>({k,l,t:'f',d,min,max});/* número libre (con decimales) */
 const REP_MAX=64;/* vueltas máximas de un bucle */
+const LOOP_ACC=[-1,0,6,7,1,2,8,9];/* Fin de bucle › Juntar vueltas → modo de Mezclar */
 const X=(k,l,d,ph)=>({k,l,t:'x',d,ph:ph||''});
 
 const CATS=[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['general','General'],['distorsion','Distorsionar']];
@@ -1594,7 +1595,7 @@ const NT={
  loopin:{name:'Inicio de bucle',cat:'funciones',desc:'Todo lo que conectes entre este Inicio y un Fin de bucle se repite las veces elegidas: lo que sale del Fin vuelve a entrar acá en la vuelta siguiente. Con un nodo Vuelta podés hacer que un parámetro cambie en cada vuelta',
   inputs:[{k:'in',l:'Entrada'}],params:[N('n','Veces',10,1,REP_MAX)],loop:'in',custom:'out'},
  loopout:{name:'Fin de bucle',cat:'funciones',desc:'Cierra el bucle que empieza en un Inicio de bucle: devuelve lo que llega acá al Inicio hasta completar las vueltas, y después lo deja pasar',
-  inputs:[{k:'in',l:'Entrada'}],params:[],loop:'out',custom:'out'},
+  inputs:[{k:'in',l:'Entrada'}],params:[S('acc','Juntar vueltas',['No: queda la última vuelta','Normal (cada una encima)','Aclarar','Oscurecer','Multiplicar','Pantalla','Diferencia (alterna)','Sumar'],0)],loop:'out',custom:'out'},
  bucle:{name:'Bucle (Inicio + Fin)',cat:'funciones',desc:'Pone un Inicio y un Fin de bucle alrededor de los nodos elegidos (o un par vacío si no hay nada elegido)',inputs:[{k:'in',l:'Entrada'}],params:[],macro:true},
  vuelta:{name:'Vuelta',cat:'funciones',desc:'Da el número de la vuelta del bucle (0 en la primera). Conectalo al punto de un parámetro, directo o pasando por Operación. Progreso va de 0 a 1 a lo largo de las vueltas; Alterna da 0, 1, 0, 1…',
   inputs:[],noOut:true,val:'n',params:[S('mode','Da',['Número de vuelta (0, 1, 2…)','Progreso (0 a 1)','Alterna (0, 1, 0, 1…)'],0)]},
@@ -1900,7 +1901,7 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
     const N=Math.max(1,Math.min(REP_MAX,Math.round(+start.params.n)||1));const fe=edgeInto(f.uid,'in');if(N<2||!fe)return;
     const ids=new Set(body),holds=[];DE.forEach(e=>{if(ids.has(e.to)&&!ids.has(e.from)&&byId(e.to)){holds.push(e.from);refs.set(e.from,(refs.get(e.from)||0)+1);}});
     loops.set(f.uid,{start,N,ids,holds,last:fe.from});});
-  const runLoop=(L,cur)=>{let owned=false;
+  const runLoop=(L,cur,onIter)=>{let owned=false;
     for(let i=1;i<L.N;i++){const lm=new Map(),tmp=[];
       const evI=uid=>{if(uid===L.start.uid)return cur;if(lm.has(uid))return lm.get(uid);const m=byId(uid);if(!m)return null;if(!L.ids.has(uid))return memo.has(uid)?memo.get(uid):ev(uid);
         const T=NT[m.type];if(T.val){lm.set(uid,null);return null;}const eds=srcEdges(uid,T);const raw=eds.map(e=>e&&byId(e.from)?evI(e.from):null);
@@ -1910,7 +1911,7 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
         else{const pi=loopIter,pn=loopN;loopIter=i;loopN=L.N;let vn;try{vn=withVals(m);}finally{loopIter=pi;loopN=pn;}
           try{inRepeat=true;runNode(vn,T,ins,o,w,h,scale);}catch(err){errs.set(uid,String(err.message||err));console.error(m.type,err);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(o,w,h);}finally{inRepeat=false;}}
         ad.forEach(release);lm.set(uid,o);tmp.push(o);return o;};
-      const res=evI(L.last);tmp.forEach(t=>{if(t!==res)release(t);});if(owned&&res!==cur)release(cur);if(res!==cur)owned=true;cur=res;}
+      const res=evI(L.last);tmp.forEach(t=>{if(t!==res)release(t);});if(onIter)onIter(res);if(owned&&res!==cur)release(cur);if(res!==cur)owned=true;cur=res;}
     return{cur,owned};};
   const unhold=L=>{if(keepAll)return;L.holds.forEach(f=>{if(!memo.has(f))return;const r=refs.get(f)-1;refs.set(f,r);if(r<=0&&f!==target)release(memo.get(f));});};
   const ev=uid=>{
@@ -1922,7 +1923,12 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
     const [w,h]=sizeOf(uid);const ins=raw.map(it=>T.noFit?it:fit(it,w,h));
     const out=acquire(w,h);
     const LP=loops.get(uid);
-    if(LP){const {cur,owned}=runLoop(LP,ins[0]);bindUnits([cur&&cur.tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);if(owned)release(cur);unhold(LP);errs.delete(uid);}
+    if(LP){/* Juntar vueltas: cada resultado se mezcla sobre lo acumulado (la vuelta siguiente sigue partiendo del resultado sin juntar) */
+      const am=LOOP_ACC[+n.params.acc|0]??-1;let acc=null;
+      if(am>=0){acc=acquire(w,h);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(acc,w,h);}
+      const join=am<0?null:r=>{let f=r,tmpF=null;if(r&&(r.w!==w||r.h!==h)){tmpF=acquire(w,h);placeInto(r,tmpF);f=tmpF;}const t=acquire(w,h);
+        runNode({uid:-1,type:'blend',params:{mode:am,opacity:1,clip:0}},NT.blend,[acc,f,null],t,w,h,scale);release(acc);release(tmpF);acc=t;};
+      const {cur,owned}=runLoop(LP,ins[0],join);bindUnits([(acc||cur)&&(acc||cur).tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);if(owned)release(cur);release(acc);unhold(LP);errs.delete(uid);}
     else if(n.bypass&&n.type!=='output'){bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);errs.delete(uid);}
     else try{runNode(withVals(n),T,ins,out,w,h,scale);errs.delete(uid);}catch(err){errs.set(uid,String(err.message||err));console.error(n.type,err);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);}
     adapted.splice(0).forEach(release);
@@ -2518,7 +2524,7 @@ function makeLoopNode(n){const T=NT[n.type],isIn=T.loop==='in';const start=isIn?
   const pill=el('div','tpb');
   const p=el('div','pin'+(edgeInto(n.uid,'in')?' on':''));p.dataset.port='in';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='in';dot.dataset.dir='in';p.appendChild(dot);pill.appendChild(p);
   const ic=el('span','tpi');ic.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS[n.type]+'</svg>';
-  pill.append(ic,el('span','tpn',isIn?'×'+N:'Fin'+(ok?' ×'+N:'')));
+  pill.append(ic,el('span','tpn',isIn?'×'+N:'Fin'+(ok?' ×'+N:'')+(!isIn&&+n.params.acc?' +':'')));
   const po=el('div','pout');const od=el('span','dot');od.dataset.uid=n.uid;od.dataset.dir='out';po.appendChild(od);pill.appendChild(po);
   pill.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});d.appendChild(pill);
   const pop=el('div','tppop');pop.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -2526,7 +2532,9 @@ function makeLoopNode(n){const T=NT[n.type],isIn=T.loop==='in';const start=isIn?
     const r=el('div','tpinfo');const b=el('button','btn small','+ Vuelta');b.title='Agrega un nodo Vuelta (0, 1, 2…) para conectarlo a un parámetro y que cambie en cada vuelta';
     b.onclick=e=>{e.stopPropagation();const v=addNode('vuelta',n.x,n.y+60);sel=v.uid;selSet=new Set([v.uid]);pushHistory();buildGraphDOM();};r.appendChild(b);pop.appendChild(r);
     if(!ok)pop.appendChild(el('div','docinfo tpwarn','Poné un Fin de bucle después de los nodos que querés repetir'));}
-  else pop.appendChild(el('div','docinfo'+(ok?'':' tpwarn'),ok?`Repite ${N} veces lo que está entre el Inicio y este Fin. Las veces se cambian en el Inicio.`:'Falta un Inicio de bucle antes en la cadena'));
+  else{const c=paramCtl(T.params[0],n);const sl=c.querySelector('select');if(sl){const f=sl.onchange;sl.onchange=()=>{f&&f();buildGraphDOM();};}
+    c.title='Sin juntar, sale solo la última vuelta. Juntando, cada vuelta queda dibujada sobre las anteriores (Diferencia alterna blanco y negro: anillos)';pop.appendChild(c);
+    pop.appendChild(el('div','docinfo'+(ok?'':' tpwarn'),ok?`Repite ${N} veces lo que está entre el Inicio y este Fin. Las veces se cambian en el Inicio.`:'Falta un Inicio de bucle antes en la cadena'));}
   d.appendChild(pop);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
     if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
