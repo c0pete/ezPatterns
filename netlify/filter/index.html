@@ -983,6 +983,53 @@ const FILTERS=[
  params:[R('amt','Cantidad',0,3,.8,.01),R('rad','Radio',.5,10,1.5,.1,'px')],
  glsl:`vec4 fx(vec2 uv){vec3 c=Tc(uv);vec2 px=max(p_rad*u_scale,.5)/u_res;vec3 b=vec3(0.);
   for(int i=0;i<8;i++){float a=float(i)*PI/4.;b+=Tc(uv+vec2(cos(a),sin(a))*px);}b=(b/8.+c)*.5;return vec4(c+(c-b)*p_amt*2.,1.);}`},
+{id:'kuwahara',cat:'general',name:'Kuwahara',desc:'Aplana el color en manchas y conserva los bordes (base de pintura). Anisotrópico sigue la forma de los trazos; Salida Detalle da un mapa de bordes',passes:2,ownAlpha:true,
+ params:[S('mode','Tipo',['Clásico (cuadrantes)','Circular (8 sectores)','Anisotrópico (sigue la forma)'],2),R('rad','Radio',1,40,6,.5,'px'),R('sharp','Nitidez',1,16,8,.5),
+  {...R('aniso','Estiramiento',0,1,.5,.01),show:P=>+P.mode===2},S('out','Salida',['Imagen','Mapa de detalle'])],
+ glsl:`vec4 kP(vec2 q){vec4 s=texture(u_in,q);return vec4(s.rgb*s.a,s.a);}
+ vec4 fx(vec2 uv){int md=int(p_mode+.5);float r=max(p_rad*u_scale,1.);
+ if(u_pass==0){if(md!=2)return vec4(.5,.5,0.,1.);
+  /* Tensor de estructura suavizado: orientación y anisotropía de los bordes */
+  float h=max(u_scale,1.);vec2 px=h/u_res;float E=0.,F=0.,G=0.;float sp=1.5;
+  for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 q=uv+vec2(float(i),float(j))*sp*px;float w=exp(-float(i*i+j*j)/4.5);
+   vec3 gx=(-kP(q+vec2(-1,-1)*px).rgb-2.*kP(q+vec2(-1,0)*px).rgb-kP(q+vec2(-1,1)*px).rgb+kP(q+vec2(1,-1)*px).rgb+2.*kP(q+vec2(1,0)*px).rgb+kP(q+vec2(1,1)*px).rgb)*.25;
+   vec3 gy=(-kP(q+vec2(-1,-1)*px).rgb-2.*kP(q+vec2(0,-1)*px).rgb-kP(q+vec2(1,-1)*px).rgb+kP(q+vec2(-1,1)*px).rgb+2.*kP(q+vec2(0,1)*px).rgb+kP(q+vec2(1,1)*px).rgb)*.25;
+   E+=dot(gx,gx)*w;F+=dot(gx,gy)*w;G+=dot(gy,gy)*w;}
+  float dd=sqrt(max((E-G)*(E-G)+4.*F*F,0.));float l1=.5*(E+G+dd),l2=.5*(E+G-dd);
+  vec2 t=vec2(l1-E,-F);t=length(t)>1e-7?normalize(t):vec2(0.,1.);float ph=atan(t.y,t.x);float A=l1+l2>1e-7?(l1-l2)/(l1+l2):0.;
+  return vec4(cos(2.*ph)*.5+.5,sin(2.*ph)*.5+.5,A,1.);}
+ vec4 m[8];vec3 s[8];float am[8];for(int k=0;k<8;k++){m[k]=vec4(0.);s[k]=vec3(0.);am[k]=0.;}
+ float smin=1e9;int nk=4;
+ if(md==0){
+  /* Clásico: cuatro cuadrados que se tocan en el píxel */
+  float st=r/6.;for(int j=0;j<=6;j++)for(int i=0;i<=6;i++){vec2 o=vec2(float(i),float(j))*st/u_res;vec4 c;
+   c=kP(uv+vec2(-o.x,-o.y));m[0]+=vec4(c.rgb,c.a);s[0]+=c.rgb*c.rgb;
+   c=kP(uv+vec2(o.x,-o.y));m[1]+=vec4(c.rgb,c.a);s[1]+=c.rgb*c.rgb;
+   c=kP(uv+vec2(-o.x,o.y));m[2]+=vec4(c.rgb,c.a);s[2]+=c.rgb*c.rgb;
+   c=kP(uv+o);m[3]+=vec4(c.rgb,c.a);s[3]+=c.rgb*c.rgb;}
+  for(int k=0;k<4;k++){m[k]/=49.;s[k]/=49.;}
+ }else{
+  /* Circular / anisotrópico: 8 sectores con pesos polinómicos (Kyprianidis) sobre un disco o una elipse */
+  nk=8;float ph=0.,A=0.;if(md==2){vec4 d=texture(u_tex,uv);ph=.5*atan(d.g*2.-1.,d.r*2.-1.);A=d.b;}
+  float al=pow(4.,1.-2.*p_aniso);float a=r*clamp((al+A)/al,.1,2.),b=r*clamp(al/(al+A),.1,2.);
+  float cs=cos(ph),sn=sin(ph);const float ze=.33;float sp8=sin(PI/8.);float et=(ze+cos(PI/8.))/(sp8*sp8);
+  for(int j=-7;j<=7;j++)for(int i=-7;i<=7;i++){vec2 v=vec2(float(i),float(j))/7.;float vv=dot(v,v);if(vv>1.)continue;
+   vec2 e=vec2(v.x*a,v.y*b);vec2 o=vec2(cs*e.x-sn*e.y,sn*e.x+cs*e.y);vec4 c=kP(uv+o/u_res);
+   float w[8];float sum=0.;vec2 u=v;float vx=ze-et*u.x*u.x,vy=ze-et*u.y*u.y;
+   float z=max(0.,u.y+vx);w[0]=z*z;z=max(0.,-u.x+vy);w[2]=z*z;z=max(0.,-u.y+vx);w[4]=z*z;z=max(0.,u.x+vy);w[6]=z*z;
+   u=.70710678*vec2(u.x-u.y,u.x+u.y);vx=ze-et*u.x*u.x;vy=ze-et*u.y*u.y;
+   z=max(0.,u.y+vx);w[1]=z*z;z=max(0.,-u.x+vy);w[3]=z*z;z=max(0.,-u.y+vx);w[5]=z*z;z=max(0.,u.x+vy);w[7]=z*z;
+   for(int k=0;k<8;k++)sum+=w[k];float g=exp(-.78*vv)/max(sum,1e-6);
+   for(int k=0;k<8;k++){float wk=w[k]*g;m[k]+=vec4(c.rgb*wk,wk);s[k]+=c.rgb*c.rgb*wk;am[k]+=c.a*wk;}}
+  for(int k=0;k<8;k++){float W=max(m[k].a,1e-6);m[k]=vec4(m[k].rgb/W,am[k]/W);s[k]/=W;}
+ }
+ /* Cada sector pesa más cuanto menos varía su color: los bordes quedan nítidos */
+ vec4 acc=vec4(0.);float aa=0.;
+ for(int k=0;k<8;k++){if(k>=nk)break;vec3 v=abs(s[k]-m[k].rgb*m[k].rgb);float s2=v.r+v.g+v.b;smin=min(smin,s2);
+  float w=1./(1.+pow(255.*s2,.5*p_sharp));acc+=vec4(m[k].rgb*w,w);aa+=m[k].a*w;}
+ float oa=aa/max(acc.a,1e-6);vec3 pm=acc.rgb/max(acc.a,1e-6);
+ if(p_out>.5){float t=clamp(sqrt(smin)*6.,0.,1.);return vec4(vec3(t),texture(u_in,uv).a);}
+ return vec4(oa>1e-4?pm/oa:vec3(0.),oa);}`},
 {id:'adjust',cat:'general',name:'Ajustes',desc:'Brillo, contraste, saturación, gamma',
  params:[R('bri','Brillo',-.5,.5,0,.01),R('con','Contraste',0,3,1,.01),R('sat','Saturación',0,3,1,.01),R('gam','Gamma',.2,3,1,.01),R('temp','Temperatura',-1,1,0,.01)],
  glsl:`vec4 fx(vec2 uv){vec3 c=Tc(uv)+p_bri;c=(c-.5)*p_con+.5;c=sat3(c,p_sat);c*=vec3(1.+p_temp*.1,1.,1.-p_temp*.1);
@@ -1061,6 +1108,18 @@ const FILTERS=[
  vec4 fx(vec2 uv){vec2 P=uv*u_res/u_scale/max(p_scale,1.)+p_seed*vec2(17.31,9.73);
  vec2 o=vec2(vnoise(P)-.5,vnoise(P+31.7)-.5)*(1.-p_detail)+vec2(fbm(P)-.5,fbm(P+7.3)-.5)*p_detail*1.6;
  return vec4(sampE(uv+o*2.*p_amt*u_scale/u_res),1.);}`},
+{id:'voronoi',cat:'distorsion',name:'Voronoi',desc:'Parte la imagen en celdas: cristalizar, correr, ampliar o girar cada celda',
+ params:[S('mode','Modo',['Cristalizar','Desplazar celdas','Lupa por celda','Girar celdas']),R('size','Tamaño de celda',4,400,40,1,'px'),R('jit','Irregularidad',0,1,.9,.01),
+  {...R('amt','Fuerza',-1,1,.5,.01),show:P=>+P.mode!==0},R('seed','Variante',0,100,1,1),EDGE()],
+ glsl:`${DEDGE}
+ vec4 fx(vec2 uv){float S=max(p_size,2.);vec2 P=uv*u_res/u_scale/S+p_seed*vec2(17.31,9.73);vec2 i0=floor(P),f=fract(P);float d1=8.;vec2 sd=vec2(0.),id=vec2(0.);
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=vec2(hash(i0+g),hash(i0+g+19.7))*p_jit+(1.-p_jit)*.5;vec2 r=g+o-f;float d=dot(r,r);if(d<d1){d1=d;sd=i0+g+o;id=i0+g;}}
+ vec2 rel=P-sd;int md=int(p_mode+.5);vec2 Q;
+ if(md==0)Q=sd;
+ else if(md==1)Q=P+(vec2(hash(id+5.1),hash(id+7.7))-.5)*2.*p_amt;
+ else if(md==2)Q=sd+rel*(1.-p_amt*.9);
+ else Q=sd+rot(rel,(hash(id+3.3)-.5)*2.*PI*p_amt);
+ return vec4(sampE((Q-p_seed*vec2(17.31,9.73))*S*u_scale/u_res),1.);}`},
 {id:'kaleido',cat:'distorsion',name:'Caleidoscopio',desc:'Repite una porción en espejos radiales',
  params:[R('seg','Segmentos',2,24,8,1),R('rot','Rotación',0,360,200,1,'°'),R('zoom','Zoom',.2,4,1,.01),...CEN(),EDGE(2)],
  glsl:`${DEDGE}
@@ -1440,9 +1499,16 @@ const NT={
   glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=vnoise(P)*.6+hash(floor(P*2.))*.4;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
  t_clouds:{name:'Nubes',cat:'texturas',desc:'Ruido fractal suave',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('warp','Distorsión',0,3,.8,.01),C('c1','Oscuro','#2d3a5a'),C('c2','Claro','#dfe7f2')],
   glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=fbm(P+vec2(fbm(P*.7),fbm(P*.7+5.2))*p_warp);t=(t-.25)*1.8;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
- t_cells:{name:'Celular',cat:'texturas',desc:'Celdas tipo Voronoi',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),S('mode','Modo',['Distancia','Bordes','Celdas planas']),R('jitter','Irregularidad',0,1,.9,.01),C('c1','Color A','#1e2b24'),C('c2','Color B','#c9e2b3')],
-  glsl:`vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float d1=8.,d2=8.;vec2 id=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=vec2(hash(i+g),hash(i+g+19.7))*p_jitter+(1.-p_jitter)*.5;vec2 r=g+o-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=i+g;}else if(d<d2)d2=d;}return vec3(sqrt(d1),sqrt(d2),hash(id+3.3));}
-  vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec3 c=vor(P);int m=int(p_mode+.5);float t=m==0?clamp(c.x,0.,1.):m==1?ss(0.,.08,c.y-c.x):c.z;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+ t_cells:{name:'Voronoi',cat:'texturas',desc:'Celdas (celular): distancia, bordes, celdas planas o un vector por celda para Desplazar con mapa',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),S('mode','Modo',['Distancia','Bordes','Celdas planas','Distancia al borde','Vector por celda (RG)']),R('jitter','Irregularidad',0,1,.9,.01),
+   S('metric','Métrica',['Euclídea','Manhattan','Chebyshev']),{...R('edgew','Grosor de borde',.01,.5,.08,.01),show:P=>+P.mode===1||+P.mode===3},C('c1','Color A','#1e2b24'),C('c2','Color B','#c9e2b3')],
+  glsl:`float vdist(vec2 r){int m=int(p_metric+.5);if(m==1){float a=abs(r.x)+abs(r.y);return a*a;}if(m==2){float a=max(abs(r.x),abs(r.y));return a*a;}return dot(r,r);}
+  vec2 vpt(vec2 c){return vec2(hash(c),hash(c+19.7))*p_jitter+(1.-p_jitter)*.5;}
+  vec4 vor(vec2 p,out vec2 cid,out float eb){vec2 i=floor(p),f=fract(p);float d1=8.,d2=8.;vec2 id=vec2(0.),mr=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 r=g+vpt(i+g)-f;float d=vdist(r);if(d<d1){d2=d1;d1=d;id=i+g;mr=r;}else if(d<d2)d2=d;}
+  eb=8.;vec2 mg=id-i;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 g=mg+vec2(float(x),float(y));vec2 r=g+vpt(i+g)-f;if(dot(mr-r,mr-r)>1e-5)eb=min(eb,dot(.5*(mr+r),normalize(r-mr)));}
+  cid=id;return vec4(sqrt(d1),sqrt(d2),hash(id+3.3),0.);}
+  vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec2 cid;float eb;vec4 c=vor(P,cid,eb);int m=int(p_mode+.5);
+  if(m==4)return vec4(hash(cid+5.1),hash(cid+7.7),.5,1.);
+  float t=m==0?clamp(c.x,0.,1.):m==1?ss(0.,p_edgew,c.y-c.x):m==2?c.z:clamp(eb/max(p_edgew*6.,.01),0.,1.);t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
  t_wood:{name:'Madera',cat:'texturas',desc:'Vetas y anillos',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('rings','Anillos',1,30,8,.1),R('warp','Ondulación de veta',0,3,1,.01),C('c1','Oscuro','#5a3620'),C('c2','Claro','#c99a64')],
   glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float v=(P.y+fbm(P*vec2(.35,1.6))*p_warp)*p_rings*.35;float r=fract(v);float t=pow(r,1.6)*.65+fbm(P*vec2(.6,9.))*.35;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
  t_marble:{name:'Mármol',cat:'texturas',desc:'Vetas turbulentas',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('veins','Vetas',.5,10,3,.1),R('turb','Turbulencia',0,6,3,.01),C('c1','Veta','#3b3946'),C('c2','Piedra','#efece6')],
@@ -2389,6 +2455,8 @@ p_circles:'<circle cx="10" cy="10" r="2"/><circle cx="10" cy="10" r="4.5"/><circ
 p_triangles:'<path d="M3 16 7 9l4 7zM9 9l4-6 4 6z" fill="currentColor" fill-opacity=".55"/><path d="M7 9h10M3 16h8"/>',
 t_noise:DOTS,
 t_clouds:'<path d="M5.5 14.5a3 3 0 0 1 .4-6 4.5 4.5 0 0 1 8.6 1 2.5 2.5 0 0 1 0 5z"/>',
+voronoi:'<path d="M3 7l4-3 4 2 1 5-4 3-4-2zM11 6l5-1 1 5-5 1M8 14l1 3"/><path d="M13 13l4 4m0-3v3h-3"/>',
+kuwahara:'<path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z" stroke-opacity=".45"/><path d="M4.5 15.5c3.5-.5 7-5 11-11"/>',
 t_cells:'<path d="M3 7l4-3 4 2 1 5-4 3-4-2zM11 6l5-1 1 5-5 1M8 14l1 3M12 11l4 5"/>',
 t_wood:'<ellipse cx="10" cy="10" rx="7" ry="5"/><ellipse cx="10" cy="10" rx="4.5" ry="3"/><ellipse cx="10" cy="10" rx="2" ry="1.2"/>',
 t_marble:'<path d="M3 6c4 1 6 5 14 3M3 13c5-2 7 3 14 1M8 3c1 4-1 8 2 14"/>',
