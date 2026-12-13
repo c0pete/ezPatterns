@@ -80,6 +80,31 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
   const now = () => new Date().toISOString();
 
+  /* ---------- Grupos de Mis proyectos (tabla "projects" de Supabase) ---------- */
+  // Base aparte ("ezgroups") para no tener que migrar la de recetas (una pestaña vieja abierta trabaría la migración).
+  // Cada receta lleva project_id = id del grupo (o null). Un grupo borrado queda con deleted hasta que se sincroniza.
+  let gdbp = null;
+  function gdb() {
+    if (gdbp) return gdbp;
+    gdbp = new Promise((res, rej) => {
+      const q = indexedDB.open('ezgroups', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('groups', { keyPath: 'id' });
+      q.onsuccess = () => res(q.result); q.onerror = () => { gdbp = null; rej(q.error); };
+    });
+    return gdbp;
+  }
+  async function gtx(mode, fn) {
+    const d = await gdb();
+    return new Promise((res, rej) => {
+      const t = d.transaction('groups', mode), s = t.objectStore('groups'); let out;
+      const r = fn(s); if (r && 'onsuccess' in r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  }
+  const allGroups = () => gtx('readonly', s => s.getAll()).then(a => a || []).catch(() => []);
+  const putGroup = g => gtx('readwrite', s => s.put(g));
+  const delGroup = id => gtx('readwrite', s => s.delete(id)).catch(() => {});
+
   /* ---------- Receta: limpiar y validar (sin imágenes) ---------- */
   // Saca todo string "data:..." (imágenes embebidas). Devuelve cuántos sacó.
   function strip(x) {
@@ -539,13 +564,14 @@
 
   /* ---------- Sincronización ---------- */
   const COLS = 'id,name,kind,recipe,needs_input,tags,favorite,project_id,created_at,updated_at,deleted_at';
-  const toServer = r => ({ id: r.id, name: r.name, kind: r.kind, recipe: r.recipe, needs_input: !!r.needs_input, created_at: r.created_at, updated_at: r.updated_at, deleted_at: r.deleted_at || null });
+  const toServer = (r, gids) => ({ id: r.id, name: r.name, kind: r.kind, recipe: r.recipe, needs_input: !!r.needs_input, project_id: r.project_id && gids.has(r.project_id) ? r.project_id : null, created_at: r.created_at, updated_at: r.updated_at, deleted_at: r.deleted_at || null });
   let syncing = null;
   function sync() {
     if (!user) return Promise.resolve();
     if (syncing) return syncing;
     syncing = (async () => {
       const c = await client(), uid = user.id, key = 'ezcloud.sync.' + uid;
+      const gids = await syncGroups(c, uid);
       let since = null; try { since = localStorage.getItem(key); } catch (e) {}
       let q = c.from('recipes').select(COLS).order('updated_at', { ascending: true }).limit(1000);
       if (since) q = q.gt('updated_at', since);
@@ -565,13 +591,31 @@
       }
       const dirty = (await allRows()).filter(r => r.owner === uid && r.dirty);
       if (dirty.length) {
-        const { error: e2 } = await c.from('recipes').upsert(dirty.map(toServer)); if (e2) throw e2;
+        const { error: e2 } = await c.from('recipes').upsert(dirty.map(r => toServer(r, gids))); if (e2) throw e2;
         for (const r of dirty) await putRow(Object.assign(r, { dirty: false }));
       }
       // Margen de 10 minutos por si los relojes de dos computadoras no coinciden.
       if (seen) try { localStorage.setItem(key, new Date(Date.parse(seen) - 6e5).toISOString()); } catch (e) {}
     })().finally(() => { syncing = null; refreshPanel(); });
     return syncing;
+  }
+  // Grupos: son pocos, así que se suben los cambios de acá y después se trae la lista entera. Devuelve los ids que existen en el
+  // servidor (una receta que apunte a un grupo que ya no está se sube sin grupo, para no chocar con la clave foránea).
+  async function syncGroups(c, uid) {
+    const mine = (await allGroups()).filter(g => g.owner === uid);
+    const del = mine.filter(g => g.deleted);
+    if (del.length) { const { error } = await c.from('projects').delete().in('id', del.map(g => g.id)); if (error) throw error; for (const g of del) await delGroup(g.id); }
+    const dirty = mine.filter(g => g.dirty && !g.deleted);
+    if (dirty.length) {
+      const { error } = await c.from('projects').upsert(dirty.map(g => ({ id: g.id, name: g.name, created_at: g.created_at, updated_at: g.updated_at })));
+      if (error) throw error;
+      for (const g of dirty) await putGroup(Object.assign(g, { dirty: false }));
+    }
+    const { data, error } = await c.from('projects').select('id,name,color,created_at,updated_at'); if (error) throw error;
+    const ids = new Set((data || []).map(g => g.id)), local = new Map((await allGroups()).map(g => [g.id, g]));
+    for (const g of local.values()) if (g.owner === uid && !g.dirty && !g.deleted && !ids.has(g.id)) await delGroup(g.id);
+    for (const sg of data || []) { const l = local.get(sg.id); if (!l || (!l.dirty && !l.deleted)) await putGroup(Object.assign({}, sg, { owner: uid, dirty: false })); }
+    return ids;
   }
   async function afterLogin() {
     const uid = user.id;
@@ -580,6 +624,7 @@
       'You have ' + orphans.length + ' recipe' + (orphans.length > 1 ? 's' : '') + ' saved in this browser. Upload them to your account?'))) {
       for (const r of orphans) await putRow(Object.assign(r, { owner: uid, dirty: true }));
     }
+    for (const g of await allGroups()) if (!g.owner) await putGroup(Object.assign(g, { owner: uid, dirty: true }));
     sync().then(() => toast(L('Sesión iniciada: tus recetas están sincronizadas.', 'Signed in: your recipes are synced.')), e => toast(errMsg(e)));
   }
   // Por ahora confirm() nativo: es una sola pregunta, al entrar por primera vez en este navegador.
@@ -748,6 +793,39 @@
     Object.assign(r, patch, { updated_at: now(), dirty: !!user && r.owner === (user && user.id) });
     await putRow(r); if (user) sync().catch(e => toast(errMsg(e))); refreshPanel();
   }
+  /* Grupos */
+  const gName = n => String(n || '').trim().slice(0, 120) || L('Grupo sin nombre', 'Untitled group');
+  async function groups() {
+    const uid = user && user.id, col = new Intl.Collator(en() ? 'en' : 'es', { numeric: true, sensitivity: 'base' });
+    return (await allGroups()).filter(g => !g.deleted && (!g.owner || g.owner === uid)).sort((a, b) => col.compare(a.name, b.name));
+  }
+  async function addGroup(name) {
+    const t = now(), g = { id: uuid(), name: gName(name || L('Grupo nuevo', 'New group')), created_at: t, updated_at: t, owner: user ? user.id : null, dirty: !!user };
+    await putGroup(g); if (user) sync().catch(e => toast(errMsg(e))); refreshPanel(); return g;
+  }
+  async function renameGroup(id, name) {
+    const g = (await allGroups()).find(x => x.id === id); if (!g) return;
+    Object.assign(g, { name: gName(name), updated_at: now(), dirty: !!user && g.owner === user.id });
+    await putGroup(g); if (user) sync().catch(e => toast(errMsg(e))); refreshPanel();
+  }
+  // Borrar un grupo no borra sus proyectos: quedan sin grupo.
+  async function removeGroup(id) {
+    const g = (await allGroups()).find(x => x.id === id); if (!g) return;
+    const t = now(), mine = !!user && g.owner === user.id;
+    for (const r of await allRows()) if (r.project_id === id) await putRow(Object.assign(r, { project_id: null, updated_at: t, dirty: !!user && r.owner === user.id }));
+    if (mine) await putGroup(Object.assign(g, { deleted: true, updated_at: t })); else await delGroup(id);
+    if (user) sync().catch(e => toast(errMsg(e))); refreshPanel();
+  }
+  async function setGroup(id, gid) {
+    const r = await getRow(id); if (!r || (r.project_id || null) === (gid || null)) return;
+    await update(id, { project_id: gid || null });
+  }
+  // Vista del panel y de la Biblioteca de filterLab: 'big' (fichas grandes), 'small' (chicas) o 'list' (filas). Grupos plegados.
+  const VIEWS = ['big', 'small', 'list'];
+  function getView() { try { const v = localStorage.getItem('ezcloud.view'); return VIEWS.includes(v) ? v : 'small'; } catch (e) { return 'small'; } }
+  function setView(v) { if (!VIEWS.includes(v)) return; try { localStorage.setItem('ezcloud.view', v); } catch (e) {} refreshPanel(); }
+  function folded() { try { return new Set(JSON.parse(localStorage.getItem('ezcloud.folded') || '[]')); } catch (e) { return new Set(); } }
+  function setFolded(gid, on) { const f = folded(); on ? f.add(gid) : f.delete(gid); try { localStorage.setItem('ezcloud.folded', JSON.stringify([...f])); } catch (e) {} }
   async function remove(id) {
     const r = await getRow(id); if (!r) return;
     if (r.owner && user && r.owner === user.id) await update(id, { deleted_at: now() });
@@ -880,8 +958,62 @@
 .ezc-chip{height:30px;padding:0 10px;border-radius:15px;border:1px solid var(--ezc-line);background:none;color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .ezc-chip[aria-pressed=true]{background:var(--ezc-acc);border-color:var(--ezc-acc);color:#1d2125}
 .ezc-status{font-size:12px;color:var(--ezc-mute);padding:8px 18px 0}
-.ezc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding:12px 18px 18px;overflow:auto}
-.ezc-card{border:1px solid var(--ezc-line);border-radius:12px;overflow:hidden;background:var(--ezc-soft);display:flex;flex-direction:column;transition:border-color .15s}
+.ezc-body{padding:12px 18px 18px;overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:120px}
+.ezc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.ezc-body[data-view=small] .ezc-list{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.ezc-body[data-view=list] .ezc-list{grid-template-columns:1fr;gap:6px}
+.ezc-card{position:relative;border:1px solid var(--ezc-line);border-radius:12px;overflow:hidden;background:var(--ezc-soft);display:flex;flex-direction:column;transition:border-color .15s,opacity .15s}
+.ezc-card[draggable=true]{cursor:grab}.ezc-card.ezc-dragging{opacity:.4}
+.ezc-ct{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ezc-more{position:absolute;top:6px;right:6px;width:28px;height:24px;border:0;border-radius:7px;background:rgba(0,0,0,.55);color:#fff;font:700 15px/1 system-ui,sans-serif;cursor:pointer;opacity:0;transition:opacity .15s}
+.ezc-card:hover .ezc-more,.ezc-more:focus-visible{opacity:1}
+@media (hover:none){.ezc-more{opacity:1}}
+.ezc-body[data-view=small] .ezc-card{border-radius:10px}
+.ezc-body[data-view=small] .ezc-cb{padding:6px 8px 7px}
+.ezc-body[data-view=small] .ezc-cn{font-size:12.5px}
+.ezc-body[data-view=small] .ezc-cm{font-size:11px}
+.ezc-body[data-view=small] .ezc-ca{display:none}
+.ezc-body[data-view=small] .ezc-th .ezc-badge{font-size:10px;left:4px;bottom:4px}
+.ezc-body[data-view=list] .ezc-card{flex-direction:row;align-items:center;border-radius:10px}
+.ezc-body[data-view=list] .ezc-th{width:64px;flex:none}
+.ezc-body[data-view=list] .ezc-th .ezc-badge{display:none}
+.ezc-body[data-view=list] .ezc-th .ezc-need{font-size:0;gap:0}
+.ezc-body[data-view=list] .ezc-cb{flex:1;min-width:0;flex-direction:row;align-items:center;gap:12px;padding:6px 44px 6px 14px}
+.ezc-body[data-view=list] .ezc-ct{flex:1}
+.ezc-body[data-view=list] .ezc-ca{margin-top:0;flex:none}
+.ezc-body[data-view=list] .ezc-ca button{flex:none;padding:0 8px}
+.ezc-body[data-view=list] .ezc-more{top:50%;transform:translateY(-50%);background:none;color:var(--ezc-mute);opacity:1}
+.ezc-body[data-view=list] .ezc-more:hover{background:var(--ezc-soft);color:var(--ezc-fg)}
+.ezc-sec{border-radius:12px;padding:2px 6px 8px;margin:0 -6px;transition:background .15s,box-shadow .15s}
+.ezc-sh{display:flex;align-items:center;gap:2px;min-height:34px}
+.ezc-fold{display:flex;align-items:center;gap:7px;min-width:0;flex:0 1 auto;height:30px;padding:0 8px 0 4px;border:0;border-radius:7px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-align:left}
+.ezc-fold:hover{background:var(--ezc-soft)}
+.ezc-fold>svg:first-child{color:var(--ezc-mute);transition:transform .15s;flex:none}
+.ezc-fold>svg+svg{color:var(--ezc-acc);flex:none}
+.ezc-folded .ezc-fold>svg:first-child{transform:rotate(-90deg)}
+.ezc-gn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ezc-loose .ezc-gn{color:var(--ezc-mute)}
+.ezc-gc{font-size:12px;font-weight:500;color:var(--ezc-mute);background:var(--ezc-soft);border:1px solid var(--ezc-line);border-radius:9px;padding:0 6px;line-height:16px}
+.ezc-gb{width:28px;height:28px;border:0;border-radius:7px;background:none;color:var(--ezc-mute);cursor:pointer;display:grid;place-items:center;opacity:0;transition:opacity .15s}
+.ezc-sh:hover .ezc-gb,.ezc-gb:focus-visible{opacity:1}.ezc-gb:hover{background:var(--ezc-soft);color:var(--ezc-fg)}
+@media (hover:none){.ezc-gb{opacity:1}}
+.ezc-gin{height:28px;min-width:0;width:min(280px,60%);padding:0 8px;border-radius:7px;border:1px solid var(--ezc-acc);background:transparent;color:var(--ezc-fg);font:inherit;font-size:14px;font-weight:600;outline:none}
+.ezc-folded>.ezc-list,.ezc-folded>.ezc-hint{display:none}
+.ezc-hint{margin:2px 0 0;padding:14px;border:1px dashed var(--ezc-line);border-radius:10px;color:var(--ezc-mute);font-size:12.5px;text-align:center}
+.ezc-dnd .ezc-sec{box-shadow:inset 0 0 0 1px var(--ezc-line)}
+.ezc-sec.ezc-drop,.ezc-newg.ezc-drop{background:color-mix(in srgb,var(--ezc-acc) 12%,transparent);box-shadow:inset 0 0 0 2px var(--ezc-acc)}
+.ezc-newg{flex:none}
+.ezc-vw{display:flex;gap:2px;padding:2px;border:1px solid var(--ezc-line);border-radius:9px}
+.ezc-vw button{width:30px;height:28px;border:0;border-radius:7px;background:none;color:var(--ezc-mute);display:grid;place-items:center;cursor:pointer}
+.ezc-vw button:hover{color:var(--ezc-fg)}
+.ezc-vw button[aria-pressed=true]{background:var(--ezc-acc);color:#1d2125}
+.ezc-pop{z-index:10070;width:auto;min-width:200px;max-width:280px;max-height:min(420px,calc(100vh - 16px));overflow:auto;padding:6px}
+.ezc-pop .ezc-mi{padding:7px 10px;font-size:13.5px}
+.ezc-pop .ezc-mi[aria-checked=true]::after{content:"✓";margin-left:auto;color:var(--ezc-acc);font-weight:700}
+.ezc-pop .ezc-mi svg{color:var(--ezc-acc);flex:none}
+.ezc-mh{padding:6px 10px 2px;font-size:11.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--ezc-mute)}
+.ezc-plus{width:15px;text-align:center;font-weight:700;color:var(--ezc-acc)}
+.ezc-mi.ezc-danger{color:#d4483b}
 .ezc-card:hover,.ezc-card:focus-within{border-color:var(--ezc-acc)}
 .ezc-card.ezc-cur{border-color:var(--ezc-acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--ezc-acc) 30%,transparent)}
 .ezc-th{aspect-ratio:1;display:grid;place-items:center;background:repeating-conic-gradient(var(--ezc-soft) 0 25%,transparent 0 50%) 0 0/16px 16px;color:var(--ezc-mute);cursor:pointer;border:0;padding:0;width:100%;position:relative}
@@ -890,7 +1022,7 @@
 .ezc-th .ezc-badge{position:absolute;left:6px;bottom:6px;display:flex;align-items:center;gap:4px;padding:2px 6px;border-radius:6px;font-size:11px;background:rgba(0,0,0,.62);color:#fff}
 .ezc-cb{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px}
 .ezc-cn{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ezc-cm{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ezc-mute)}
+.ezc-cm{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ezc-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ezc-cm svg{flex:none}
 .ezc-ca{display:flex;gap:2px;margin-top:6px}
 .ezc-ca button{flex:1 1 auto;min-width:0;padding:0 4px;height:28px;border:0;border-radius:6px;background:none;color:var(--ezc-mute);font:inherit;font-size:12px;cursor:pointer}
 .ezc-ca button:hover{background:var(--ezc-soft);color:var(--ezc-fg)}
@@ -934,7 +1066,7 @@
 .ezc-swd{padding:10px 12px;border:1px solid var(--ezc-line)}
 .ezc-sw.ezc-off{cursor:default;opacity:.75}.ezc-sw.ezc-off b{color:var(--ezc-mute)}.ezc-sw.ezc-off>svg{filter:grayscale(1);opacity:.6}
 .ezc-fa{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
-@media (max-width:640px){.ezc-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.ezc-ph,.ezc-bar{padding-left:12px;padding-right:12px}}`;
+@media (max-width:640px){.ezc-body{padding:10px}.ezc-body[data-view=big] .ezc-list{grid-template-columns:repeat(2,minmax(0,1fr))}.ezc-body[data-view=list] .ezc-ca{display:none}.ezc-ph,.ezc-bar{padding-left:12px;padding-right:12px}}`;
     document.head.appendChild(st);
   }
   // Tema según el fondo de la página (cada herramienta tiene el suyo).
@@ -1165,7 +1297,7 @@
     css(); if (panel) return;
     const ov = document.createElement('div'); ov.className = 'ezc ezc-ov'; ov.classList.toggle('ezc-dark', isDark(document.body));
     ov.innerHTML = '<div class="ezc-panel" role="dialog" aria-modal="true"><div class="ezc-ph"><h2></h2><button type="button" class="ezc-btn ezc-pri ezc-save"></button><button type="button" class="ezc-x">×</button></div>'
-      + '<div class="ezc-bar"><input type="search"><div class="ezc-chips"></div></div><p class="ezc-status"></p><div class="ezc-grid"></div></div>';
+      + '<div class="ezc-bar"><input type="search"><div class="ezc-chips"></div><button type="button" class="ezc-btn ezc-newg"></button><div class="ezc-vw" role="group"></div></div><p class="ezc-status"></p><div class="ezc-body"></div></div>';
     const P = ov.querySelector('.ezc-panel');
     P.setAttribute('aria-label', L('Mis proyectos', 'My projects'));
     ov.querySelector('h2').textContent = L('Mis proyectos', 'My projects');
@@ -1180,6 +1312,11 @@
       c.setAttribute('aria-pressed', String(filt.kind === k)); c.onclick = () => { filt.kind = k; chips.querySelectorAll('.ezc-chip').forEach(z => z.setAttribute('aria-pressed', String(z.dataset.k === k))); draw(); };
       chips.appendChild(c);
     }
+    const ng = ov.querySelector('.ezc-newg'); ng.textContent = '+ ' + L('Grupo', 'Group'); ng.title = L('Crear un grupo (o soltá un proyecto acá para crear uno con él)', 'Create a group (or drop a project here to make one with it)');
+    ng.onclick = async () => { const g = await addGroup(); renameNext = g.id; refreshPanel(); };
+    dropTarget(ng, async id => { const g = await addGroup(); renameNext = g.id; await setGroup(id, g.id); refreshPanel(); });
+    const vw = ov.querySelector('.ezc-vw'); vw.setAttribute('aria-label', L('Vista', 'View'));
+    for (const v of VIEWS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = v; b.innerHTML = ICON_VIEW[v]; b.title = VIEW_NAME()[v]; b.setAttribute('aria-label', VIEW_NAME()[v]); b.onclick = () => setView(v); vw.appendChild(b); }
     ov.addEventListener('pointerdown', e => { if (e.target === ov) closePanel(); });
     ov._esc = e => { if (e.key === 'Escape') closePanel(); };
     document.addEventListener('keydown', ov._esc);
@@ -1201,43 +1338,142 @@
     }).catch(e => toast(errMsg(e)));
   }
   const thumbURLs = new Map();
+  const ICON_VIEW = {
+    big: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>',
+    small: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1.5" width="3.4" height="3.4" rx=".7"/><rect x="6.3" y="1.5" width="3.4" height="3.4" rx=".7"/><rect x="11.1" y="1.5" width="3.4" height="3.4" rx=".7"/><rect x="1.5" y="6.3" width="3.4" height="3.4" rx=".7"/><rect x="6.3" y="6.3" width="3.4" height="3.4" rx=".7"/><rect x="11.1" y="6.3" width="3.4" height="3.4" rx=".7"/><rect x="1.5" y="11.1" width="3.4" height="3.4" rx=".7"/><rect x="6.3" y="11.1" width="3.4" height="3.4" rx=".7"/><rect x="11.1" y="11.1" width="3.4" height="3.4" rx=".7"/></svg>',
+    list: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="2.5" width="3.5" height="3" rx=".7"/><rect x="2" y="10.5" width="3.5" height="3" rx=".7"/><path d="M7.5 4h6.5M7.5 12h6.5"/></svg>'
+  };
+  const VIEW_NAME = () => ({ big: L('Fichas grandes', 'Large cards'), small: L('Fichas chicas', 'Small cards'), list: L('Lista', 'List') });
+  const ICON_FOLDER = '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3l1.4 1.6H13c.7 0 1.2.5 1.2 1.2v6.2c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z"/></svg>';
+  const ICON_CHEV = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 6 3.5 3.5L11.5 6"/></svg>';
+  let dragId = null, renameNext = null;
+  // Menú flotante (acciones de una ficha). Va en el overlay para que no lo recorte la ficha.
+  function popMenu(anchor, entries) {
+    const host = anchor.closest('.ezc-ov') || document.body;
+    host.querySelectorAll('.ezc-pop').forEach(m => m.remove());
+    css(); const m = document.createElement('div'); m.className = 'ezc ezc-menu ezc-pop'; m.setAttribute('role', 'menu'); const skin = anchor.closest('.ezc'); m.classList.toggle('ezc-dark', skin ? skin.classList.contains('ezc-dark') : isDark(anchor.parentElement || document.body));
+    const close = () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
+    const out = e => { if (!m.contains(e.target)) close(); };
+    for (const it of entries) {
+      if (it === '-') { m.appendChild(Object.assign(document.createElement('div'), { className: 'ezc-sep' })); continue; }
+      if (it.head) { const h = document.createElement('div'); h.className = 'ezc-mh'; h.textContent = it.head; m.appendChild(h); continue; }
+      const x = item(m, it.label, () => { close(); it.fn(); }, it.icon || '');
+      if (it.on) x.setAttribute('aria-checked', 'true');
+      if (it.danger) x.classList.add('ezc-danger');
+    }
+    host.appendChild(m);
+    const r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.position = 'fixed'; m.style.right = 'auto';
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+    m.style.top = (r.bottom + 4 + h > innerHeight - 8 ? Math.max(8, r.top - h - 4) : r.bottom + 4) + 'px';
+    setTimeout(() => document.addEventListener('pointerdown', out, true));
+    m._close = close; return m;
+  }
+  // Entradas de "Mover a grupo" (sirven también en filterLab, que arma su propio menú).
+  async function groupEntries(r) {
+    const gs = await groups(), cur = r.project_id && gs.some(g => g.id === r.project_id) ? r.project_id : null;
+    const out = [{ head: L('Mover a grupo', 'Move to group') }, { label: L('Sin grupo', 'No group'), on: !cur, fn: () => setGroup(r.id, null) }];
+    for (const g of gs) out.push({ label: g.name, icon: ICON_FOLDER, on: cur === g.id, fn: () => setGroup(r.id, g.id) });
+    out.push({ label: L('Grupo nuevo…', 'New group…'), icon: '<span class="ezc-plus" aria-hidden="true">+</span>', fn: async () => { const g = await addGroup(); renameNext = g.id; await setGroup(r.id, g.id); refreshPanel(); } });
+    return out;
+  }
+  // Arrastrar fichas a un grupo: cualquier elemento puede ser destino (sección, botón "+ Grupo").
+  function dropTarget(el, fn) {
+    el.addEventListener('dragover', e => { if (!dragId) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; el.classList.add('ezc-drop'); });
+    el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) el.classList.remove('ezc-drop'); });
+    el.addEventListener('drop', e => { if (!dragId) return; e.preventDefault(); e.stopPropagation(); el.classList.remove('ezc-drop'); const id = dragId; dragId = null; fn(id); });
+  }
+  function dragSource(el, id) {
+    el.draggable = true;
+    el.addEventListener('dragstart', e => { dragId = id; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', id); } catch (x) {} el.classList.add('ezc-dragging'); document.documentElement.classList.add('ezc-dnd'); });
+    el.addEventListener('dragend', () => { dragId = null; el.classList.remove('ezc-dragging'); document.documentElement.classList.remove('ezc-dnd'); document.querySelectorAll('.ezc-drop').forEach(x => x.classList.remove('ezc-drop')); });
+  }
+  // Edición en línea del nombre de un grupo.
+  function editName(span, value, done) {
+    const inp = document.createElement('input'); inp.className = 'ezc-gin'; inp.value = value; inp.maxLength = 120;
+    span.replaceWith(inp); inp.focus(); inp.select(); let fin = false;
+    const end = ok => { if (fin) return; fin = true; const v = inp.value.trim(); done(ok && v && v !== value ? v : null); };
+    inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') end(true); else if (e.key === 'Escape') end(false); };
+    inp.onblur = () => end(true); inp.onclick = e => e.stopPropagation(); inp.onpointerdown = e => e.stopPropagation();
+  }
   async function draw() {
     const P = panel; if (!P) return;
-    const grid = P.querySelector('.ezc-grid'), st = P.querySelector('.ezc-status');
+    const body = P.querySelector('.ezc-body'), st = P.querySelector('.ezc-status');
     st.textContent = user ? L('Sincronizado con tu cuenta (' + (user.email || '') + '). Solo recetas: tus imágenes quedan ' + (driveWanted() ? 'en este navegador y en tu Google Drive.' : 'en este navegador.'), 'Synced with your account (' + (user.email || '') + '). Recipes only: your images stay ' + (driveWanted() ? 'in this browser and in your Google Drive.' : 'in this browser.'))
       : L('Guardado solo en este navegador.' + (ENABLED ? ' Entrá con tu cuenta para no perderlo.' : ''), 'Saved in this browser only.' + (ENABLED ? ' Sign in to keep it safe.' : ''));
     if (user || !ENABLED) st.appendChild(P._rb || (P._rb = reloadButton()));
     const uid = user && user.id, q = filt.q.trim().toLowerCase(), curId = getCurrent();
-    const rows = (await allRows()).filter(r => !r.deleted_at && (!r.owner || r.owner === uid)
-      && (filt.kind === 'all' || r.kind === filt.kind) && (!q || r.name.toLowerCase().includes(q)))
-      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    const base = (await allRows()).filter(r => !r.deleted_at && (!r.owner || r.owner === uid)).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    const rows = base.filter(r => (filt.kind === 'all' || r.kind === filt.kind) && (!q || r.name.toLowerCase().includes(q)));
+    const gs = await groups();
     if (P !== panel) return;
-    grid.innerHTML = '';
-    if (!rows.length) {
+    const view = getView(), filtering = !!q || filt.kind !== 'all', fold = folded(), known = new Set(gs.map(g => g.id));
+    body.dataset.view = view;
+    P.querySelectorAll('.ezc-vw button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view)));
+    const keep = body.scrollTop; body.innerHTML = '';
+    if (!rows.length && (!gs.length || filtering)) {
       const e = document.createElement('p'); e.className = 'ezc-empty';
-      e.textContent = q || filt.kind !== 'all' ? L('No hay nada con ese filtro.', 'Nothing matches.')
+      e.textContent = filtering ? L('No hay nada con ese filtro.', 'Nothing matches.')
         : L('Todavía no guardaste nada. Usá "Guardar lo actual" o el menú de tu usuario en cualquiera de las tres herramientas.', 'Nothing saved yet. Use "Save current" or your user menu in any of the three tools.');
-      grid.appendChild(e); return;
+      body.appendChild(e); return;
     }
     const fmt = new Intl.DateTimeFormat(en() ? 'en' : 'es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    for (const r of rows) {
+    const card = r => {
       const c = document.createElement('div'); c.className = 'ezc-card' + (r.id === curId ? ' ezc-cur' : '');
-      c.innerHTML = '<button type="button" class="ezc-th"></button><div class="ezc-cb"><span class="ezc-cn"></span><span class="ezc-cm"></span><div class="ezc-ca"></div></div>';
+      c.innerHTML = '<button type="button" class="ezc-th"></button><div class="ezc-cb"><div class="ezc-ct"><span class="ezc-cn"></span><span class="ezc-cm"></span></div><div class="ezc-ca"></div></div><button type="button" class="ezc-more">⋯</button>';
       const th = c.querySelector('.ezc-th'), here = KINDS[r.kind] === O.app;
       th.setAttribute('aria-label', L('Abrir ', 'Open ') + r.name); th.title = here ? L('Abrir', 'Open') : L('Abrir en ', 'Open in ') + KIND_NAME()[r.kind];
       th.onclick = () => open(r.id).catch(e => toast(errMsg(e)));
       c.querySelector('.ezc-cn').textContent = r.name; c.querySelector('.ezc-cn').title = r.name;
       const meta = c.querySelector('.ezc-cm'); meta.innerHTML = ICON_KIND[r.kind] || '';
       meta.appendChild(document.createTextNode(KIND_NAME()[r.kind] + ' · ' + fmt.format(new Date(r.updated_at)) + (r.owner ? '' : (ENABLED ? L(' · local', ' · local') : ''))));
+      const ren = () => { const n = window.prompt(L('Nuevo nombre', 'New name'), r.name); if (n && n.trim()) update(r.id, { name: n.trim().slice(0, 120) }); };
+      const del = () => { if (window.confirm(L('¿Borrar "' + r.name + '"?', 'Delete "' + r.name + '"?'))) remove(r.id); };
       const acts = c.querySelector('.ezc-ca');
       const act = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; acts.appendChild(b); };
-      act(L('Renombrar', 'Rename'), () => { const n = window.prompt(L('Nuevo nombre', 'New name'), r.name); if (n && n.trim()) update(r.id, { name: n.trim().slice(0, 120) }); });
-      act(L('Duplicar', 'Duplicate'), () => duplicate(r.id));
-      act('.json', () => download(r));
-      act(L('Borrar', 'Delete'), () => { if (window.confirm(L('¿Borrar "' + r.name + '"?', 'Delete "' + r.name + '"?'))) remove(r.id); });
-      grid.appendChild(c);
+      act(L('Renombrar', 'Rename'), ren); act(L('Duplicar', 'Duplicate'), () => duplicate(r.id)); act('.json', () => download(r)); act(L('Borrar', 'Delete'), del);
+      const more = c.querySelector('.ezc-more'); more.title = L('Más acciones', 'More actions'); more.setAttribute('aria-label', L('Más acciones: ', 'More actions: ') + r.name);
+      more.onclick = async () => popMenu(more, [{ label: L('Abrir', 'Open'), fn: () => open(r.id).catch(e => toast(errMsg(e))) },
+        { label: L('Renombrar', 'Rename'), fn: ren }, { label: L('Duplicar', 'Duplicate'), fn: () => duplicate(r.id) }, { label: L('Descargar .json', 'Download .json'), fn: () => download(r) },
+        '-', ...(await groupEntries(r)), '-', { label: L('Borrar', 'Delete'), danger: true, fn: del }]);
+      dragSource(c, r.id);
       paintThumb(th, r);
+      return c;
+    };
+    const listOf = items => { const l = document.createElement('div'); l.className = 'ezc-list'; for (const r of items) l.appendChild(card(r)); return l; };
+    if (!gs.length) { body.appendChild(listOf(rows)); body.scrollTop = keep; return; }
+    const section = (g, items) => {
+      const key = g ? g.id : 'none', sec = document.createElement('section'); sec.className = 'ezc-sec' + (fold.has(key) ? ' ezc-folded' : '') + (g ? '' : ' ezc-loose');
+      const h = document.createElement('div'); h.className = 'ezc-sh';
+      h.innerHTML = '<button type="button" class="ezc-fold">' + ICON_CHEV + (g ? ICON_FOLDER : '') + '<span class="ezc-gn"></span><span class="ezc-gc"></span></button>';
+      const fb = h.firstChild, gn = h.querySelector('.ezc-gn');
+      gn.textContent = g ? g.name : L('Sin grupo', 'No group'); h.querySelector('.ezc-gc').textContent = items.length;
+      fb.setAttribute('aria-expanded', String(!fold.has(key)));
+      fb.onclick = () => { const on = !sec.classList.contains('ezc-folded'); sec.classList.toggle('ezc-folded', on); fb.setAttribute('aria-expanded', String(!on)); setFolded(key, on); };
+      if (g) {
+        const ren = () => editName(gn, g.name, v => v ? renameGroup(g.id, v) : draw());
+        gn.ondblclick = e => { e.stopPropagation(); ren(); };
+        const ib = (label, svg, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ezc-gb'; b.title = label; b.setAttribute('aria-label', label + ': ' + g.name); b.innerHTML = svg; b.onclick = fn; h.appendChild(b); };
+        ib(L('Renombrar grupo', 'Rename group'), '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M11 2.5 13.5 5 6 12.5H3.5V10z"/><path d="m9.5 4 2.5 2.5"/></svg>', ren);
+        ib(L('Borrar grupo', 'Delete group'), '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9"/></svg>',
+          () => { if (window.confirm(L('¿Borrar el grupo "' + g.name + '"? Sus proyectos no se borran: quedan sin grupo.', 'Delete the group "' + g.name + '"? Its projects are kept, without a group.'))) removeGroup(g.id); });
+        if (renameNext === g.id) { renameNext = null; setTimeout(ren); }
+      }
+      sec.appendChild(h);
+      if (items.length) sec.appendChild(listOf(items));
+      else { const p = document.createElement('p'); p.className = 'ezc-hint'; p.textContent = g ? L('Arrastrá proyectos acá.', 'Drag projects here.') : L('Arrastrá un proyecto acá para sacarlo de su grupo.', 'Drag a project here to take it out of its group.'); sec.appendChild(p); }
+      dropTarget(sec, id => setGroup(id, g ? g.id : null));
+      return sec;
+    };
+    // Primero lo que no tiene grupo (ahí cae lo recién guardado, para arrastrarlo a un grupo), después los grupos.
+    const loose = rows.filter(r => !r.project_id || !known.has(r.project_id));
+    if (loose.length || !filtering) body.appendChild(section(null, loose));
+    for (const g of gs) {
+      const items = rows.filter(r => r.project_id === g.id);
+      if (!items.length && filtering) continue;
+      body.appendChild(section(g, items));
     }
+    body.scrollTop = keep;
   }
   async function paintThumb(th, r) {
     let b = await getThumb(r.id);
@@ -1246,7 +1482,7 @@
     if (!b) b = await driveThumb(r);
     if (b) {
       let u = thumbURLs.get(r.id + r.updated_at); if (!u) { u = URL.createObjectURL(b); thumbURLs.set(r.id + r.updated_at, u); }
-      th.innerHTML = '<img alt="">'; th.firstChild.src = u;
+      th.innerHTML = '<img alt="" draggable="false">'; th.firstChild.src = u;
       if (ist === 'missing') th.insertAdjacentHTML('beforeend', '<span class="ezc-badge">' + ICON_PHOTO.replace(/22/g, '12') + L('Necesita tu imagen', 'Needs your image') + '</span>');
       else if (ist === 'drive') th.insertAdjacentHTML('beforeend', '<span class="ezc-badge">' + ICON_DRIVE.replace(/18/g, '12') + L('En tu Drive', 'In your Drive') + '</span>');
     } else {
@@ -1277,5 +1513,5 @@
     drive: DRIVE_ON, get user() { return user; }, strip, prepare,
     saveDialog: () => saveDialog().catch(e => toast(errMsg(e))), loginDialog, loginBlock, hasGoogle, list, thumb: thumbURL, add, currentRow,
     openRow: id => open(id), rename: (id, name) => update(id, { name: String(name).trim().slice(0, 120) }), duplicate, remove,
-    detach: () => { setCurrent(null); autoId = null; }, refreshImages, reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
+    detach: () => { setCurrent(null); autoId = null; }, refreshImages, groups, addGroup, renameGroup, removeGroup, setGroup, groupEntries, popMenu, getView, setView, folded, setFolded, dragSource, dropTarget, rows: id => getRow(id), reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
 })();
