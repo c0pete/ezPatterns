@@ -1438,10 +1438,23 @@ const NT={
   float v=(q.y+e*fx)*p_lines+(e>0.?0.:.5);float a2=fwidth(v)*1.5+1e-4;float d=abs(fract(v)-.5)*2.;float m=1.-ss(p_thick-a2,p_thick+a2,d);
   float gap=min(fx,1.-fx);m*=ss(0.,.03,gap);return vec4(mix(p_c2,p_c1,m),1.);}`},
  t_dust:{name:'Polvo y rayas',cat:'texturas',desc:'Motas, pelusas y rayas de película (usalo en Multiplicar o Trama)',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('amt','Cantidad de polvo',0,1,.4,.01),R('hairs','Pelusas',0,1,.3,.01),R('scratch','Rayas',0,1,.4,.01),R('seed','Variante',0,100,1,1),C('c1','Mancha','#1a1a1a'),C('c2','Fondo','#ffffff')],
-  glsl:`vec4 node(vec2 uv){vec2 P0=uv*u_res/u_scale;vec2 P=P0/max(p_scale,1.)*8.+p_seed*vec2(17.31,9.73);float t=1.;
-  vec2 g=floor(P);vec2 f=fract(P);float h=hash(g);if(h<p_amt*.25){vec2 c=vec2(hash(g+1.7),hash(g+3.1));float r=.08+.25*hash(g+5.3);t=min(t,ss(r*.6,r,length(f-c)));}
-  float hl=abs(fbm(P*.15+11.)-.5);t=min(t,mix(1.,ss(0.,.012,hl),step(.5,p_hairs*vnoise(P*.05+4.)*2.)*p_hairs*1.2));
-  float sx=floor(P0.x/3.);float sc=hash(vec2(sx,p_seed))<p_scratch*.02?1.:0.;t=min(t,1.-sc*ss(.3,.9,vnoise(vec2(sx,P0.y/200.)))*.8);
+  glsl:`float dHair(vec2 P,vec2 id,vec2 sd,float hc,float sz,float aa){vec2 g=id+sd+53.1;if(hash(g)>=p_hairs*.55)return 0.;
+   vec2 c=(id+.2+.6*vec2(hash(g+1.1),hash(g+2.2)))*hc;float L=hc*mix(.18,.75,pow(hash(g+4.4),1.6));vec2 q=rot(P-c,hash(g+3.3)*6.283);
+   float u=q.x/(L*.5);if(abs(u)>1.15)return 0.;float uc=clamp(u,-1.,1.);float bd=(hash(g+5.5)-.5)*1.4;float wf=mix(1.5,6.,hash(g+6.6));float wa=mix(.01,.1,hash(g+7.7));float ph=hash(g+8.8)*6.283;
+   float yc=(bd*uc*uc+wa*sin(uc*wf+ph))*L*.5;float dy=2.*bd*uc+wa*wf*cos(uc*wf+ph);float d=abs(q.y-yc)/sqrt(1.+dy*dy);d=length(vec2(d,max(abs(u)-1.,0.)*L*.5));
+   float w=mix(.4,1.,hash(g+9.9))*sz*(1.-.55*uc*uc);return mix(.45,.95,hash(g+10.1))*(1.-ss(w-aa,w+aa,d));}
+  float dScr(vec2 P,vec2 id,vec2 sd,vec2 cs,float S,float sz,float aa){vec2 g=id+sd+91.3;if(hash(g)>=p_scratch*.3)return 0.;
+   float cy=(id.y+hash(g+1.))*cs.y;float len=cs.y*mix(.25,1.3,hash(g+2.));float y=P.y-cy;float v=y/(len*.5);if(abs(v)>1.)return 0.;
+   float tl=(hash(g+4.)-.5)*.16;float k=hash(g+5.)*50.;float mx=(id.x+hash(g+3.))*cs.x+y*tl+(vnoise(vec2(P.y/(S*1.6),k))-.5)*cs.x*.9+(vnoise(vec2(P.y/(S*.12),k+9.))-.5)*S*.03;
+   float d=abs(P.x-mx)/sqrt(1.+tl*tl);float w=mix(.3,.9,hash(g+7.))*sz*mix(.6,1.2,vnoise(vec2(P.y/(S*.3),k+3.)));
+   float o=mix(.35,.9,hash(g+9.))*ss(.3,.5,vnoise(vec2(P.y/(S*.45),k+5.)))*(1.-ss(.65,1.,abs(v)));return o*(1.-ss(w-aa,w+aa,d));}
+  vec4 node(vec2 uv){vec2 P=uv*u_res/u_scale;float S=max(p_scale,1.);float sz=pow(S/120.,.45);float aa=max(length(fwidth(P))*.7,.02);vec2 sd=floor(p_seed)*vec2(17.,9.);float t=1.;
+  for(int l=0;l<2;l++){float fl=float(l);float cs=S*mix(.11,.32,fl);vec2 q=P/cs;vec2 g=floor(q)+sd+fl*31.;if(hash(g)<p_amt*mix(.35,.12,fl)){float hr=hash(g+5.3);
+   float r=min(mix(mix(.7,2.4,hr*hr),mix(2.,6.5,hr*hr*hr),fl)*sz,cs*.4);vec2 c=(floor(q)+.5+(vec2(hash(g+1.7),hash(g+3.1))-.5)*(1.-2.*r/cs))*cs;
+   vec2 d=rot(P-c,hash(g+7.)*3.14)*vec2(1.,1.+hash(g+6.)*.7);float dl=length(d)*(1.+(vnoise(normalize(d+1e-5)*1.7+hr*40.)-.5)*.55);
+   float sf=r*.5*hash(g+8.);t=min(t,1.-mix(.5,1.,hash(g+9.))*(1.-ss(r-aa-sf,r+aa,dl)));}}
+  float hc=S*.9;vec2 hi=floor(P/hc);float m=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)m=max(m,dHair(P,hi+vec2(float(x),float(y)),sd,hc,sz,aa));t=min(t,1.-m);
+  vec2 cs=vec2(S*.6,S*5.);vec2 si=floor(P/cs);m=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)m=max(m,dScr(P,si+vec2(float(x),float(y)),sd,cs,S,sz,aa));t=min(t,1.-m);
   return vec4(mix(p_c1,p_c2,clamp(t,0.,1.)),1.);}`},
  t_crumple:{name:'Papel arrugado',cat:'texturas',desc:'Pliegues y facetas de papel estrujado',inputs:[],params:[R('scale','Escala',4,800,140,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('light','Dirección de luz',0,360,135,1,'°'),C('c1','Sombra','#8c8579'),C('c2','Luz','#f4f0e6')],
   glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float sh=0.;float amp=1.;vec2 L=vec2(cos(radians(p_light)),sin(radians(p_light)));
