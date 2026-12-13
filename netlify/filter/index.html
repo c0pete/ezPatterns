@@ -147,7 +147,7 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 
 .flist[class*=" k-"] .fitem b,.fitem[class*=" k-"] b{color:var(--cc)}
 /* Familias del menú: herramientas #dab11b, generar #bdda1b, estilos #77da1b (los íconos de nodo usan el mismo color) */
-.k-entrada{--cc:#dab11b}.k-salida{--cc:#dab11b}.k-color{--cc:#dab11b}.k-composicion{--cc:#dab11b}.k-desenfoque{--cc:#dab11b}.k-distorsion{--cc:#dab11b}.k-general{--cc:#dab11b}.k-basicos{--cc:#dab11b}.k-formas{--cc:#bdda1b}.k-patrones{--cc:#bdda1b}.k-texturas{--cc:#bdda1b}.k-generar{--cc:#bdda1b}.k-impreso{--cc:#77da1b}.k-pantalla{--cc:#77da1b}.k-textil{--cc:#77da1b}.k-analogico{--cc:#77da1b}.k-artistico{--cc:#77da1b}.k-funciones{--cc:#dab11b}.c-entrada{color:#dab11b}.c-salida{color:#dab11b}.c-color{color:#dab11b}.c-composicion{color:#dab11b}.c-desenfoque{color:#dab11b}.c-distorsion{color:#dab11b}.c-general{color:#dab11b}.c-basicos{color:#dab11b}.c-formas{color:#bdda1b}.c-patrones{color:#bdda1b}.c-texturas{color:#bdda1b}.c-generar{color:#bdda1b}.c-impreso{color:#77da1b}.c-pantalla{color:#77da1b}.c-textil{color:#77da1b}.c-analogico{color:#77da1b}.c-artistico{color:#77da1b}.c-funciones{color:#dab11b}
+.k-entrada{--cc:#dab11b}.k-salida{--cc:#dab11b}.k-color{--cc:#dab11b}.k-composicion{--cc:#dab11b}.k-desenfoque{--cc:#dab11b}.k-distorsion{--cc:#dab11b}.k-general{--cc:#dab11b}.k-basicos{--cc:#dab11b}.k-formas{--cc:#bdda1b}.k-patrones{--cc:#bdda1b}.k-texturas{--cc:#bdda1b}.k-generar{--cc:#bdda1b}.k-impreso{--cc:#77da1b}.k-pantalla{--cc:#77da1b}.k-textil{--cc:#77da1b}.k-analogico{--cc:#77da1b}.k-artistico{--cc:#77da1b}.k-funciones{--cc:#1bb4da}.c-entrada{color:#dab11b}.c-salida{color:#dab11b}.c-color{color:#dab11b}.c-composicion{color:#dab11b}.c-desenfoque{color:#dab11b}.c-distorsion{color:#dab11b}.c-general{color:#dab11b}.c-basicos{color:#dab11b}.c-formas{color:#bdda1b}.c-patrones{color:#bdda1b}.c-texturas{color:#bdda1b}.c-generar{color:#bdda1b}.c-impreso{color:#77da1b}.c-pantalla{color:#77da1b}.c-textil{color:#77da1b}.c-analogico{color:#77da1b}.c-artistico{color:#77da1b}.c-funciones{color:#1bb4da}
 .lib-brand{display:flex;align-items:center;gap:10px;padding:10px 2px 20px;margin:0 0 12px;border-bottom:1px solid var(--line)}
 .lib-brand h1{font:600 19px/1 var(--f-display);letter-spacing:-.01em;margin:0}.lib-brand small{font:400 11px/1 var(--f-mono);color:var(--muted);letter-spacing:.04em}.lib-brand svg{flex:none}.lib-brand .logo{display:block;height:21px;width:auto}.lib-brand .mini-ic{display:none}.lib-brand .ezc-user{margin-left:auto}.app.libmini .lib-brand .ezc-user{display:none}.app.libmini .lib-brand .mini-ic{display:block}
 .libstrip{grid-area:strip;border:0;border-right:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}
@@ -231,11 +231,6 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .gico{display:inline-grid;place-items:center;width:20px;height:20px;color:var(--accent);flex:none}.gico svg{width:17px;height:17px}
 .gcnt{font:600 11px var(--f-body);color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 80%,transparent);border-radius:9px;padding:1px 6px;margin-right:2px}
 .gnode .pouts{display:grid;gap:3px;align-content:start}
-.grep{padding:6px 10px 8px;display:grid;gap:6px;border-top:1px solid var(--line)}
-.grep .numin{width:56px}.grep.off .grv,.grep.off .grad{opacity:.45}
-.grv{display:grid;grid-template-columns:minmax(0,1fr) 38px 58px 22px;gap:4px;align-items:center}
-.grv select{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:2px 4px;font-size:12px;color:var(--fg);min-width:0;width:100%;height:24px}.grv .numin{min-width:0;width:100%;height:24px;box-sizing:border-box}.grv input[type=color]{width:100%;height:24px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:1px;cursor:pointer}
-.grv .ib{width:22px;height:22px}.grv .ib svg{width:11px;height:11px}.grep .grad{justify-self:start}
 .gnode .gpl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 .gnode .gti,.gopen .gti{flex:1;min-width:0}
 .gframe.gopen{--fc:var(--accent);border-style:dashed;background:color-mix(in srgb,var(--accent) 4%,transparent)}
@@ -279,6 +274,13 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .tppop{display:none;position:absolute;left:0;top:36px;width:210px;padding:8px 10px;background:var(--node);border:1px solid var(--line);border-radius:8px;box-shadow:var(--hs);cursor:default}
 .node.tpnode.sel .tppop{display:block}
 .tppop .prm,.tppop .prm.full{margin:0;display:block!important;padding:0;width:100%}.tppop .prm>label{display:block;padding:0 0 5px 8px}.tppop .txin,.tppop select{width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box}.tppop .tpinfo{padding-top:8px}
+.node.rpnode.sel{z-index:30}.rpnode .tpi{color:#1bb4da}.rpnode .tpn{font:600 11px var(--f-mono)}
+.rppop{width:236px}.rppop .prm{display:grid!important;grid-template-columns:1fr auto auto;align-items:center;gap:0 6px;margin-bottom:6px!important}.rppop .prm>label{padding:0!important}
+.rpv{display:grid;gap:5px}.grv{display:grid;grid-template-columns:minmax(0,1fr) 40px 58px 20px;gap:4px;align-items:center}
+.grv select{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:2px 4px;font-size:12px;color:var(--fg);min-width:0;width:100%!important;height:24px}
+.grv .numin{min-width:0;width:100%;height:24px;box-sizing:border-box}.grv input[type=color]{width:100%;height:24px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:1px;cursor:pointer}
+.grv .ib{width:20px;height:22px}.grv .ib svg{width:11px;height:11px}
+.node.rpbody{outline:1.5px dashed color-mix(in srgb,#1bb4da 70%,transparent);outline-offset:3px}
 .node.tpnode.tpflash{animation:none}.node.tpnode.tpflash .tpb{animation:tpflash .9s ease-out}
 .node.tpeer{box-shadow:0 0 0 2px rgba(189,218,27,.45),var(--hs)}
 .node.tpflash{animation:tpflash .9s ease-out}
@@ -623,6 +625,7 @@ const C=(k,l,d)=>({k,l,t:'c',d});
 const S=(k,l,opts,d=0)=>({k,l,t:'s',opts,d});
 const B=(k,l,d=0)=>({k,l,t:'b',d});
 const N=(k,l,d,min,max,u)=>({k,l,t:'n',d,min,max,u:u||''});
+const REP_MAX=64;/* vueltas máximas de Repetir */
 const X=(k,l,d,ph)=>({k,l,t:'x',d,ph:ph||''});
 
 const CATS=[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['general','General'],['distorsion','Distorsionar']];
@@ -1587,7 +1590,8 @@ const NT={
   glsl:`vec4 node(vec2 uv){vec4 B=texture(u_t0,uv),L=texture(u_t1,uv);float la=L.a*p_op*(uv.x<=p_s?1.:0.);float a=la+B.a*(1.-la);return vec4((L.rgb*la+B.rgb*B.a*(1.-la))/max(a,1e-5),a);}`},
  _cmp:{name:'Antes/después',cat:'composicion',desc:'',inputs:[{k:'a',l:'A'},{k:'b',l:'B'}],params:[R('split','División',0,1,.5,.01)],noLib:true,
   glsl:`vec4 node(vec2 uv){return vec4(uv.x<p_split?texture(u_t0,uv).rgb:texture(u_t1,uv).rgb,1.);}`},
- repeat:{name:'Repetir',cat:'funciones',desc:'Aplica los nodos elegidos varias veces seguidas: lo que sale de una vuelta entra en la siguiente. Elegí uno o más nodos y tocá Repetir. En la caja elegís cuántas veces y qué parámetros cambian en cada vuelta (multiplicar, sumar, ir hasta un valor o alternar colores)',inputs:[{k:'in',l:'Entrada'}],params:[],macro:true},
+ repeat:{name:'Repetir',cat:'funciones',desc:'Vuelve a aplicar los nodos anteriores varias veces seguidas: lo que sale de una vuelta entra en la siguiente. Ponelo después del nodo a repetir (o de una cadena, con "Nodos"). Al elegirlo podés hacer que un parámetro cambie en cada vuelta',
+  inputs:[{k:'in',l:'Entrada'}],params:[N('n','Veces',10,1,REP_MAX),N('back','Nodos',1,1,16)],rp:true,glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`},
  output:{name:'Salida',cat:'basicos',desc:'Lo que se ve y se exporta',inputs:[{k:'in',l:'Entrada'}],params:[],noOut:true,noLib:true,
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`}
 };
@@ -1775,7 +1779,7 @@ const isLinked=(uid,k)=>G.edges.some(e=>e.to===uid&&e.port==='p:'+k);
 /* Nodos enlazados (Duplicar enlazado, Alt+D): las fichas con el mismo n.link comparten todos sus ajustes; cada una procesa su propia entrada.
    Al dibujar o guardar historia, linkSync busca la ficha del grupo que cambió y copia sus ajustes a las demás.
    Los ajustes que vienen por cable de color (p:) quedan propios de cada ficha. */
-const NOLINK=new Set(['color','eyedrop','output','image','reroute','tpsend','tprecv']);
+const NOLINK=new Set(['color','eyedrop','output','image','reroute','tpsend','tprecv','repeat']);
 const linkable=t=>{const T=NT[t];return !!T&&!NOLINK.has(t)&&!T.tp&&!T.tiny&&!T.image&&T.params.length>0;};
 const linkCache=new Map();
 const linkMates=n=>n&&n.link!=null?G.nodes.filter(m=>m.link===n.link):[];
@@ -1835,19 +1839,26 @@ function domDown(uid,seen){if(seen.has(uid))return null;seen.add(uid);const e=de
 function nodeDom(uid){return domUp(uid,new Set())||domDown(uid,new Set())||baseSize();}
 function docSize(){const on=outputNode();return on?nodeDom(on.uid):baseSize();}
 
-/* Repetir (Funciones): cuántas vueltas y cómo cambia cada parámetro elegido en cada vuelta.
-   Números: × (multiplica en cada vuelta), + (suma) u hasta (va de su valor al elegido). Colores: alternar u hasta */
+/* Repetir (Funciones): nodo chico que vuelve a aplicar los N nodos anteriores varias veces;
+   lo que sale de una vuelta entra en la siguiente. Cada vuelta puede cambiar parámetros:
+   números × (multiplica), + (suma) o → (va hasta un valor); colores ⇄ (alterna) o → (pasa a otro) */
 let inRepeat=false;
-const REP_MAX=64;
-const repN=g=>g&&g.rep>1?Math.min(REP_MAX,Math.round(g.rep)):1;
 const repParam=(n,k)=>{const T=n&&NT[n.type];return T?T.params.find(p=>p.k===k&&!p.hid&&(p.t==='r'||p.t==='n'||p.t==='c')):null;};
+/* Los nodos que repite: el conectado a su entrada y los que lo alimentan, hasta "Nodos" pasos hacia atrás (sin contar imágenes ni generadores).
+   El último del array es el conectado a Repetir */
+function repBody(r){const e0=edgeInto(r.uid,'in');if(!e0)return[];const k=Math.max(1,Math.min(16,Math.round(+r.params.back)||1));
+  const ok=m=>{if(!m)return false;const T=NT[m.type];return m.type!=='repeat'&&m.type!=='output'&&!T.tp&&T.inputs.length>0;};
+  const dist=new Map(),q=[];const last=byId(e0.from);if(!ok(last))return[];dist.set(last.uid,1);q.push(last.uid);
+  while(q.length){const u=q.shift(),d=dist.get(u),m=byId(u);if(d>=k&&!NT[m.type].tiny)continue;
+    for(const e of srcEdges(u,NT[m.type])){if(!e||e.v||dist.has(e.from))continue;const f=byId(e.from);if(!ok(f))continue;dist.set(f.uid,d+(NT[f.type].tiny?0:1));q.push(f.uid);}}
+  return [...dist.keys()].filter(u=>u!==last.uid).reverse().concat(last.uid);}
 function lerpHex(a,b,t){const A=hex(a),B=hex(b);return '#'+A.map((x,i)=>Math.round(Math.min(1,Math.max(0,x+(B[i]-x)*t))*255).toString(16).padStart(2,'0')).join('');}
 function repValue(p,base,v,i,N){const op=v.op;
   if(p.t==='c'){if(op==='to')return lerpHex(base,v.v,N>1?i/(N-1):0);return i%2?v.v:base;}
   let x=+base,y=+v.v;if(!isFinite(y))return base;
   x=op==='add'?x+y*i:op==='to'?x+(y-x)*(N>1?i/(N-1):0):x*Math.pow(y,i);
   if(p.t==='n')x=Math.round(x);return Math.min(+p.max,Math.max(+p.min,x));}
-function repNode(g,n,i,N){const vs=(g.vary||[]).filter(v=>v.uid===n.uid);if(!vs.length)return n;const P=Object.assign({},n.params);
+function repNode(r,n,i,N){const vs=(r.params.vary||[]).filter(v=>v.uid===n.uid);if(!vs.length)return n;const P=Object.assign({},n.params);
   vs.forEach(v=>{const p=repParam(n,v.k);if(p&&!isLinked(n.uid,v.k))P[v.k]=repValue(p,n.params[v.k],v,i,N);});return Object.assign({},n,{params:P});}
 /* Evalúa el subgrafo que llega a `target`. keepAll conserva todas las salidas (miniaturas). */
 let readBuf=null;
@@ -1861,25 +1872,25 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
   const memo=new Map();const scale=kFix||W/nodeDom(target).w;const dims=new Map();
   const sizeOf=uid=>{if(uid===target&&!kFix)return[W,H];if(!dims.has(uid)){const d=nodeDom(uid);dims.set(uid,[Math.max(1,Math.round(d.w*scale)),Math.max(1,Math.round(d.h*scale))]);}return dims.get(uid);};
   const adapted=[];const fit=(it,w,h)=>{if(!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h);placeInto(it,t);adapted.push(t);return t;};
-  /* Repetir: el grupo con g.rep>1 se aplica N veces, la salida de una vuelta entra por su primera entrada en la siguiente.
-     Lo de afuera que usa el grupo se retiene hasta terminar todas las vueltas (una referencia extra) */
-  const reps=new Map();(G.groups||[]).forEach(g=>{const N=repN(g);if(N<2)return;const main=grpMain(g);if(main==null||!need.has(main))return;
-    const ids=new Set(members(g).map(m=>m.uid)),holds=[];DE.forEach(e=>{if(ids.has(e.to)&&!ids.has(e.from)&&byId(e.to)){holds.push(e.from);refs.set(e.from,(refs.get(e.from)||0)+1);}});
-    const entry=grpPorts(g).ins[0]||null,ee=entry&&edgeInto(entry.uid,entry.port),src=ee&&!ids.has(ee.from)?ee.from:null;
-    reps.set(main,{g,N,ids,holds,entry,src});});
-  const repeat=(R,out,mainUid)=>{let cur=out;
+  /* Repetir: lo de afuera que usan los nodos repetidos se retiene (una referencia extra) hasta terminar las vueltas */
+  const reps=new Map();G.nodes.forEach(r=>{if(r.type!=='repeat'||r.bypass||!need.has(r.uid))return;const N=Math.max(1,Math.min(REP_MAX,Math.round(+r.params.n)||1));const body=repBody(r);if(N<2||!body.length)return;
+    const ids=new Set(body),holds=[];DE.forEach(e=>{if(ids.has(e.to)&&!ids.has(e.from)&&byId(e.to)){holds.push(e.from);refs.set(e.from,(refs.get(e.from)||0)+1);}});
+    /* Fuente principal: siguiendo la primera entrada desde el último nodo hasta salir de lo repetido */
+    let u=body[body.length-1],src=null;const seen=new Set();while(u!=null&&!seen.has(u)){seen.add(u);const m=byId(u),T=NT[m.type];const e=T.inputs.length?edgeInto(u,T.inputs[0].k):null;if(!e)break;if(!ids.has(e.from)){src=e.from;break;}u=e.from;}
+    reps.set(r.uid,{r,N,ids,holds,last:body[body.length-1],src});});
+  const repeat=(R,cur)=>{let owned=false;
     for(let i=1;i<R.N;i++){const lm=new Map(),tmp=[];
       const evI=uid=>{if(lm.has(uid))return lm.get(uid);const m=byId(uid);if(!m)return null;if(!R.ids.has(uid))return memo.has(uid)?memo.get(uid):ev(uid);
         const T=NT[m.type],eds=srcEdges(uid,T);
-        /* lo que entraba al grupo desde la misma fuente que la primera entrada pasa a ser la vuelta anterior */
-        const raw=eds.map((e,j)=>(R.entry&&uid===R.entry.uid&&T.inputs[j]&&T.inputs[j].k===R.entry.port)||(R.src!=null&&e&&e.from===R.src)?cur:(e&&byId(e.from)?evI(e.from):null));
+        /* lo que entraba desde la fuente principal (salvo máscaras) pasa a ser la vuelta anterior */
+        const raw=eds.map(e=>R.src!=null&&e&&e.from===R.src&&!(T.inputs.find(i=>i.k===e.port)||{}).mask?cur:(e&&byId(e.from)?evI(e.from):null));
         const [w,h]=sizeOf(uid),ad=[];const ins=raw.map(it=>{if(T.noFit||!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h);placeInto(it,t);ad.push(t);return t;});
-        const o=acquire(w,h);const vn=repNode(R.g,m,i,R.N);
+        const o=acquire(w,h);const vn=repNode(R.r,m,i,R.N);
         if(m.bypass){bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(o,w,h);}
         else try{inRepeat=true;runNode(vn,T,ins,o,w,h,scale);}catch(err){errs.set(uid,String(err.message||err));console.error(m.type,err);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(o,w,h);}finally{inRepeat=false;}
         ad.forEach(release);lm.set(uid,o);tmp.push(o);return o;};
-      const res=evI(mainUid);tmp.forEach(t=>{if(t!==res)release(t);});release(cur);cur=res;}
-    return cur;};
+      const res=evI(R.last);tmp.forEach(t=>{if(t!==res)release(t);});if(owned)release(cur);cur=res;owned=true;}
+    return{cur,owned};};
   const unhold=R=>{if(keepAll)return;R.holds.forEach(f=>{if(!memo.has(f))return;const r=refs.get(f)-1;refs.set(f,r);if(r<=0&&f!==target)release(memo.get(f));});};
   const ev=uid=>{
     if(memo.has(uid))return memo.get(uid);
@@ -1888,12 +1899,13 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
     const raw=eds.map(e=>e&&byId(e.from)?ev(e.from):null);onStack.delete(uid);
     const [w,h]=sizeOf(uid);const ins=raw.map(it=>T.noFit?it:fit(it,w,h));
     const out=acquire(w,h);
-    if(n.bypass&&n.type!=='output'){bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);errs.delete(uid);}
+    const RP=reps.get(uid);
+    if(RP){const {cur,owned}=repeat(RP,ins[0]);bindUnits([cur&&cur.tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);if(owned)release(cur);unhold(RP);errs.delete(uid);}
+    else if(n.bypass&&n.type!=='output'){bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);errs.delete(uid);}
     else try{runNode(n,T,ins,out,w,h,scale);errs.delete(uid);}catch(err){errs.set(uid,String(err.message||err));console.error(n.type,err);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);}
     adapted.splice(0).forEach(release);
-    const R=reps.get(uid);let fin=out;if(R){if(!n.bypass)fin=repeat(R,out,uid);unhold(R);}
     if(!keepAll)eds.forEach(e=>{if(e&&memo.has(e.from)){const r=refs.get(e.from)-1;refs.set(e.from,r);if(r<=0&&e.from!==target)release(memo.get(e.from));}});
-    memo.set(uid,fin);return fin;
+    memo.set(uid,out);return out;
   };
   let res=ev(target);
   if(keepL)keepL.forEach(u=>ev(u));
@@ -2151,8 +2163,7 @@ function strHash(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt
 function nodeSigs(extra){const sig=new Map(),DE=depEdges();const go=(uid,stack)=>{if(sig.has(uid))return sig.get(uid);const n=byId(uid);if(!n||stack.has(uid))return'x';stack.add(uid);
     const ins=DE.filter(e=>e.to===uid).map(e=>e.port+'<'+(e.slot!=null?e.slot:'')+go(e.from,stack)).sort().join(',');
     const d=nodeDom(uid);let pj;try{pj=JSON.stringify(n.params);}catch(_){pj=String(Math.random());}
-    const rg=n.grp!=null&&grpById(n.grp),rs=rg&&repN(rg)>1?'|r'+repN(rg)+JSON.stringify(rg.vary||[]):'';
-    const v=strHash(n.type+'|'+(n.bypass?1:0)+'|'+pj+'|'+imgId(images.get(uid))+'|'+d.w+'x'+d.h+'|'+extra+'|'+ins+rs);stack.delete(uid);sig.set(uid,v);return v;};
+    const v=strHash(n.type+'|'+(n.bypass?1:0)+'|'+pj+'|'+imgId(images.get(uid))+'|'+d.w+'x'+d.h+'|'+extra+'|'+ins);stack.delete(uid);sig.set(uid,v);return v;};
   G.nodes.forEach(n=>go(n.uid,new Set()));return sig;}
 const thumbEl=uid=>world.querySelector(`.node[data-uid="${uid}"] canvas.thumb`)||world.querySelector(`.gnode[data-tu="${uid}"] canvas.thumb`);
 /* Pinta en las fichas recién creadas la miniatura guardada, para que no parpadeen al reconstruir la mesa */
@@ -2476,8 +2487,47 @@ function makeTpNode(n){const T=NT[n.type],send=!T.tpr,ok=send||!!tpSender(n);
     else if(!selSet.has(n.uid)){selSet=new Set([n.uid]);sel=n.uid;}else sel=n.uid;
     markSelection();drawWires();},true);
   return d;}
+const REPOPS={n:[['mul','×','Multiplica en cada vuelta (0,9 = cada vez 10% menos)'],['add','+','Suma en cada vuelta'],['to','→','Va de su valor a este en la última vuelta']],
+  c:[['alt','⇄','Alterna: una vuelta su color, otra este'],['to','→','Pasa de su color a este a lo largo de las vueltas']]};
+function repDefault(m,p){if(p.t==='c'){const c=hex(m.params[p.k]);return{uid:m.uid,k:p.k,op:'alt',v:'#'+c.map(x=>Math.round((1-x)*255).toString(16).padStart(2,'0')).join('')};}return{uid:m.uid,k:p.k,op:'mul',v:.9};}
+function makeRepNode(n){const T=NT[n.type],body=repBody(n),N=Math.round(+n.params.n)||1;
+  const d=el('div','node tpnode rpnode'+(n.bypass?' off':'')+(body.length?'':' tpoff'));d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
+  d.title=body.length?`Repetir ${N} veces: ${body.map(u=>nodeLabel(byId(u))).join(' → ')}`:'Conectá a la entrada el nodo que querés repetir';
+  const pill=el('div','tpb');
+  const p=el('div','pin'+(edgeInto(n.uid,'in')?' on':''));p.dataset.port='in';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='in';dot.dataset.dir='in';p.appendChild(dot);pill.appendChild(p);
+  const ic=el('span','tpi');ic.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS.repeat+'</svg>';
+  pill.append(ic,el('span','tpn','×'+N));if(body.length>1)pill.appendChild(el('span','tpk',body.length+' nodos'));
+  const po=el('div','pout');const od=el('span','dot');od.dataset.uid=n.uid;od.dataset.dir='out';po.appendChild(od);pill.appendChild(po);
+  pill.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});d.appendChild(pill);
+  const pop=el('div','tppop rppop');pop.addEventListener('pointerdown',e=>e.stopPropagation());
+  const rb=()=>{buildGraphDOM();scheduleRender();};
+  T.params.forEach(q=>{const c=paramCtl(q,n);const i=c.querySelector('input');if(i){const f=i.onchange;i.onchange=()=>{f&&f();rb();};}c.title=q.k==='back'?'Cuántos nodos hacia atrás entran en cada vuelta (1 = solo el que está conectado)':'Cuántas veces se aplica (hasta '+REP_MAX+')';pop.appendChild(c);});
+  const vary=Array.isArray(n.params.vary)?n.params.vary:(n.params.vary=[]);const ids=new Set(body);
+  const opts=[];body.forEach(u=>{const m=byId(u);NT[m.type].params.forEach(q=>{if(repParam(m,q.k)&&!isLinked(m.uid,q.k))opts.push({m,p:q});});});const key=(m,q)=>m.uid+'|'+q.k;
+  const stop=e=>e.stopPropagation();const chg=re=>{pushHistory();if(re)rb();else scheduleRender();};
+  const lst=el('div','rpv');
+  vary.forEach((v,vi)=>{const o=opts.find(x=>x.m.uid===v.uid&&x.p.k===v.k);if(!o)return;const isC=o.p.t==='c';const row=el('div','grv');
+    const ps=el('select');opts.forEach(x=>{const op=el('option',null,(body.length>1?nodeLabel(x.m)+' · ':'')+x.p.l);op.value=key(x.m,x.p);ps.appendChild(op);});ps.value=key(o.m,o.p);ps.title='Parámetro que cambia en cada vuelta';
+    ps.onchange=()=>{const x=opts.find(q=>key(q.m,q.p)===ps.value);if(x){vary[vi]=repDefault(x.m,x.p);chg(true);}};
+    const os=el('select');REPOPS[isC?'c':'n'].forEach(([k,s2,t])=>{const op=el('option',null,s2);op.value=k;op.title=t;os.appendChild(op);});os.value=v.op;os.title=(REPOPS[isC?'c':'n'].find(q=>q[0]===v.op)||['','',''])[2];
+    os.onchange=()=>{v.op=os.value;if(!isC)v.v=v.op==='mul'?.9:v.op==='add'?(+o.p.st||1):o.m.params[o.p.k];chg(true);};
+    let vi2;if(isC){vi2=el('input');vi2.type='color';vi2.value=v.v||'#000000';vi2.oninput=()=>{v.v=vi2.value;scheduleRender();};vi2.onchange=()=>chg(false);}
+    else{vi2=el('input','numin');vi2.type='number';vi2.step='any';vi2.value=v.v;vi2.onchange=()=>{const x=+vi2.value;if(!isFinite(x)){vi2.value=v.v;return;}v.v=x;chg(false);};vi2.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')vi2.blur();});}
+    const rm=el('button','ib');rm.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l8 8M12 4l-8 8"/></svg>';rm.title='Quitar';rm.setAttribute('aria-label','Quitar variación');rm.onclick=e=>{e.stopPropagation();vary.splice(vi,1);chg(true);};
+    [ps,os,vi2].forEach(x=>x.addEventListener('pointerdown',stop));row.append(ps,os,vi2,rm);lst.appendChild(row);});
+  pop.appendChild(lst);
+  if(opts.length){const add=el('button','btn small','+ Variar en cada vuelta');add.title='Elegí un parámetro que cambie de una vuelta a la otra';
+    add.onclick=e=>{e.stopPropagation();const used=new Set(vary.map(v=>v.uid+'|'+v.k));const x=opts.find(q=>!used.has(key(q.m,q.p)))||opts[0];vary.push(repDefault(x.m,x.p));chg(true);};
+    const r=el('div','tpinfo');r.appendChild(add);pop.appendChild(r);}
+  else pop.appendChild(el('div','docinfo tpwarn',body.length?'Los nodos repetidos no tienen parámetros que se puedan variar':'Conectá a la entrada el nodo que querés repetir'));
+  d.appendChild(pop);
+  d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
+    if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
+    else if(!selSet.has(n.uid)){selSet=new Set([n.uid]);sel=n.uid;}else sel=n.uid;
+    markSelection();drawWires();},true);
+  return d;}
 function makeNode(n){
-  const T=NT[n.type];if(T.tp)return makeTpNode(n);const d=el('div','node k-'+T.cat+(n.collapsed?' collapsed':'')+(n.bypass?' off':'')+(T.tiny?' tiny':'')+(isPinned(n.uid)?' pinned':''));if(T.tiny){d.title='Desvío';d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});}d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
+  const T=NT[n.type];if(T.tp)return makeTpNode(n);if(T.rp)return makeRepNode(n);const d=el('div','node k-'+T.cat+(n.collapsed?' collapsed':'')+(n.bypass?' off':'')+(T.tiny?' tiny':'')+(isPinned(n.uid)?' pinned':''));if(T.tiny){d.title='Desvío';d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});}d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
   const h=el('div','nh');
   const cb=el('button','ib');cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';cb.setAttribute('aria-label',cb.title);
   cb.onclick=e=>{e.stopPropagation();n.collapsed=!n.collapsed;d.classList.toggle('collapsed',n.collapsed);cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';pushHistory();drawWires();};
@@ -2525,6 +2575,8 @@ function markSelection(){if(sel==null&&!dragBoxActive)selSet.clear();else if(sel
   world.querySelectorAll('.node').forEach(e=>e.classList.toggle('sel',e.dataset.gid?gSel(+e.dataset.gid):selSet.has(+e.dataset.uid)));
   {const nm=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&NT[m.type].tp&&tpName(m))nm.add(tpName(m));});
    world.querySelectorAll('.node[data-uid]').forEach(e=>{const m=byId(+e.dataset.uid);e.classList.toggle('tpeer',!!(m&&nm.size&&NT[m.type].tp&&!selSet.has(m.uid)&&nm.has(tpName(m))));});}
+  {const rb=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&m.type==='repeat')repBody(m).forEach(x=>rb.add(x));});
+   world.querySelectorAll('.node[data-uid]').forEach(e=>e.classList.toggle('rpbody',rb.has(+e.dataset.uid)));}
   {const lk=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&m.link!=null)lk.add(m.link);});
    world.querySelectorAll('.node[data-uid]').forEach(e=>{const m=byId(+e.dataset.uid);e.classList.toggle('lksel',!!(m&&m.link!=null&&lk.has(m.link)));});lkLinks();}
   layoutGroupFrames();markViewing();if(typeof placeGradEdit==='function')placeGradEdit();}
@@ -2988,7 +3040,7 @@ function removeTemp(){const t=wiresSvg.querySelector('.temp');if(t)t.remove();}
 
 /* Agregar nodos: desde la biblioteca se encadenan después del nodo seleccionado */
 function addFromLibrary(type,at){
-  const T=NT[type];let n;if(T.macro){makeRepeat();return null;}
+  const T=NT[type];let n;
   if(at){n=addNode(type,at.x,at.y);}
   else{
     let anchor=byId(sel);const out=outputNode();
@@ -3015,7 +3067,7 @@ function openQA(cx,cy,w,link){
   const inp=el('input');inp.placeholder=link&&link.after!=null&&byId(link.after)?(byId(link.after).type==='output'?'Agregar antes de la Salida…':'Agregar después de '+NT[byId(link.after).type].name+'…'):'Buscar nodo…';inp.setAttribute('aria-label','Buscar nodo');const ul=el('ul');qa.append(inp,ul);graphEl.appendChild(qa);
   let idx=0,list=[];
   const types=Object.keys(NT).filter(k=>!NT[k].noLib&&(!link||link.from==null||NT[k].inputs.length)&&(!link||link.to==null||!NT[k].noOut));
-  const pick=k=>{if(NT[k].macro){closeQA();makeRepeat();return;}if(link&&link.after!=null){closeQA();if(NT[k].inputs.length){sel=link.after;selSet=new Set([sel]);addFromLibrary(k);return;}link=null;}const n=addNode(k,w.x,w.y);
+  const pick=k=>{if(link&&link.after!=null){closeQA();if(NT[k].inputs.length){sel=link.after;selSet=new Set([sel]);addFromLibrary(k);return;}link=null;}const n=addNode(k,w.x,w.y);
     if(link&&link.from!=null&&NT[k].inputs.length)connect(link.from,n.uid,NT[k].inputs[0].k);
     if(link&&link.to!=null)connect(n.uid,link.to,link.port);
     sel=n.uid;closeQA();pushHistory();buildGraphDOM();if(touchesGraph(n))scheduleRender();};
@@ -3100,7 +3152,6 @@ $('#addFrame').onclick=addFrame;
    los proyectos viejos abren igual.
    ============================================================ */
 const GICO='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="11" height="11" rx="2"/><path d="M6.5 4.5V4a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 4v8a1.5 1.5 0 0 1-1.5 1.5h-.5"/></svg>';
-const RICO='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/></svg>';
 const UNGICO='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="6" width="7" height="7" rx="1.2"/><rect x="7.5" y="3" width="7" height="7" rx="1.2" stroke-dasharray="2 1.6"/></svg>';
 let guid=1;
 function grpById(id){return (G.groups||[]).find(g=>g.id===id)||null;}
@@ -3128,47 +3179,13 @@ function seedPorts(g){const ms=members(g),ids=new Set(ms.map(n=>n.uid));const {i
 function grpMain(g){const p=grpPorts(g);if(p.outs.length)return p.outs[p.outs.length-1].uid;const ms=members(g);return ms.length?ms[ms.length-1].uid:null;}
 function grpBBox(g){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;members(g).forEach(n=>{const nd=nodeEl(n.uid);x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+(nd?nd.offsetWidth:224));y1=Math.max(y1,n.y+(nd?nd.offsetHeight:120));});return{x0,y0,x1,y1};}
 function nextGrpName(){let k=1;(G.groups||[]).forEach(g=>{const m=/^Grupo (\d+)$/.exec(g.name||'');if(m)k=Math.max(k,+m[1]+1);});return 'Grupo '+k;}
-function groupSel(rep){const ns=[...selSet].map(byId).filter(n=>n&&n.type!=='output');
-  if(!ns.length){toast(selSet.size?'La Salida no se puede agrupar':'Elegí los nodos que querés agrupar (Shift + clic o recuadro)');return null;}
-  const g={id:guid++,name:rep?'Repetir':nextGrpName(),x:0,y:0,open:false,ins:[],outs:[]};if(rep){g.rep=rep;g.vary=[];}
+function groupSel(){const ns=[...selSet].map(byId).filter(n=>n&&n.type!=='output');
+  if(!ns.length){toast(selSet.size?'La Salida no se puede agrupar':'Elegí los nodos que querés agrupar (Shift + clic o recuadro)');return;}
+  const g={id:guid++,name:nextGrpName(),x:0,y:0,open:false,ins:[],outs:[]};
   ns.forEach(n=>n.grp=g.id);if(!G.groups)G.groups=[];G.groups.push(g);pruneGroups();seedPorts(g);
   const b=grpBBox(g);g.x=Math.round(b.x0);g.y=Math.round(b.y0);
   selSet=new Set(ns.map(n=>n.uid));sel=grpMain(g);pushHistory();buildGraphDOM();
-  if(!rep)toast(`${g.name}: ${ns.length} ${ns.length>1?'nodos':'nodo'}. Doble clic para abrirlo`);return g;}
-/* Repetir (biblioteca > Funciones): convierte lo elegido en una caja que se aplica N veces.
-   Si lo elegido ya es un grupo entero, ese grupo pasa a repetirse */
-function makeRepeat(){const ns=[...selSet].map(byId).filter(n=>n&&n.type!=='output');
-  if(!ns.length){toast('Elegí el nodo (o los nodos) que querés repetir y tocá Repetir');return;}
-  const gs=new Set(ns.map(n=>n.grp));const g0=gs.size===1&&ns[0].grp!=null?grpById(ns[0].grp):null;
-  if(g0&&members(g0).every(m=>selSet.has(m.uid))){if(g0.rep==null){g0.rep=10;g0.vary=[];}else if(g0.rep<2)g0.rep=10;g0.open=false;pushHistory();buildGraphDOM();scheduleRender();toast(`${g0.name}: se repite ${g0.rep} veces`);return;}
-  if(ns.some(n=>n.grp!=null)){toast('Algunos de esos nodos ya están en un grupo: elegí el grupo entero o nodos sueltos');return;}
-  const g=groupSel(10);if(!g)return;scheduleRender();toast(`Repetir: ${ns.length>1?ns.length+' nodos':'el nodo'} 10 veces. Cambiá las vueltas y qué varía en la caja`);}
-const REPOPS={n:[['mul','×','Multiplica en cada vuelta (0,9 = cada vez 10% menos)'],['add','+','Suma en cada vuelta'],['to','→','Va de su valor a este en la última vuelta']],
-  c:[['alt','⇄','Alterna: una vuelta el color propio, otra este'],['to','→','Pasa de su color a este a lo largo de las vueltas']]};
-function repOpts(g){const out=[];members(g).forEach(m=>{NT[m.type].params.forEach(p=>{if(repParam(m,p.k)&&!isLinked(m.uid,p.k))out.push({m,p});});});return out;}
-function repChanged(g,rebuild){pushHistory();if(rebuild)buildGraphDOM();scheduleRender();scheduleThumbs();}
-function repPanel(g){const N=repN(g);const box=el('div','grep');const stop=e=>e.stopPropagation();
-  const r1=el('div','prm inl2');const lab=el('label',null,'Repetir');const ni=el('input','numin');ni.type='number';ni.min=1;ni.max=REP_MAX;ni.step=1;ni.value=g.rep;ni.id='c'+(++ctlId);lab.htmlFor=ni.id;
-  ni.onchange=()=>{let v=Math.round(+ni.value);if(!isFinite(v))v=10;v=Math.min(REP_MAX,Math.max(1,v));ni.value=v;g.rep=v;repChanged(g,false);};
-  ni.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ni.blur();});ni.addEventListener('pointerdown',stop);
-  r1.title='Cuántas veces se aplica lo de adentro (hasta '+REP_MAX+'). Cada vuelta es una pasada más: muchas vueltas en nodos pesados se ponen lentas';
-  r1.append(lab,ni,el('span','unit','veces'));box.appendChild(r1);
-  const opts=repOpts(g);const key=(m,p)=>m.uid+'|'+p.k;
-  (g.vary||[]).forEach((v,vi)=>{const o=opts.find(x=>x.m.uid===v.uid&&x.p.k===v.k);if(!o)return;const isC=o.p.t==='c';
-    const row=el('div','grv');const ps=el('select','grk');opts.forEach(x=>{const op=el('option',null,(members(g).length>1?nodeLabel(x.m)+' · ':'')+x.p.l);op.value=key(x.m,x.p);ps.appendChild(op);});ps.value=key(o.m,o.p);ps.title='Parámetro que cambia en cada vuelta';
-    ps.onchange=()=>{const x=opts.find(q=>key(q.m,q.p)===ps.value);if(!x)return;g.vary[vi]=repDefault(x.m,x.p);repChanged(g,true);};
-    const os=el('select','grop');REPOPS[isC?'c':'n'].forEach(([k,s2,t])=>{const op=el('option',null,s2);op.value=k;op.title=t;os.appendChild(op);});os.value=v.op;os.title=(REPOPS[isC?'c':'n'].find(q=>q[0]===v.op)||[,,''])[2];
-    os.onchange=()=>{v.op=os.value;if(!isC){v.v=v.op==='mul'?.9:v.op==='add'?(+o.p.st||1):o.m.params[o.p.k];}repChanged(g,true);};
-    let vi2;if(isC){vi2=el('input');vi2.type='color';vi2.value=v.v||'#000000';vi2.oninput=()=>{v.v=vi2.value;scheduleRender();};vi2.onchange=()=>repChanged(g,false);}
-    else{vi2=el('input','numin');vi2.type='number';vi2.step='any';vi2.value=v.v;vi2.onchange=()=>{const x=+vi2.value;if(!isFinite(x)){vi2.value=v.v;return;}v.v=x;repChanged(g,false);};vi2.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')vi2.blur();});}
-    const rm=el('button','ib');rm.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l8 8M12 4l-8 8"/></svg>';rm.title='Quitar';rm.setAttribute('aria-label','Quitar variación');rm.onclick=e=>{e.stopPropagation();g.vary.splice(vi,1);repChanged(g,true);};
-    [ps,os,vi2].forEach(x=>x.addEventListener('pointerdown',stop));row.append(ps,os,vi2,rm);box.appendChild(row);});
-  if(opts.length){const add=el('button','btn small grad','+ Variar en cada vuelta');add.title='Elegí un parámetro que cambie de una vuelta a la otra';
-    add.onclick=e=>{e.stopPropagation();const used=new Set((g.vary||[]).map(v=>v.uid+'|'+v.k));const x=opts.find(q=>!used.has(key(q.m,q.p)))||opts[0];if(!g.vary)g.vary=[];g.vary.push(repDefault(x.m,x.p));repChanged(g,true);};
-    add.addEventListener('pointerdown',stop);box.appendChild(add);}
-  if(N<2)box.classList.add('off');return box;}
-function repDefault(m,p){if(p.t==='c'){const c=hex(m.params[p.k]);return{uid:m.uid,k:p.k,op:'alt',v:'#'+c.map(x=>Math.round((1-x)*255).toString(16).padStart(2,'0')).join('')};}
-  return{uid:m.uid,k:p.k,op:'mul',v:.9};}
+  toast(`${g.name}: ${ns.length} ${ns.length>1?'nodos':'nodo'}. Doble clic para abrirlo`);}
 function ungroup(g){if(!g)return;members(g).forEach(n=>{delete n.grp;});G.groups=G.groups.filter(x=>x!==g);pushHistory();buildGraphDOM();}
 function ungroupSel(){const gs=new Set();[...selSet].forEach(u=>{const g=grpOf(u);if(g)gs.add(g);});if(!gs.size){toast('Elegí un grupo para desagrupar');return;}
   gs.forEach(g=>{members(g).forEach(n=>{delete n.grp;});G.groups=G.groups.filter(x=>x!==g);});pushHistory();buildGraphDOM();}
@@ -3185,11 +3202,11 @@ function selectGroup(e,g){if(e.button!==0||spaceDown)return;selEdge=-1;const ids
   markSelection();drawWires();}
 /* Caja del grupo cerrado: se ve como un nodo, con las entradas a la izquierda y las salidas a la derecha */
 function makeGroupBox(g){const {ins,outs}=grpPorts(g);const ms=members(g);
-  const isR=g.rep!=null;const d=el('div','node gnode k-grp'+(isR?' grepb':''));d.dataset.gid=g.id;d.style.left=g.x+'px';d.style.top=g.y+'px';
+  const d=el('div','node gnode k-grp');d.dataset.gid=g.id;d.style.left=g.x+'px';d.style.top=g.y+'px';
   const h=el('div','nh');const ob=el('button','ib');ob.innerHTML=ICON.chevr;ob.title='Abrir grupo (doble clic)';ob.setAttribute('aria-label','Abrir grupo');ob.onclick=e=>{e.stopPropagation();toggleGroup(g,true);};
-  const ico=el('span','nico gico');ico.innerHTML=isR?RICO:GICO;
+  const ico=el('span','nico gico');ico.innerHTML=GICO;
   const tt=el('div','tt');const nm=el('b','gname',g.name||'Grupo');nm.title='Doble clic en el nombre para renombrar';tt.append(nm);
-  const cnt=el('span','gcnt',isR?'×'+repN(g):String(ms.length));cnt.title=(isR?'Se repite '+repN(g)+' veces · ':'')+ms.length+(ms.length>1?' nodos adentro':' nodo adentro');
+  const cnt=el('span','gcnt',String(ms.length));cnt.title=ms.length+(ms.length>1?' nodos adentro':' nodo adentro');
   const ub=el('button','ib');ub.innerHTML=UNGICO;ub.title='Desagrupar (Ctrl+Shift+G). Los nodos quedan';ub.setAttribute('aria-label','Desagrupar');ub.onclick=e=>{e.stopPropagation();ungroup(g);};
   h.append(ob,ico,tt,cnt,ub);d.appendChild(h);
   const ports=el('div','ports');const pins=el('div','pins');
@@ -3197,7 +3214,7 @@ function makeGroupBox(g){const {ins,outs}=grpPorts(g);const ms=members(g);
     const dot=el('span','dot');dot.dataset.uid=p.uid;dot.dataset.port=p.port;dot.dataset.dir='in';const lb=nodeLabel(p.n)+(NT[p.n.type].inputs[0]!==p.inp?' · '+p.inp.l:'');
     pe.title=lb;pe.append(dot,el('span','gpl',lb));pins.appendChild(pe);});
   const pouts=el('div','pouts');outs.forEach(p=>{const po=el('div','pout');const dot=el('span','dot');dot.dataset.uid=p.uid;dot.dataset.dir='out';const lb=outs.length>1?nodeLabel(p.n):'Salida';po.title=outs.length>1?nodeLabel(p.n):'Salida';po.append(outs.length>1?el('span','gpl',lb):portIcon('Salida'),dot);pouts.appendChild(po);});
-  ports.append(pins,pouts);d.appendChild(ports);if(isR)d.appendChild(repPanel(g));
+  ports.append(pins,pouts);d.appendChild(ports);
   const main=grpMain(g);if(main!=null){d.dataset.tu=main;const th=el('canvas','thumb');th.width=208;th.height=138;d.appendChild(th);}
   d.addEventListener('pointerdown',e=>selectGroup(e,g),true);
   d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot,button,input'))return;startNodeDrag(e,byId(sel)||byId(main),d,'box');});
@@ -3205,10 +3222,10 @@ function makeGroupBox(g){const {ins,outs}=grpPorts(g);const ms=members(g);
 /* Grupo abierto: un recuadro alrededor de sus nodos, con el nombre arriba */
 function buildGroupFrames(){world.querySelectorAll('.gopen').forEach(x=>x.remove());const wires=$('#wires');
   (G.groups||[]).forEach(g=>{if(!g.open)return;const d=el('div','gframe gopen');d.dataset.gid=g.id;
-    const h=el('div','fh');const ico=el('span','gico');ico.innerHTML=g.rep!=null?RICO:GICO;const t=el('span','ft gname',g.name||'Grupo');t.title='Doble clic para renombrar';
+    const h=el('div','fh');const ico=el('span','gico');ico.innerHTML=GICO;const t=el('span','ft gname',g.name||'Grupo');t.title='Doble clic para renombrar';
     const cb=el('button','ib');cb.innerHTML=ICON.chev;cb.title='Cerrar grupo';cb.setAttribute('aria-label','Cerrar grupo');cb.onclick=e=>{e.stopPropagation();toggleGroup(g,false);};
     const ub=el('button','ib');ub.innerHTML=UNGICO;ub.title='Desagrupar (Ctrl+Shift+G). Los nodos quedan';ub.setAttribute('aria-label','Desagrupar');ub.onclick=e=>{e.stopPropagation();ungroup(g);};
-    h.prepend(cb);h.append(ico,t);if(g.rep!=null){const c=el('span','gcnt','×'+repN(g));c.title='Se repite '+repN(g)+' veces. Cerrá el grupo para cambiar las vueltas';h.append(c);}h.append(ub);d.appendChild(h);world.insertBefore(d,wires);
+    h.prepend(cb);h.append(ico,t,ub);d.appendChild(h);world.insertBefore(d,wires);
     h.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target.closest('button,input'))return;selectGroup(e,g);startNodeDrag(e,byId(sel),null,'frame');});});
   layoutGroupFrames();}
 function layoutGroupFrames(){world.querySelectorAll('.gopen').forEach(d=>{const g=grpById(+d.dataset.gid);if(!g)return;const b=grpBBox(g);if(b.x0>b.x1)return;
@@ -3229,7 +3246,9 @@ function insertSub(sub,dx,dy,imgs){const map=new Map(),gmap=new Map();
     if(m.grp!=null&&gmap.has(m.grp))c.grp=gmap.get(m.grp).id;const im=imgs&&imgs.get(m.uid);if(im)images.set(c.uid,im);map.set(m.uid,c.uid);});
   (sub.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(f==null||t==null)return;const T=NT[byId(t).type];
     if(e.slot==null&&!T.inputs.some(i=>i.k===e.port))return;G.edges.push(Object.assign({},e,{from:f,to:t}));});
-  gmap.forEach(c=>{c.ins=(c.ins||[]).filter(p=>map.has(p.uid)).map(p=>({uid:map.get(p.uid),port:p.port}));c.outs=(c.outs||[]).filter(u=>map.has(u)).map(u=>map.get(u));if(c.vary)c.vary=c.vary.filter(v=>map.has(v.uid)).map(v=>Object.assign({},v,{uid:map.get(v.uid)}));if(!G.groups)G.groups=[];G.groups.push(c);});
+  /* Repetir pegado: sus variaciones apuntan a las copias */
+  map.forEach(c=>{const n=byId(c);if(n&&n.type==='repeat'&&Array.isArray(n.params.vary))n.params.vary=n.params.vary.map(v=>map.has(v.uid)?Object.assign({},v,{uid:map.get(v.uid)}):v);});
+  gmap.forEach(c=>{c.ins=(c.ins||[]).filter(p=>map.has(p.uid)).map(p=>({uid:map.get(p.uid),port:p.port}));c.outs=(c.outs||[]).filter(u=>map.has(u)).map(u=>map.get(u));if(!G.groups)G.groups=[];G.groups.push(c);});
   /* Un Enviar pegado no puede repetir nombre: se renombra, y los Recibir pegados con él lo siguen. Los Recibir pegados solos siguen escuchando al Enviar original */
   const added=new Set(map.values());
   G.nodes.forEach(s=>{if(!added.has(s.uid)||s.type!=='tpsend')return;const old=tpName(s);if(!G.nodes.some(o=>o!==s&&o.type==='tpsend'&&tpName(o)===old))return;
@@ -3420,7 +3439,7 @@ new ResizeObserver(()=>scheduleRender()).observe(pv);
 let curCat='entrada';
 function fitemEl(k){const T=NT[k];const b=el('button','fitem');const tx=el('div');tx.append(el('b',null,T.name));b.title=T.name+(T.desc?' · '+T.desc:'');b.append(iconEl(k,'ico'),tx);
   b.draggable=true;b.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-nodo',k);e.dataTransfer.effectAllowed='copy';});
-  b.onclick=()=>{if(T.macro){makeRepeat();return;}addFromLibrary(k);toast(`“${T.name}” agregado`);};return b;}
+  b.onclick=()=>{addFromLibrary(k);toast(`“${T.name}” agregado`);};return b;}
 /* Biblioteca en acordeón: abrir una categoría cierra las demás */
 function buildTabs(){const t=$('#tabs');t.innerHTML='';
   NGROUPS.forEach(([gn,cats])=>{t.appendChild(el('div','acc-g',gn));
@@ -3483,13 +3502,13 @@ function loadGraph(g,opts){g=migrateGraph(g);
   (g.nodes||[]).forEach(src=>{if(!NT[src.type])return;const n=addNode(src.type,src.x||0,src.y||0,src.params);n.collapsed=!!src.collapsed;if(src.bypass)n.bypass=true;if(src.grp!=null)n.grp=src.grp;if(src.link!=null)n.link=src.link;map.set(src.uid,n.uid);
     if(n.type==='image'&&keepImg)images.set(n.uid,keepImg);
     });
+  G.nodes.forEach(n=>{if(n.type==='repeat'&&Array.isArray(n.params.vary))n.params.vary=n.params.vary.filter(v=>v&&map.has(v.uid)).map(v=>Object.assign({},v,{uid:map.get(v.uid)}));});
   (g.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(!f||!t)return;const TT=NT[byId(t).type];
     if(TT.inputs.some(i=>i.k===e.port))G.edges.push({from:f,to:t,port:e.port});
     else if(e.slot!=null&&(byId(f).type==='eyedrop'||byId(f).type==='palette')&&TT.params.some(p=>'p:'+p.k===e.port))G.edges.push(Object.assign({from:f,to:t,port:e.port,slot:+e.slot},e.prev?{prev:e.prev}:{}));});
   G.frames=JSON.parse(JSON.stringify(g.frames||[]));
   G.groups=(Array.isArray(g.groups)?g.groups:[]).filter(x=>x&&x.id!=null).map(x=>({id:x.id,name:String(x.name||'Grupo'),x:+x.x||0,y:+x.y||0,open:!!x.open,
-    ins:(x.ins||[]).filter(p=>map.has(p.uid)).map(p=>({uid:map.get(p.uid),port:p.port})),outs:(x.outs||[]).filter(u=>map.has(u)).map(u=>map.get(u)),
-    ...(x.rep!=null?{rep:Math.max(1,Math.min(REP_MAX,Math.round(+x.rep)||1)),vary:(Array.isArray(x.vary)?x.vary:[]).filter(v=>v&&map.has(v.uid)&&typeof v.k==='string').map(v=>({uid:map.get(v.uid),k:v.k,op:String(v.op||'mul'),v:v.v}))}:{})}));
+    ins:(x.ins||[]).filter(p=>map.has(p.uid)).map(p=>({uid:map.get(p.uid),port:p.port})),outs:(x.outs||[]).filter(u=>map.has(u)).map(u=>map.get(u))}));
   if(!outputNode()){addNode('output',200,60);}
   if(typeof g.seed==='number'){state.seed=g.seed;$('#seed').value=g.seed;}
   sel=null;selEdge=-1;previewUid=null;buildGraphDOM();pushHistory();scheduleRender();requestAnimationFrame(()=>requestAnimationFrame(frameAll));
