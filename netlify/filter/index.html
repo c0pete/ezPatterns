@@ -1108,18 +1108,6 @@ const FILTERS=[
  vec4 fx(vec2 uv){vec2 P=uv*u_res/u_scale/max(p_scale,1.)+p_seed*vec2(17.31,9.73);
  vec2 o=vec2(vnoise(P)-.5,vnoise(P+31.7)-.5)*(1.-p_detail)+vec2(fbm(P)-.5,fbm(P+7.3)-.5)*p_detail*1.6;
  return vec4(sampE(uv+o*2.*p_amt*u_scale/u_res),1.);}`},
-{id:'voronoi',cat:'distorsion',name:'Voronoi',desc:'Parte la imagen en celdas: cristalizar, correr, ampliar o girar cada celda',
- params:[S('mode','Modo',['Cristalizar','Desplazar celdas','Lupa por celda','Girar celdas']),R('size','Tamaño de celda',4,400,40,1,'px'),R('jit','Irregularidad',0,1,.9,.01),
-  {...R('amt','Fuerza',-1,1,.5,.01),show:P=>+P.mode!==0},R('seed','Variante',0,100,1,1),EDGE()],
- glsl:`${DEDGE}
- vec4 fx(vec2 uv){float S=max(p_size,2.);vec2 P=uv*u_res/u_scale/S+p_seed*vec2(17.31,9.73);vec2 i0=floor(P),f=fract(P);float d1=8.;vec2 sd=vec2(0.),id=vec2(0.);
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=vec2(hash(i0+g),hash(i0+g+19.7))*p_jit+(1.-p_jit)*.5;vec2 r=g+o-f;float d=dot(r,r);if(d<d1){d1=d;sd=i0+g+o;id=i0+g;}}
- vec2 rel=P-sd;int md=int(p_mode+.5);vec2 Q;
- if(md==0)Q=sd;
- else if(md==1)Q=P+(vec2(hash(id+5.1),hash(id+7.7))-.5)*2.*p_amt;
- else if(md==2)Q=sd+rel*(1.-p_amt*.9);
- else Q=sd+rot(rel,(hash(id+3.3)-.5)*2.*PI*p_amt);
- return vec4(sampE((Q-p_seed*vec2(17.31,9.73))*S*u_scale/u_res),1.);}`},
 {id:'kaleido',cat:'distorsion',name:'Caleidoscopio',desc:'Repite una porción en espejos radiales',
  params:[R('seg','Segmentos',2,24,8,1),R('rot','Rotación',0,360,200,1,'°'),R('zoom','Zoom',.2,4,1,.01),...CEN(),EDGE(2)],
  glsl:`${DEDGE}
@@ -1499,16 +1487,24 @@ const NT={
   glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=vnoise(P)*.6+hash(floor(P*2.))*.4;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
  t_clouds:{name:'Nubes',cat:'texturas',desc:'Ruido fractal suave',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('warp','Distorsión',0,3,.8,.01),C('c1','Oscuro','#2d3a5a'),C('c2','Claro','#dfe7f2')],
   glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=fbm(P+vec2(fbm(P*.7),fbm(P*.7+5.2))*p_warp);t=(t-.25)*1.8;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
- t_cells:{name:'Voronoi',cat:'texturas',desc:'Celdas (celular): distancia, bordes, celdas planas o un vector por celda para Desplazar con mapa',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),S('mode','Modo',['Distancia','Bordes','Celdas planas','Distancia al borde','Vector por celda (RG)']),R('jitter','Irregularidad',0,1,.9,.01),
-   S('metric','Métrica',['Euclídea','Manhattan','Chebyshev']),{...R('edgew','Grosor de borde',.01,.5,.08,.01),show:P=>+P.mode===1||+P.mode===3},C('c1','Color A','#1e2b24'),C('c2','Color B','#c9e2b3')],
+ t_cells:{name:'Voronoi',cat:'texturas',desc:'Celdas (celular). Sin entrada es una textura: distancia, bordes, celdas planas o vector. Con una imagen conectada la aplica: cristalizar, correr, ampliar o girar cada celda',inputs:[{k:'in',l:'Entrada'},{k:'mask',l:'Máscara',mask:1}],params:[R('scale','Escala',4,800,120,1,'px'),
+   {...S('apply','Con imagen',['Cristalizar','Desplazar celdas','Lupa por celda','Girar celdas']),show:(P,n)=>!!edgeInto(n.uid,'in')},{...R('amt','Fuerza',-1,1,.5,.01),show:(P,n)=>!!edgeInto(n.uid,'in')&&+P.apply!==0},{...EDGE(),show:(P,n)=>!!edgeInto(n.uid,'in')},
+   {...R('contrast','Contraste',.2,3,1,.01),show:(P,n)=>!edgeInto(n.uid,'in')},R('seed','Variante',0,100,1,1),{...S('mode','Modo',['Distancia','Bordes','Celdas planas','Distancia al borde','Vector por celda (RG)']),show:(P,n)=>!edgeInto(n.uid,'in')},R('jitter','Irregularidad',0,1,.9,.01),
+   S('metric','Métrica',['Euclídea','Manhattan','Chebyshev']),{...R('edgew','Grosor de borde',.01,.5,.08,.01),show:(P,n)=>!edgeInto(n.uid,'in')&&(+P.mode===1||+P.mode===3)},{...C('c1','Color A','#1e2b24'),show:(P,n)=>!edgeInto(n.uid,'in')},{...C('c2','Color B','#c9e2b3'),show:(P,n)=>!edgeInto(n.uid,'in')}],
   glsl:`float vdist(vec2 r){int m=int(p_metric+.5);if(m==1){float a=abs(r.x)+abs(r.y);return a*a;}if(m==2){float a=max(abs(r.x),abs(r.y));return a*a;}return dot(r,r);}
   vec2 vpt(vec2 c){return vec2(hash(c),hash(c+19.7))*p_jitter+(1.-p_jitter)*.5;}
-  vec4 vor(vec2 p,out vec2 cid,out float eb){vec2 i=floor(p),f=fract(p);float d1=8.,d2=8.;vec2 id=vec2(0.),mr=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 r=g+vpt(i+g)-f;float d=vdist(r);if(d<d1){d2=d1;d1=d;id=i+g;mr=r;}else if(d<d2)d2=d;}
+  vec4 vor(vec2 p,out vec2 cid,out vec2 seed,out float eb){vec2 i=floor(p),f=fract(p);float d1=8.,d2=8.;vec2 id=vec2(0.),mr=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 r=g+vpt(i+g)-f;float d=vdist(r);if(d<d1){d2=d1;d1=d;id=i+g;mr=r;}else if(d<d2)d2=d;}
   eb=8.;vec2 mg=id-i;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 g=mg+vec2(float(x),float(y));vec2 r=g+vpt(i+g)-f;if(dot(mr-r,mr-r)>1e-5)eb=min(eb,dot(.5*(mr+r),normalize(r-mr)));}
-  cid=id;return vec4(sqrt(d1),sqrt(d2),hash(id+3.3),0.);}
-  vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec2 cid;float eb;vec4 c=vor(P,cid,eb);int m=int(p_mode+.5);
-  if(m==4)return vec4(hash(cid+5.1),hash(cid+7.7),.5,1.);
-  float t=m==0?clamp(c.x,0.,1.):m==1?ss(0.,p_edgew,c.y-c.x):m==2?c.z:clamp(eb/max(p_edgew*6.,.01),0.,1.);t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+  cid=id;seed=p+mr;return vec4(sqrt(d1),sqrt(d2),hash(id+3.3),0.);}
+  vec4 sampE(vec2 q){int m=int(p_edge+.5);if(m==1)q=fract(q);else if(m==2)q=1.-abs(1.-mod(q,2.));else if(m==3&&(q.x<0.||q.x>1.||q.y<0.||q.y>1.))return vec4(0.);return textureLod(u_t0,clamp(q,0.,1.),0.);}
+  vec4 node(vec2 uv){vec2 off=p_seed*vec2(17.31,9.73);float S=max(p_scale,1.);vec2 P=(uv*u_res/u_scale)/S+off;vec2 cid,sd;float eb;vec4 c=vor(P,cid,sd,eb);
+  if(u_has0==1){vec2 rel=P-sd;int a=int(p_apply+.5);vec2 Q;
+   if(a==0)Q=sd;else if(a==1)Q=P+(vec2(hash(cid+5.1),hash(cid+7.7))-.5)*2.*p_amt;else if(a==2)Q=sd+rel*(1.-p_amt*.9);else Q=sd+rot(rel,(hash(cid+3.3)-.5)*2.*PI*p_amt);
+   vec2 q=(Q-off)*S*u_scale/u_res;if(u_has1==1)q=mix(uv,q,mluma(texture(u_t1,uv)));return sampE(q);}
+  int m=int(p_mode+.5);vec4 o;
+  if(m==4)o=vec4(hash(cid+5.1),hash(cid+7.7),.5,1.);
+  else{float t=m==0?clamp(c.x,0.,1.):m==1?ss(0.,p_edgew,c.y-c.x):m==2?c.z:clamp(eb/max(p_edgew*6.,.01),0.,1.);t=clamp((t-.5)*p_contrast+.5,0.,1.);o=vec4(mix(p_c1,p_c2,t),1.);}
+  if(u_has1==1)o.a*=mluma(texture(u_t1,uv));return o;}`},
  t_wood:{name:'Madera',cat:'texturas',desc:'Vetas y anillos',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('rings','Anillos',1,30,8,.1),R('warp','Ondulación de veta',0,3,1,.01),C('c1','Oscuro','#5a3620'),C('c2','Claro','#c99a64')],
   glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float v=(P.y+fbm(P*vec2(.35,1.6))*p_warp)*p_rings*.35;float r=fract(v);float t=pow(r,1.6)*.65+fbm(P*vec2(.6,9.))*.35;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
  t_marble:{name:'Mármol',cat:'texturas',desc:'Vetas turbulentas',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('veins','Vetas',.5,10,3,.1),R('turb','Turbulencia',0,6,3,.01),C('c1','Veta','#3b3946'),C('c2','Piedra','#efece6')],
@@ -2455,7 +2451,6 @@ p_circles:'<circle cx="10" cy="10" r="2"/><circle cx="10" cy="10" r="4.5"/><circ
 p_triangles:'<path d="M3 16 7 9l4 7zM9 9l4-6 4 6z" fill="currentColor" fill-opacity=".55"/><path d="M7 9h10M3 16h8"/>',
 t_noise:DOTS,
 t_clouds:'<path d="M5.5 14.5a3 3 0 0 1 .4-6 4.5 4.5 0 0 1 8.6 1 2.5 2.5 0 0 1 0 5z"/>',
-voronoi:'<path d="M3 7l4-3 4 2 1 5-4 3-4-2zM11 6l5-1 1 5-5 1M8 14l1 3"/><path d="M13 13l4 4m0-3v3h-3"/>',
 kuwahara:'<path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z" stroke-opacity=".45"/><path d="M4.5 15.5c3.5-.5 7-5 11-11"/>',
 t_cells:'<path d="M3 7l4-3 4 2 1 5-4 3-4-2zM11 6l5-1 1 5-5 1M8 14l1 3M12 11l4 5"/>',
 t_wood:'<ellipse cx="10" cy="10" rx="7" ry="5"/><ellipse cx="10" cy="10" rx="4.5" ry="3"/><ellipse cx="10" cy="10" rx="2" ry="1.2"/>',
@@ -2536,7 +2531,7 @@ function makeNode(n){
   if(T.levelsUI)body.appendChild(levelsCtl(n));
   if(T.swatch)body.appendChild(swatchCtl(n));
   if(T.palette)body.appendChild(paletteCtl(n));
-  T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params))return;body.appendChild(paramCtl(p,n));});
+  T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params,n))return;body.appendChild(paramCtl(p,n));});
   if(T.gstops)body.appendChild(gradStopsCtl(n));
   if(body.childNodes.length)d.appendChild(body);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
