@@ -1593,12 +1593,14 @@ const NT={
   glsl:`vec4 node(vec2 uv){return vec4(uv.x<p_split?texture(u_t0,uv).rgb:texture(u_t1,uv).rgb,1.);}`},
  /* Funciones: bucles y valores */
  loopin:{name:'Inicio de bucle',cat:'funciones',desc:'Todo lo que conectes entre este Inicio y un Fin de bucle se repite las veces elegidas: lo que sale del Fin vuelve a entrar acá en la vuelta siguiente. Con un nodo Vuelta podés hacer que un parámetro cambie en cada vuelta',
-  inputs:[{k:'in',l:'Entrada'}],params:[N('n','Veces',10,1,REP_MAX)],loop:'in',custom:'out'},
+  inputs:[{k:'in',l:'Entrada'}],params:[N('n','Veces',10,1,REP_MAX),S('src','Cada vuelta parte de',['La vuelta anterior (se acumula)','La entrada original'],0)],loop:'in',custom:'out'},
  loopout:{name:'Fin de bucle',cat:'funciones',desc:'Cierra el bucle que empieza en un Inicio de bucle: devuelve lo que llega acá al Inicio hasta completar las vueltas, y después lo deja pasar',
   inputs:[{k:'in',l:'Entrada'}],params:[S('acc','Juntar vueltas',['No: queda la última vuelta','Normal (cada una encima)','Aclarar','Oscurecer','Multiplicar','Pantalla','Diferencia (alterna)','Sumar'],0)],loop:'out',custom:'out'},
  bucle:{name:'Bucle (Inicio + Fin)',cat:'funciones',desc:'Pone un Inicio y un Fin de bucle alrededor de los nodos elegidos (o un par vacío si no hay nada elegido)',inputs:[{k:'in',l:'Entrada'}],params:[],macro:true},
  vuelta:{name:'Vuelta',cat:'funciones',desc:'Da el número de la vuelta del bucle (0 en la primera). Conectalo al punto de un parámetro, directo o pasando por Operación. Progreso va de 0 a 1 a lo largo de las vueltas; Alterna da 0, 1, 0, 1…',
   inputs:[],noOut:true,val:'n',params:[S('mode','Da',['Número de vuelta (0, 1, 2…)','Progreso (0 a 1)','Alterna (0, 1, 0, 1…)'],0)]},
+ prog:{name:'Progresión',cat:'funciones',desc:'Da un valor que va de "Primera vuelta" a "Última vuelta" a lo largo del bucle, con la curva elegida: constante, lineal (pasos iguales), exponencial (cada paso multiplica), suave o ida y vuelta. Con el Inicio en "La entrada original", conectala a la escala para repetir un patrón con pasos parejos',
+  inputs:[],noOut:true,val:'n',params:[S('curve','Tipo',['Constante','Lineal','Exponencial','Suave','Ida y vuelta'],1),F('a','Primera vuelta',1),F('b','Última vuelta',.2)]},
  num:{name:'Número',cat:'funciones',desc:'Un valor fijo para conectar a parámetros o a una Operación',inputs:[],noOut:true,val:'n',params:[F('v','Valor',1)]},
  calc:{name:'Operación',cat:'funciones',desc:'Calcula con dos números: sumar, restar, multiplicar, dividir, potencia, mínimo, máximo o resto. A y B se pueden conectar a otros valores (por ejemplo una Vuelta)',
   inputs:[],noOut:true,val:'n',params:[F('a','A',1),S('op','Operación',['Sumar  A + B','Restar  A − B','Multiplicar  A × B','Dividir  A ÷ B','Potencia  A ^ B','Mínimo','Máximo','Resto  A mód B'],2),F('b','B',1)]},
@@ -1870,6 +1872,7 @@ function valParams(n,depth){const P=Object.assign({},n.params);const T=NT[n.type
 function valOf(uid,depth=0){const n=byId(uid);if(!n)return 0;const P=valParams(n,depth);
   switch(n.type){
    case 'num':return +P.v||0;
+   case 'prog':{const a=+P.a||0,b=+P.b||0,t=loopN>1?loopIter/(loopN-1):0;switch(+P.curve){case 0:return a;case 2:return a&&b&&a*b>0?a*Math.pow(b/a,t):a+(b-a)*t;case 3:return a+(b-a)*t*t*(3-2*t);case 4:return a+(b-a)*(1-Math.abs(2*t-1));}return a+(b-a)*t;}
    case 'vuelta':{const m=+P.mode;return m===1?(loopN>1?loopIter/(loopN-1):0):m===2?loopIter%2:loopIter;}
    case 'calc':{const a=+P.a,b=+P.b;switch(+P.op){case 0:return a+b;case 1:return a-b;case 2:return a*b;case 3:return b?a/b:0;case 4:{const r=Math.pow(a,b);return isFinite(r)?r:0;}case 5:return Math.min(a,b);case 6:return Math.max(a,b);case 7:return b?a-b*Math.floor(a/b):0;}return 0;}
    case 'cmix':return lerpHex(P.c1,P.c2,Math.min(1,Math.max(0,+P.t)));}
@@ -1900,10 +1903,11 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
   const loops=new Map();G.nodes.forEach(f=>{if(f.type!=='loopout'||f.bypass||!need.has(f.uid))return;const {start,body}=loopBody(f);if(!start||start.bypass)return;
     const N=Math.max(1,Math.min(REP_MAX,Math.round(+start.params.n)||1));const fe=edgeInto(f.uid,'in');if(N<2||!fe)return;
     const ids=new Set(body),holds=[];DE.forEach(e=>{if(ids.has(e.to)&&!ids.has(e.from)&&byId(e.to)){holds.push(e.from);refs.set(e.from,(refs.get(e.from)||0)+1);}});
-    loops.set(f.uid,{start,N,ids,holds,last:fe.from});});
+    const orig=+start.params.src===1;if(orig){holds.push(start.uid);refs.set(start.uid,(refs.get(start.uid)||0)+1);}
+    loops.set(f.uid,{start,N,ids,holds,last:fe.from,orig});});
   const runLoop=(L,cur,onIter)=>{let owned=false;
     for(let i=1;i<L.N;i++){const lm=new Map(),tmp=[];
-      const evI=uid=>{if(uid===L.start.uid)return cur;if(lm.has(uid))return lm.get(uid);const m=byId(uid);if(!m)return null;if(!L.ids.has(uid))return memo.has(uid)?memo.get(uid):ev(uid);
+      const evI=uid=>{if(uid===L.start.uid)return L.orig?memo.get(uid):cur;if(lm.has(uid))return lm.get(uid);const m=byId(uid);if(!m)return null;if(!L.ids.has(uid))return memo.has(uid)?memo.get(uid):ev(uid);
         const T=NT[m.type];if(T.val){lm.set(uid,null);return null;}const eds=srcEdges(uid,T);const raw=eds.map(e=>e&&byId(e.from)?evI(e.from):null);
         const [w,h]=sizeOf(uid),ad=[];const ins=raw.map(it=>{if(T.noFit||!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h);placeInto(it,t);ad.push(t);return t;});
         const o=acquire(w,h);
@@ -2351,7 +2355,7 @@ function portIcon(l){if(!l)return document.createTextNode('');const k=PORTBYLABE
 const DOTS='<g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1"/><circle cx="9" cy="4" r="1"/><circle cx="14" cy="6" r="1"/><circle cx="6" cy="9" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="13" cy="14.5" r="1"/></g>';
 const ICONS={
  bucle:'<path d="M4 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/>',loopin:'<path d="M3 4v12"/><path d="M6 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/>',loopout:'<path d="M4 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/><path d="M17.5 4v12"/>',
- vuelta:'<path d="M10 3.5a6.5 6.5 0 1 1-6.1 4.3"/><path d="M3.5 4v3.9h3.9"/><path d="M10 7v3.2l2 1.3"/>',num:'<path d="M7.5 3.5 6 16.5M14 3.5l-1.5 13M3.5 7.5h13M3 12.5h13"/>',calc:'<rect x="3.5" y="3.5" width="13" height="13" rx="2"/><path d="M6.5 7.5h3M8 6v3M11 7.5h3M6.7 11.5l2.6 2.6M9.3 11.5l-2.6 2.6M11 12h3M11 14h3"/>',cmix:'<circle cx="7.5" cy="10" r="4.5"/><circle cx="12.5" cy="10" r="4.5"/>',
+ prog:'<path d="M3 16.5C8 16.5 12 12 16.5 3.5"/><path d="M3 3.5v13h13.5"/>',vuelta:'<path d="M10 3.5a6.5 6.5 0 1 1-6.1 4.3"/><path d="M3.5 4v3.9h3.9"/><path d="M10 7v3.2l2 1.3"/>',num:'<path d="M7.5 3.5 6 16.5M14 3.5l-1.5 13M3.5 7.5h13M3 12.5h13"/>',calc:'<rect x="3.5" y="3.5" width="13" height="13" rx="2"/><path d="M6.5 7.5h3M8 6v3M11 7.5h3M6.7 11.5l2.6 2.6M9.3 11.5l-2.6 2.6M11 12h3M11 14h3"/>',cmix:'<circle cx="7.5" cy="10" r="4.5"/><circle cx="12.5" cy="10" r="4.5"/>',
 sh_prim:'<rect x="2.5" y="5" width="8" height="8" rx="1"/><circle cx="13" cy="11" r="4.5"/>',
 sh_poly:'<path d="M10 2.5l7.1 5.2-2.7 8.3H5.6L2.9 7.7z"/>',
 sh_star:'<path d="M10 2.5l2.2 4.8 5.2.6-3.9 3.5 1.1 5.1L10 13.9l-4.6 2.6 1.1-5.1-3.9-3.5 5.2-.6z"/>',
@@ -2529,6 +2533,7 @@ function makeLoopNode(n){const T=NT[n.type],isIn=T.loop==='in';const start=isIn?
   pill.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});d.appendChild(pill);
   const pop=el('div','tppop');pop.addEventListener('pointerdown',e=>e.stopPropagation());
   if(isIn){const c=paramCtl(T.params[0],n);const i=c.querySelector('input');if(i){const f=i.onchange;i.onchange=()=>{f&&f();buildGraphDOM();};}c.title='Cuántas veces se repite lo que está entre el Inicio y el Fin (hasta '+REP_MAX+')';pop.appendChild(c);
+    {const c2=paramCtl(T.params[1],n);c2.title='La vuelta anterior: cada vuelta trabaja sobre el resultado de la anterior (un Transformar 0,8 achica cada vez más). La entrada original: cada vuelta empieza de nuevo y cambia con Vuelta o Progresión (pasos parejos)';pop.appendChild(c2);}
     const r=el('div','tpinfo');const b=el('button','btn small','+ Vuelta');b.title='Agrega un nodo Vuelta (0, 1, 2…) para conectarlo a un parámetro y que cambie en cada vuelta';
     b.onclick=e=>{e.stopPropagation();const v=addNode('vuelta',n.x,n.y+60);sel=v.uid;selSet=new Set([v.uid]);pushHistory();buildGraphDOM();};r.appendChild(b);pop.appendChild(r);
     if(!ok)pop.appendChild(el('div','docinfo tpwarn','Poné un Fin de bucle después de los nodos que querés repetir'));}
@@ -3139,7 +3144,7 @@ function openColorQA(cx,cy,w,to,port){const t=byId(to);if(!t)return;
 function openValQA(cx,cy,w,to,port,tp){const t=byId(to);closeQA();const r=graphEl.getBoundingClientRect();const cur=+t.params[tp.k]||0;
   qa=el('div','qa qcol');qa.style.left=Math.min(cx-r.left,r.width-260)+'px';qa.style.top=Math.min(cy-r.top,r.height-200)+'px';const ul=el('ul');qa.appendChild(ul);graphEl.appendChild(qa);
   const make=(type,params)=>{const n=addNode(type,w.x-200,w.y-20,params);connect(n.uid,to,port,0);sel=n.uid;selSet=new Set([n.uid]);closeQA();pushHistory();buildGraphDOM();scheduleRender();return n;};
-  const opts=[{type:'num',name:'Número',sub:'con el valor actual',go:()=>make('num',{v:cur})},{type:'vuelta',name:'Vuelta',sub:'0, 1, 2… en cada vuelta',go:()=>make('vuelta')},
+  const opts=[{type:'num',name:'Número',sub:'con el valor actual',go:()=>make('num',{v:cur})},{type:'prog',name:'Progresión',sub:'del valor actual a otro, con curva',go:()=>make('prog',{a:cur,b:+(cur*.2).toFixed(3),curve:1})},{type:'vuelta',name:'Vuelta',sub:'0, 1, 2… en cada vuelta',go:()=>make('vuelta')},
     {type:'calc',name:'Operación',sub:'valor actual × B',go:()=>make('calc',{a:cur,op:2,b:1})}];
   G.nodes.filter(n=>NT[n.type].val==='n').slice(0,6).forEach(n=>opts.push({type:n.type,name:NT[n.type].name,sub:'conectar el que ya está',go:()=>{if(connect(n.uid,to,port,0)){closeQA();pushHistory();buildGraphDOM();scheduleRender();}}}));
   let idx=0;const draw=()=>{ul.innerHTML='';opts.forEach((o,i)=>{const li=el('li',i===idx?'on':'');const a=el('span','qn');a.appendChild(iconEl(o.type,'qi'));a.appendChild(el('span',null,o.name));
@@ -3534,6 +3539,12 @@ const BUILTIN_G=[
    {uid:1,type:'sh_prim',x:0,y:60,params:{}},{uid:2,type:'loopin',x:260,y:68,params:{n:6}},{uid:3,type:'transform',x:380,y:60,params:{scale:.83,sy:.83}},
    {uid:4,type:'loopout',x:640,y:68,params:{acc:6}},{uid:5,type:'edges',x:760,y:60,params:{}},{uid:6,type:'output',x:1020,y:60,params:{}}],
   edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'},{from:3,to:4,port:'in'},{from:4,to:5,port:'in'},{from:5,to:6,port:'in'}]}},
+ {n:'Bucle: anillos parejos',g:{nodes:[
+   {uid:1,type:'sh_prim',x:0,y:60,params:{}},{uid:2,type:'loopin',x:260,y:68,params:{n:6,src:1}},{uid:3,type:'transform',x:380,y:60,params:{}},
+   {uid:4,type:'loopout',x:640,y:68,params:{acc:6}},{uid:5,type:'edges',x:760,y:60,params:{}},{uid:6,type:'output',x:1020,y:60,params:{}},
+   {uid:7,type:'prog',x:120,y:560,params:{curve:1,a:1,b:.25}}],
+  edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'},{from:3,to:4,port:'in'},{from:4,to:5,port:'in'},{from:5,to:6,port:'in'},
+   {from:7,to:3,port:'p:scale',slot:0},{from:7,to:3,port:'p:sy',slot:0}]}},
  {n:'Bucle: marcos que giran',g:{nodes:[
    {uid:1,type:'sh_poly',x:0,y:60,params:{}},{uid:2,type:'loopin',x:260,y:68,params:{n:10}},{uid:3,type:'border',x:380,y:60,params:{place:0,w:14,c1:'#f18700'}},
    {uid:4,type:'transform',x:640,y:60,params:{scale:.84,sy:.84,rot:8}},{uid:5,type:'loopout',x:900,y:68,params:{}},{uid:6,type:'output',x:1020,y:60,params:{}},
