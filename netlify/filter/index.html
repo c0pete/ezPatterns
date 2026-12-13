@@ -274,13 +274,12 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .tppop{display:none;position:absolute;left:0;top:36px;width:210px;padding:8px 10px;background:var(--node);border:1px solid var(--line);border-radius:8px;box-shadow:var(--hs);cursor:default}
 .node.tpnode.sel .tppop{display:block}
 .tppop .prm,.tppop .prm.full{margin:0;display:block!important;padding:0;width:100%}.tppop .prm>label{display:block;padding:0 0 5px 8px}.tppop .txin,.tppop select{width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box}.tppop .tpinfo{padding-top:8px}
-.node.rpnode.sel{z-index:30}.rpnode .tpi{color:#1bb4da}.rpnode .tpn{font:600 11px var(--f-mono)}
-.rppop{width:236px}.rppop .prm{display:grid!important;grid-template-columns:1fr auto auto;align-items:center;gap:0 6px;margin-bottom:6px!important}.rppop .prm>label{padding:0!important}
-.rpv{display:grid;gap:5px}.grv{display:grid;grid-template-columns:minmax(0,1fr) 40px 58px 20px;gap:4px;align-items:center}
-.grv select{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:2px 4px;font-size:12px;color:var(--fg);min-width:0;width:100%!important;height:24px}
-.grv .numin{min-width:0;width:100%;height:24px;box-sizing:border-box}.grv input[type=color]{width:100%;height:24px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:1px;cursor:pointer}
-.grv .ib{width:20px;height:22px}.grv .ib svg{width:11px;height:11px}
-.node.rpbody{outline:1.5px dashed color-mix(in srgb,#1bb4da 70%,transparent);outline-offset:3px}
+.lpnode .tpi{color:#1bb4da}.lpnode .tpn{font:600 11px var(--f-mono)}.node.lpnode.sel{z-index:30}
+.node.rpbody,.node.rpbody.sel{outline:2px dashed #1bb4da;outline-offset:3px}
+.prm.pn>.dot{opacity:0;transition:opacity .12s}.node:hover .prm.pn>.dot,.app.dragcol .prm.pn>.dot,.prm.pn.lk>.dot{opacity:1}.prm.pn.lk>.dot{background:#1bb4da;border-color:#1bb4da}
+.prm.pn.lk input[type=range]{opacity:.45}.prm.pn.lk label::after{content:" · enlazado";color:var(--muted);font-size:11px}
+.swr.vout{display:flex;justify-content:flex-end;align-items:center;position:relative;min-height:18px}.swr.vout .vlab{font:500 8px var(--f-body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.swr.vout>.dot{background:#1bb4da!important;border-color:#1bb4da}
 .node.tpnode.tpflash{animation:none}.node.tpnode.tpflash .tpb{animation:tpflash .9s ease-out}
 .node.tpeer{box-shadow:0 0 0 2px rgba(189,218,27,.45),var(--hs)}
 .node.tpflash{animation:tpflash .9s ease-out}
@@ -625,7 +624,8 @@ const C=(k,l,d)=>({k,l,t:'c',d});
 const S=(k,l,opts,d=0)=>({k,l,t:'s',opts,d});
 const B=(k,l,d=0)=>({k,l,t:'b',d});
 const N=(k,l,d,min,max,u)=>({k,l,t:'n',d,min,max,u:u||''});
-const REP_MAX=64;/* vueltas máximas de Repetir */
+const F=(k,l,d,min=-1e6,max=1e6)=>({k,l,t:'f',d,min,max});/* número libre (con decimales) */
+const REP_MAX=64;/* vueltas máximas de un bucle */
 const X=(k,l,d,ph)=>({k,l,t:'x',d,ph:ph||''});
 
 const CATS=[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['general','General'],['distorsion','Distorsionar']];
@@ -1590,8 +1590,19 @@ const NT={
   glsl:`vec4 node(vec2 uv){vec4 B=texture(u_t0,uv),L=texture(u_t1,uv);float la=L.a*p_op*(uv.x<=p_s?1.:0.);float a=la+B.a*(1.-la);return vec4((L.rgb*la+B.rgb*B.a*(1.-la))/max(a,1e-5),a);}`},
  _cmp:{name:'Antes/después',cat:'composicion',desc:'',inputs:[{k:'a',l:'A'},{k:'b',l:'B'}],params:[R('split','División',0,1,.5,.01)],noLib:true,
   glsl:`vec4 node(vec2 uv){return vec4(uv.x<p_split?texture(u_t0,uv).rgb:texture(u_t1,uv).rgb,1.);}`},
- repeat:{name:'Repetir',cat:'funciones',desc:'Vuelve a aplicar los nodos anteriores varias veces seguidas: lo que sale de una vuelta entra en la siguiente. Ponelo después del nodo a repetir (o de una cadena, con "Nodos"). Al elegirlo podés hacer que un parámetro cambie en cada vuelta',
-  inputs:[{k:'in',l:'Entrada'}],params:[N('n','Veces',10,1,REP_MAX),N('back','Nodos',1,1,16)],rp:true,glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`},
+ /* Funciones: bucles y valores */
+ loopin:{name:'Inicio de bucle',cat:'funciones',desc:'Todo lo que conectes entre este Inicio y un Fin de bucle se repite las veces elegidas: lo que sale del Fin vuelve a entrar acá en la vuelta siguiente. Con un nodo Vuelta podés hacer que un parámetro cambie en cada vuelta',
+  inputs:[{k:'in',l:'Entrada'}],params:[N('n','Veces',10,1,REP_MAX)],loop:'in',custom:'out'},
+ loopout:{name:'Fin de bucle',cat:'funciones',desc:'Cierra el bucle que empieza en un Inicio de bucle: devuelve lo que llega acá al Inicio hasta completar las vueltas, y después lo deja pasar',
+  inputs:[{k:'in',l:'Entrada'}],params:[],loop:'out',custom:'out'},
+ bucle:{name:'Bucle (Inicio + Fin)',cat:'funciones',desc:'Pone un Inicio y un Fin de bucle alrededor de los nodos elegidos (o un par vacío si no hay nada elegido)',inputs:[{k:'in',l:'Entrada'}],params:[],macro:true},
+ vuelta:{name:'Vuelta',cat:'funciones',desc:'Da el número de la vuelta del bucle (0 en la primera). Conectalo al punto de un parámetro, directo o pasando por Operación. Progreso va de 0 a 1 a lo largo de las vueltas; Alterna da 0, 1, 0, 1…',
+  inputs:[],noOut:true,val:'n',params:[S('mode','Da',['Número de vuelta (0, 1, 2…)','Progreso (0 a 1)','Alterna (0, 1, 0, 1…)'],0)]},
+ num:{name:'Número',cat:'funciones',desc:'Un valor fijo para conectar a parámetros o a una Operación',inputs:[],noOut:true,val:'n',params:[F('v','Valor',1)]},
+ calc:{name:'Operación',cat:'funciones',desc:'Calcula con dos números: sumar, restar, multiplicar, dividir, potencia, mínimo, máximo o resto. A y B se pueden conectar a otros valores (por ejemplo una Vuelta)',
+  inputs:[],noOut:true,val:'n',params:[F('a','A',1),S('op','Operación',['Sumar  A + B','Restar  A − B','Multiplicar  A × B','Dividir  A ÷ B','Potencia  A ^ B','Mínimo','Máximo','Resto  A mód B'],2),F('b','B',1)]},
+ cmix:{name:'Mezclar colores',cat:'funciones',desc:'Da un color entre A y B según Mezcla (0 = A, 1 = B). Con una Vuelta en Alterna conectada a Mezcla, los colores se alternan en cada vuelta; con Progreso, van pasando de uno a otro',
+  inputs:[],noOut:true,val:'c',params:[C('c1','Color A','#f18700'),C('c2','Color B','#ffffff'),R('t','Mezcla',0,1,0,.01)]},
  output:{name:'Salida',cat:'basicos',desc:'Lo que se ve y se exporta',inputs:[{k:'in',l:'Entrada'}],params:[],noOut:true,noLib:true,
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`}
 };
@@ -1605,7 +1616,7 @@ NT.bokeh.inputs[1].l='Profundidad';
 const NGROUPS=[['Herramientas',[['entrada','Entrada'],['color','Ajustes'],['composicion','Composición'],['desenfoque','Efectos'],['distorsion','Transformar']]],
  ['Generar',[['formas','Formas básicas'],['patrones','Patrones'],['texturas','Texturas']]],
  ['Estilos',[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['artistico','Artístico']]],
- ['Funciones',[['funciones','Repetir y cálculo']]]];
+ ['Funciones',[['funciones','Bucles y valores']]]];
 const RECAT={tunnel:'distorsion',lensdistort:'distorsion',duotone:'color',crossproc:'color',grain:'desenfoque',eyedrop:'entrada',opacity:'color',dropshadow:'desenfoque',outerglow:'desenfoque',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',tpsend:'composicion',tprecv:'composicion',
  blend:'composicion',expand:'desenfoque',lumamask:'composicion',channel:'composicion',merge:'composicion',edges:'desenfoque',transform:'distorsion',
  invert:'color',gray:'color',levels:'color',oil:'artistico',hsl:'color',posterize:'color',threshold:'color',chmixer:'color',selective:'color',recolor:'color',adjust:'color',curves:'color',gradmap:'color'};
@@ -1762,8 +1773,10 @@ function tpUnique(base){base=String(base||'Señal').trim().replace(/\s+\d+$/,'')
 function tpDefaultRecv(){const s=byId(sel);if(s&&s.type==='tpsend')return tpName(s);const l=tpSenders().sort((a,b)=>b.uid-a.uid)[0];return l?tpName(l):'';}
 function tpHasCycle(){return G.nodes.some(r=>{if(r.type!=='tprecv')return false;const s=tpSender(r);return s&&reaches(r.uid,s.uid);});}
 function connect(from,to,port,slot){if(from===to)return false;const fn=byId(from);if(!fn)return false;
-  const isP=typeof port==='string'&&port.startsWith('p:'),sw=fn.type==='eyedrop'||fn.type==='palette';
-  if(isP!==sw){toast(sw?'Los colores se conectan a un parámetro de color (el punto a la izquierda de cada color)':'A un color solo se le conecta un Cuentagotas o una Paleta');return false;}
+  const isP=typeof port==='string'&&port.startsWith('p:'),vk=NT[fn.type].val,sw=fn.type==='eyedrop'||fn.type==='palette'||!!vk;
+  if(isP!==sw){toast(vk?'Los valores se conectan al punto de un parámetro (a la izquierda de cada ajuste)':sw?'Los colores se conectan a un parámetro de color (el punto a la izquierda de cada color)':'A un parámetro solo se le conecta un Cuentagotas, una Paleta o un valor de Funciones');return false;}
+  if(isP){const tn=byId(to),tp=tn&&NT[tn.type].params.find(q=>q.k===port.slice(2));const wantC=!vk||vk==='c';
+    if(!tp||(wantC?tp.t!=='c':!numParam(tp))){toast(wantC?'Ese color va a un parámetro de color':'Ese número va a un parámetro numérico (los colores se cambian con Mezclar colores)');return false;}}
   if(reaches(to,from)){toast('Esa conexión formaría un ciclo');return false;}
   const old=G.edges.find(e=>e.to===to&&e.port===port);G.edges=G.edges.filter(e=>e!==old);
   if(sw){const t=byId(to),k=port.slice(2);G.edges.push({from,to,port,slot:+slot||0,prev:old&&old.prev!=null?old.prev:(t?t.params[k]:undefined)});syncLinks();}else G.edges.push({from,to,port});return true;}
@@ -1779,7 +1792,7 @@ const isLinked=(uid,k)=>G.edges.some(e=>e.to===uid&&e.port==='p:'+k);
 /* Nodos enlazados (Duplicar enlazado, Alt+D): las fichas con el mismo n.link comparten todos sus ajustes; cada una procesa su propia entrada.
    Al dibujar o guardar historia, linkSync busca la ficha del grupo que cambió y copia sus ajustes a las demás.
    Los ajustes que vienen por cable de color (p:) quedan propios de cada ficha. */
-const NOLINK=new Set(['color','eyedrop','output','image','reroute','tpsend','tprecv','repeat']);
+const NOLINK=new Set(['color','eyedrop','output','image','reroute','tpsend','tprecv','loopin','loopout']);
 const linkable=t=>{const T=NT[t];return !!T&&!NOLINK.has(t)&&!T.tp&&!T.tiny&&!T.image&&T.params.length>0;};
 const linkCache=new Map();
 const linkMates=n=>n&&n.link!=null?G.nodes.filter(m=>m.link===n.link):[];
@@ -1839,27 +1852,37 @@ function domDown(uid,seen){if(seen.has(uid))return null;seen.add(uid);const e=de
 function nodeDom(uid){return domUp(uid,new Set())||domDown(uid,new Set())||baseSize();}
 function docSize(){const on=outputNode();return on?nodeDom(on.uid):baseSize();}
 
-/* Repetir (Funciones): nodo chico que vuelve a aplicar los N nodos anteriores varias veces;
-   lo que sale de una vuelta entra en la siguiente. Cada vuelta puede cambiar parámetros:
-   números × (multiplica), + (suma) o → (va hasta un valor); colores ⇄ (alterna) o → (pasa a otro) */
-let inRepeat=false;
-const repParam=(n,k)=>{const T=n&&NT[n.type];return T?T.params.find(p=>p.k===k&&!p.hid&&(p.t==='r'||p.t==='n'||p.t==='c')):null;};
-/* Los nodos que repite: el conectado a su entrada y los que lo alimentan, hasta "Nodos" pasos hacia atrás (sin contar imágenes ni generadores).
-   El último del array es el conectado a Repetir */
-function repBody(r){const e0=edgeInto(r.uid,'in');if(!e0)return[];const k=Math.max(1,Math.min(16,Math.round(+r.params.back)||1));
-  const ok=m=>{if(!m)return false;const T=NT[m.type];return m.type!=='repeat'&&m.type!=='output'&&!T.tp&&T.inputs.length>0;};
-  const dist=new Map(),q=[];const last=byId(e0.from);if(!ok(last))return[];dist.set(last.uid,1);q.push(last.uid);
-  while(q.length){const u=q.shift(),d=dist.get(u),m=byId(u);if(d>=k&&!NT[m.type].tiny)continue;
-    for(const e of srcEdges(u,NT[m.type])){if(!e||e.v||dist.has(e.from))continue;const f=byId(e.from);if(!ok(f))continue;dist.set(f.uid,d+(NT[f.type].tiny?0:1));q.push(f.uid);}}
-  return [...dist.keys()].filter(u=>u!==last.uid).reverse().concat(last.uid);}
+/* ============================================================
+   Funciones: valores (Número, Vuelta, Operación, Mezclar colores) y bucles (Inicio / Fin)
+   Los valores no son imágenes: se conectan al punto de un parámetro (igual que los colores del Cuentagotas)
+   y se calculan al momento de dibujar, así una Vuelta da 0, 1, 2… dentro de un bucle.
+   ============================================================ */
+let inRepeat=false,loopIter=0,loopN=1;
+const isVal=n=>!!(n&&NT[n.type]&&NT[n.type].val);
+const numParam=p=>p&&(p.t==='r'||p.t==='n'||p.t==='f');
+function clampP(p,x){if(p.t==='c')return typeof x==='string'?x:'#000000';x=+x;if(!isFinite(x))x=+p.d||0;if(p.t==='n')x=Math.round(x);return Math.min(+p.max,Math.max(+p.min,x));}
 function lerpHex(a,b,t){const A=hex(a),B=hex(b);return '#'+A.map((x,i)=>Math.round(Math.min(1,Math.max(0,x+(B[i]-x)*t))*255).toString(16).padStart(2,'0')).join('');}
-function repValue(p,base,v,i,N){const op=v.op;
-  if(p.t==='c'){if(op==='to')return lerpHex(base,v.v,N>1?i/(N-1):0);return i%2?v.v:base;}
-  let x=+base,y=+v.v;if(!isFinite(y))return base;
-  x=op==='add'?x+y*i:op==='to'?x+(y-x)*(N>1?i/(N-1):0):x*Math.pow(y,i);
-  if(p.t==='n')x=Math.round(x);return Math.min(+p.max,Math.max(+p.min,x));}
-function repNode(r,n,i,N){const vs=(r.params.vary||[]).filter(v=>v.uid===n.uid);if(!vs.length)return n;const P=Object.assign({},n.params);
-  vs.forEach(v=>{const p=repParam(n,v.k);if(p&&!isLinked(n.uid,v.k))P[v.k]=repValue(p,n.params[v.k],v,i,N);});return Object.assign({},n,{params:P});}
+function valEdges(uid){return G.edges.filter(e=>e.to===uid&&typeof e.port==='string'&&e.port.startsWith('p:')&&isVal(byId(e.from)));}
+/* Parámetros de un nodo con lo que le llega por cable de valor */
+function valParams(n,depth){const P=Object.assign({},n.params);const T=NT[n.type];if(depth>40)return P;
+  valEdges(n.uid).forEach(e=>{const k=e.port.slice(2),p=T.params.find(q=>q.k===k);if(p)P[k]=clampP(p,valOf(e.from,depth+1));});return P;}
+function valOf(uid,depth=0){const n=byId(uid);if(!n)return 0;const P=valParams(n,depth);
+  switch(n.type){
+   case 'num':return +P.v||0;
+   case 'vuelta':{const m=+P.mode;return m===1?(loopN>1?loopIter/(loopN-1):0):m===2?loopIter%2:loopIter;}
+   case 'calc':{const a=+P.a,b=+P.b;switch(+P.op){case 0:return a+b;case 1:return a-b;case 2:return a*b;case 3:return b?a/b:0;case 4:{const r=Math.pow(a,b);return isFinite(r)?r:0;}case 5:return Math.min(a,b);case 6:return Math.max(a,b);case 7:return b?a-b*Math.floor(a/b):0;}return 0;}
+   case 'cmix':return lerpHex(P.c1,P.c2,Math.min(1,Math.max(0,+P.t)));}
+  return 0;}
+/* El nodo tal como se dibuja: con los valores conectados ya calculados */
+function withVals(n){return valEdges(n.uid).length?Object.assign({},n,{params:valParams(n,0)}):n;}
+/* Bucle: el Inicio que corresponde a un Fin (el más cercano yendo hacia atrás) y los nodos que quedan entre los dos */
+const imgEdgesInto=u=>{const n=byId(u);return n?srcEdges(u,NT[n.type]).filter(Boolean):[];};
+function loopStart(fin){const seen=new Set([fin.uid]),q=[fin.uid];while(q.length){const u=q.shift();for(const e of imgEdgesInto(u)){if(seen.has(e.from))continue;seen.add(e.from);const m=byId(e.from);if(!m)continue;if(m.type==='loopin')return m;q.push(e.from);}}return null;}
+function loopBody(fin,start){start=start||loopStart(fin);if(!start)return{start:null,body:[]};
+  const up=new Set(),q=[fin.uid];while(q.length){const u=q.pop();for(const e of imgEdgesInto(u)){if(e.from===start.uid||up.has(e.from))continue;up.add(e.from);q.push(e.from);}}
+  const down=new Set(),q2=[start.uid];while(q2.length){const u=q2.pop();for(const e of depEdges())if(e.from===u&&!down.has(e.to)&&!(typeof e.port==='string'&&e.port.startsWith('p:'))){down.add(e.to);q2.push(e.to);}}
+  return{start,body:[...up].filter(u=>down.has(u))};}
+function loopEnds(start){return G.nodes.filter(m=>m.type==='loopout'&&loopStart(m)===start);}
 /* Evalúa el subgrafo que llega a `target`. keepAll conserva todas las salidas (miniaturas). */
 let readBuf=null;
 function evaluate(target,W,H,keepAll,kFix){syncLinks();
@@ -1872,37 +1895,36 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
   const memo=new Map();const scale=kFix||W/nodeDom(target).w;const dims=new Map();
   const sizeOf=uid=>{if(uid===target&&!kFix)return[W,H];if(!dims.has(uid)){const d=nodeDom(uid);dims.set(uid,[Math.max(1,Math.round(d.w*scale)),Math.max(1,Math.round(d.h*scale))]);}return dims.get(uid);};
   const adapted=[];const fit=(it,w,h)=>{if(!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h);placeInto(it,t);adapted.push(t);return t;};
-  /* Repetir: lo de afuera que usan los nodos repetidos se retiene (una referencia extra) hasta terminar las vueltas */
-  const reps=new Map();G.nodes.forEach(r=>{if(r.type!=='repeat'||r.bypass||!need.has(r.uid))return;const N=Math.max(1,Math.min(REP_MAX,Math.round(+r.params.n)||1));const body=repBody(r);if(N<2||!body.length)return;
+  /* Bucles: lo de afuera que usan los nodos del bucle se retiene (una referencia extra) hasta terminar las vueltas */
+  const loops=new Map();G.nodes.forEach(f=>{if(f.type!=='loopout'||f.bypass||!need.has(f.uid))return;const {start,body}=loopBody(f);if(!start||start.bypass)return;
+    const N=Math.max(1,Math.min(REP_MAX,Math.round(+start.params.n)||1));const fe=edgeInto(f.uid,'in');if(N<2||!fe)return;
     const ids=new Set(body),holds=[];DE.forEach(e=>{if(ids.has(e.to)&&!ids.has(e.from)&&byId(e.to)){holds.push(e.from);refs.set(e.from,(refs.get(e.from)||0)+1);}});
-    /* Fuente principal: siguiendo la primera entrada desde el último nodo hasta salir de lo repetido */
-    let u=body[body.length-1],src=null;const seen=new Set();while(u!=null&&!seen.has(u)){seen.add(u);const m=byId(u),T=NT[m.type];const e=T.inputs.length?edgeInto(u,T.inputs[0].k):null;if(!e)break;if(!ids.has(e.from)){src=e.from;break;}u=e.from;}
-    reps.set(r.uid,{r,N,ids,holds,last:body[body.length-1],src});});
-  const repeat=(R,cur)=>{let owned=false;
-    for(let i=1;i<R.N;i++){const lm=new Map(),tmp=[];
-      const evI=uid=>{if(lm.has(uid))return lm.get(uid);const m=byId(uid);if(!m)return null;if(!R.ids.has(uid))return memo.has(uid)?memo.get(uid):ev(uid);
-        const T=NT[m.type],eds=srcEdges(uid,T);
-        /* lo que entraba desde la fuente principal (salvo máscaras) pasa a ser la vuelta anterior */
-        const raw=eds.map(e=>R.src!=null&&e&&e.from===R.src&&!(T.inputs.find(i=>i.k===e.port)||{}).mask?cur:(e&&byId(e.from)?evI(e.from):null));
+    loops.set(f.uid,{start,N,ids,holds,last:fe.from});});
+  const runLoop=(L,cur)=>{let owned=false;
+    for(let i=1;i<L.N;i++){const lm=new Map(),tmp=[];
+      const evI=uid=>{if(uid===L.start.uid)return cur;if(lm.has(uid))return lm.get(uid);const m=byId(uid);if(!m)return null;if(!L.ids.has(uid))return memo.has(uid)?memo.get(uid):ev(uid);
+        const T=NT[m.type];if(T.val){lm.set(uid,null);return null;}const eds=srcEdges(uid,T);const raw=eds.map(e=>e&&byId(e.from)?evI(e.from):null);
         const [w,h]=sizeOf(uid),ad=[];const ins=raw.map(it=>{if(T.noFit||!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h);placeInto(it,t);ad.push(t);return t;});
-        const o=acquire(w,h);const vn=repNode(R.r,m,i,R.N);
+        const o=acquire(w,h);
         if(m.bypass){bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(o,w,h);}
-        else try{inRepeat=true;runNode(vn,T,ins,o,w,h,scale);}catch(err){errs.set(uid,String(err.message||err));console.error(m.type,err);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(o,w,h);}finally{inRepeat=false;}
+        else{const pi=loopIter,pn=loopN;loopIter=i;loopN=L.N;let vn;try{vn=withVals(m);}finally{loopIter=pi;loopN=pn;}
+          try{inRepeat=true;runNode(vn,T,ins,o,w,h,scale);}catch(err){errs.set(uid,String(err.message||err));console.error(m.type,err);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(o,w,h);}finally{inRepeat=false;}}
         ad.forEach(release);lm.set(uid,o);tmp.push(o);return o;};
-      const res=evI(R.last);tmp.forEach(t=>{if(t!==res)release(t);});if(owned)release(cur);cur=res;owned=true;}
+      const res=evI(L.last);tmp.forEach(t=>{if(t!==res)release(t);});if(owned&&res!==cur)release(cur);if(res!==cur)owned=true;cur=res;}
     return{cur,owned};};
-  const unhold=R=>{if(keepAll)return;R.holds.forEach(f=>{if(!memo.has(f))return;const r=refs.get(f)-1;refs.set(f,r);if(r<=0&&f!==target)release(memo.get(f));});};
+  const unhold=L=>{if(keepAll)return;L.holds.forEach(f=>{if(!memo.has(f))return;const r=refs.get(f)-1;refs.set(f,r);if(r<=0&&f!==target)release(memo.get(f));});};
   const ev=uid=>{
     if(memo.has(uid))return memo.get(uid);
     const n=byId(uid);if(!n||onStack.has(uid))return null;const T=NT[n.type];
+    if(T.val){memo.set(uid,null);return null;}
     const eds=srcEdges(uid,T);onStack.add(uid);
     const raw=eds.map(e=>e&&byId(e.from)?ev(e.from):null);onStack.delete(uid);
     const [w,h]=sizeOf(uid);const ins=raw.map(it=>T.noFit?it:fit(it,w,h));
     const out=acquire(w,h);
-    const RP=reps.get(uid);
-    if(RP){const {cur,owned}=repeat(RP,ins[0]);bindUnits([cur&&cur.tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);if(owned)release(cur);unhold(RP);errs.delete(uid);}
+    const LP=loops.get(uid);
+    if(LP){const {cur,owned}=runLoop(LP,ins[0]);bindUnits([cur&&cur.tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);if(owned)release(cur);unhold(LP);errs.delete(uid);}
     else if(n.bypass&&n.type!=='output'){bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);errs.delete(uid);}
-    else try{runNode(n,T,ins,out,w,h,scale);errs.delete(uid);}catch(err){errs.set(uid,String(err.message||err));console.error(n.type,err);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);}
+    else try{runNode(withVals(n),T,ins,out,w,h,scale);errs.delete(uid);}catch(err){errs.set(uid,String(err.message||err));console.error(n.type,err);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);}
     adapted.splice(0).forEach(release);
     if(!keepAll)eds.forEach(e=>{if(e&&memo.has(e.from)){const r=refs.get(e.from)-1;refs.set(e.from,r);if(r<=0&&e.from!==target)release(memo.get(e.from));}});
     memo.set(uid,out);return out;
@@ -2322,7 +2344,8 @@ const PORTBYLABEL={Entrada:'img',Imagen:'img',Salida:'out','Máscara':'mask',Fon
 function portIcon(l){if(!l)return document.createTextNode('');const k=PORTBYLABEL[l];if(!k)return el('span','ptx',l);const w=el('span','plab'),s=el('span','pico');s.innerHTML=PORTICON[k];s.setAttribute('aria-hidden','true');const t=el('span','ptx',l);w.append(s,t);return w;}
 const DOTS='<g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1"/><circle cx="9" cy="4" r="1"/><circle cx="14" cy="6" r="1"/><circle cx="6" cy="9" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="13" cy="14.5" r="1"/></g>';
 const ICONS={
- repeat:'<path d="M4 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/>',
+ bucle:'<path d="M4 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/>',loopin:'<path d="M3 4v12"/><path d="M6 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/>',loopout:'<path d="M4 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/><path d="M17.5 4v12"/>',
+ vuelta:'<path d="M10 3.5a6.5 6.5 0 1 1-6.1 4.3"/><path d="M3.5 4v3.9h3.9"/><path d="M10 7v3.2l2 1.3"/>',num:'<path d="M7.5 3.5 6 16.5M14 3.5l-1.5 13M3.5 7.5h13M3 12.5h13"/>',calc:'<rect x="3.5" y="3.5" width="13" height="13" rx="2"/><path d="M6.5 7.5h3M8 6v3M11 7.5h3M6.7 11.5l2.6 2.6M9.3 11.5l-2.6 2.6M11 12h3M11 14h3"/>',cmix:'<circle cx="7.5" cy="10" r="4.5"/><circle cx="12.5" cy="10" r="4.5"/>',
 sh_prim:'<rect x="2.5" y="5" width="8" height="8" rx="1"/><circle cx="13" cy="11" r="4.5"/>',
 sh_poly:'<path d="M10 2.5l7.1 5.2-2.7 8.3H5.6L2.9 7.7z"/>',
 sh_star:'<path d="M10 2.5l2.2 4.8 5.2.6-3.9 3.5 1.1 5.1L10 13.9l-4.6 2.6 1.1-5.1-3.9-3.5 5.2-.6z"/>',
@@ -2487,47 +2510,45 @@ function makeTpNode(n){const T=NT[n.type],send=!T.tpr,ok=send||!!tpSender(n);
     else if(!selSet.has(n.uid)){selSet=new Set([n.uid]);sel=n.uid;}else sel=n.uid;
     markSelection();drawWires();},true);
   return d;}
-const REPOPS={n:[['mul','×','Multiplica en cada vuelta (0,9 = cada vez 10% menos)'],['add','+','Suma en cada vuelta'],['to','→','Va de su valor a este en la última vuelta']],
-  c:[['alt','⇄','Alterna: una vuelta su color, otra este'],['to','→','Pasa de su color a este a lo largo de las vueltas']]};
-function repDefault(m,p){if(p.t==='c'){const c=hex(m.params[p.k]);return{uid:m.uid,k:p.k,op:'alt',v:'#'+c.map(x=>Math.round((1-x)*255).toString(16).padStart(2,'0')).join('')};}return{uid:m.uid,k:p.k,op:'mul',v:.9};}
-function makeRepNode(n){const T=NT[n.type],body=repBody(n),N=Math.round(+n.params.n)||1;
-  const d=el('div','node tpnode rpnode'+(n.bypass?' off':'')+(body.length?'':' tpoff'));d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
-  d.title=body.length?`Repetir ${N} veces: ${body.map(u=>nodeLabel(byId(u))).join(' → ')}`:'Conectá a la entrada el nodo que querés repetir';
+/* Inicio / Fin de bucle: pastillas como Enviar/Recibir. Al elegir una se marcan su par y los nodos del bucle */
+function makeLoopNode(n){const T=NT[n.type],isIn=T.loop==='in';const start=isIn?n:loopStart(n);const ends=isIn?loopEnds(n):[];const ok=isIn?ends.length>0:!!start;
+  const N=start?Math.round(+start.params.n)||1:0;
+  const d=el('div','node tpnode lpnode'+(isIn?' tps':' tpr')+(ok?'':' tpoff')+(n.bypass?' off':''));d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
+  d.title=isIn?(ok?`Inicio de bucle: lo que está entre acá y el Fin se repite ${N} veces`:'Falta un Fin de bucle más adelante en la cadena'):(ok?`Fin de bucle: devuelve el resultado al Inicio hasta completar ${N} vueltas`:'No hay un Inicio de bucle antes en la cadena');
   const pill=el('div','tpb');
   const p=el('div','pin'+(edgeInto(n.uid,'in')?' on':''));p.dataset.port='in';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='in';dot.dataset.dir='in';p.appendChild(dot);pill.appendChild(p);
-  const ic=el('span','tpi');ic.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS.repeat+'</svg>';
-  pill.append(ic,el('span','tpn','×'+N));if(body.length>1)pill.appendChild(el('span','tpk',body.length+' nodos'));
+  const ic=el('span','tpi');ic.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS[n.type]+'</svg>';
+  pill.append(ic,el('span','tpn',isIn?'×'+N:'Fin'+(ok?' ×'+N:'')));
   const po=el('div','pout');const od=el('span','dot');od.dataset.uid=n.uid;od.dataset.dir='out';po.appendChild(od);pill.appendChild(po);
   pill.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});d.appendChild(pill);
-  const pop=el('div','tppop rppop');pop.addEventListener('pointerdown',e=>e.stopPropagation());
-  const rb=()=>{buildGraphDOM();scheduleRender();};
-  T.params.forEach(q=>{const c=paramCtl(q,n);const i=c.querySelector('input');if(i){const f=i.onchange;i.onchange=()=>{f&&f();rb();};}c.title=q.k==='back'?'Cuántos nodos hacia atrás entran en cada vuelta (1 = solo el que está conectado)':'Cuántas veces se aplica (hasta '+REP_MAX+')';pop.appendChild(c);});
-  const vary=Array.isArray(n.params.vary)?n.params.vary:(n.params.vary=[]);const ids=new Set(body);
-  const opts=[];body.forEach(u=>{const m=byId(u);NT[m.type].params.forEach(q=>{if(repParam(m,q.k)&&!isLinked(m.uid,q.k))opts.push({m,p:q});});});const key=(m,q)=>m.uid+'|'+q.k;
-  const stop=e=>e.stopPropagation();const chg=re=>{pushHistory();if(re)rb();else scheduleRender();};
-  const lst=el('div','rpv');
-  vary.forEach((v,vi)=>{const o=opts.find(x=>x.m.uid===v.uid&&x.p.k===v.k);if(!o)return;const isC=o.p.t==='c';const row=el('div','grv');
-    const ps=el('select');opts.forEach(x=>{const op=el('option',null,(body.length>1?nodeLabel(x.m)+' · ':'')+x.p.l);op.value=key(x.m,x.p);ps.appendChild(op);});ps.value=key(o.m,o.p);ps.title='Parámetro que cambia en cada vuelta';
-    ps.onchange=()=>{const x=opts.find(q=>key(q.m,q.p)===ps.value);if(x){vary[vi]=repDefault(x.m,x.p);chg(true);}};
-    const os=el('select');REPOPS[isC?'c':'n'].forEach(([k,s2,t])=>{const op=el('option',null,s2);op.value=k;op.title=t;os.appendChild(op);});os.value=v.op;os.title=(REPOPS[isC?'c':'n'].find(q=>q[0]===v.op)||['','',''])[2];
-    os.onchange=()=>{v.op=os.value;if(!isC)v.v=v.op==='mul'?.9:v.op==='add'?(+o.p.st||1):o.m.params[o.p.k];chg(true);};
-    let vi2;if(isC){vi2=el('input');vi2.type='color';vi2.value=v.v||'#000000';vi2.oninput=()=>{v.v=vi2.value;scheduleRender();};vi2.onchange=()=>chg(false);}
-    else{vi2=el('input','numin');vi2.type='number';vi2.step='any';vi2.value=v.v;vi2.onchange=()=>{const x=+vi2.value;if(!isFinite(x)){vi2.value=v.v;return;}v.v=x;chg(false);};vi2.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')vi2.blur();});}
-    const rm=el('button','ib');rm.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l8 8M12 4l-8 8"/></svg>';rm.title='Quitar';rm.setAttribute('aria-label','Quitar variación');rm.onclick=e=>{e.stopPropagation();vary.splice(vi,1);chg(true);};
-    [ps,os,vi2].forEach(x=>x.addEventListener('pointerdown',stop));row.append(ps,os,vi2,rm);lst.appendChild(row);});
-  pop.appendChild(lst);
-  if(opts.length){const add=el('button','btn small','+ Variar en cada vuelta');add.title='Elegí un parámetro que cambie de una vuelta a la otra';
-    add.onclick=e=>{e.stopPropagation();const used=new Set(vary.map(v=>v.uid+'|'+v.k));const x=opts.find(q=>!used.has(key(q.m,q.p)))||opts[0];vary.push(repDefault(x.m,x.p));chg(true);};
-    const r=el('div','tpinfo');r.appendChild(add);pop.appendChild(r);}
-  else pop.appendChild(el('div','docinfo tpwarn',body.length?'Los nodos repetidos no tienen parámetros que se puedan variar':'Conectá a la entrada el nodo que querés repetir'));
+  const pop=el('div','tppop');pop.addEventListener('pointerdown',e=>e.stopPropagation());
+  if(isIn){const c=paramCtl(T.params[0],n);const i=c.querySelector('input');if(i){const f=i.onchange;i.onchange=()=>{f&&f();buildGraphDOM();};}c.title='Cuántas veces se repite lo que está entre el Inicio y el Fin (hasta '+REP_MAX+')';pop.appendChild(c);
+    const r=el('div','tpinfo');const b=el('button','btn small','+ Vuelta');b.title='Agrega un nodo Vuelta (0, 1, 2…) para conectarlo a un parámetro y que cambie en cada vuelta';
+    b.onclick=e=>{e.stopPropagation();const v=addNode('vuelta',n.x,n.y+60);sel=v.uid;selSet=new Set([v.uid]);pushHistory();buildGraphDOM();};r.appendChild(b);pop.appendChild(r);
+    if(!ok)pop.appendChild(el('div','docinfo tpwarn','Poné un Fin de bucle después de los nodos que querés repetir'));}
+  else pop.appendChild(el('div','docinfo'+(ok?'':' tpwarn'),ok?`Repite ${N} veces lo que está entre el Inicio y este Fin. Las veces se cambian en el Inicio.`:'Falta un Inicio de bucle antes en la cadena'));
   d.appendChild(pop);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
     if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
     else if(!selSet.has(n.uid)){selSet=new Set([n.uid]);sel=n.uid;}else sel=n.uid;
     markSelection();drawWires();},true);
   return d;}
+/* Bucle desde la biblioteca: Inicio antes y Fin después de lo elegido (o un par suelto) */
+function wrapLoop(){const S=new Set([...selSet].filter(u=>{const m=byId(u);return m&&m.type!=='output'&&!NT[m.type].val&&!NT[m.type].noOut;}));
+  if(!S.size){const r=graphEl.getBoundingClientRect();const c=toWorld(r.left+r.width/2,r.top+r.height/2);const a=addNode('loopin',c.x-120,c.y),b=addNode('loopout',c.x+60,c.y);connect(a.uid,b.uid,'in');
+    sel=a.uid;selSet=new Set([a.uid]);pushHistory();buildGraphDOM();toast('Bucle: poné entre el Inicio y el Fin los nodos que querés repetir');return;}
+  const ins=[...S].filter(u=>{const es=imgEdgesInto(u);return !es.some(e=>S.has(e.from));}),outs=[...S].filter(u=>!G.edges.some(e=>e.from===u&&S.has(e.to)&&e.slot==null));
+  if(ins.length!==1||outs.length!==1){toast('Elegí una cadena de nodos con una sola entrada y una sola salida');return;}
+  const first=byId(ins[0]),last=byId(outs[0]);const FT=NT[first.type];const fk=FT.inputs.length?FT.inputs[0].k:null;
+  /* se abre lugar para las pastillas: todo lo que está desde el primero se corre a la derecha, y de nuevo después del último */
+  const DX=130,fx=first.x;G.nodes.forEach(m=>{if(m.x>=fx-5)m.x+=DX;});(G.groups||[]).forEach(g=>{if(!g.open&&g.x>=fx-5)g.x+=DX;});
+  const lx=last.x+((nodeEl(last.uid)||{}).offsetWidth||224);G.nodes.forEach(m=>{if(!S.has(m.uid)&&m.x>=lx-5)m.x+=DX;});(G.groups||[]).forEach(g=>{if(!g.open&&g.x>=lx-5)g.x+=DX;});
+  const a=addNode('loopin',fx+8,first.y+8),b=addNode('loopout',lx+30,last.y+8);
+  const eIn=fk&&edgeInto(first.uid,fk);if(eIn){G.edges.push({from:eIn.from,to:a.uid,port:'in'});eIn.from=a.uid;}else if(fk)G.edges.push({from:a.uid,to:first.uid,port:fk});
+  G.edges.forEach(e=>{if(e.from===last.uid&&!S.has(e.to)&&e.slot==null&&e.to!==b.uid)e.from=b.uid;});G.edges.push({from:last.uid,to:b.uid,port:'in'});
+  sel=a.uid;selSet=new Set([a.uid]);pushHistory();buildGraphDOM();scheduleRender();toast(`Bucle de 10 vueltas alrededor de ${S.size>1?S.size+' nodos':'1 nodo'}. Cambiá las veces en el Inicio`);}
 function makeNode(n){
-  const T=NT[n.type];if(T.tp)return makeTpNode(n);if(T.rp)return makeRepNode(n);const d=el('div','node k-'+T.cat+(n.collapsed?' collapsed':'')+(n.bypass?' off':'')+(T.tiny?' tiny':'')+(isPinned(n.uid)?' pinned':''));if(T.tiny){d.title='Desvío';d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});}d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
+  const T=NT[n.type];if(T.tp)return makeTpNode(n);if(T.loop)return makeLoopNode(n);const d=el('div','node k-'+T.cat+(n.collapsed?' collapsed':'')+(n.bypass?' off':'')+(T.tiny?' tiny':'')+(isPinned(n.uid)?' pinned':''));if(T.tiny){d.title='Desvío';d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});}d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
   const h=el('div','nh');
   const cb=el('button','ib');cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';cb.setAttribute('aria-label',cb.title);
   cb.onclick=e=>{e.stopPropagation();n.collapsed=!n.collapsed;d.classList.toggle('collapsed',n.collapsed);cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';pushHistory();drawWires();};
@@ -2538,9 +2559,9 @@ function makeNode(n){
     lb.title=`Enlazado con ${k} ${k>1?'copias':'copia'}: lo que cambies acá cambia en ${k>1?'todas':'la otra'}. Clic: desenlazar`;lb.setAttribute('aria-label','Desenlazar');
     const hl=on=>linkMates(n).forEach(m=>{const e2=nodeEl(m.uid);if(e2)e2.classList.toggle('lkhl',on);});
     lb.onpointerenter=()=>hl(true);lb.onpointerleave=()=>hl(false);lb.onclick=e=>{e.stopPropagation();hl(false);unlinkNodes([n]);};h.appendChild(lb);}
-  if(n.type!=='output'){const pb=el('button','ib pinb');const on=isPinned(n.uid);pb.innerHTML=ICON.pin;pb.title=on?'Sacar de las capas de la vista previa (P)':'Pinear como capa en la vista previa (P)';pb.setAttribute('aria-label',pb.title);pb.setAttribute('aria-pressed',on);
+  if(n.type!=='output'&&!T.val){const pb=el('button','ib pinb');const on=isPinned(n.uid);pb.innerHTML=ICON.pin;pb.title=on?'Sacar de las capas de la vista previa (P)':'Pinear como capa en la vista previa (P)';pb.setAttribute('aria-label',pb.title);pb.setAttribute('aria-pressed',on);
     pb.onclick=e=>{e.stopPropagation();togglePin(n.uid);};h.appendChild(pb);}
-  if(n.type!=='output'){const eye=el('button','ib eyeb');const setEye=()=>{eye.innerHTML=n.bypass?ICON.eyeoff:ICON.eye;eye.title=n.bypass?'Efecto apagado: la entrada pasa sin cambios. Clic para encender':'Apagar este efecto sin cortar la cadena';eye.setAttribute('aria-label',eye.title);eye.setAttribute('aria-pressed',!!n.bypass);};setEye();
+  if(n.type!=='output'&&!T.val){const eye=el('button','ib eyeb');const setEye=()=>{eye.innerHTML=n.bypass?ICON.eyeoff:ICON.eye;eye.title=n.bypass?'Efecto apagado: la entrada pasa sin cambios. Clic para encender':'Apagar este efecto sin cortar la cadena';eye.setAttribute('aria-label',eye.title);eye.setAttribute('aria-pressed',!!n.bypass);};setEye();
     eye.onclick=e=>{e.stopPropagation();n.bypass=!n.bypass;d.classList.toggle('off',!!n.bypass);setEye();pushHistory();scheduleRender();};h.appendChild(eye);}
   if(n.type!=='output'){const x=el('button','ib');x.innerHTML=ICON.del;x.title='Borrar nodo';x.setAttribute('aria-label','Borrar nodo');x.onclick=e=>{e.stopPropagation();deleteNode(n.uid);};h.appendChild(x);}
   h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;startNodeDrag(e,n,d);});
@@ -2550,7 +2571,7 @@ function makeNode(n){
   ports.appendChild(pins);
   if(!T.noOut){const po=el('div','pout');po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
   d.appendChild(ports);
-  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette)d.appendChild(th);
+  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!T.val)d.appendChild(th);
   const err=el('div','nerr');err.hidden=true;d.appendChild(err);
   const body=el('div','nb');
   if(T.image){const row=el('div','imgrow');const b=el('button','btn small','Cargar imagen…');b.onclick=()=>{nodeFileTarget=n.uid;$('#nodeFileIn').click();};
@@ -2564,6 +2585,7 @@ function makeNode(n){
   if(T.palette)body.appendChild(paletteCtl(n));
   T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params))return;body.appendChild(paramCtl(p,n));});
   if(T.gstops)body.appendChild(gradStopsCtl(n));
+  if(T.val){const r=el('div','swr vout');r.dataset.slot=0;const lb=el('span','vlab',T.val==='c'?'Color':'Valor');const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';dot.dataset.slot=0;dot.title='Arrastrá hasta el punto de un parámetro';r.append(lb,dot);body.appendChild(r);}
   if(body.childNodes.length)d.appendChild(body);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
     if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
@@ -2575,8 +2597,9 @@ function markSelection(){if(sel==null&&!dragBoxActive)selSet.clear();else if(sel
   world.querySelectorAll('.node').forEach(e=>e.classList.toggle('sel',e.dataset.gid?gSel(+e.dataset.gid):selSet.has(+e.dataset.uid)));
   {const nm=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&NT[m.type].tp&&tpName(m))nm.add(tpName(m));});
    world.querySelectorAll('.node[data-uid]').forEach(e=>{const m=byId(+e.dataset.uid);e.classList.toggle('tpeer',!!(m&&nm.size&&NT[m.type].tp&&!selSet.has(m.uid)&&nm.has(tpName(m))));});}
-  {const rb=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&m.type==='repeat')repBody(m).forEach(x=>rb.add(x));});
-   world.querySelectorAll('.node[data-uid]').forEach(e=>e.classList.toggle('rpbody',rb.has(+e.dataset.uid)));}
+  {const lb=new Set(),pr=new Set();selSet.forEach(u=>{const m=byId(u);if(!m||!NT[m.type].loop)return;const st=m.type==='loopin'?m:loopStart(m);if(!st)return;pr.add(st.uid);
+     loopEnds(st).forEach(f=>{pr.add(f.uid);loopBody(f,st).body.forEach(x=>lb.add(x));});});
+   world.querySelectorAll('.node[data-uid]').forEach(e=>{const u=+e.dataset.uid;e.classList.toggle('rpbody',lb.has(u));if(NT[(byId(u)||{}).type||'output'].loop)e.classList.toggle('tpeer',pr.has(u)&&!selSet.has(u));});}
   {const lk=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&m.link!=null)lk.add(m.link);});
    world.querySelectorAll('.node[data-uid]').forEach(e=>{const m=byId(+e.dataset.uid);e.classList.toggle('lksel',!!(m&&m.link!=null&&lk.has(m.link)));});lkLinks();}
   layoutGroupFrames();markViewing();if(typeof placeGradEdit==='function')placeGradEdit();}
@@ -2589,7 +2612,7 @@ function lkLinks(){wiresSvg.querySelectorAll('.lkl').forEach(p=>p.remove());cons
 let dragBoxActive=false;
 function markViewing(){world.querySelectorAll('.node').forEach(e=>{const v=+e.dataset.uid===previewUid;e.classList.toggle('viewing',v);});}
 /* La vista previa siempre muestra la Salida; doble clic en un nodo lo pinea (o lo saca) como capa */
-function togglePreview(uid){const n=byId(uid);if(!n||n.type==='output'||NT[n.type].tiny)return;togglePin(uid);}
+function togglePreview(uid){const n=byId(uid);if(!n||n.type==='output'||NT[n.type].tiny||NT[n.type].val)return;togglePin(uid);}
 function refreshErrors(){world.querySelectorAll('.node').forEach(e=>{const m=errs.get(+e.dataset.uid);const x=e.querySelector('.nerr');if(!x)return;x.hidden=!m;x.textContent=m?'Error: '+m.slice(0,140):'';});}
 function deleteNodes(list){list.forEach(u=>deleteNode(u,true));selSet.clear();sel=null;pushHistory();buildGraphDOM();scheduleRender();}
 function deleteNode(uid,batch){const n=byId(uid);if(!n||n.type==='output')return;
@@ -2855,6 +2878,9 @@ function paramCtl(p,n){
   else if(p.t==='n'){inp=el('input','numin');inp.type='number';inp.min=p.min;inp.max=p.max;inp.step=1;inp.value=n.params[p.k];
     inp.onchange=()=>{let v=Math.round(+inp.value);if(!isFinite(v))v=p.d;v=Math.min(p.max,Math.max(p.min,v));inp.value=v;n.params[p.k]=v;paramHook(n,p);scheduleRender();pushHistory();};
     inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')inp.blur();});w.classList.add('inl2');w.appendChild(inp);if(p.u)w.appendChild(el('span','unit',p.u));}
+  else if(p.t==='f'){inp=el('input','numin');inp.type='number';inp.step='any';inp.value=n.params[p.k];
+    inp.onchange=()=>{let v=+inp.value;if(!isFinite(v))v=p.d;v=Math.min(p.max,Math.max(p.min,v));inp.value=v;n.params[p.k]=v;paramHook(n,p);scheduleRender();pushHistory();};
+    inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')inp.blur();});w.classList.add('inl2');w.appendChild(inp);}
   else if(p.t==='x'&&p.k==='sysfont'){inp=el('input','txin');inp.type='text';inp.value=n.params[p.k];inp.placeholder=p.ph||'';inp.spellcheck=false;inp.setAttribute('list','sysFontList');
     inp.oninput=()=>{n.params[p.k]=inp.value;paramHook(n,p);scheduleRender();scheduleThumbs();};inp.onchange=pushHistory;inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')inp.blur();});
     const b=el('button','btn small','Ver instaladas');b.title='Lista las fuentes instaladas en tu computadora (el navegador pide permiso la primera vez)';
@@ -2886,6 +2912,9 @@ function paramCtl(p,n){
   else if(p.t==='s'){inp=el('select');p.opts.forEach((o,i)=>{const op=el('option',null,o);op.value=i;inp.appendChild(op);});inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   else{inp=el('input');inp.type='checkbox';inp.setAttribute('role','switch');inp.checked=!!+n.params[p.k];inp.onchange=()=>{n.params[p.k]=inp.checked?1:0;paramHook(n,p);if(NT[n.type].params.some(q=>q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   inp.id=id;inp.addEventListener('pointerdown',stop);
+  /* Punto para enchufar un valor de Funciones (Número, Vuelta, Operación) */
+  if(numParam(p)&&!p.hid&&n.type!=='eyedrop'&&n.type!=='palette'&&!NT[n.type].tp&&!NT[n.type].loop){w.classList.add('pc','pn');w.dataset.port='p:'+p.k;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='p:'+p.k;dot.dataset.dir='in';dot.title='Conectá acá un valor (Número, Vuelta u Operación)';w.prepend(dot);
+    if(isLinked(n.uid,p.k)){w.classList.add('lk');inp.disabled=true;inp.title='Viene de un valor conectado. Desconectá el cable para elegirlo a mano';}}
   return w;
 }
 
@@ -3002,13 +3031,13 @@ function drawWires(){drawMinimap();layoutGroupFrames();
   const temp=wiresSvg.querySelector('.temp');wiresSvg.innerHTML='';
   G.edges.forEach((e,i)=>{{const ga=closedGrp(e.from);if(ga&&ga===closedGrp(e.to))return;}const a=portPos(e.from,null,'out',e.slot),b=portPos(e.to,e.port,'in');if(!a||!b)return;
     const T=NT[byId(e.to).type];const isMask=(T.inputs.find(x=>x.k===e.port)||{}).mask;const isC=e.slot!=null;
-    const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=s.params['c'+e.slot];}
+    const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=isVal(s)?'#1bb4da':s.params['c'+e.slot];}
     const h=document.createElementNS('http://www.w3.org/2000/svg','path');h.setAttribute('d',d);h.setAttribute('class','whit');h.dataset.i=i;
     wiresSvg.append(p,h);});
   tpLinks();lkLinks();
   if(temp)wiresSvg.appendChild(temp);
   world.querySelectorAll('.pin').forEach(p=>{const u=+(p.dataset.uid||p.closest('.node').dataset.uid);p.classList.toggle('on',!!edgeInto(u,p.dataset.port));});
-  world.querySelectorAll('.swr').forEach(r=>{const u=+r.closest('.node').dataset.uid,s=byId(u);const d=r.querySelector('.dot');if(s&&d)d.style.background=s.params['c'+r.dataset.slot];});
+  world.querySelectorAll('.swr').forEach(r=>{const u=+r.closest('.node').dataset.uid,s=byId(u);const d=r.querySelector('.dot');if(s&&d&&!isVal(s))d.style.background=s.params['c'+r.dataset.slot];});
 }
 /* Con un Enviar o Recibir elegido, una línea punteada muestra a dónde viaja la señal */
 function tpLinks(){const nm=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&NT[m.type].tp&&tpName(m))nm.add(tpName(m));});if(!nm.size)return;
@@ -3040,7 +3069,7 @@ function removeTemp(){const t=wiresSvg.querySelector('.temp');if(t)t.remove();}
 
 /* Agregar nodos: desde la biblioteca se encadenan después del nodo seleccionado */
 function addFromLibrary(type,at){
-  const T=NT[type];let n;
+  const T=NT[type];let n;if(T.macro){wrapLoop();return null;}
   if(at){n=addNode(type,at.x,at.y);}
   else{
     let anchor=byId(sel);const out=outputNode();
@@ -3067,7 +3096,7 @@ function openQA(cx,cy,w,link){
   const inp=el('input');inp.placeholder=link&&link.after!=null&&byId(link.after)?(byId(link.after).type==='output'?'Agregar antes de la Salida…':'Agregar después de '+NT[byId(link.after).type].name+'…'):'Buscar nodo…';inp.setAttribute('aria-label','Buscar nodo');const ul=el('ul');qa.append(inp,ul);graphEl.appendChild(qa);
   let idx=0,list=[];
   const types=Object.keys(NT).filter(k=>!NT[k].noLib&&(!link||link.from==null||NT[k].inputs.length)&&(!link||link.to==null||!NT[k].noOut));
-  const pick=k=>{if(link&&link.after!=null){closeQA();if(NT[k].inputs.length){sel=link.after;selSet=new Set([sel]);addFromLibrary(k);return;}link=null;}const n=addNode(k,w.x,w.y);
+  const pick=k=>{if(NT[k].macro){closeQA();wrapLoop();return;}if(link&&link.after!=null){closeQA();if(NT[k].inputs.length){sel=link.after;selSet=new Set([sel]);addFromLibrary(k);return;}link=null;}const n=addNode(k,w.x,w.y);
     if(link&&link.from!=null&&NT[k].inputs.length)connect(link.from,n.uid,NT[k].inputs[0].k);
     if(link&&link.to!=null)connect(n.uid,link.to,link.port);
     sel=n.uid;closeQA();pushHistory();buildGraphDOM();if(touchesGraph(n))scheduleRender();};
@@ -3080,7 +3109,8 @@ function openQA(cx,cy,w,link){
   draw();setTimeout(()=>inp.focus(),0);
 }
 /* Cable soltado en el vacío desde una entrada de color: menú corto con lo que se le puede conectar */
-function openColorQA(cx,cy,w,to,port){const t=byId(to);if(!t)return;closeQA();const r=graphEl.getBoundingClientRect();const cur=/^#[0-9a-f]{6}$/i.test(t.params[port.slice(2)])?t.params[port.slice(2)].toLowerCase():'#808080';
+function openColorQA(cx,cy,w,to,port){const t=byId(to);if(!t)return;
+  {const tp=NT[t.type].params.find(q=>'p:'+q.k===port);if(numParam(tp))return openValQA(cx,cy,w,to,port,tp);}closeQA();const r=graphEl.getBoundingClientRect();const cur=/^#[0-9a-f]{6}$/i.test(t.params[port.slice(2)])?t.params[port.slice(2)].toLowerCase():'#808080';
   qa=el('div','qa qcol');qa.style.left=Math.min(cx-r.left,r.width-260)+'px';qa.style.top=Math.min(cy-r.top,r.height-200)+'px';const ul=el('ul');qa.appendChild(ul);graphEl.appendChild(qa);
   const make=(type,slot,params)=>{const n=addNode(type,w.x-200,w.y-20,params);if(type==='palette'){palFromBase(n.params);palApply(n.params);}connect(n.uid,to,port,slot);sel=n.uid;selSet=new Set([n.uid]);closeQA();pushHistory();buildGraphDOM();scheduleRender();return n;};
   const opts=[
@@ -3092,6 +3122,18 @@ function openColorQA(cx,cy,w,to,port){const t=byId(to);if(!t)return;closeQA();co
     for(let i=0;i<cnt&&opts.length<10;i++){const c=n.params['c'+i];if(c)opts.push({sw:c,name:c.toUpperCase(),sub:pinName(n.uid),go:()=>{if(connect(n.uid,to,port,i)){closeQA();pushHistory();buildGraphDOM();scheduleRender();}}});}});
   let idx=0;const draw=()=>{ul.innerHTML='';opts.forEach((o,i)=>{const li=el('li',i===idx?'on':'');const a=el('span','qn');
     if(o.type)a.appendChild(iconEl(o.type,'qi'));else{const sw=el('i','qsw');sw.style.background=o.sw;a.appendChild(sw);}a.appendChild(el('span',null,o.name));
+    li.append(a,el('small',null,o.sub));li.onpointerdown=e=>{e.stopPropagation();o.go();};ul.appendChild(li);});};
+  qa.tabIndex=-1;qa.onkeydown=e=>{if(e.key==='ArrowDown'){idx=Math.min(idx+1,opts.length-1);draw();e.preventDefault();}else if(e.key==='ArrowUp'){idx=Math.max(idx-1,0);draw();e.preventDefault();}
+    else if(e.key==='Enter'){opts[idx].go();}else if(e.key==='Escape')closeQA();e.stopPropagation();};
+  qa.addEventListener('pointerdown',e=>e.stopPropagation());draw();setTimeout(()=>qa&&qa.focus(),0);}
+/* Cable soltado en el vacío desde un parámetro numérico: valores de Funciones */
+function openValQA(cx,cy,w,to,port,tp){const t=byId(to);closeQA();const r=graphEl.getBoundingClientRect();const cur=+t.params[tp.k]||0;
+  qa=el('div','qa qcol');qa.style.left=Math.min(cx-r.left,r.width-260)+'px';qa.style.top=Math.min(cy-r.top,r.height-200)+'px';const ul=el('ul');qa.appendChild(ul);graphEl.appendChild(qa);
+  const make=(type,params)=>{const n=addNode(type,w.x-200,w.y-20,params);connect(n.uid,to,port,0);sel=n.uid;selSet=new Set([n.uid]);closeQA();pushHistory();buildGraphDOM();scheduleRender();return n;};
+  const opts=[{type:'num',name:'Número',sub:'con el valor actual',go:()=>make('num',{v:cur})},{type:'vuelta',name:'Vuelta',sub:'0, 1, 2… en cada vuelta',go:()=>make('vuelta')},
+    {type:'calc',name:'Operación',sub:'valor actual × B',go:()=>make('calc',{a:cur,op:2,b:1})}];
+  G.nodes.filter(n=>NT[n.type].val==='n').slice(0,6).forEach(n=>opts.push({type:n.type,name:NT[n.type].name,sub:'conectar el que ya está',go:()=>{if(connect(n.uid,to,port,0)){closeQA();pushHistory();buildGraphDOM();scheduleRender();}}}));
+  let idx=0;const draw=()=>{ul.innerHTML='';opts.forEach((o,i)=>{const li=el('li',i===idx?'on':'');const a=el('span','qn');a.appendChild(iconEl(o.type,'qi'));a.appendChild(el('span',null,o.name));
     li.append(a,el('small',null,o.sub));li.onpointerdown=e=>{e.stopPropagation();o.go();};ul.appendChild(li);});};
   qa.tabIndex=-1;qa.onkeydown=e=>{if(e.key==='ArrowDown'){idx=Math.min(idx+1,opts.length-1);draw();e.preventDefault();}else if(e.key==='ArrowUp'){idx=Math.max(idx-1,0);draw();e.preventDefault();}
     else if(e.key==='Enter'){opts[idx].go();}else if(e.key==='Escape')closeQA();e.stopPropagation();};
@@ -3246,8 +3288,6 @@ function insertSub(sub,dx,dy,imgs){const map=new Map(),gmap=new Map();
     if(m.grp!=null&&gmap.has(m.grp))c.grp=gmap.get(m.grp).id;const im=imgs&&imgs.get(m.uid);if(im)images.set(c.uid,im);map.set(m.uid,c.uid);});
   (sub.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(f==null||t==null)return;const T=NT[byId(t).type];
     if(e.slot==null&&!T.inputs.some(i=>i.k===e.port))return;G.edges.push(Object.assign({},e,{from:f,to:t}));});
-  /* Repetir pegado: sus variaciones apuntan a las copias */
-  map.forEach(c=>{const n=byId(c);if(n&&n.type==='repeat'&&Array.isArray(n.params.vary))n.params.vary=n.params.vary.map(v=>map.has(v.uid)?Object.assign({},v,{uid:map.get(v.uid)}):v);});
   gmap.forEach(c=>{c.ins=(c.ins||[]).filter(p=>map.has(p.uid)).map(p=>({uid:map.get(p.uid),port:p.port}));c.outs=(c.outs||[]).filter(u=>map.has(u)).map(u=>map.get(u));if(!G.groups)G.groups=[];G.groups.push(c);});
   /* Un Enviar pegado no puede repetir nombre: se renombra, y los Recibir pegados con él lo siguen. Los Recibir pegados solos siguen escuchando al Enviar original */
   const added=new Set(map.values());
@@ -3291,7 +3331,7 @@ const playersEl=$('#players');
 function isPinned(uid){return pins.some(p=>p.uid===uid);}
 function pinOp(p){return p.onion?.5:1;}
 function pinName(uid){const n=byId(uid);if(!n)return'';const T=NT[n.type];const same=G.nodes.filter(x=>x.type===n.type);return T.name+(same.length>1?' '+(same.indexOf(n)+1):'');}
-function togglePin(uid){const n=byId(uid);if(!n)return;const i=pins.findIndex(p=>p.uid===uid);
+function togglePin(uid){const n=byId(uid);if(!n||NT[n.type].val)return;const i=pins.findIndex(p=>p.uid===uid);
   if(i>=0){unpin(uid);return;}
   if(n.type==='output'){toast('La Salida siempre está de base: pineá otro nodo para superponerlo');return;}
   if(NT[n.type].tiny){toast('Los desvíos no se pueden pinear');return;}
@@ -3439,7 +3479,7 @@ new ResizeObserver(()=>scheduleRender()).observe(pv);
 let curCat='entrada';
 function fitemEl(k){const T=NT[k];const b=el('button','fitem');const tx=el('div');tx.append(el('b',null,T.name));b.title=T.name+(T.desc?' · '+T.desc:'');b.append(iconEl(k,'ico'),tx);
   b.draggable=true;b.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-nodo',k);e.dataTransfer.effectAllowed='copy';});
-  b.onclick=()=>{addFromLibrary(k);toast(`“${T.name}” agregado`);};return b;}
+  b.onclick=()=>{if(T.macro){addFromLibrary(k);return;}addFromLibrary(k);toast(`“${T.name}” agregado`);};return b;}
 /* Biblioteca en acordeón: abrir una categoría cierra las demás */
 function buildTabs(){const t=$('#tabs');t.innerHTML='';
   NGROUPS.forEach(([gn,cats])=>{t.appendChild(el('div','acc-g',gn));
@@ -3502,10 +3542,9 @@ function loadGraph(g,opts){g=migrateGraph(g);
   (g.nodes||[]).forEach(src=>{if(!NT[src.type])return;const n=addNode(src.type,src.x||0,src.y||0,src.params);n.collapsed=!!src.collapsed;if(src.bypass)n.bypass=true;if(src.grp!=null)n.grp=src.grp;if(src.link!=null)n.link=src.link;map.set(src.uid,n.uid);
     if(n.type==='image'&&keepImg)images.set(n.uid,keepImg);
     });
-  G.nodes.forEach(n=>{if(n.type==='repeat'&&Array.isArray(n.params.vary))n.params.vary=n.params.vary.filter(v=>v&&map.has(v.uid)).map(v=>Object.assign({},v,{uid:map.get(v.uid)}));});
   (g.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(!f||!t)return;const TT=NT[byId(t).type];
     if(TT.inputs.some(i=>i.k===e.port))G.edges.push({from:f,to:t,port:e.port});
-    else if(e.slot!=null&&(byId(f).type==='eyedrop'||byId(f).type==='palette')&&TT.params.some(p=>'p:'+p.k===e.port))G.edges.push(Object.assign({from:f,to:t,port:e.port,slot:+e.slot},e.prev?{prev:e.prev}:{}));});
+    else if(e.slot!=null&&(byId(f).type==='eyedrop'||byId(f).type==='palette'||isVal(byId(f)))&&TT.params.some(p=>'p:'+p.k===e.port))G.edges.push(Object.assign({from:f,to:t,port:e.port,slot:+e.slot},e.prev?{prev:e.prev}:{}));});
   G.frames=JSON.parse(JSON.stringify(g.frames||[]));
   G.groups=(Array.isArray(g.groups)?g.groups:[]).filter(x=>x&&x.id!=null).map(x=>({id:x.id,name:String(x.name||'Grupo'),x:+x.x||0,y:+x.y||0,open:!!x.open,
     ins:(x.ins||[]).filter(p=>map.has(p.uid)).map(p=>({uid:map.get(p.uid),port:p.port})),outs:(x.outs||[]).filter(u=>map.has(u)).map(u=>map.get(u))}));
@@ -3692,7 +3731,7 @@ function opaque(px){for(let i=3;i<px.length;i+=4)px[i]=255;return px;}
 const slugName=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'capa';
 // Nodos de la ruta que llega a uid, de abajo (fuentes) hacia arriba, sin desvíos; hasta max.
 function routeNodes(uid,max){const seen=new Set(),out=[];const walk=u=>{if(seen.has(u))return;seen.add(u);const n=byId(u);if(!n)return;
-  for(const e of srcEdges(u,NT[n.type]))if(e)walk(e.from);if(!NT[n.type].tiny&&!NT[n.type].tp&&n.type!=='output')out.push(u);};walk(uid);return out.slice(-max);}
+  for(const e of srcEdges(u,NT[n.type]))if(e)walk(e.from);if(!NT[n.type].tiny&&!NT[n.type].tp&&!NT[n.type].loop&&!NT[n.type].val&&n.type!=='output')out.push(u);};walk(uid);return out.slice(-max);}
 function compositeOver(layers,W,H){const o=new Uint8ClampedArray(W*H*4);for(const L of layers){const p=L.px;for(let i=0;i<o.length;i+=4){const a=p[i+3]/255;if(!a)continue;const b=o[i+3]/255,A=a+b*(1-a);
   for(let c=0;c<3;c++)o[i+c]=Math.round((p[i+c]*a+o[i+c]*b*(1-a))/A);o[i+3]=Math.round(A*255);}}return o;}
 // Un archivo de imagen en el formato de la Salida (PSD de una capa incluido).
@@ -3787,7 +3826,7 @@ async function receiveRecipe(inc){if(!window.EzLab)return;inc=inc||await EzLab.r
   catch(e){busy(false);toast('No se pudo abrir lo que llegó: '+(e&&e.message||e));}}
 $('#psdAllBtn').onclick=()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para exportar');return;}
   const keep={node:expState.node,fmt:expState.fmt,layers:expState.layers};expState.node=o.uid;expState.fmt='psd';
-  expState.layers=G.nodes.filter(m=>m.type!=='output'&&!NT[m.type].tiny&&!NT[m.type].tp).map(m=>String(m.uid));
+  expState.layers=G.nodes.filter(m=>m.type!=='output'&&!NT[m.type].tiny&&!NT[m.type].tp&&!NT[m.type].loop&&!NT[m.type].val).map(m=>String(m.uid));
   Promise.resolve($('#exGo').onclick()).finally(()=>{expState.node=keep.node;expState.fmt=keep.fmt;expState.layers=keep.layers;});};
 
 /* Controles varios */
