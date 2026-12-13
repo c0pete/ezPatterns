@@ -2534,7 +2534,8 @@ function makeLoopNode(n){const T=NT[n.type],isIn=T.loop==='in';const start=isIn?
     if(!ok)pop.appendChild(el('div','docinfo tpwarn','Poné un Fin de bucle después de los nodos que querés repetir'));}
   else{const c=paramCtl(T.params[0],n);const sl=c.querySelector('select');if(sl){const f=sl.onchange;sl.onchange=()=>{f&&f();buildGraphDOM();};}
     c.title='Sin juntar, sale solo la última vuelta. Juntando, cada vuelta queda dibujada sobre las anteriores (Diferencia alterna blanco y negro: anillos)';pop.appendChild(c);
-    pop.appendChild(el('div','docinfo'+(ok?'':' tpwarn'),ok?`Repite ${N} veces lo que está entre el Inicio y este Fin. Las veces se cambian en el Inicio.`:'Falta un Inicio de bucle antes en la cadena'));}
+    pop.appendChild(el('div','docinfo'+(ok?'':' tpwarn'),ok?`Repite ${N} veces lo que está entre el Inicio y este Fin. Las veces se cambian en el Inicio.`:'Falta un Inicio de bucle antes en la cadena'));
+    if(ok&&loopBody(n,start).body.some(u=>{const m=byId(u);return m&&m.type==='edges';}))pop.appendChild(el('div','docinfo tpwarn','Detectar bordes adentro del bucle vuelve a detectar los bordes de la vuelta anterior (líneas dobles y el borde del lienzo). Ponelo después del Fin y juntá las vueltas con Diferencia.'));}
   d.appendChild(pop);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
     if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
@@ -3527,7 +3528,18 @@ const BUILTIN_G=[
  {n:'Consola de bolsillo',g:chainGraph([['pixel',{px:5,pal:1,dither:.6}],['lcd',{size:5,gap:.15,bright:1.15}]])},
  {n:'Punto cruz',g:chainGraph([['crossstitch']])},
  {n:'Cianotipia',g:chainGraph([['cyanotype'],['grain',{amt:.12}]])},
- {n:'Glitch digital',g:chainGraph([['glitch'],['chroma',{mode:1,amt:5}],['noise',{amt:.08}]])}
+ {n:'Glitch digital',g:chainGraph([['glitch'],['chroma',{mode:1,amt:5}],['noise',{amt:.08}]])},
+ /* Bucles: Detectar bordes va DESPUÉS del Fin (adentro detectaría el borde del lienzo achicado y duplicaría las líneas) */
+ {n:'Bucle: bordes internos',g:{nodes:[
+   {uid:1,type:'sh_prim',x:0,y:60,params:{}},{uid:2,type:'loopin',x:260,y:68,params:{n:6}},{uid:3,type:'transform',x:380,y:60,params:{scale:.83,sy:.83}},
+   {uid:4,type:'loopout',x:640,y:68,params:{acc:6}},{uid:5,type:'edges',x:760,y:60,params:{}},{uid:6,type:'output',x:1020,y:60,params:{}}],
+  edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'},{from:3,to:4,port:'in'},{from:4,to:5,port:'in'},{from:5,to:6,port:'in'}]}},
+ {n:'Bucle: marcos que giran',g:{nodes:[
+   {uid:1,type:'sh_poly',x:0,y:60,params:{}},{uid:2,type:'loopin',x:260,y:68,params:{n:10}},{uid:3,type:'border',x:380,y:60,params:{place:0,w:14,c1:'#f18700'}},
+   {uid:4,type:'transform',x:640,y:60,params:{scale:.84,sy:.84,rot:8}},{uid:5,type:'loopout',x:900,y:68,params:{}},{uid:6,type:'output',x:1020,y:60,params:{}},
+   {uid:7,type:'vuelta',x:380,y:700,params:{mode:2}},{uid:8,type:'cmix',x:380,y:800,params:{c1:'#f18700',c2:'#1bb4da'}}],
+  edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'},{from:3,to:4,port:'in'},{from:4,to:5,port:'in'},{from:5,to:6,port:'in'},
+   {from:7,to:8,port:'p:t',slot:0},{from:8,to:3,port:'p:c1',slot:0}]}}
 ];
 /* Grafos viejos: Mezclar con escala/posición pasa a un Transformar antes del frente */
 function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type==='transform'&&n.params&&n.params.sy==null){n.params.sy=n.params.scale==null?1:n.params.scale;n.params.lock=1;}});let next=Math.max(0,...g.nodes.map(n=>n.uid))+1;g.edges=g.edges||[];
