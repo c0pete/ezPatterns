@@ -120,6 +120,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 .shapes{position:absolute;top:10px;left:10px;display:flex;gap:4px;border-radius:9px;padding:3px;z-index:2;flex-wrap:wrap}
 .shapes button{font:inherit;font-size:12px;border:0;background:none;color:var(--fg);padding:5px 10px 5px 8px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.shapes button svg{flex:none;opacity:.85}
 .shapes button[aria-pressed="true"]{background:var(--sel);color:var(--accent-fg)}
+.shapes .sep{width:1px;align-self:stretch;margin:4px 3px;background:var(--line)}
+.capbtn{font:inherit;font-size:12px;font-weight:600;color:var(--accent-fg);background:var(--accent);border:0;border-radius:7px;padding:5px 10px;cursor:pointer}.capbtn:disabled{opacity:.6;cursor:progress}
 /* Barra de escena pegada abajo, de lado a lado: arriba recta, abajo con las esquinas del escenario */
 .viewbar{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;border-radius:0 0 11px 11px;padding:8px 12px;font-size:12px;background:var(--panel);border:0;border-top:1px solid var(--line)}
 .vb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
@@ -221,6 +223,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
       <button type="button" data-shape="cube" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>Cubo</button>
       <button type="button" data-shape="plane" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 15.5 9.5 8h11.5L14.5 15.5z"/></svg>Plano</button>
       <button type="button" data-shape="flat" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>Mapa 2×2</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" data-shape="muro" aria-pressed="false" title="Escena: muro al sol"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v13H3zM3 10.5h18M3 15h18M9 6v4.5M15 6v4.5M6 10.5V15M12 10.5V15M18 10.5V15M9 15v4M15 15v4"/></svg>Muro</button>
+      <button type="button" data-shape="piso" aria-pressed="false" title="Escena: piso mojado con charcos"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 18 7 9h10l5 9z"/><ellipse cx="12" cy="14" rx="3.6" ry="1.5"/></svg>Piso mojado</button>
+      <button type="button" data-shape="mesa" aria-pressed="false" title="Escena: objeto sobre una mesa"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h18M5 14v6M19 14v6"/><path d="M10 14c-1.6-1.2-2-2.8-1.2-4.4.6-1.2 1.4-1.6 1.4-3.1h3.6c0 1.5.8 1.9 1.4 3.1.8 1.6.4 3.2-1.2 4.4"/></svg>Mesa</button>
     </div>
     <button class="solotag" id="soloTag" type="button" hidden></button>
     <canvas id="gl" title="Arrastrá para girar · rueda para zoom"></canvas>
@@ -249,11 +255,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
     </div>
 
     <div class="viewbar glass" id="viewbar">
-      <label class="vb">Cámara <select id="camera" aria-label="Cámara"></select></label>
-      <label class="vb">Luz <select id="light" aria-label="Tipo de luz"></select></label>
-      <label class="vb">Cielo <select id="envSel" aria-label="Cielo: fondo y reflejos"></select></label>
-      <label class="check vb"><input type="checkbox" id="fogOn"> Niebla</label>
-      <label class="check vb"><input type="checkbox" id="floor" checked> Suelo</label>
+      <label class="vb st">Cámara <select id="camera" aria-label="Cámara"></select></label>
+      <label class="vb st">Luz <select id="light" aria-label="Tipo de luz"></select></label>
+      <label class="vb st">Cielo <select id="envSel" aria-label="Cielo: fondo y reflejos"></select></label>
+      <label class="check vb st"><input type="checkbox" id="fogOn"> Niebla</label>
+      <label class="check vb st"><input type="checkbox" id="floor" checked> Suelo</label>
+      <label class="vb rd" hidden>Hora <input type="range" id="hour" min="0" max="100" step="1" value="25" aria-label="Hora del día: posición del sol"><output id="hourO">10:00</output></label>
+      <label class="check vb rd" hidden title="Oclusión ambiental en pantalla: sombras de contacto en rincones y apoyos"><input type="checkbox" id="aoOn" checked> Oclusión</label>
+      <button type="button" class="vb rd capbtn" id="capture" hidden title="Guardar una imagen 3840×2160 (PNG) de la escena"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Captura 4K</button>
       <label class="vb scale">Escala <input type="range" id="tscale" min="1" max="8" step="1" value="1" aria-label="Repeticiones de la textura en el modelo"><output id="tscaleO">1×</output></label>
       <label class="vb">Textura <select id="prevSize" aria-label="Resolución de la textura en la vista previa"><option value="256">256 px</option><option value="512" selected>512 px</option><option value="1024">1024 px</option><option value="2048">2048 px</option></select></label>
       <span class="busy" id="busy"></span>
@@ -265,6 +274,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within
 </div>
 
 <script src="/lib/three-0.147.0.min.js"></script>
+<script src="/lib/three-0.147.0-render.min.js"></script>
+<script src="render.js?v=20261214"></script>
 <script src="/lib/ezlab.js?v=20261206d"></script>
 <script src="/lib/ezcloud.js?v=20261213"></script>
 <script>
@@ -833,6 +844,7 @@ $("ezGo").onclick=()=>{const t=$("ezCode").value.trim()||"{}",b=EzLab.ezBlock(t)
   const g=CHAIN&&CHAIN.filterlab&&CHAIN.ezpatterns&&b&&b.code===CHAIN.ezpatterns.code?CHAIN.filterlab.graph:null;runEz(t,false,null,g);};
 
 /* ================= 3D ================= */
+const SCENES_R={muro:1,piso:1,mesa:1}; // escenas de render.js (botones de la barra de formas)
 let three=null;const VIEWSHIFT={x:0,y:0};
 const LIGHTS={estudio:"Estudio",sol:"Sol de día",rasante:"Rasante (relieve)",atardecer:"Atardecer",neon:"Neón",linterna:"Linterna",cenital:"Cenital"};
 const CAMERAS={persp:"Perspectiva",iso:"Isométrica",fish:"Ojo de pez",tele:"Retrato (tele)"};
@@ -903,10 +915,19 @@ function initThree(){
   gr.addColorStop(0,"#fff");gr.addColorStop(.3,"#fff");gr.addColorStop(1,"rgba(255,255,255,0)");fg.fillStyle=gr;fg.fillRect(0,0,256,256);
   const floorMat=new T.MeshStandardMaterial({color:0x9aa0a5,roughness:.85,metalness:0,alphaMap:new T.CanvasTexture(fc),transparent:true,depthWrite:false});
   const floor=new T.Mesh(new T.CircleGeometry(7,96).rotateX(-Math.PI/2),floorMat);floor.receiveShadow=true;scene.add(floor);
+  // Escenas de render (render.js): se arman recién la primera vez que se elige una
+  let R=null;const inR=()=>!!(R&&R.on);
+  function ensureR(){if(!R&&window.MateriaRender){try{R=window.MateriaRender({renderer,pm,mat,cam:persp});}catch(e){console.error(e);R=null;}}return R;}
   let shape="sphere",camMode="persp",lightId="estudio",envId="off",bgOn=false,fogOn=false,yaw=.6,pitch=.25,dist=4.4,drag=null,idle=0,scaleK=1,floorOn=true;
-  function applyRepeat(){const [u,v]=reps[shape];Object.values(tex).forEach(t=>t.repeat.set(u*scaleK,v*scaleK));if(soloTex)soloTex.repeat.set(u*scaleK,v*scaleK);}
-  function setShape(s){shape=s;mesh.geometry=geos[s];if(camMode!=="iso")pitch=s==="plane"?.85:.25;floor.position.y=bottom[s];floor.visible=floorOn&&s!=="plane";applyRepeat();applyMat();}
-  function applyMat(){const d=P.height.disp*(shape==="sphere"?.09:shape==="plane"?.18:0);mat.displacementScale=d;mat.displacementBias=-d/2;mat.needsUpdate=true;}
+  function applyRepeat(){const [u,v]=inR()?[1,1]:reps[shape];Object.values(tex).forEach(t=>t.repeat.set(u*scaleK,v*scaleK));if(soloTex)soloTex.repeat.set(u*scaleK,v*scaleK);}
+  function setShape(s){
+    if(SCENES_R[s]){if(!ensureR()){$("busy").textContent="Este navegador no pudo armar la escena";return;}
+      const S=R.set(s);if(!R.on)return;mesh.visible=false;cam=persp;persp.fov=38;persp.updateProjectionMatrix();
+      yaw=S.yaw;pitch=S.pitch;dist=S.dist;applyRepeat();applyMat();R.sync(tex,scaleK);size();modeUI();return;}
+    if(inR()){R.on=false;mesh.visible=true;setCamera(camMode);applyScene();dist=4.4;}modeUI();
+    shape=s;mesh.geometry=geos[s];if(camMode!=="iso")pitch=s==="plane"?.85:.25;floor.position.y=bottom[s];floor.visible=floorOn&&s!=="plane";applyRepeat();applyMat();}
+  function applyMat(){const d=P.height.disp*(inR()?.035:shape==="sphere"?.09:shape==="plane"?.18:0);mat.displacementScale=d;mat.displacementBias=-d/2;mat.needsUpdate=true;if(inR())R.setDisp(d);}
+  function modeUI(){const r=inR();$("viewbar").querySelectorAll(".st").forEach(x=>x.hidden=r);$("viewbar").querySelectorAll(".rd").forEach(x=>x.hidden=!r);}
   function pano(id){if(!panoTex[id]){const t=new T.CanvasTexture(panorama(id));t.mapping=T.EquirectangularReflectionMapping;t.encoding=T.sRGBEncoding;panoTex[id]=t;panoEnv[id]=pm.fromEquirectangular(t).texture;}return id;}
   function stageColor(){const v=getComputedStyle(document.documentElement).getPropertyValue("--stage-b").trim()||"#aab2b8";return new T.Color(v);}
   function applyScene(){
@@ -934,15 +955,19 @@ function initThree(){
     const rc=document.querySelector(".rcol").getBoundingClientRect(),vb=$("viewbar").getBoundingClientRect();
     const side=matchMedia("(max-width:820px)").matches?0:rc.width+10,dx=Math.round(side/2),dy=Math.round(vb.height/2);VIEWSHIFT.x=dx;VIEWSHIFT.y=dy;
     for(const c of [persp,ortho]){if(dx||dy)c.setViewOffset(W,H,dx,dy,W,H);else c.clearViewOffset();}
-    persp.aspect=aspect;persp.updateProjectionMatrix();if(view==="flat")drawFlat();}
+    persp.aspect=aspect;persp.updateProjectionMatrix();if(view==="flat")drawFlat();
+    if(R)R.size(W,H,renderer.getPixelRatio());}
   {const ro=new ResizeObserver(size);ro.observe(stage);ro.observe($("viewbar"));}size();
   canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};canvas.setPointerCapture(e.pointerId);});
-  canvas.addEventListener("pointermove",e=>{if(!drag)return;yaw=drag.yaw-(e.clientX-drag.x)*.008;pitch=clamp(drag.pitch+(e.clientY-drag.y)*.008,floor.visible?-.05:-1.45,1.45);idle=0;});
+  canvas.addEventListener("pointermove",e=>{if(!drag)return;yaw=drag.yaw-(e.clientX-drag.x)*.008;const L=inR()&&R.scenes[R.id].lim;pitch=clamp(drag.pitch+(e.clientY-drag.y)*.008,L?L[0]:floor.visible?-.05:-1.45,L?L[1]:1.45);idle=0;});
   canvas.addEventListener("pointerup",()=>drag=null);canvas.addEventListener("pointercancel",()=>drag=null);
-  canvas.addEventListener("wheel",e=>{e.preventDefault();dist=clamp(dist*(1+e.deltaY*.001),1.8,10);if(fogOn)applyScene();},{passive:false});
+  canvas.addEventListener("wheel",e=>{e.preventDefault();const L=inR()&&R.scenes[R.id].lim;dist=clamp(dist*(1+e.deltaY*.001),L?L[2]:1.8,L?L[3]:10);if(fogOn&&!L)applyScene();},{passive:false});
   const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let lt=performance.now();
   (function loop(t){const dt=(t-lt)/1000;lt=t;idle+=dt;
-    if(view!=="flat"){if(!drag&&!reduce&&idle>1.5&&shape!=="plane"&&camMode!=="iso")yaw+=dt*.25;
+    if(view!=="flat"&&inR()){const S=R.scenes[R.id],t=S.target,d=dist;
+      cam.position.set(t[0]+Math.sin(yaw)*Math.cos(pitch)*d,t[1]+Math.sin(pitch)*d,t[2]+Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(t[0],t[1],t[2]);
+      const k=cam.position.toArray().map(v=>v.toFixed(4)).join();if(R.dirty||k!==R.lastCam){R.lastCam=k;cam.updateMatrixWorld();R.render();}}
+    else if(view!=="flat"){if(!drag&&!reduce&&idle>1.5&&shape!=="plane"&&camMode!=="iso")yaw+=dt*.25;
       // distancia efectiva según el lente, para que el objeto ocupe más o menos lo mismo
       const k=camMode==="tele"?2.55:camMode==="fish"?.42:1,d=dist*k;
       cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(0,0,0);
@@ -956,14 +981,21 @@ function initThree(){
   $("envSel").onchange=e=>{envId=e.target.value;bgOn=envId!=="off";applyScene();};
   $("fogOn").onchange=e=>{fogOn=e.target.checked;applyScene();};
   $("floor").onchange=e=>{floorOn=e.target.checked;floor.visible=floorOn&&shape!=="plane";if(floor.visible)pitch=Math.max(pitch,-.05);};
-  $("tscale").oninput=e=>{scaleK=Math.round(+e.target.value);$("tscaleO").textContent=scaleK+"×";applyRepeat();};
+  $("tscale").oninput=e=>{scaleK=Math.round(+e.target.value);$("tscaleO").textContent=scaleK+"×";applyRepeat();if(R)R.sync(tex,scaleK);};
+  const hourTxt=v=>{const m=Math.round((7+v/100*12)*60/15)*15;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");};
+  $("hour").oninput=e=>{$("hourO").textContent=hourTxt(+e.target.value);if(R)R.setHour(+e.target.value/100);};
+  $("aoOn").onchange=e=>{if(R){R.setAO(e.target.checked);R.dirty=true;}};
+  $("capture").onclick=async()=>{if(!inR())return;const b=$("capture");b.disabled=true;status("Renderizando la captura a 3840×2160…");await new Promise(r=>setTimeout(r,40));
+    try{const blob=await R.capture(3840,2160,size),fn=matName()+"_"+R.id+"_4k.png";await save(fn,blob);status("Listo: "+fn);}
+    catch(e){size();status(e&&e.code==="declined"?"Descarga cancelada.":"No se pudo hacer la captura: "+(e&&e.message||e));}
+    b.disabled=false;};
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>applyScene());
   three={setShape,setLight,setCamera,
-    setSolo(id){mesh.material=id?soloMat:mat;setSoloTex();},
+    setSolo(id){mesh.material=id?soloMat:mat;setSoloTex();if(R)R.setSolo(id?soloMat:null);},
     update(){GROUPS.forEach(g=>{const t=tex[g.id],c=$("m_"+g.id);
       if(c.width!==t.userData.w||c.height!==t.userData.h){t.dispose();const n=mk(g.id);n.repeat.copy(t.repeat);tex[g.id]=n;mat[slot[g.id]]=n;}
       tex[g.id].needsUpdate=true;});
-      if(solo)setSoloTex();applyMat();}};
+      if(solo)setSoloTex();applyMat();if(R)R.sync(tex,scaleK);}};
   setLight("estudio");setShape("sphere");
 }
 function drawFlat(){
@@ -1047,7 +1079,7 @@ async function buildZip(opts={}){
 /* ================= .glb y .usdz: el modelo de la vista con el material adentro ================= */
 // Geometría de la forma que se ve (Mapa 2×2 sale como plano), con el mismo tileo de la vista previa.
 function exportGeo(){
-  const shape=view==="flat"?"plane":view,T=THREE;
+  const shape=view==="flat"?"plane":["sphere","cube","plane"].includes(view)?view:"sphere",T=THREE;
   const g=shape==="cube"?new T.BoxGeometry(1.45,1.45,1.45):shape==="plane"?new T.PlaneGeometry(2.6,2.6).rotateX(-Math.PI/2):new T.SphereGeometry(1.05,96,48);
   const rep={sphere:[2,1],cube:[1,1],plane:[2,2]}[shape],k=Math.max(1,Math.round(+$("tscale").value||1));
   const pos=new Float32Array(g.attributes.position.array),nrm=new Float32Array(g.attributes.normal.array),uv=new Float32Array(g.attributes.uv.array);
