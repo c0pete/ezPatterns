@@ -147,7 +147,7 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 
 .flist[class*=" k-"] .fitem b,.fitem[class*=" k-"] b{color:var(--cc)}
 /* Familias del menú: herramientas #dab11b, generar #bdda1b, estilos #77da1b (los íconos de nodo usan el mismo color) */
-.k-entrada{--cc:#dab11b}.k-salida{--cc:#dab11b}.k-color{--cc:#dab11b}.k-composicion{--cc:#dab11b}.k-desenfoque{--cc:#dab11b}.k-distorsion{--cc:#dab11b}.k-general{--cc:#dab11b}.k-basicos{--cc:#dab11b}.k-formas{--cc:#bdda1b}.k-patrones{--cc:#bdda1b}.k-texturas{--cc:#bdda1b}.k-generar{--cc:#bdda1b}.k-impreso{--cc:#77da1b}.k-pantalla{--cc:#77da1b}.k-textil{--cc:#77da1b}.k-analogico{--cc:#77da1b}.k-artistico{--cc:#77da1b}.k-funciones{--cc:#1bb4da}.c-entrada{color:#dab11b}.c-salida{color:#dab11b}.c-color{color:#dab11b}.c-composicion{color:#dab11b}.c-desenfoque{color:#dab11b}.c-distorsion{color:#dab11b}.c-general{color:#dab11b}.c-basicos{color:#dab11b}.c-formas{color:#bdda1b}.c-patrones{color:#bdda1b}.c-texturas{color:#bdda1b}.c-generar{color:#bdda1b}.c-impreso{color:#77da1b}.c-pantalla{color:#77da1b}.c-textil{color:#77da1b}.c-analogico{color:#77da1b}.c-artistico{color:#77da1b}.c-funciones{color:#1bb4da}
+.k-entrada{--cc:#dab11b}.k-salida{--cc:#dab11b}.k-color{--cc:#dab11b}.k-composicion{--cc:#dab11b}.k-desenfoque{--cc:#dab11b}.k-distorsion{--cc:#dab11b}.k-general{--cc:#dab11b}.k-basicos{--cc:#dab11b}.k-formas{--cc:#bdda1b}.k-patrones{--cc:#bdda1b}.k-texturas{--cc:#bdda1b}.k-generar{--cc:#bdda1b}.k-impreso{--cc:#77da1b}.k-pantalla{--cc:#77da1b}.k-textil{--cc:#77da1b}.k-analogico{--cc:#77da1b}.k-artistico{--cc:#77da1b}.k-bucles{--cc:#1bb4da}.k-valores{--cc:#1bb4da}.c-entrada{color:#dab11b}.c-salida{color:#dab11b}.c-color{color:#dab11b}.c-composicion{color:#dab11b}.c-desenfoque{color:#dab11b}.c-distorsion{color:#dab11b}.c-general{color:#dab11b}.c-basicos{color:#dab11b}.c-formas{color:#bdda1b}.c-patrones{color:#bdda1b}.c-texturas{color:#bdda1b}.c-generar{color:#bdda1b}.c-impreso{color:#77da1b}.c-pantalla{color:#77da1b}.c-textil{color:#77da1b}.c-analogico{color:#77da1b}.c-artistico{color:#77da1b}.c-bucles{color:#1bb4da}.c-valores{color:#1bb4da}
 .lib-brand{display:flex;align-items:center;gap:10px;padding:10px 2px 20px;margin:0 0 12px;border-bottom:1px solid var(--line)}
 .lib-brand h1{font:600 19px/1 var(--f-display);letter-spacing:-.01em;margin:0}.lib-brand small{font:400 11px/1 var(--f-mono);color:var(--muted);letter-spacing:.04em}.lib-brand svg{flex:none}.lib-brand .logo{display:block;height:21px;width:auto}.lib-brand .mini-ic{display:none}.lib-brand .ezc-user{margin-left:auto}.app.libmini .lib-brand .ezc-user{display:none}.app.libmini .lib-brand .mini-ic{display:block}
 .libstrip{grid-area:strip;border:0;border-right:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}
@@ -274,7 +274,7 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .tppop{display:none;position:absolute;left:0;top:36px;width:210px;padding:8px 10px;background:var(--node);border:1px solid var(--line);border-radius:8px;box-shadow:var(--hs);cursor:default}
 .node.tpnode.sel .tppop{display:block}
 .tppop .prm,.tppop .prm.full{margin:0;display:block!important;padding:0;width:100%}.tppop .prm>label{display:block;padding:0 0 5px 8px}.tppop .txin,.tppop select{width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box}.tppop .tpinfo{padding-top:8px}
-.lpnode .tpi{color:#1bb4da}.lpnode .tpn{font:600 11px var(--f-mono)}.node.lpnode.sel{z-index:30}
+.lpnode .tpi{color:#1bb4da}.lpnode .lpeye{width:18px;height:18px;margin:0 -4px 0 1px;color:var(--muted)}.lpnode .lpeye svg{width:12px;height:12px}.lpnode.off .tpb{opacity:.55;border-style:dashed}.lpnode.off .lpeye{color:var(--fg);opacity:1}.lpnode .tpn{font:600 11px var(--f-mono)}.node.lpnode.sel{z-index:30}
 .node.rpbody,.node.rpbody.sel{outline:2px dashed #1bb4da;outline-offset:3px}
 .prm.pn>.dot{opacity:0;transition:opacity .12s}.node:hover .prm.pn>.dot,.app.dragcol .prm.pn>.dot,.prm.pn.lk>.dot{opacity:1}.prm.pn.lk>.dot{background:#1bb4da;border-color:#1bb4da}
 .prm.pn.lk input[type=range]{opacity:.45}.prm.pn.lk label::after{content:" · enlazado";color:var(--muted);font-size:11px}
@@ -1592,19 +1592,17 @@ const NT={
  _cmp:{name:'Antes/después',cat:'composicion',desc:'',inputs:[{k:'a',l:'A'},{k:'b',l:'B'}],params:[R('split','División',0,1,.5,.01)],noLib:true,
   glsl:`vec4 node(vec2 uv){return vec4(uv.x<p_split?texture(u_t0,uv).rgb:texture(u_t1,uv).rgb,1.);}`},
  /* Funciones: bucles y valores */
- loopin:{name:'Inicio de bucle',cat:'funciones',desc:'Todo lo que conectes entre este Inicio y un Fin de bucle se repite las veces elegidas: lo que sale del Fin vuelve a entrar acá en la vuelta siguiente. Con un nodo Vuelta podés hacer que un parámetro cambie en cada vuelta',
+ loopin:{name:'Inicio de bucle',cat:'bucles',desc:'Todo lo que conectes entre este Inicio y un Fin de bucle se repite las veces elegidas: lo que sale del Fin vuelve a entrar acá en la vuelta siguiente. Con una Progresión podés hacer que un parámetro cambie en cada vuelta',
   inputs:[{k:'in',l:'Entrada'}],params:[N('n','Veces',10,1,REP_MAX),S('src','Cada vuelta parte de',['La vuelta anterior (se acumula)','La entrada original'],0)],loop:'in',custom:'out'},
- loopout:{name:'Fin de bucle',cat:'funciones',desc:'Cierra el bucle que empieza en un Inicio de bucle: devuelve lo que llega acá al Inicio hasta completar las vueltas, y después lo deja pasar',
+ loopout:{name:'Fin de bucle',cat:'bucles',desc:'Cierra el bucle que empieza en un Inicio de bucle: devuelve lo que llega acá al Inicio hasta completar las vueltas, y después lo deja pasar',
   inputs:[{k:'in',l:'Entrada'}],params:[S('acc','Juntar vueltas',['No: queda la última vuelta','Normal (cada una encima)','Aclarar','Oscurecer','Multiplicar','Pantalla','Diferencia (alterna)','Sumar'],0)],loop:'out',custom:'out'},
- bucle:{name:'Bucle (Inicio + Fin)',cat:'funciones',desc:'Pone un Inicio y un Fin de bucle alrededor de los nodos elegidos (o un par vacío si no hay nada elegido)',inputs:[{k:'in',l:'Entrada'}],params:[],macro:true},
- vuelta:{name:'Vuelta',cat:'funciones',desc:'Da el número de la vuelta del bucle (0 en la primera). Conectalo al punto de un parámetro, directo o pasando por Operación. Progreso va de 0 a 1 a lo largo de las vueltas; Alterna da 0, 1, 0, 1…',
-  inputs:[],noOut:true,val:'n',params:[S('mode','Da',['Número de vuelta (0, 1, 2…)','Progreso (0 a 1)','Alterna (0, 1, 0, 1…)'],0)]},
- prog:{name:'Progresión',cat:'funciones',desc:'Da un valor que va de "Primera vuelta" a "Última vuelta" a lo largo del bucle, con la curva elegida: constante, lineal (pasos iguales), exponencial (cada paso multiplica), suave o ida y vuelta. Con el Inicio en "La entrada original", conectala a la escala para repetir un patrón con pasos parejos',
-  inputs:[],noOut:true,val:'n',params:[S('curve','Tipo',['Constante','Lineal','Exponencial','Suave','Ida y vuelta'],1),F('a','Primera vuelta',1),F('b','Última vuelta',.2)]},
- num:{name:'Número',cat:'funciones',desc:'Un valor fijo para conectar a parámetros o a una Operación',inputs:[],noOut:true,val:'n',params:[F('v','Valor',1)]},
- calc:{name:'Operación',cat:'funciones',desc:'Calcula con dos números: sumar, restar, multiplicar, dividir, potencia, mínimo, máximo o resto. A y B se pueden conectar a otros valores (por ejemplo una Vuelta)',
+ bucle:{name:'Bucle (Inicio + Fin)',cat:'bucles',desc:'Pone un Inicio y un Fin de bucle alrededor de los nodos elegidos (o un par vacío si no hay nada elegido)',inputs:[{k:'in',l:'Entrada'}],params:[],macro:true},
+ prog:{name:'Progresión',cat:'valores',desc:'Da un valor que va de "Primera vuelta" a "Última vuelta" a lo largo del bucle, con la curva elegida: constante, lineal (pasos iguales), exponencial (cada paso multiplica), suave, ida y vuelta o alterna (una vuelta un valor, otra el otro). Con el Inicio en "La entrada original", conectala a la escala para repetir un patrón con pasos parejos',
+  inputs:[],noOut:true,val:'n',params:[S('curve','Tipo',['Constante','Lineal','Exponencial','Suave','Ida y vuelta','Alterna'],1),F('a','Primera vuelta',1),F('b','Última vuelta',.2)]},
+ num:{name:'Número',cat:'valores',desc:'Un valor fijo para conectar a parámetros o a una Operación',inputs:[],noOut:true,val:'n',params:[F('v','Valor',1)]},
+ calc:{name:'Operación',cat:'valores',desc:'Calcula con dos números: sumar, restar, multiplicar, dividir, potencia, mínimo, máximo o resto. A y B se pueden conectar a otros valores (por ejemplo una Progresión)',
   inputs:[],noOut:true,val:'n',params:[F('a','A',1),S('op','Operación',['Sumar  A + B','Restar  A − B','Multiplicar  A × B','Dividir  A ÷ B','Potencia  A ^ B','Mínimo','Máximo','Resto  A mód B'],2),F('b','B',1)]},
- cmix:{name:'Mezclar colores',cat:'funciones',desc:'Da un color entre A y B según Mezcla (0 = A, 1 = B). Con una Vuelta en Alterna conectada a Mezcla, los colores se alternan en cada vuelta; con Progreso, van pasando de uno a otro',
+ cmix:{name:'Mezclar colores',cat:'valores',desc:'Da un color entre A y B según Mezcla (0 = A, 1 = B). Con una Progresión conectada a Mezcla: en Alterna (0 y 1) los colores se alternan en cada vuelta; en Lineal (0 a 1) van pasando de uno a otro',
   inputs:[],noOut:true,val:'c',params:[C('c1','Color A','#f18700'),C('c2','Color B','#ffffff'),R('t','Mezcla',0,1,0,.01)]},
  output:{name:'Salida',cat:'basicos',desc:'Lo que se ve y se exporta',inputs:[{k:'in',l:'Entrada'}],params:[],noOut:true,noLib:true,
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`}
@@ -1619,7 +1617,7 @@ NT.bokeh.inputs[1].l='Profundidad';
 const NGROUPS=[['Herramientas',[['entrada','Entrada'],['color','Ajustes'],['composicion','Composición'],['desenfoque','Efectos'],['distorsion','Transformar']]],
  ['Generar',[['formas','Formas básicas'],['patrones','Patrones'],['texturas','Texturas']]],
  ['Estilos',[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['artistico','Artístico']]],
- ['Funciones',[['funciones','Bucles y valores']]]];
+ ['Funciones',[['bucles','Bucles'],['valores','Valores y operaciones']]]];
 const RECAT={tunnel:'distorsion',lensdistort:'distorsion',duotone:'color',crossproc:'color',grain:'desenfoque',eyedrop:'entrada',opacity:'color',dropshadow:'desenfoque',outerglow:'desenfoque',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',tpsend:'composicion',tprecv:'composicion',
  blend:'composicion',expand:'desenfoque',lumamask:'composicion',channel:'composicion',merge:'composicion',edges:'desenfoque',transform:'distorsion',
  invert:'color',gray:'color',levels:'color',oil:'artistico',hsl:'color',posterize:'color',threshold:'color',chmixer:'color',selective:'color',recolor:'color',adjust:'color',curves:'color',gradmap:'color'};
@@ -1856,24 +1854,23 @@ function nodeDom(uid){return domUp(uid,new Set())||domDown(uid,new Set())||baseS
 function docSize(){const on=outputNode();return on?nodeDom(on.uid):baseSize();}
 
 /* ============================================================
-   Funciones: valores (Número, Vuelta, Operación, Mezclar colores) y bucles (Inicio / Fin)
+   Funciones: valores (Número, Progresión, Operación, Mezclar colores) y bucles (Inicio / Fin)
    Los valores no son imágenes: se conectan al punto de un parámetro (igual que los colores del Cuentagotas)
-   y se calculan al momento de dibujar, así una Vuelta da 0, 1, 2… dentro de un bucle.
+   y se calculan al momento de dibujar, así una Progresión cambia en cada vuelta de un bucle.
    ============================================================ */
 let inRepeat=false,loopIter=0,loopN=1;
 const isVal=n=>!!(n&&NT[n.type]&&NT[n.type].val);
 const numParam=p=>p&&(p.t==='r'||p.t==='n'||p.t==='f');
 function clampP(p,x){if(p.t==='c')return typeof x==='string'?x:'#000000';x=+x;if(!isFinite(x))x=+p.d||0;if(p.t==='n')x=Math.round(x);return Math.min(+p.max,Math.max(+p.min,x));}
 function lerpHex(a,b,t){const A=hex(a),B=hex(b);return '#'+A.map((x,i)=>Math.round(Math.min(1,Math.max(0,x+(B[i]-x)*t))*255).toString(16).padStart(2,'0')).join('');}
-function valEdges(uid){return G.edges.filter(e=>e.to===uid&&typeof e.port==='string'&&e.port.startsWith('p:')&&isVal(byId(e.from)));}
+function valEdges(uid){return G.edges.filter(e=>{if(e.to!==uid||typeof e.port!=='string'||!e.port.startsWith('p:'))return false;const f=byId(e.from);return isVal(f)&&!f.bypass;});}
 /* Parámetros de un nodo con lo que le llega por cable de valor */
 function valParams(n,depth){const P=Object.assign({},n.params);const T=NT[n.type];if(depth>40)return P;
   valEdges(n.uid).forEach(e=>{const k=e.port.slice(2),p=T.params.find(q=>q.k===k);if(p)P[k]=clampP(p,valOf(e.from,depth+1));});return P;}
 function valOf(uid,depth=0){const n=byId(uid);if(!n)return 0;const P=valParams(n,depth);
   switch(n.type){
    case 'num':return +P.v||0;
-   case 'prog':{const a=+P.a||0,b=+P.b||0,t=loopN>1?loopIter/(loopN-1):0;switch(+P.curve){case 0:return a;case 2:return a&&b&&a*b>0?a*Math.pow(b/a,t):a+(b-a)*t;case 3:return a+(b-a)*t*t*(3-2*t);case 4:return a+(b-a)*(1-Math.abs(2*t-1));}return a+(b-a)*t;}
-   case 'vuelta':{const m=+P.mode;return m===1?(loopN>1?loopIter/(loopN-1):0):m===2?loopIter%2:loopIter;}
+   case 'prog':{const a=+P.a||0,b=+P.b||0,t=loopN>1?loopIter/(loopN-1):0;switch(+P.curve){case 0:return a;case 2:return a&&b&&a*b>0?a*Math.pow(b/a,t):a+(b-a)*t;case 3:return a+(b-a)*t*t*(3-2*t);case 4:return a+(b-a)*(1-Math.abs(2*t-1));case 5:return loopIter%2?b:a;}return a+(b-a)*t;}
    case 'calc':{const a=+P.a,b=+P.b;switch(+P.op){case 0:return a+b;case 1:return a-b;case 2:return a*b;case 3:return b?a/b:0;case 4:{const r=Math.pow(a,b);return isFinite(r)?r:0;}case 5:return Math.min(a,b);case 6:return Math.max(a,b);case 7:return b?a-b*Math.floor(a/b):0;}return 0;}
    case 'cmix':return lerpHex(P.c1,P.c2,Math.min(1,Math.max(0,+P.t)));}
   return 0;}
@@ -2529,13 +2526,13 @@ function makeLoopNode(n){const T=NT[n.type],isIn=T.loop==='in';const start=isIn?
   const p=el('div','pin'+(edgeInto(n.uid,'in')?' on':''));p.dataset.port='in';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='in';dot.dataset.dir='in';p.appendChild(dot);pill.appendChild(p);
   const ic=el('span','tpi');ic.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS[n.type]+'</svg>';
   pill.append(ic,el('span','tpn',isIn?'×'+N:'Fin'+(ok?' ×'+N:'')+(!isIn&&+n.params.acc?' +':'')));
+  {const eye=el('button','ib eyeb lpeye');eye.innerHTML=n.bypass?ICON.eyeoff:ICON.eye;eye.title=n.bypass?(isIn?'Bucle apagado: pasa una sola vez. Clic para encender':'Fin apagado: deja pasar sin repetir. Clic para encender'):(isIn?'Apagar el bucle (pasa una sola vez)':'Apagar el Fin (deja pasar sin repetir)');eye.setAttribute('aria-label',eye.title);eye.setAttribute('aria-pressed',!!n.bypass);
+   eye.addEventListener('pointerdown',e=>e.stopPropagation());eye.onclick=e=>{e.stopPropagation();n.bypass=!n.bypass;pushHistory();buildGraphDOM();scheduleRender();};pill.appendChild(eye);}
   const po=el('div','pout');const od=el('span','dot');od.dataset.uid=n.uid;od.dataset.dir='out';po.appendChild(od);pill.appendChild(po);
-  pill.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});d.appendChild(pill);
+  pill.addEventListener('pointerdown',e=>{if(e.target.closest('.dot,button'))return;startNodeDrag(e,n,d);});d.appendChild(pill);
   const pop=el('div','tppop');pop.addEventListener('pointerdown',e=>e.stopPropagation());
   if(isIn){const c=paramCtl(T.params[0],n);const i=c.querySelector('input');if(i){const f=i.onchange;i.onchange=()=>{f&&f();buildGraphDOM();};}c.title='Cuántas veces se repite lo que está entre el Inicio y el Fin (hasta '+REP_MAX+')';pop.appendChild(c);
     {const c2=paramCtl(T.params[1],n);c2.title='La vuelta anterior: cada vuelta trabaja sobre el resultado de la anterior (un Transformar 0,8 achica cada vez más). La entrada original: cada vuelta empieza de nuevo y cambia con Vuelta o Progresión (pasos parejos)';pop.appendChild(c2);}
-    const r=el('div','tpinfo');const b=el('button','btn small','+ Vuelta');b.title='Agrega un nodo Vuelta (0, 1, 2…) para conectarlo a un parámetro y que cambie en cada vuelta';
-    b.onclick=e=>{e.stopPropagation();const v=addNode('vuelta',n.x,n.y+60);sel=v.uid;selSet=new Set([v.uid]);pushHistory();buildGraphDOM();};r.appendChild(b);pop.appendChild(r);
     if(!ok)pop.appendChild(el('div','docinfo tpwarn','Poné un Fin de bucle después de los nodos que querés repetir'));}
   else{const c=paramCtl(T.params[0],n);const sl=c.querySelector('select');if(sl){const f=sl.onchange;sl.onchange=()=>{f&&f();buildGraphDOM();};}
     c.title='Sin juntar, sale solo la última vuelta. Juntando, cada vuelta queda dibujada sobre las anteriores (Diferencia alterna blanco y negro: anillos)';pop.appendChild(c);
@@ -2575,7 +2572,7 @@ function makeNode(n){
     lb.onpointerenter=()=>hl(true);lb.onpointerleave=()=>hl(false);lb.onclick=e=>{e.stopPropagation();hl(false);unlinkNodes([n]);};h.appendChild(lb);}
   if(n.type!=='output'&&!T.val){const pb=el('button','ib pinb');const on=isPinned(n.uid);pb.innerHTML=ICON.pin;pb.title=on?'Sacar de las capas de la vista previa (P)':'Pinear como capa en la vista previa (P)';pb.setAttribute('aria-label',pb.title);pb.setAttribute('aria-pressed',on);
     pb.onclick=e=>{e.stopPropagation();togglePin(n.uid);};h.appendChild(pb);}
-  if(n.type!=='output'&&!T.val){const eye=el('button','ib eyeb');const setEye=()=>{eye.innerHTML=n.bypass?ICON.eyeoff:ICON.eye;eye.title=n.bypass?'Efecto apagado: la entrada pasa sin cambios. Clic para encender':'Apagar este efecto sin cortar la cadena';eye.setAttribute('aria-label',eye.title);eye.setAttribute('aria-pressed',!!n.bypass);};setEye();
+  if(n.type!=='output'){const eye=el('button','ib eyeb');const setEye=()=>{eye.innerHTML=n.bypass?ICON.eyeoff:ICON.eye;eye.title=n.bypass?'Efecto apagado: la entrada pasa sin cambios. Clic para encender':'Apagar este efecto sin cortar la cadena';eye.setAttribute('aria-label',eye.title);eye.setAttribute('aria-pressed',!!n.bypass);};setEye();
     eye.onclick=e=>{e.stopPropagation();n.bypass=!n.bypass;d.classList.toggle('off',!!n.bypass);setEye();pushHistory();scheduleRender();};h.appendChild(eye);}
   if(n.type!=='output'){const x=el('button','ib');x.innerHTML=ICON.del;x.title='Borrar nodo';x.setAttribute('aria-label','Borrar nodo');x.onclick=e=>{e.stopPropagation();deleteNode(n.uid);};h.appendChild(x);}
   h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;startNodeDrag(e,n,d);});
@@ -2927,7 +2924,7 @@ function paramCtl(p,n){
   else{inp=el('input');inp.type='checkbox';inp.setAttribute('role','switch');inp.checked=!!+n.params[p.k];inp.onchange=()=>{n.params[p.k]=inp.checked?1:0;paramHook(n,p);if(NT[n.type].params.some(q=>q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   inp.id=id;inp.addEventListener('pointerdown',stop);
   /* Punto para enchufar un valor de Funciones (Número, Vuelta, Operación) */
-  if(numParam(p)&&!p.hid&&n.type!=='eyedrop'&&n.type!=='palette'&&!NT[n.type].tp&&!NT[n.type].loop){w.classList.add('pc','pn');w.dataset.port='p:'+p.k;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='p:'+p.k;dot.dataset.dir='in';dot.title='Conectá acá un valor (Número, Vuelta u Operación)';w.prepend(dot);
+  if(numParam(p)&&!p.hid&&n.type!=='eyedrop'&&n.type!=='palette'&&!NT[n.type].tp&&!NT[n.type].loop){w.classList.add('pc','pn');w.dataset.port='p:'+p.k;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='p:'+p.k;dot.dataset.dir='in';dot.title='Conectá acá un valor (Número, Progresión u Operación)';w.prepend(dot);
     if(isLinked(n.uid,p.k)){w.classList.add('lk');inp.disabled=true;inp.title='Viene de un valor conectado. Desconectá el cable para elegirlo a mano';}}
   return w;
 }
@@ -3144,7 +3141,7 @@ function openColorQA(cx,cy,w,to,port){const t=byId(to);if(!t)return;
 function openValQA(cx,cy,w,to,port,tp){const t=byId(to);closeQA();const r=graphEl.getBoundingClientRect();const cur=+t.params[tp.k]||0;
   qa=el('div','qa qcol');qa.style.left=Math.min(cx-r.left,r.width-260)+'px';qa.style.top=Math.min(cy-r.top,r.height-200)+'px';const ul=el('ul');qa.appendChild(ul);graphEl.appendChild(qa);
   const make=(type,params)=>{const n=addNode(type,w.x-200,w.y-20,params);connect(n.uid,to,port,0);sel=n.uid;selSet=new Set([n.uid]);closeQA();pushHistory();buildGraphDOM();scheduleRender();return n;};
-  const opts=[{type:'num',name:'Número',sub:'con el valor actual',go:()=>make('num',{v:cur})},{type:'prog',name:'Progresión',sub:'del valor actual a otro, con curva',go:()=>make('prog',{a:cur,b:+(cur*.2).toFixed(3),curve:1})},{type:'vuelta',name:'Vuelta',sub:'0, 1, 2… en cada vuelta',go:()=>make('vuelta')},
+  const opts=[{type:'num',name:'Número',sub:'con el valor actual',go:()=>make('num',{v:cur})},{type:'prog',name:'Progresión',sub:'del valor actual a otro, con curva',go:()=>make('prog',{a:cur,b:+(cur*.2).toFixed(3),curve:1})},
     {type:'calc',name:'Operación',sub:'valor actual × B',go:()=>make('calc',{a:cur,op:2,b:1})}];
   G.nodes.filter(n=>NT[n.type].val==='n').slice(0,6).forEach(n=>opts.push({type:n.type,name:NT[n.type].name,sub:'conectar el que ya está',go:()=>{if(connect(n.uid,to,port,0)){closeQA();pushHistory();buildGraphDOM();scheduleRender();}}}));
   let idx=0;const draw=()=>{ul.innerHTML='';opts.forEach((o,i)=>{const li=el('li',i===idx?'on':'');const a=el('span','qn');a.appendChild(iconEl(o.type,'qi'));a.appendChild(el('span',null,o.name));
@@ -3548,7 +3545,7 @@ const BUILTIN_G=[
  {n:'Bucle: marcos que giran',g:{nodes:[
    {uid:1,type:'sh_poly',x:0,y:60,params:{}},{uid:2,type:'loopin',x:260,y:68,params:{n:10}},{uid:3,type:'border',x:380,y:60,params:{place:0,w:14,c1:'#f18700'}},
    {uid:4,type:'transform',x:640,y:60,params:{scale:.84,sy:.84,rot:8}},{uid:5,type:'loopout',x:900,y:68,params:{}},{uid:6,type:'output',x:1020,y:60,params:{}},
-   {uid:7,type:'vuelta',x:380,y:700,params:{mode:2}},{uid:8,type:'cmix',x:380,y:800,params:{c1:'#f18700',c2:'#1bb4da'}}],
+   {uid:7,type:'prog',x:380,y:640,params:{curve:5,a:0,b:1}},{uid:8,type:'cmix',x:380,y:800,params:{c1:'#f18700',c2:'#1bb4da'}}],
   edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'},{from:3,to:4,port:'in'},{from:4,to:5,port:'in'},{from:5,to:6,port:'in'},
    {from:7,to:8,port:'p:t',slot:0},{from:8,to:3,port:'p:c1',slot:0}]}}
 ];
