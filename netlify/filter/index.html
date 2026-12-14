@@ -45,7 +45,8 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .xsplit{position:relative;display:flex}#ppane>.pbar .fgroup.fr{gap:8px}#copyBtn.xcopy{width:36px!important;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--accent);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.35)}#copyBtn.xcopy svg{width:16px;height:16px}#copyBtn.xcopy:hover{border-color:var(--accent)}#ppane>.pbar.fbar .fgroup.fr{background:none;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 #xmenuBtn{width:auto!important;height:36px;border-radius:10px!important;box-shadow:0 6px 20px rgba(0,0,0,.35);display:inline-flex;align-items:center;gap:6px;padding:0 12px;font:600 13px var(--f-display);background:var(--accent);color:var(--accent-ink)!important;border-radius:8px}#xmenuBtn:hover{filter:brightness(1.08)}#xmenuBtn{background:var(--accent)!important;color:var(--accent-ink)!important;width:36px!important;padding:0!important;justify-content:center}#xmenuBtn svg{width:17px!important;height:17px!important}/* Exportar: solo el ícono */#ppane>.pbar .ezsends .ezsb>svg:first-child{display:none}#ppane>.pbar .ezsends{gap:6px}/* panel angosto: sin el ícono de la app *//* color del logo de filterLab (lo de Enviar a queda en amarillo) */#xmenuBtn svg{width:15px;height:15px}
 .pzbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:3px;padding:4px 6px;max-width:calc(100% - 20px);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:default}
-.btn.tomat{width:100%;margin-top:2px;justify-content:center;border-color:var(--suite);color:var(--suite);background:transparent}.btn.tomat:hover{background:color-mix(in srgb,var(--suite) 14%,transparent)}.btn.tomat img{display:block}
+.btn.tomat{width:100%;margin-top:2px;justify-content:center;border-color:var(--suite);color:var(--suite);background:transparent}.btn.tomat:hover{background:color-mix(in srgb,var(--suite) 14%,transparent)}.btn.tomat{flex-direction:column;gap:3px;padding:6px 10px 7px}.btn.tomat .tm-l{font:500 9px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.85;line-height:1}.btn.tomat img{display:block;height:11px;width:auto}
+.pvinfo{position:absolute;left:14px;top:54px;z-index:5;font:500 11px var(--f-mono);color:var(--muted);letter-spacing:.02em;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}.center.float .pvinfo{top:50px}
 .pbrbar{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;pointer-events:none;max-width:calc(100% - 20px)}.pbrbar[hidden]{display:none}
 .pbrrow{pointer-events:auto;display:flex;align-items:center;gap:2px;padding:4px;background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:default}.pbrrow[hidden]{display:none}
 .pbrrow button{font:600 12px var(--f-mono);min-width:30px;height:26px;padding:0 7px;border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
@@ -2285,6 +2286,9 @@ function visiblePixels(W,H){const t=previewTarget();if(t==null)return null;const
   const out=new Uint8ClampedArray(W*H*4);const row=W*4;for(let y=0;y<H;y++)out.set(buf.subarray((H-1-y)*row,(H-y)*row),y*row);return out;}
 let raf=0;function scheduleRender(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;linkSync();renderPreview();});}
 let lastMs=0;
+/* Debajo de "Salida": formato y tamaño de lo que se exporta, a modo de info */
+function syncPvInfo(){let e=$('#pvInfo');if(!e){e=el('div','pvinfo');e.id='pvInfo';pv.append(e);}const o=outputNode();if(!o){e.textContent='';return;}
+  const S=exportSize(state.exportScale,o.uid),f=pbrNode()?'ZIP PBR':(OUT_FMT[+o.params.fmt]||'PNG');const t=`${f} ${S.W}×${S.H} px`;if(e.textContent!==t)e.textContent=t;}
 function renderPreview(){
   if(!gl||!copyProg)return;const t=previewTarget();const doc=pvDoc();
   const r=pv.getBoundingClientRect();if(r.width<4||r.height<4)return;
@@ -2304,7 +2308,7 @@ function renderPreview(){
   const n=t&&byId(t);
   $('#info').textContent=`${doc.w}×${doc.h} px · ${Math.round(z*100)}% · ${lastMs.toFixed(0)} ms`;{const px=$('#pxs');if(px){const S=exportSize(state.exportScale,exportTarget().uid);px.textContent=`${S.W}×${S.H} px`;}}
   $('#viewingTag').hidden=true;if(window.pinsReady){const k=viewKey();if(k!==lastViewKey){lastViewKey=k;buildPinBar();}}
-  refreshErrors();refreshLinkedVals();scheduleThumbs();if(window.syncPbrBar)window.syncPbrBar();
+  refreshErrors();refreshLinkedVals();scheduleThumbs();if(window.syncPbrBar)window.syncPbrBar();syncPvInfo();
 }
 let pwAcc=0;
 pv.addEventListener('wheel',e=>{e.preventDefault();const r=pv.getBoundingClientRect();const doc=pvDoc();
@@ -2762,7 +2766,7 @@ function makeNode(n){
   T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params,n))return;body.appendChild(paramCtl(p,n));});
   if(T.gstops)body.appendChild(gradStopsCtl(n));
   if(T.custom==='pbr'){const b=el('button','btn small tomat');b.type='button';b.title='Abre Materia con todos los mapas conectados, para verlo con su render y exportarlo';
-    b.innerHTML='<img src="/lib/logos/favicon-materia.svg" alt="" width="14" height="14">Enviar a Materia';b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();sendPbrToMateria(n);};body.appendChild(b);}
+    b.setAttribute('aria-label','Enviar a Materia');b.innerHTML='<span class="tm-l">Enviar a</span><img src="/lib/logos/materia.svg" alt="Materia" height="11">';b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();sendPbrToMateria(n);};body.appendChild(b);}
   if(VK){const r=el('div','swr vout');r.dataset.slot=0;const lb=el('span','vlab',VK==='c'?'Color':'Valor');const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';dot.dataset.slot=0;dot.title='Arrastrá hasta el punto de un parámetro';r.append(lb,dot);body.appendChild(r);}
   if(body.childNodes.length)d.appendChild(body);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
@@ -4143,7 +4147,8 @@ var SENDM=window.EzLab&&EzLab.sendButtons?EzLab.sendButtons({items:[
 function syncSend(){if(!SENDM)return;const ez=!!(CHAIN&&CHAIN.ezpatterns&&CHAIN.ezpatterns.code);
   SENDM.set('ezpatterns',{disabled:!ez,title:ez?'Volver a editar el diseño original en ezPatterns':'Solo si la imagen vino de ezPatterns'});
   SENDM.set('materia',{title:RETURN?'Volver a Materia: actualiza '+(RETURN.label||'el mapa')+' con esta salida':'Convertir la salida en material PBR'});}
-if(SENDM){$('#xsplit').before(SENDM.el);syncSend();}
+/* Fernando: sin los botones Enviar a ezPatterns / Materia arriba de la vista previa. Enviar a Materia queda en el menú de Exportar y en el nodo Material PBR */
+if(SENDM){SENDM=null;$('#sendMateriaBtn').hidden=false;}
 /* Cuenta y Mis proyectos (lib/ezcloud.js): botón de usuario primero en el grupo de arriba a la derecha.
    Se guarda el grafo (y de dónde vino la imagen). Las imágenes de los nodos Imagen van como inputs ("img:<n>", en el orden
    de los nodos Imagen del grafo): quedan en este navegador y, si el usuario lo activó, en su Google Drive. */
