@@ -1721,7 +1721,7 @@ vec4 node(vec2 uv){ivec2 q=ivec2(gl_FragCoord.xy);vec4 A=texelFetch(u_t0,q,0);in
  pbr:{name:'Material PBR',cat:'tresd',desc:'Junta los mapas de un material: Color, Normal, Altura, Rugosidad, Metálico y Oclusión (todos opcionales). Conectado a la Salida, Exportar baja un .zip con un PNG por mapa (Altura en 16 bits) y Enviar a Materia los manda todos juntos; lo que falte lo genera Materia. En la vista previa, B/N/R/H/M/AO muestran cada mapa y 3D lo prueba en un cubo, una esfera o un plano',
   inputs:[{k:'color',l:'Color'},{k:'normal',l:'Normal'},{k:'height',l:'Altura'},{k:'rough',l:'Rugosidad'},{k:'metal',l:'Metálico'},{k:'ao',l:'Oclusión'}],custom:'pbr',
   noThumb:true,params:[Object.assign(S('view','Ver en la vista previa',['Color','Normal','Altura','Rugosidad','Metálico','Oclusión'],0),{hid:true})]},
- output:{name:'Salida',cat:'basicos',desc:'Lo que se ve y se exporta',inputs:[{k:'in',l:'Entrada'}],params:[],noOut:true,noLib:true,
+ output:{name:'Salida',cat:'basicos',desc:'Lo que se ve y se exporta',inputs:[{k:'in',l:'Entrada'}],params:[],noOut:true,noLib:true,noThumb:true,
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`}
 };
 /* La Salida elige el formato: Exportar guarda directo eso. Los lotes toman cada nodo de la ruta que llega a la Salida. */
