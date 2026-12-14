@@ -12,8 +12,8 @@
 /* Layout: biblioteca a la izquierda · mapa de nodos y vista previa en un panel dividido y redimensionable. Tema oscuro neutro a propósito, para no teñir la lectura del color. */
 :root{--hs:0 6px 0 rgba(7,7,5,.45);
   --bg:#151513;--panel:#1c1b19;--panel-2:#24231f;--line:#34322c;--fg:#ece8de;--muted:#9b968a;
-  --accent:#bdda1b;--accent-ink:#1a2306;--ezc-app:#bdda1b;--sel:#bdda1b;--suite:#e0991c;--outc:#dfe3e8;--gap:#0b0b0a;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
-  --stage:#0f0f0e;--graph:#121211;--grid:#1d1c1a;--gmin:#1b1a18;--gmaj:#272520;--node:#22211e;--node-h:#2b2a26;--wire:#8f8a7e;
+  --accent:#bdda1b;--accent-ink:#1a2306;--ezc-app:#bdda1b;--sel:#bdda1b;--suite:#e0991c;--outc:#b9b2a8;--gap:#0b0b0a;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
+  --stage:#0f0f0e;--graph:#121211;--grid:#1d1c1a;--gmin:#1b1a18;--gmaj:#272520;--node:#22211e;--node-h:#2b2a26;--wire:#6f675f;
   --f-display:"Familjen Grotesk","IBM Plex Sans",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
@@ -186,14 +186,12 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .fempty{color:var(--muted);font-size:13px;padding:8px}
 .node[class*=" k-"] .nh{background:color-mix(in srgb,var(--cc) 14%,var(--node-h))}
 .node[class*=" k-"] .nh b{color:color-mix(in srgb,var(--cc) 60%,var(--fg))}
-/* La Salida se distingue del resto: ficha entera en plata (--outc), texto oscuro, sin miniatura */
-.node.isout{--cc:var(--outc);background:var(--outc);border-color:transparent;color:#161513}
-.node.isout .nh{background:rgba(0,0,0,.10)}
-.node.isout .nh b,.node.isout .nh .nico,.node.isout .nh .ib{color:#161513}
-.node.isout .nb,.node.isout .ports,.node.isout .prm,.node.isout label,.node.isout .docinfo{color:#161513}
-.node.isout .plab,.node.isout .ptx,.node.isout .plab svg{color:rgba(22,21,19,.7)}
-.node.isout select{background:rgba(0,0,0,.14);color:#161513;border-color:rgba(0,0,0,.25)}
+/* La Salida se distingue del resto: oscura, encabezado más oscuro que el cuerpo y borde grueso del color de los cables (boceto de Fernando) */
+.node.isout{--cc:var(--outc);border:2px solid var(--wire);border-radius:10px}
+.node.isout .nh{background:#1a1917;border-radius:8px 8px 0 0}
+.node.isout .nh b{color:var(--fg)}
 .node.isout .nb{padding-top:12px}
+.node.isout.sel{border-radius:10px}
 .c-out{color:var(--outc)}
 .divider{height:1px;background:var(--line);margin:16px 0 12px}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
@@ -381,7 +379,7 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .swr .ib{width:28px;height:26px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}.swr .ib:hover{border-color:var(--accent)}.swr input[type=color]{height:26px!important}.swadd{border-radius:6px}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:none;border-radius:4px}input[type=color]::-moz-color-swatch{border:none;border-radius:4px}.swadd{justify-self:start}
 .pin.on .dot{background:var(--wire)}
-.pin.mask .dot{border-radius:3px}.pin.gray .dot{border-color:#8d8d8d}.pin.gray.on .dot{background:#8d8d8d}
+.pin.mask .dot{border-radius:3px}.pin.gray .dot{border-color:var(--wire)}.pin.gray.on .dot{background:var(--wire)}
 .pin.rgb .dot{border-color:transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,conic-gradient(#ff5a5a,#ffd23f,#4bd16a,#3fb8ff,#a46bff,#ff5a5a) border-box}.pin.rgb.on .dot{background:linear-gradient(var(--wire),var(--wire)) padding-box,conic-gradient(#ff5a5a,#ffd23f,#4bd16a,#3fb8ff,#a46bff,#ff5a5a) border-box}
 /* Colores: rombo sólido (no se confunde con fondos ni cables punteados) */
 .prm.pc>.dot,.swr>.dot{border-radius:2px;transform:rotate(45deg)}.prm.pc>.dot{width:8px;height:8px;left:-14.5px;border:2px solid #cfcabe;background:var(--panel);opacity:1}
