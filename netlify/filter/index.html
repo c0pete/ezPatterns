@@ -1311,6 +1311,33 @@ const SHP_GLSL=`vec2 shpP(vec2 uv){return (uv-.5)*u_res/u_scale;}
  float shpStar(vec2 p,float r,float ri,float n){float an=PI/n;float bn=mod(atan(p.y,p.x)+an,2.*an)-an;vec2 q=length(p)*vec2(cos(bn),abs(sin(bn)));
   vec2 a=vec2(r,0.),b=ri*vec2(cos(an),sin(an));vec2 e=b-a,w=q-a;float h=clamp(dot(w,e)/dot(e,e),0.,1.);float d=length(w-e*h);return (e.x*w.y-e.y*w.x)>0.?-d:d;}
  vec4 shpOut(float d){float w=max(fwidth(d),1e-4)*.75;return vec4(vec3(1.-ss(-w,w,d)),1.);}`;
+/* Operación: [nombre, cuántos operandos usa, cuenta en GLSL (vec3 a,b,c), cuenta en JS]. El índice se guarda en las recetas: lo nuevo va siempre al final */
+const CALC_OPS=[
+ ['Sumar  A + B',2,'a+b',(a,b)=>a+b],['Restar  A − B',2,'a-b',(a,b)=>a-b],['Multiplicar  A × B',2,'a*b',(a,b)=>a*b],['Dividir  A ÷ B',2,'sdiv(a,b)',(a,b)=>b?a/b:0],
+ ['Potencia  A ^ B',2,'vec3(spow(a.x,b.x),spow(a.y,b.y),spow(a.z,b.z))',(a,b)=>Math.pow(a,b)],['Mínimo',2,'min(a,b)',Math.min],['Máximo',2,'max(a,b)',Math.max],
+ ['Resto  A mód B',2,'vec3(smod(a.x,b.x),smod(a.y,b.y),smod(a.z,b.z))',(a,b)=>b?a-b*Math.floor(a/b):0],
+ ['Raíz  √A',1,'sqrt(max(a,0.))',a=>Math.sqrt(Math.max(a,0))],['Valor absoluto  |A|',1,'abs(a)',Math.abs],['Diferencia  |A − B|',2,'abs(a-b)',(a,b)=>Math.abs(a-b)],
+ ['Limitar A entre B y C',3,'clamp(a,min(b,c),max(b,c))',(a,b,c)=>Math.min(Math.max(b,c),Math.max(Math.min(b,c),a))],
+ ['Reasignar  (B pasa a 0 y C a 1)',3,'sdiv(a-b,c-b)',(a,b,c)=>c!==b?(a-b)/(c-b):0],['Invertir  1 − A',1,'1.-a',a=>1-a],
+ ['Umbral  (1 si A ≥ B)',2,'step(b,a)',(a,b)=>a>=b?1:0],['Corte suave  (de B a C)',3,'sss(clamp(sdiv(a-b,c-b),0.,1.))',(a,b,c)=>{const t=Math.min(1,Math.max(0,c!==b?(a-b)/(c-b):0));return t*t*(3-2*t);}],
+ ['Cuantizar A en B niveles',2,'floor(a*(max(floor(b+.5),2.)-1.)+.5)/(max(floor(b+.5),2.)-1.)',(a,b)=>{const n=Math.max(Math.round(b),2)-1;return Math.floor(a*n+.5)/n;}],
+ ['Redondear hacia abajo  ⌊A⌋',1,'floor(a)',Math.floor],['Parte decimal  (A − ⌊A⌋)',1,'fract(a)',a=>a-Math.floor(a)],
+ ['Mezclar  A → B según C',3,'mix(a,b,c)',(a,b,c)=>a+(b-a)*c],
+ ['Seno  sen(A × 2π)',1,'sin(a*6.2831853)',a=>Math.sin(a*2*Math.PI)],['Coseno  cos(A × 2π)',1,'cos(a*6.2831853)',a=>Math.cos(a*2*Math.PI)],
+ ['Ángulo  atan2(A, B), en vueltas',2,'vec3(sat2(a.x,b.x),sat2(a.y,b.y),sat2(a.z,b.z))',(a,b)=>{const t=Math.atan2(a,b)/(2*Math.PI);return t-Math.floor(t);}],
+ ['π × A',1,'a*3.14159265',a=>a*Math.PI],
+ ['Mayor que  (1 si A > B)',2,'vec3(greaterThan(a,b))',(a,b)=>a>b?1:0],['Menor que  (1 si A < B)',2,'vec3(lessThan(a,b))',(a,b)=>a<b?1:0],
+ ['Igual  (1 si A = B, con tolerancia C)',3,'vec3(lessThanEqual(abs(a-b),abs(c)+1e-5))',(a,b,c)=>Math.abs(a-b)<=Math.abs(c)+1e-5?1:0],
+ ['Y  (A y B)',2,'step(.5,a)*step(.5,b)',(a,b)=>a>=.5&&b>=.5?1:0],['O  (A o B)',2,'max(step(.5,a),step(.5,b))',(a,b)=>a>=.5||b>=.5?1:0],
+ ['O exclusivo  (A o B, no los dos)',2,'abs(step(.5,a)-step(.5,b))',(a,b)=>(a>=.5)!==(b>=.5)?1:0],['No  (lo contrario de A)',1,'1.-step(.5,a)',a=>a>=.5?0:1]];
+const CALC_GROUPS=[['Aritmética',[0,1,2,3,4,8,9,7,5,6,10]],['Rango',[11,12,13,14,15,16,17,18,19]],['Trigonometría',[20,21,22,23]],['Comparación y lógica',[24,25,26,27,28,29,30]]];
+const CALC_GLSL=`vec3 sdiv(vec3 a,vec3 b){return vec3(b.x!=0.?a.x/b.x:0.,b.y!=0.?a.y/b.y:0.,b.z!=0.?a.z/b.z:0.);}
+float smod(float a,float b){return b!=0.?a-b*floor(a/b):0.;}
+float spow(float a,float b){float r;if(a<0.){if(fract(b)!=0.)return 0.;r=pow(-a,b)*(mod(b,2.)==1.?-1.:1.);}else if(a==0.)return b>0.?0.:b==0.?1.:0.;else r=pow(a,b);return isinf(r)||isnan(r)?0.:r;}
+float sat2(float y,float x){return x==0.&&y==0.?0.:fract(atan(y,x)/6.2831853);}
+vec3 sss(vec3 t){return t*t*(3.-2.*t);}
+vec3 calcOp(int op,vec3 a,vec3 b,vec3 c){`+CALC_OPS.map((o,i)=>`if(op==${i})return ${o[2]};`).join('')+`return a;}`;
+function calcJS(op,a,b,c){const o=CALC_OPS[op|0];if(!o)return 0;const r=o[3](+a||0,+b||0,+c||0);return isFinite(r)?r:0;}
 const NT={
  image:{name:'Imagen',cat:'basicos',desc:'Carga una imagen a su tamaño original. Para escalarla o moverla usá Transformar; para combinarla, Mezclar',inputs:[],image:true,
   params:[],
@@ -1580,7 +1607,7 @@ const NT={
    vec4 B=u_has1==1?texture(u_t1,uv):vec4(0.);vec4 L=u_has0==1?texture(u_t0,uv):vec4(0.);
    vec4 G=vec4(p_c,g);vec4 S=vec4(min(B.rgb+p_c*g,1.),max(B.a,g));if(B.a<.001)S=G;
    return over(L,S);}`},
- reroute:{name:'Desvío',cat:'composicion',desc:'Punto para ordenar cables. También: doble clic sobre un cable',inputs:[{k:'in',l:''}],params:[],tiny:true,
+ reroute:{name:'Desvío',cat:'composicion',desc:'Punto para ordenar cables. También: doble clic sobre un cable',inputs:[{k:'in',l:''}],params:[],tiny:true,custom:'out',
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`},
  /* Enviar / Recibir: la imagen viaja por nombre, sin cable (como los Named Reroute de Unreal o Set/Get de ComfyUI) */
  tpsend:{name:'Enviar',cat:'composicion',desc:'Le pone un nombre a una imagen para usarla en otro lado de la mesa con un Recibir, sin estirar el cable. Doble clic: saltar a sus Recibir',inputs:[{k:'in',l:'Entrada'}],params:[{k:'name',l:'Nombre',t:'t',d:''}],tp:true,noOut:true,custom:'out',
@@ -1600,10 +1627,36 @@ const NT={
  prog:{name:'Progresión',cat:'valores',desc:'Da un valor que va de "Primera vuelta" a "Última vuelta" a lo largo del bucle, con la curva elegida: constante, lineal (pasos iguales), exponencial (cada paso multiplica), suave, ida y vuelta o alterna (una vuelta un valor, otra el otro). Con el Inicio en "La entrada original", conectala a la escala para repetir un patrón con pasos parejos',
   inputs:[],noOut:true,val:'n',params:[S('curve','Tipo',['Constante','Lineal','Exponencial','Suave','Ida y vuelta','Alterna'],1),F('a','Primera vuelta',1),F('b','Última vuelta',.2)]},
  num:{name:'Número',cat:'valores',desc:'Un valor fijo para conectar a parámetros o a una Operación',inputs:[],noOut:true,val:'n',params:[F('v','Valor',1)]},
- calc:{name:'Operación',cat:'valores',desc:'Calcula con dos números: sumar, restar, multiplicar, dividir, potencia, mínimo, máximo o resto. A y B se pueden conectar a otros valores (por ejemplo una Progresión)',
-  inputs:[],noOut:true,val:'n',params:[F('a','A',1),S('op','Operación',['Sumar  A + B','Restar  A − B','Multiplicar  A × B','Dividir  A ÷ B','Potencia  A ^ B','Mínimo','Máximo','Resto  A mód B'],2),F('b','B',1)]},
+ calc:{name:'Operación',cat:'valores',desc:'Calcula con números o con imágenes. Sin imágenes conectadas da un número para el punto de un parámetro (por ejemplo con una Progresión). Con una imagen en A, B o C calcula en cada píxel y canal (R, G, B por separado) y saca una imagen: sumar, multiplicar, limitar, umbral, seno, comparar, etc. Lo que no tenga imagen usa su número',
+  inputs:[{k:'a',l:'A'},{k:'b',l:'B'},{k:'c',l:'C'}],noOut:true,val:'n',dual:true,f16:true,
+  params:[Object.assign(F('a','A',1),{show:(P,n)=>!n||!edgeInto(n.uid,'a')}),Object.assign(S('op','Operación',CALC_OPS.map(o=>o[0]),2),{groups:CALC_GROUPS}),
+   Object.assign(F('b','B',1),{show:(P,n)=>CALC_OPS[+P.op|0]&&CALC_OPS[+P.op|0][1]>1&&(!n||!edgeInto(n.uid,'b'))}),
+   Object.assign(F('c','C',0),{show:(P,n)=>CALC_OPS[+P.op|0]&&CALC_OPS[+P.op|0][1]>2&&(!n||!edgeInto(n.uid,'c'))})],
+  glsl:CALC_GLSL+`
+vec4 node(vec2 uv){ivec2 q=ivec2(gl_FragCoord.xy);vec4 A=u_has0==1?texelFetch(u_t0,q,0):vec4(vec3(p_a),1.),B=u_has1==1?texelFetch(u_t1,q,0):vec4(vec3(p_b),1.),C=u_has2==1?texelFetch(u_t2,q,0):vec4(vec3(p_c),1.);
+ float al=u_has0==1?A.a:u_has1==1?B.a:u_has2==1?C.a:1.;return vec4(calcOp(int(p_op+.5),A.rgb,B.rgb,C.rgb),al);}`},
  cmix:{name:'Mezclar colores',cat:'valores',desc:'Da un color entre A y B según Mezcla (0 = A, 1 = B). Con una Progresión conectada a Mezcla: en Alterna (0 y 1) los colores se alternan en cada vuelta; en Lineal (0 a 1) van pasando de uno a otro',
   inputs:[],noOut:true,val:'c',params:[C('c1','Color A','#f18700'),C('c2','Color B','#ffffff'),R('t','Mezcla',0,1,0,.01)]},
+ coord:{name:'Coordenadas',cat:'valores',desc:'Da en cada píxel su posición: X, Y, distancia al centro o ángulo alrededor del centro. Pasala por una Operación (por ejemplo Seno) para hacer ondas, degradés cónicos, rayos o espirales. Sale con decimales, negativos y valores mayores que 1',
+  inputs:[],f16:true,params:[S('out','Salida',['X','Y','Distancia al centro','Ángulo (0 a 1 = una vuelta)','X e Y (en rojo y verde)'],2),S('unit','Unidades',['Cuadradas (1 = alto de la imagen)','0 a 1 en cada lado']),
+   R('cx','Centro X',0,1,.5,.01),R('cy','Centro Y',0,1,.5,.01),R('sc','Escala',.05,20,1,.01),R('rot','Rotación',0,360,0,1,'°')],
+  glsl:`vec4 node(vec2 uv){vec2 d=vec2(uv.x,1.-uv.y)-vec2(p_cx,p_cy);if(p_unit<.5)d.x*=u_res.x/u_res.y;d=rot(d,-radians(p_rot))*p_sc;
+ int m=int(p_out+.5);float v=m==0?d.x:m==1?d.y:m==2?length(d):fract(atan(-d.y,d.x)/6.2831853);return m==4?vec4(d,0.,1.):vec4(vec3(v),1.);}`},
+ normals:{name:'Normales',cat:'valores',desc:'Mapas de normales: sacar la normal de una altura (blanco = alto), normalizar un mapa de normales, iluminarlo con una luz (producto punto con la dirección de la luz) o el producto punto entre dos mapas',
+  inputs:[{k:'a',l:'Entrada'},{k:'b',l:'B'}],f16:true,params:[S('mode','Modo',['Normal desde altura','Normalizar','Iluminar (producto punto con la luz)','Producto punto A · B']),
+   Object.assign(R('str','Intensidad',0,30,4,.1),{show:P=>+P.mode===0}),Object.assign(S('fmt','Formato',['OpenGL (Blender, Unity, Godot)','DirectX (Unreal)']),{show:P=>+P.mode===0}),Object.assign(B('flip','Invertir el verde (OpenGL ↔ DirectX)'),{show:P=>+P.mode===1}),
+   Object.assign(R('la','Ángulo de la luz',0,360,135,1,'°'),{show:P=>+P.mode===2}),Object.assign(R('le','Altura de la luz',0,90,45,1,'°'),{show:P=>+P.mode===2})],
+  glsl:`vec3 dN(vec4 c){return normalize(c.rgb*2.-1.+vec3(0.,0.,1e-5));}
+float hN(ivec2 q){ivec2 z=textureSize(u_t0,0)-1;return luma(texelFetch(u_t0,clamp(q,ivec2(0),z),0).rgb);}
+vec4 node(vec2 uv){ivec2 q=ivec2(gl_FragCoord.xy);vec4 A=texelFetch(u_t0,q,0);int m=int(p_mode+.5);
+ if(m==0){/* Sobel: pendiente por píxel del documento (igual en la vista previa y al exportar) */
+  float tl=hN(q+ivec2(-1,1)),t=hN(q+ivec2(0,1)),tr=hN(q+ivec2(1,1)),l=hN(q+ivec2(-1,0)),r=hN(q+ivec2(1,0)),bl=hN(q+ivec2(-1,-1)),b=hN(q+ivec2(0,-1)),br=hN(q+ivec2(1,-1));
+  float dx=((tr+2.*r+br)-(tl+2.*l+bl))/8.,dy=((tl+2.*t+tr)-(bl+2.*b+br))/8.;
+  vec3 n=normalize(vec3(-dx*u_scale*p_str,-dy*u_scale*p_str,1.));if(p_fmt>.5)n.y=-n.y;return vec4(n*.5+.5,u_has0==1?A.a:1.);}
+ if(m==1){vec3 n=dN(A);if(p_flip>.5)n.y=-n.y;return vec4(n*.5+.5,A.a);}
+ vec3 n=u_has0==1?dN(A):vec3(0.,0.,1.);
+ if(m==2){float a=radians(p_la),e=radians(p_le);vec3 L=vec3(cos(e)*cos(a),cos(e)*sin(a),sin(e));return vec4(vec3(max(dot(n,L),0.)),u_has0==1?A.a:1.);}
+ vec3 b=u_has1==1?dN(texelFetch(u_t1,q,0)):vec3(0.,0.,1.);return vec4(vec3(dot(n,b)),u_has0==1?A.a:1.);}`},
  output:{name:'Salida',cat:'basicos',desc:'Lo que se ve y se exporta',inputs:[{k:'in',l:'Entrada'}],params:[],noOut:true,noLib:true,
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`}
 };
@@ -1682,6 +1735,9 @@ if(u_last==1){
 float m=u_mix;if(u_hasMask==1)m*=mluma(texture(u_mask,v_uv));c.rgb=mix(texture(u_in,v_uv).rgb,c.rgb,m);oa=mix(ia,oa,m);}o=vec4(clamp(c.rgb,0.,1.),clamp(oa,0.,1.));}`;
 const NMAIN=`
 void main(){o=clamp(node(v_uv),0.,1.);}`;
+/* Funciones: sin recortar a 0–1 (en 16 bits se guardan negativos y valores mayores que 1) */
+const NMAIN_F=`
+void main(){vec4 c=node(v_uv);o=vec4(clamp(c.rgb,-65000.,65000.),clamp(c.a,0.,1.));}`;
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const log=gl.getShaderInfoLog(s);gl.deleteShader(s);throw new Error(log);}return s;}
 let vsObj=null,alphaProg=null,joinProg=null,premulProg=null;
@@ -1700,10 +1756,10 @@ function placeInto(src,dst){if(!placeProg)placeProg=program(`#version 300 es
 precision highp float;in vec2 v_uv;out vec4 o;uniform sampler2D u_t0;uniform vec2 u_r;
 void main(){vec2 q=(v_uv-.5)*u_r+.5;o=(q.x<0.||q.y<0.||q.x>1.||q.y>1.)?vec4(0.):texture(u_t0,q);}`);
   gl.useProgram(placeProg.p);bindUnits([src.tex]);gl.uniform1i(placeProg.U('u_t0'),0);gl.uniform2f(placeProg.U('u_r'),dst.w/src.w,dst.h/src.h);drawTo(dst,dst.w,dst.h);}
-function nodeProg(T){if(!T._prog)T._prog=program(HEAD+decl(T.params)+'\n'+T.glsl+NMAIN);return T._prog;}
+function nodeProg(T){if(!T._prog)T._prog=program(HEAD+decl(T.params)+'\n'+T.glsl+(T.f16?NMAIN_F:NMAIN));return T._prog;}
 let copyProg,mixProg,dummyTex;
-function mkTex(w,h,data){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data||null);
+function mkTex(w,h,data,f16){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  if(f16)gl.texImage2D(gl.TEXTURE_2D,0,canF32?gl.RGBA32F:gl.RGBA16F,w,h,0,gl.RGBA,canF32?gl.FLOAT:gl.HALF_FLOAT,null);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data||null);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;}
 function initGL(){
@@ -1726,10 +1782,22 @@ precision highp float;uniform sampler2D u_tex;uniform sampler2D u_in;in vec2 v_u
 }
 /* Pool de texturas: se reusan entre renders; se liberan las de tamaños viejos */
 const pool={items:[],frame:0};
-function acquire(W,H){let it=pool.items.find(i=>!i.busy&&i.w===W&&i.h===H);
-  if(!it){const tex=mkTex(W,H);const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);it={tex,fb,w:W,h:H};pool.items.push(it);}
+/* Funciones calcula en coma flotante: 32 bits (RGBA32F) si la placa puede filtrarlos, si no 16 (RGBA16F). Sin escalones al encadenar cuentas
+   y con negativos o valores mayores que 1. Si la placa no puede ninguno, 8 bits como el resto */
+let canF16=null,canF32=false;
+function f16ok(){if(canF16==null){canF16=false;try{if(gl.getExtension('EXT_color_buffer_float')){canF32=!!gl.getExtension('OES_texture_float_linear');
+  const test=()=>{const t=mkTex(4,4,null,true),fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+    const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.deleteFramebuffer(fb);gl.deleteTexture(t);return ok;};
+  canF16=test();if(!canF16&&canF32){canF32=false;canF16=test();}}}catch(_){canF16=false;}}return canF16;}
+function acquire(W,H,f16){f16=!!f16&&f16ok();let it=pool.items.find(i=>!i.busy&&i.w===W&&i.h===H&&i.f===f16);
+  if(!it){const tex=mkTex(W,H,null,f16);const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);it={tex,fb,w:W,h:H,f:f16};pool.items.push(it);}
   it.busy=true;it.used=pool.frame;return it;}
 function release(it){if(it)it.busy=false;}
+/* Qué formato lleva la salida de un nodo: 16 bits los de Funciones, y los de paso (Desvío, Enviar, bucles) si les llega 16 bits */
+const outF=(n,T,ins)=>!!((T.f16&&!isVal(n))||((T.custom==='out'||T.tiny)&&ins.some(i=>i&&i.f)));
+/* Leer píxeles a 8 bits también desde una textura de 16 */
+function readPx(it,x,y,w,h,buf){let src=it,t=null;if(it.f){t=acquire(it.w,it.h);gl.useProgram(copyProg.p);bindUnits([it.tex]);drawTo(t,it.w,it.h);src=t;}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,src.fb);gl.readPixels(x,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);release(t);}
 function trimPool(force){pool.items=pool.items.filter(i=>{if(!i.busy&&(force||pool.frame-i.used>4)){gl.deleteTexture(i.tex);gl.deleteFramebuffer(i.fb);return false;}return true;});}
 function bindUnits(arr){for(let u=0;u<4;u++){gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,arr[u]||dummyTex);}}
 function drawTo(target,W,H){gl.bindFramebuffer(gl.FRAMEBUFFER,target?target.fb:null);gl.viewport(0,0,W,H);gl.drawArrays(gl.TRIANGLES,0,3);}
@@ -1774,7 +1842,7 @@ function tpUnique(base){base=String(base||'Señal').trim().replace(/\s+\d+$/,'')
 function tpDefaultRecv(){const s=byId(sel);if(s&&s.type==='tpsend')return tpName(s);const l=tpSenders().sort((a,b)=>b.uid-a.uid)[0];return l?tpName(l):'';}
 function tpHasCycle(){return G.nodes.some(r=>{if(r.type!=='tprecv')return false;const s=tpSender(r);return s&&reaches(r.uid,s.uid);});}
 function connect(from,to,port,slot){if(from===to)return false;const fn=byId(from);if(!fn)return false;
-  const isP=typeof port==='string'&&port.startsWith('p:'),vk=NT[fn.type].val,sw=fn.type==='eyedrop'||fn.type==='palette'||!!vk;
+  const isP=typeof port==='string'&&port.startsWith('p:'),vk=valKind(fn),sw=fn.type==='eyedrop'||fn.type==='palette'||!!vk;
   if(isP!==sw){toast(vk?'Los valores se conectan al punto de un parámetro (a la izquierda de cada ajuste)':sw?'Los colores se conectan a un parámetro de color (el punto a la izquierda de cada color)':'A un parámetro solo se le conecta un Cuentagotas, una Paleta o un valor de Funciones');return false;}
   if(isP){const tn=byId(to),tp=tn&&NT[tn.type].params.find(q=>q.k===port.slice(2));const wantC=!vk||vk==='c';
     if(!tp||(wantC?tp.t!=='c':!numParam(tp))){toast(wantC?'Ese color va a un parámetro de color':'Ese número va a un parámetro numérico (los colores se cambian con Mezclar colores)');return false;}}
@@ -1859,7 +1927,10 @@ function docSize(){const on=outputNode();return on?nodeDom(on.uid):baseSize();}
    y se calculan al momento de dibujar, así una Progresión cambia en cada vuelta de un bucle.
    ============================================================ */
 let inRepeat=false,loopIter=0,loopN=1;
-const isVal=n=>!!(n&&NT[n.type]&&NT[n.type].val);
+/* Operación (dual): es un valor mientras no tenga imágenes conectadas; con una imagen en A, B o C calcula por píxel y saca una imagen */
+const hasImgIn=n=>NT[n.type].inputs.some(i=>edgeInto(n.uid,i.k));
+const valKind=n=>{const T=n&&NT[n.type];if(!T||!T.val)return null;return T.dual&&hasImgIn(n)?null:T.val;};
+const isVal=n=>!!valKind(n);
 const numParam=p=>p&&(p.t==='r'||p.t==='n'||p.t==='f');
 function clampP(p,x){if(p.t==='c')return typeof x==='string'?x:'#000000';x=+x;if(!isFinite(x))x=+p.d||0;if(p.t==='n')x=Math.round(x);return Math.min(+p.max,Math.max(+p.min,x));}
 function lerpHex(a,b,t){const A=hex(a),B=hex(b);return '#'+A.map((x,i)=>Math.round(Math.min(1,Math.max(0,x+(B[i]-x)*t))*255).toString(16).padStart(2,'0')).join('');}
@@ -1871,7 +1942,7 @@ function valOf(uid,depth=0){const n=byId(uid);if(!n)return 0;const P=valParams(n
   switch(n.type){
    case 'num':return +P.v||0;
    case 'prog':{const a=+P.a||0,b=+P.b||0,t=loopN>1?loopIter/(loopN-1):0;switch(+P.curve){case 0:return a;case 2:return a&&b&&a*b>0?a*Math.pow(b/a,t):a+(b-a)*t;case 3:return a+(b-a)*t*t*(3-2*t);case 4:return a+(b-a)*(1-Math.abs(2*t-1));case 5:return loopIter%2?b:a;}return a+(b-a)*t;}
-   case 'calc':{const a=+P.a,b=+P.b;switch(+P.op){case 0:return a+b;case 1:return a-b;case 2:return a*b;case 3:return b?a/b:0;case 4:{const r=Math.pow(a,b);return isFinite(r)?r:0;}case 5:return Math.min(a,b);case 6:return Math.max(a,b);case 7:return b?a-b*Math.floor(a/b):0;}return 0;}
+   case 'calc':return calcJS(+P.op,P.a,P.b,P.c);
    case 'cmix':return lerpHex(P.c1,P.c2,Math.min(1,Math.max(0,+P.t)));}
   return 0;}
 /* El nodo tal como se dibuja: con los valores conectados ya calculados */
@@ -1895,7 +1966,7 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
   const refs=new Map();for(const e of DE)if(need.has(e.to)&&byId(e.to))refs.set(e.from,(refs.get(e.from)||0)+1);
   const memo=new Map();const scale=kFix||W/nodeDom(target).w;const dims=new Map();
   const sizeOf=uid=>{if(uid===target&&!kFix)return[W,H];if(!dims.has(uid)){const d=nodeDom(uid);dims.set(uid,[Math.max(1,Math.round(d.w*scale)),Math.max(1,Math.round(d.h*scale))]);}return dims.get(uid);};
-  const adapted=[];const fit=(it,w,h)=>{if(!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h);placeInto(it,t);adapted.push(t);return t;};
+  const adapted=[];const fit=(it,w,h)=>{if(!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h,it.f);placeInto(it,t);adapted.push(t);return t;};
   /* Bucles: lo de afuera que usan los nodos del bucle se retiene (una referencia extra) hasta terminar las vueltas */
   const loops=new Map();G.nodes.forEach(f=>{if(f.type!=='loopout'||f.bypass||!need.has(f.uid))return;const {start,body}=loopBody(f);if(!start||start.bypass)return;
     const N=Math.max(1,Math.min(REP_MAX,Math.round(+start.params.n)||1));const fe=edgeInto(f.uid,'in');if(N<2||!fe)return;
@@ -1905,9 +1976,9 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
   const runLoop=(L,cur,onIter)=>{let owned=false;
     for(let i=1;i<L.N;i++){const lm=new Map(),tmp=[];
       const evI=uid=>{if(uid===L.start.uid)return L.orig?memo.get(uid):cur;if(lm.has(uid))return lm.get(uid);const m=byId(uid);if(!m)return null;if(!L.ids.has(uid))return memo.has(uid)?memo.get(uid):ev(uid);
-        const T=NT[m.type];if(T.val){lm.set(uid,null);return null;}const eds=srcEdges(uid,T);const raw=eds.map(e=>e&&byId(e.from)?evI(e.from):null);
-        const [w,h]=sizeOf(uid),ad=[];const ins=raw.map(it=>{if(T.noFit||!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h);placeInto(it,t);ad.push(t);return t;});
-        const o=acquire(w,h);
+        const T=NT[m.type];if(valKind(m)){lm.set(uid,null);return null;}const eds=srcEdges(uid,T);const raw=eds.map(e=>e&&byId(e.from)?evI(e.from):null);
+        const [w,h]=sizeOf(uid),ad=[];const ins=raw.map(it=>{if(T.noFit||!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h,it.f);placeInto(it,t);ad.push(t);return t;});
+        const o=acquire(w,h,outF(m,T,ins));
         if(m.bypass){bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(o,w,h);}
         else{const pi=loopIter,pn=loopN;loopIter=i;loopN=L.N;let vn;try{vn=withVals(m);}finally{loopIter=pi;loopN=pn;}
           try{inRepeat=true;runNode(vn,T,ins,o,w,h,scale);}catch(err){errs.set(uid,String(err.message||err));console.error(m.type,err);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(o,w,h);}finally{inRepeat=false;}}
@@ -1918,16 +1989,16 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
   const ev=uid=>{
     if(memo.has(uid))return memo.get(uid);
     const n=byId(uid);if(!n||onStack.has(uid))return null;const T=NT[n.type];
-    if(T.val){memo.set(uid,null);return null;}
+    if(valKind(n)){memo.set(uid,null);return null;}
     const eds=srcEdges(uid,T);onStack.add(uid);
     const raw=eds.map(e=>e&&byId(e.from)?ev(e.from):null);onStack.delete(uid);
     const [w,h]=sizeOf(uid);const ins=raw.map(it=>T.noFit?it:fit(it,w,h));
-    const out=acquire(w,h);
+    const out=acquire(w,h,outF(n,T,ins));
     const LP=loops.get(uid);
     if(LP){/* Juntar vueltas: cada resultado se mezcla sobre lo acumulado (la vuelta siguiente sigue partiendo del resultado sin juntar) */
       const am=LOOP_ACC[+n.params.acc|0]??-1;let acc=null;
-      if(am>=0){acc=acquire(w,h);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(acc,w,h);}
-      const join=am<0?null:r=>{let f=r,tmpF=null;if(r&&(r.w!==w||r.h!==h)){tmpF=acquire(w,h);placeInto(r,tmpF);f=tmpF;}const t=acquire(w,h);
+      if(am>=0){acc=acquire(w,h,out.f);bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(acc,w,h);}
+      const join=am<0?null:r=>{let f=r,tmpF=null;if(r&&(r.w!==w||r.h!==h)){tmpF=acquire(w,h,r.f);placeInto(r,tmpF);f=tmpF;}const t=acquire(w,h,out.f);
         runNode({uid:-1,type:'blend',params:{mode:am,opacity:1,clip:0}},NT.blend,[acc,f,null],t,w,h,scale);release(acc);release(tmpF);acc=t;};
       const {cur,owned}=runLoop(LP,ins[0],join);bindUnits([(acc||cur)&&(acc||cur).tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);if(owned)release(cur);release(acc);unhold(LP);errs.delete(uid);}
     else if(n.bypass&&n.type!=='output'){bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);errs.delete(uid);}
@@ -1938,7 +2009,7 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
   };
   let res=ev(target);
   if(keepL)keepL.forEach(u=>ev(u));
-  if(kFix&&res&&(res.w!==W||res.h!==H)){const t=acquire(W,H);placeInto(res,t);release(res);memo.set(target,t);res=t;}
+  if(kFix&&res&&(res.w!==W||res.h!==H)){const t=acquire(W,H,res.f);placeInto(res,t);release(res);memo.set(target,t);res=t;}
   return{res,memo};
 }
 /* Distancia al contorno con jump flooding: cada píxel guarda la coordenada del píxel opaco (o transparente) más cercano */
@@ -2030,7 +2101,7 @@ function runNode(n,T,ins,out,W,H,scale){
     if(f.id==='border'&&ins[0]&&(+P.place===2||(+P.place===3&&texHasAlpha(inT)))){contourBorder(f,P,inT,maskT,out,W,H,scale);return;}
     if(f.cpu){
       if(!readBuf||readBuf.length!==W*H*4)readBuf=new Uint8Array(W*H*4);
-      if(ins[0]){gl.bindFramebuffer(gl.FRAMEBUFFER,ins[0].fb);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,readBuf);}else readBuf.fill(0);
+      if(ins[0])readPx(ins[0],0,0,W,H,readBuf);else readBuf.fill(0);
       const res=f.cpu(readBuf,W,H,P,scale);const tmp=acquire(W,H);
       gl.bindTexture(gl.TEXTURE_2D,tmp.tex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,res);
       gl.useProgram(mixProg.p);bindUnits([tmp.tex,inT,maskT]);gl.uniform1f(mixProg.U('u_mix'),P._mix);gl.uniform1i(mixProg.U('u_hasMask'),maskT?1:0);
@@ -2127,7 +2198,7 @@ function composeView(t,W,H){const doc=pvDoc();const A=evaluate(t,W,H,false);let 
   return{shown,free(){releaseAll(A.memo);if(B)releaseAll(B.memo);if(tmp)release(tmp);if(VB)releaseAll(VB.memo);if(vtmp)release(vtmp);lay.forEach(release);}};}
 /* Píxeles de lo visible (con el pin si hay), de arriba hacia abajo. Para el cuentagotas y Copiar imagen; Exportar y Materia usan la Salida */
 function visiblePixels(W,H){const t=previewTarget();if(t==null)return null;const V=composeView(t,W,H);const buf=new Uint8Array(W*H*4);
-  try{gl.bindFramebuffer(gl.FRAMEBUFFER,V.shown.fb);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,buf);}finally{V.free();}
+  try{readPx(V.shown,0,0,W,H,buf);}finally{V.free();}
   const out=new Uint8ClampedArray(W*H*4);const row=W*4;for(let y=0;y<H;y++)out.set(buf.subarray((H-1-y)*row,(H-y)*row),y*row);return out;}
 let raf=0;function scheduleRender(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;linkSync();renderPreview();});}
 let lastMs=0;
@@ -2217,7 +2288,7 @@ function renderThumbs(){
   memo.forEach((it,uid)=>{if(!dirty.has(uid))return;const c=thumbEl(uid);if(!c||!it)return;const d=doms.get(uid)||od;
     const TH=Math.max(40,Math.min(180,Math.round(TW*d.h/d.w))),RW=it.w,RH=it.h;
     if(!thumbBuf||thumbBuf.length!==RW*RH*4)thumbBuf=new Uint8ClampedArray(RW*RH*4);const raw=new Uint8Array(thumbBuf.buffer);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,it.fb);gl.readPixels(0,0,RW,RH,gl.RGBA,gl.UNSIGNED_BYTE,raw);
+    readPx(it,0,0,RW,RH,raw);
     if(c.width!==TW||c.height!==TH){c.width=TW;c.height=TH;}
     const img=new ImageData(RW,RH);for(let y=0;y<RH;y++)img.data.set(thumbBuf.subarray((RH-1-y)*RW*4,(RH-y)*RW*4),y*RW*4);
     thumbCv.width=RW;thumbCv.height=RH;thumbCv.getContext('2d').putImageData(img,0,0);
@@ -2230,7 +2301,7 @@ function renderThumbs(){
   /* Histograma de lo que entra a cada Niveles */
   G.nodes.forEach(n=>{if(n.type!=='levels'||!dirty.has(n.uid))return;const f=levDraw.get(n.uid);if(!f||!document.contains(world.querySelector(`.node[data-uid="${n.uid}"]`)))return;const e=edgeInto(n.uid,'in');const it=e&&memo.get(e.from);
     const ce=thumbCache.get(n.uid);if(!it){f(null);if(ce)ce.hist=null;return;}
-    const px=new Uint8Array(it.w*it.h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,it.fb);gl.readPixels(0,0,it.w,it.h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    const px=new Uint8Array(it.w*it.h*4);readPx(it,0,0,it.w,it.h,px);
     const h=new Float32Array(256);for(let i=0;i<px.length;i+=4){if(!px[i+3])continue;h[Math.round(.2126*px[i]+.7152*px[i+1]+.0722*px[i+2])]++;}f(h);f._sig=sigs.get(n.uid);
     const e2=ce||{sig:null};e2.hist=h;if(!ce){e2.cv=document.createElement('canvas');thumbCache.set(n.uid,e2);}});
   releaseAll(memo);trimPool(false);syncGCard();
@@ -2353,6 +2424,7 @@ const DOTS='<g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1"/><c
 const ICONS={
  bucle:'<path d="M4 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/>',loopin:'<path d="M3 4v12"/><path d="M6 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/>',loopout:'<path d="M4 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/><path d="M17.5 4v12"/>',
  prog:'<path d="M3 16.5C8 16.5 12 12 16.5 3.5"/><path d="M3 3.5v13h13.5"/>',vuelta:'<path d="M10 3.5a6.5 6.5 0 1 1-6.1 4.3"/><path d="M3.5 4v3.9h3.9"/><path d="M10 7v3.2l2 1.3"/>',num:'<path d="M7.5 3.5 6 16.5M14 3.5l-1.5 13M3.5 7.5h13M3 12.5h13"/>',calc:'<rect x="3.5" y="3.5" width="13" height="13" rx="2"/><path d="M6.5 7.5h3M8 6v3M11 7.5h3M6.7 11.5l2.6 2.6M9.3 11.5l-2.6 2.6M11 12h3M11 14h3"/>',cmix:'<circle cx="7.5" cy="10" r="4.5"/><circle cx="12.5" cy="10" r="4.5"/>',
+coord:'<path d="M3.5 16.5h13M3.5 16.5v-13"/><circle cx="11" cy="9" r="1.6" fill="currentColor"/><path d="M11 9H3.5M11 9v7.5" stroke-dasharray="1.5 1.6"/>',normals:'<path d="M3 15.5c3-4 11-4 14 0"/><path d="M10 12V3.5M7.6 5.8 10 3.5l2.4 2.3"/><path d="M5 13.2 3.6 8.6M14.9 13.2l1.5-4.6"/>',
 sh_prim:'<rect x="2.5" y="5" width="8" height="8" rx="1"/><circle cx="13" cy="11" r="4.5"/>',
 sh_poly:'<path d="M10 2.5l7.1 5.2-2.7 8.3H5.6L2.9 7.7z"/>',
 sh_star:'<path d="M10 2.5l2.2 4.8 5.2.6-3.9 3.5 1.1 5.1L10 13.9l-4.6 2.6 1.1-5.1-3.9-3.5 5.2-.6z"/>',
@@ -2545,7 +2617,7 @@ function makeLoopNode(n){const T=NT[n.type],isIn=T.loop==='in';const start=isIn?
     markSelection();drawWires();},true);
   return d;}
 /* Bucle desde la biblioteca: Inicio antes y Fin después de lo elegido (o un par suelto) */
-function wrapLoop(){const S=new Set([...selSet].filter(u=>{const m=byId(u);return m&&m.type!=='output'&&!NT[m.type].val&&!NT[m.type].noOut;}));
+function wrapLoop(){const S=new Set([...selSet].filter(u=>{const m=byId(u);return m&&m.type!=='output'&&!isVal(m)&&(!NT[m.type].noOut||NT[m.type].dual);}));
   if(!S.size){const r=graphEl.getBoundingClientRect();const c=toWorld(r.left+r.width/2,r.top+r.height/2);const a=addNode('loopin',c.x-120,c.y),b=addNode('loopout',c.x+60,c.y);connect(a.uid,b.uid,'in');
     sel=a.uid;selSet=new Set([a.uid]);pushHistory();buildGraphDOM();toast('Bucle: poné entre el Inicio y el Fin los nodos que querés repetir');return;}
   const ins=[...S].filter(u=>{const es=imgEdgesInto(u);return !es.some(e=>S.has(e.from));}),outs=[...S].filter(u=>!G.edges.some(e=>e.from===u&&S.has(e.to)&&e.slot==null));
@@ -2570,7 +2642,8 @@ function makeNode(n){
     lb.title=`Enlazado con ${k} ${k>1?'copias':'copia'}: lo que cambies acá cambia en ${k>1?'todas':'la otra'}. Clic: desenlazar`;lb.setAttribute('aria-label','Desenlazar');
     const hl=on=>linkMates(n).forEach(m=>{const e2=nodeEl(m.uid);if(e2)e2.classList.toggle('lkhl',on);});
     lb.onpointerenter=()=>hl(true);lb.onpointerleave=()=>hl(false);lb.onclick=e=>{e.stopPropagation();hl(false);unlinkNodes([n]);};h.appendChild(lb);}
-  if(n.type!=='output'&&!T.val){const pb=el('button','ib pinb');const on=isPinned(n.uid);pb.innerHTML=ICON.pin;pb.title=on?'Sacar de las capas de la vista previa (P)':'Pinear como capa en la vista previa (P)';pb.setAttribute('aria-label',pb.title);pb.setAttribute('aria-pressed',on);
+  const VK=valKind(n);
+  if(n.type!=='output'&&!VK){const pb=el('button','ib pinb');const on=isPinned(n.uid);pb.innerHTML=ICON.pin;pb.title=on?'Sacar de las capas de la vista previa (P)':'Pinear como capa en la vista previa (P)';pb.setAttribute('aria-label',pb.title);pb.setAttribute('aria-pressed',on);
     pb.onclick=e=>{e.stopPropagation();togglePin(n.uid);};h.appendChild(pb);}
   if(n.type!=='output'){const eye=el('button','ib eyeb');const setEye=()=>{eye.innerHTML=n.bypass?ICON.eyeoff:ICON.eye;eye.title=n.bypass?'Efecto apagado: la entrada pasa sin cambios. Clic para encender':'Apagar este efecto sin cortar la cadena';eye.setAttribute('aria-label',eye.title);eye.setAttribute('aria-pressed',!!n.bypass);};setEye();
     eye.onclick=e=>{e.stopPropagation();n.bypass=!n.bypass;d.classList.toggle('off',!!n.bypass);setEye();pushHistory();scheduleRender();};h.appendChild(eye);}
@@ -2580,9 +2653,9 @@ function makeNode(n){
   const ports=el('div','ports');const pins=el('div','pins');
   (T.pinOrder?T.pinOrder.map(i=>T.inputs[i]):T.inputs).forEach(inp=>{const p=el('div','pin'+(inp.mask?' mask':'')+(inp.gray?' gray':inp.rgb?' rgb':'')+(edgeInto(n.uid,inp.k)?' on':''));p.dataset.port=inp.k;if(inp.l)p.title=inp.l;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=inp.k;dot.dataset.dir='in';p.append(dot,portIcon(inp.l));pins.appendChild(p);});
   ports.appendChild(pins);
-  if(!T.noOut){const po=el('div','pout');po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
+  if(!T.noOut||(T.dual&&!VK)){const po=el('div','pout');po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
   d.appendChild(ports);
-  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!T.val)d.appendChild(th);
+  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!VK)d.appendChild(th);
   const err=el('div','nerr');err.hidden=true;d.appendChild(err);
   const body=el('div','nb');
   if(T.image){const row=el('div','imgrow');const b=el('button','btn small','Cargar imagen…');b.onclick=()=>{nodeFileTarget=n.uid;$('#nodeFileIn').click();};
@@ -2594,9 +2667,9 @@ function makeNode(n){
   if(T.levelsUI)body.appendChild(levelsCtl(n));
   if(T.swatch)body.appendChild(swatchCtl(n));
   if(T.palette)body.appendChild(paletteCtl(n));
-  T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params))return;body.appendChild(paramCtl(p,n));});
+  T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params,n))return;body.appendChild(paramCtl(p,n));});
   if(T.gstops)body.appendChild(gradStopsCtl(n));
-  if(T.val){const r=el('div','swr vout');r.dataset.slot=0;const lb=el('span','vlab',T.val==='c'?'Color':'Valor');const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';dot.dataset.slot=0;dot.title='Arrastrá hasta el punto de un parámetro';r.append(lb,dot);body.appendChild(r);}
+  if(VK){const r=el('div','swr vout');r.dataset.slot=0;const lb=el('span','vlab',VK==='c'?'Color':'Valor');const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';dot.dataset.slot=0;dot.title='Arrastrá hasta el punto de un parámetro';r.append(lb,dot);body.appendChild(r);}
   if(body.childNodes.length)d.appendChild(body);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
     if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
@@ -2623,7 +2696,7 @@ function lkLinks(){wiresSvg.querySelectorAll('.lkl').forEach(p=>p.remove());cons
 let dragBoxActive=false;
 function markViewing(){world.querySelectorAll('.node').forEach(e=>{const v=+e.dataset.uid===previewUid;e.classList.toggle('viewing',v);});}
 /* La vista previa siempre muestra la Salida; doble clic en un nodo lo pinea (o lo saca) como capa */
-function togglePreview(uid){const n=byId(uid);if(!n||n.type==='output'||NT[n.type].tiny||NT[n.type].val)return;togglePin(uid);}
+function togglePreview(uid){const n=byId(uid);if(!n||n.type==='output'||NT[n.type].tiny||isVal(n))return;togglePin(uid);}
 function refreshErrors(){world.querySelectorAll('.node').forEach(e=>{const m=errs.get(+e.dataset.uid);const x=e.querySelector('.nerr');if(!x)return;x.hidden=!m;x.textContent=m?'Error: '+m.slice(0,140):'';});}
 function deleteNodes(list){list.forEach(u=>deleteNode(u,true));selSet.clear();sel=null;pushHistory();buildGraphDOM();scheduleRender();}
 function deleteNode(uid,batch){const n=byId(uid);if(!n||n.type==='output')return;
@@ -2920,7 +2993,7 @@ function paramCtl(p,n){
     const hl=n.type==='color'?el('span','hxl',String(n.params[p.k]).toUpperCase()):null;if(hl){const g=el('span','hxg');g.append(hl,inp);w.appendChild(g);}else w.appendChild(inp);
     if(n.type!=='eyedrop'){w.classList.add('pc');w.dataset.port='p:'+p.k;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='p:'+p.k;dot.dataset.dir='in';dot.title='Conectá acá un color de un Cuentagotas';w.prepend(dot);
       if(isLinked(n.uid,p.k)){w.classList.add('lk');inp.disabled=true;inp.title='Viene del Cuentagotas. Desconectá el cable para elegirlo a mano';}}}
-  else if(p.t==='s'){inp=el('select');p.opts.forEach((o,i)=>{const op=el('option',null,o);op.value=i;inp.appendChild(op);});inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
+  else if(p.t==='s'){inp=el('select');const opt=i=>{const op=el('option',null,p.opts[i]);op.value=i;return op;};if(p.groups)p.groups.forEach(([gl,ix])=>{const g=document.createElement('optgroup');g.label=gl;ix.forEach(i=>g.appendChild(opt(i)));inp.appendChild(g);});else p.opts.forEach((o,i)=>inp.appendChild(opt(i)));inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   else{inp=el('input');inp.type='checkbox';inp.setAttribute('role','switch');inp.checked=!!+n.params[p.k];inp.onchange=()=>{n.params[p.k]=inp.checked?1:0;paramHook(n,p);if(NT[n.type].params.some(q=>q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   inp.id=id;inp.addEventListener('pointerdown',stop);
   /* Punto para enchufar un valor de Funciones (Número, Vuelta, Operación) */
@@ -3143,7 +3216,7 @@ function openValQA(cx,cy,w,to,port,tp){const t=byId(to);closeQA();const r=graphE
   const make=(type,params)=>{const n=addNode(type,w.x-200,w.y-20,params);connect(n.uid,to,port,0);sel=n.uid;selSet=new Set([n.uid]);closeQA();pushHistory();buildGraphDOM();scheduleRender();return n;};
   const opts=[{type:'num',name:'Número',sub:'con el valor actual',go:()=>make('num',{v:cur})},{type:'prog',name:'Progresión',sub:'del valor actual a otro, con curva',go:()=>make('prog',{a:cur,b:+(cur*.2).toFixed(3),curve:1})},
     {type:'calc',name:'Operación',sub:'valor actual × B',go:()=>make('calc',{a:cur,op:2,b:1})}];
-  G.nodes.filter(n=>NT[n.type].val==='n').slice(0,6).forEach(n=>opts.push({type:n.type,name:NT[n.type].name,sub:'conectar el que ya está',go:()=>{if(connect(n.uid,to,port,0)){closeQA();pushHistory();buildGraphDOM();scheduleRender();}}}));
+  G.nodes.filter(n=>valKind(n)==='n').slice(0,6).forEach(n=>opts.push({type:n.type,name:NT[n.type].name,sub:'conectar el que ya está',go:()=>{if(connect(n.uid,to,port,0)){closeQA();pushHistory();buildGraphDOM();scheduleRender();}}}));
   let idx=0;const draw=()=>{ul.innerHTML='';opts.forEach((o,i)=>{const li=el('li',i===idx?'on':'');const a=el('span','qn');a.appendChild(iconEl(o.type,'qi'));a.appendChild(el('span',null,o.name));
     li.append(a,el('small',null,o.sub));li.onpointerdown=e=>{e.stopPropagation();o.go();};ul.appendChild(li);});};
   qa.tabIndex=-1;qa.onkeydown=e=>{if(e.key==='ArrowDown'){idx=Math.min(idx+1,opts.length-1);draw();e.preventDefault();}else if(e.key==='ArrowUp'){idx=Math.max(idx-1,0);draw();e.preventDefault();}
@@ -3342,7 +3415,7 @@ const playersEl=$('#players');
 function isPinned(uid){return pins.some(p=>p.uid===uid);}
 function pinOp(p){return p.onion?.5:1;}
 function pinName(uid){const n=byId(uid);if(!n)return'';const T=NT[n.type];const same=G.nodes.filter(x=>x.type===n.type);return T.name+(same.length>1?' '+(same.indexOf(n)+1):'');}
-function togglePin(uid){const n=byId(uid);if(!n||NT[n.type].val)return;const i=pins.findIndex(p=>p.uid===uid);
+function togglePin(uid){const n=byId(uid);if(!n||isVal(n))return;const i=pins.findIndex(p=>p.uid===uid);
   if(i>=0){unpin(uid);return;}
   if(n.type==='output'){toast('La Salida siempre está de base: pineá otro nodo para superponerlo');return;}
   if(NT[n.type].tiny){toast('Los desvíos no se pueden pinear');return;}
@@ -3547,7 +3620,15 @@ const BUILTIN_G=[
    {uid:4,type:'transform',x:640,y:60,params:{scale:.84,sy:.84,rot:8}},{uid:5,type:'loopout',x:900,y:68,params:{}},{uid:6,type:'output',x:1020,y:60,params:{}},
    {uid:7,type:'prog',x:380,y:640,params:{curve:5,a:0,b:1}},{uid:8,type:'cmix',x:380,y:800,params:{c1:'#f18700',c2:'#1bb4da'}}],
   edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'},{from:3,to:4,port:'in'},{from:4,to:5,port:'in'},{from:5,to:6,port:'in'},
-   {from:7,to:8,port:'p:t',slot:0},{from:8,to:3,port:'p:c1',slot:0}]}}
+   {from:7,to:8,port:'p:t',slot:0},{from:8,to:3,port:'p:c1',slot:0}]}},
+ {n:'Cálculo: anillos con relieve',g:{nodes:[
+   {uid:1,type:'coord',x:0,y:60,params:{out:2,sc:6}},{uid:2,type:'calc',x:260,y:60,params:{op:20}},{uid:3,type:'normals',x:520,y:60,params:{mode:0,str:12}},
+   {uid:4,type:'normals',x:780,y:60,params:{mode:2}},{uid:5,type:'output',x:1040,y:60,params:{}}],
+  edges:[{from:1,to:2,port:'a'},{from:2,to:3,port:'a'},{from:3,to:4,port:'a'},{from:4,to:5,port:'in'}]}},
+ {n:'Cálculo: espiral',g:{nodes:[
+   {uid:1,type:'coord',x:0,y:0,params:{out:3}},{uid:2,type:'coord',x:0,y:420,params:{out:2,sc:4}},{uid:3,type:'calc',x:260,y:60,params:{op:0}},
+   {uid:4,type:'calc',x:520,y:60,params:{op:20}},{uid:5,type:'calc',x:780,y:60,params:{op:15,b:-.25,c:.25}},{uid:6,type:'output',x:1040,y:60,params:{}}],
+  edges:[{from:1,to:3,port:'a'},{from:2,to:3,port:'b'},{from:3,to:4,port:'a'},{from:4,to:5,port:'a'},{from:5,to:6,port:'in'}]}}
 ];
 /* Grafos viejos: Mezclar con escala/posición pasa a un Transformar antes del frente */
 function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type==='transform'&&n.params&&n.params.sy==null){n.params.sy=n.params.scale==null?1:n.params.scale;n.params.lock=1;}});let next=Math.max(0,...g.nodes.map(n=>n.uid))+1;g.edges=g.edges||[];
@@ -3572,7 +3653,7 @@ function loadGraph(g,opts){g=migrateGraph(g);
     });
   (g.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(!f||!t)return;const TT=NT[byId(t).type];
     if(TT.inputs.some(i=>i.k===e.port))G.edges.push({from:f,to:t,port:e.port});
-    else if(e.slot!=null&&(byId(f).type==='eyedrop'||byId(f).type==='palette'||isVal(byId(f)))&&TT.params.some(p=>'p:'+p.k===e.port))G.edges.push(Object.assign({from:f,to:t,port:e.port,slot:+e.slot},e.prev?{prev:e.prev}:{}));});
+    else if(e.slot!=null&&(byId(f).type==='eyedrop'||byId(f).type==='palette'||NT[byId(f).type].val)&&TT.params.some(p=>'p:'+p.k===e.port))G.edges.push(Object.assign({from:f,to:t,port:e.port,slot:+e.slot},e.prev?{prev:e.prev}:{}));});
   G.frames=JSON.parse(JSON.stringify(g.frames||[]));
   G.groups=(Array.isArray(g.groups)?g.groups:[]).filter(x=>x&&x.id!=null).map(x=>({id:x.id,name:String(x.name||'Grupo'),x:+x.x||0,y:+x.y||0,open:!!x.open,
     ins:(x.ins||[]).filter(p=>map.has(p.uid)).map(p=>({uid:map.get(p.uid),port:p.port})),outs:(x.outs||[]).filter(u=>map.has(u)).map(u=>map.get(u))}));
@@ -3655,7 +3736,7 @@ $('#batchIn').onchange=async e=>{const files=[...e.target.files].filter(f=>f.typ
 const expState={node:null,fmt:'png',q:.92,scale:1,width:0,alpha:'',embed:true,layers:null};
 function nodeLabel(n){const T=NT[n.type];const same=G.nodes.filter(m=>m.type===n.type);return T.name+(same.length>1?' '+(same.indexOf(n)+1):'');}
 /* Píxeles RGBA de arriba hacia abajo de un nodo, a W×H */
-function nodePixels(uid,W,H){const {res,memo}=evaluate(uid,W,H,false,W/docSize().w);const buf=new Uint8Array(W*H*4);gl.bindFramebuffer(gl.FRAMEBUFFER,res.fb);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,buf);releaseAll(memo);
+function nodePixels(uid,W,H){const {res,memo}=evaluate(uid,W,H,false,W/docSize().w);const buf=new Uint8Array(W*H*4);readPx(res,0,0,W,H,buf);releaseAll(memo);
   const out=new Uint8ClampedArray(W*H*4);const row=W*4;for(let y=0;y<H;y++)out.set(buf.subarray((H-1-y)*row,(H-y)*row),y*row);return out;}
 function expDims(){const doc=docSize();const max=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),8192);
   let W,H;if(expState.width>0){W=Math.round(expState.width);H=Math.round(doc.h*W/doc.w);}else{W=Math.round(doc.w*expState.scale);H=Math.round(doc.h*expState.scale);}
@@ -3759,7 +3840,7 @@ function opaque(px){for(let i=3;i<px.length;i+=4)px[i]=255;return px;}
 const slugName=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'capa';
 // Nodos de la ruta que llega a uid, de abajo (fuentes) hacia arriba, sin desvíos; hasta max.
 function routeNodes(uid,max){const seen=new Set(),out=[];const walk=u=>{if(seen.has(u))return;seen.add(u);const n=byId(u);if(!n)return;
-  for(const e of srcEdges(u,NT[n.type]))if(e)walk(e.from);if(!NT[n.type].tiny&&!NT[n.type].tp&&!NT[n.type].loop&&!NT[n.type].val&&n.type!=='output')out.push(u);};walk(uid);return out.slice(-max);}
+  for(const e of srcEdges(u,NT[n.type]))if(e)walk(e.from);if(!NT[n.type].tiny&&!NT[n.type].tp&&!NT[n.type].loop&&!isVal(n)&&n.type!=='output')out.push(u);};walk(uid);return out.slice(-max);}
 function compositeOver(layers,W,H){const o=new Uint8ClampedArray(W*H*4);for(const L of layers){const p=L.px;for(let i=0;i<o.length;i+=4){const a=p[i+3]/255;if(!a)continue;const b=o[i+3]/255,A=a+b*(1-a);
   for(let c=0;c<3;c++)o[i+c]=Math.round((p[i+c]*a+o[i+c]*b*(1-a))/A);o[i+3]=Math.round(A*255);}}return o;}
 // Un archivo de imagen en el formato de la Salida (PSD de una capa incluido).
@@ -3854,7 +3935,7 @@ async function receiveRecipe(inc){if(!window.EzLab)return;inc=inc||await EzLab.r
   catch(e){busy(false);toast('No se pudo abrir lo que llegó: '+(e&&e.message||e));}}
 $('#psdAllBtn').onclick=()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para exportar');return;}
   const keep={node:expState.node,fmt:expState.fmt,layers:expState.layers};expState.node=o.uid;expState.fmt='psd';
-  expState.layers=G.nodes.filter(m=>m.type!=='output'&&!NT[m.type].tiny&&!NT[m.type].tp&&!NT[m.type].loop&&!NT[m.type].val).map(m=>String(m.uid));
+  expState.layers=G.nodes.filter(m=>m.type!=='output'&&!NT[m.type].tiny&&!NT[m.type].tp&&!NT[m.type].loop&&!isVal(m)).map(m=>String(m.uid));
   Promise.resolve($('#exGo').onclick()).finally(()=>{expState.node=keep.node;expState.fmt=keep.fmt;expState.layers=keep.layers;});};
 
 /* Controles varios */
@@ -3907,7 +3988,7 @@ function makeThumb(graph,imgs){
     G.edges=(graph.edges||[]).map(e=>({from:e.from+OFF,to:e.to+OFF,port:e.port}));
     const out=G.nodes.find(n=>n.type==='output');dims=docSize();
     if(out){let TW=360,TH=Math.round(TW*dims.h/dims.w);if(TH>270){TH=270;TW=Math.max(8,Math.round(TH*dims.w/dims.h));}TH=Math.max(8,TH);
-      const {res,memo}=evaluate(out.uid,TW,TH,false);const px=new Uint8Array(TW*TH*4);gl.bindFramebuffer(gl.FRAMEBUFFER,res.fb);gl.readPixels(0,0,TW,TH,gl.RGBA,gl.UNSIGNED_BYTE,px);releaseAll(memo);
+      const {res,memo}=evaluate(out.uid,TW,TH,false);const px=new Uint8Array(TW*TH*4);readPx(res,0,0,TW,TH,px);releaseAll(memo);
       const c=document.createElement('canvas');c.width=TW;c.height=TH;const id=new ImageData(TW,TH);for(let y=0;y<TH;y++)id.data.set(px.subarray((TH-1-y)*TW*4,(TH-y)*TW*4),y*TW*4);
       c.getContext('2d').putImageData(id,0,0);url=c.toDataURL('image/jpeg',.85);}
   }catch(e){console.error(e);}
