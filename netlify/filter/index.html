@@ -3687,34 +3687,35 @@ $('#gpane>.pbar .fr').append($('#lvBar'));$('#ppane>.pbar .fr').append($('#copyB
     const rg=x.createRadialGradient(150,70,0,150,70,70);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=rg;x.fillRect(0,0,512,256);
     const et=new T.CanvasTexture(c);et.mapping=T.EquirectangularReflectionMapping;et.encoding=T.sRGBEncoding;
     const pm=new T.PMREMGenerator(r);scene.environment=pm.fromEquirectangular(et).texture;et.dispose();pm.dispose();
-    const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:.65,metalness:0});const mesh=new T.Mesh(new T.BufferGeometry(),mat);scene.add(mesh);
-    /* suelo en cuadrícula que se pierde en un radio alrededor del objeto (no gira con él) */
+    const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:.65,metalness:0});const mesh=new T.Mesh(new T.BufferGeometry(),mat);const grp=new T.Group();scene.add(grp);grp.add(mesh);
+    /* suelo en cuadrícula que se pierde en un radio alrededor del objeto (gira junto con el objeto) */
     const floor=new T.Mesh(new T.PlaneGeometry(12,12),new T.ShaderMaterial({transparent:true,depthWrite:false,
       vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:`varying vec2 vP;
 float ln(vec2 p,float s){vec2 g=abs(fract(p/s-.5)-.5)/fwidth(p/s);return 1.-min(min(g.x,g.y),1.);}
 void main(){float r=length(vP),f=1.-smoothstep(.4,2.3,r);float a=max(ln(vP,.25)*.35,ln(vP,1.)*.8)*f;if(a<.003)discard;gl_FragColor=vec4(vec3(.62,.6,.55),a*.55);}`}));
-    floor.rotation.x=-Math.PI/2;scene.add(floor);
-    R3={r,scene,cam,mesh,mat,floor,tex:{},rot:{x:.35,y:-.5}};
+    floor.rotation.x=-Math.PI/2;grp.add(floor);
+    R3={r,scene,cam,grp,mesh,mat,floor,tex:{},rot:{x:.15,y:-.5}};
     let d=null;
     cvs.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.button!==0)return;d={x:e.clientX,y:e.clientY,rx:R3.rot.x,ry:R3.rot.y};cvs.setPointerCapture(e.pointerId);cvs.classList.add('drag');});
-    cvs.addEventListener('pointermove',e=>{if(!d)return;R3.rot.y=d.ry+(e.clientX-d.x)*.01;R3.rot.x=Math.max(-1.55,Math.min(1.55,d.rx+(e.clientY-d.y)*.01));draw();});
+    cvs.addEventListener('pointermove',e=>{if(!d)return;R3.rot.y=d.ry+(e.clientX-d.x)*.01;R3.rot.x=Math.max(-.3,Math.min(1.25,d.rx+(e.clientY-d.y)*.01));draw();});
     const up=()=>{d=null;cvs.classList.remove('drag');};cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
     cvs.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();const L=cam.position.length(),nl=Math.max(2.3,Math.min(9.5,L*(e.deltaY>0?1.1:1/1.1)));cam.position.multiplyScalar(nl/L);draw();},{passive:false});
-    cvs.addEventListener('dblclick',e=>{e.stopPropagation();R3.rot=cfg.shape==='plane'?{x:.95,y:0}:{x:.35,y:-.5};cam.position.copy(CAM0);draw();});
+    cvs.addEventListener('dblclick',e=>{e.stopPropagation();R3.rot=cfg.shape==='plane'?{x:.45,y:0}:{x:.15,y:-.5};cam.position.copy(CAM0);draw();});
     new ResizeObserver(()=>{if(on3){resize();draw();}}).observe($('#pv'));}
   function resize(){if(!R3)return;const b=$('#pv').getBoundingClientRect();if(b.width<4||b.height<4)return;R3.r.setSize(b.width,b.height,false);const a=b.width/b.height;R3.cam.aspect=a;
     /* 32° en el lado más corto: el objeto entra entero con la ventana alta o ancha */
     R3.cam.fov=a<1?2*Math.atan(Math.tan(16*Math.PI/180)/a)*180/Math.PI:32;R3.cam.updateProjectionMatrix();}
   function build(){if(!R3)return;const T=THREE;let geo;
     if(cfg.shape==='cube')geo=new T.BoxGeometry(1.45,1.45,1.45,1,1,1);else if(cfg.shape==='plane')geo=new T.PlaneGeometry(2,2,320,320);else geo=new T.SphereGeometry(1.05,256,160);
-    geo.setAttribute('uv2',geo.attributes.uv);R3.floor.position.y=cfg.shape==='cube'?-1.12:cfg.shape==='plane'?-1.05:-1.12;R3.mesh.geometry.dispose();R3.mesh.geometry=geo;R3.rot=cfg.shape==='plane'?{x:.95,y:0}:{x:.35,y:-.5};applyMaps();draw();}
+    geo.setAttribute('uv2',geo.attributes.uv);R3.floor.position.y=cfg.shape==='plane'?-.62:-1.12;R3.mesh.position.y=cfg.shape==='plane'?-.6:0;R3.mesh.rotation.set(cfg.shape==='plane'?-Math.PI/2:0,0,0);R3.mesh.geometry.dispose();R3.mesh.geometry=geo;R3.rot=cfg.shape==='plane'?{x:.45,y:0}:{x:.15,y:-.5};applyMaps();draw();}
   /* como en Materia: la esfera da dos vueltas de textura a lo ancho para que no se estire */
   function applyRepeat(){if(!R3)return;const s=cfg.scale,sx=cfg.shape==='sphere'?2*s:s;Object.values(R3.tex).forEach(t=>{if(t)t.repeat.set(sx,s);});}
   function applyMaps(){const m=R3.mat,t=R3.tex;m.map=t.color||null;m.normalMap=t.normal||null;m.roughnessMap=t.rough||null;m.metalnessMap=t.metal||null;m.aoMap=t.ao||null;
     const disp=cfg.shape!=='cube'&&t.height;m.displacementMap=disp?t.height:null;m.displacementScale=disp?(cfg.shape==='plane'?.05:.035):0;m.displacementBias=disp?-m.displacementScale/2:0;
     m.roughness=t.rough?1:.65;m.metalness=t.metal?1:0;m.normalScale.set(1,1);m.needsUpdate=true;applyRepeat();}
-  function draw(){if(!R3||!on3)return;R3.mesh.rotation.set(R3.rot.x,R3.rot.y,0,'XYZ');if(cfg.shape==='plane')R3.mesh.rotation.set(-R3.rot.x,R3.rot.y,0,'YXZ');R3.r.render(R3.scene,R3.cam);}
+  function draw(){if(!R3||!on3)return;/* el objeto y el suelo giran juntos, como si la cámara diera la vuelta */
+    R3.grp.rotation.set(R3.rot.x,R3.rot.y,0,'XYZ');R3.r.render(R3.scene,R3.cam);}
   function queue(){clearTimeout(tm);tm=setTimeout(update,250);}
   /* Los mapas conectados, a 1024 px el lado mayor (de abajo hacia arriba, como los quiere WebGL) */
   function update(){if(!R3||!on3||!node)return;const T=THREE,d=docSize(),k=Math.min(1,1024/Math.max(d.w,d.h)),W=Math.max(1,Math.round(d.w*k)),H=Math.max(1,Math.round(d.h*k));
