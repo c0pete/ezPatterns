@@ -45,7 +45,11 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .xsplit{position:relative;display:flex}#ppane>.pbar .fgroup.fr{gap:8px}#copyBtn.xcopy{width:36px!important;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--accent);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.35)}#copyBtn.xcopy svg{width:16px;height:16px}#copyBtn.xcopy:hover{border-color:var(--accent)}#ppane>.pbar.fbar .fgroup.fr{background:none;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 #xmenuBtn{width:auto!important;height:36px;border-radius:10px!important;box-shadow:0 6px 20px rgba(0,0,0,.35);display:inline-flex;align-items:center;gap:6px;padding:0 12px;font:600 13px var(--f-display);background:var(--accent);color:var(--accent-ink)!important;border-radius:8px}#xmenuBtn:hover{filter:brightness(1.08)}#xmenuBtn{background:var(--accent)!important;color:var(--accent-ink)!important;width:36px!important;padding:0!important;justify-content:center}#xmenuBtn svg{width:17px!important;height:17px!important}/* Exportar: solo el ícono */#ppane>.pbar .ezsends .ezsb>svg:first-child{display:none}#ppane>.pbar .ezsends{gap:6px}/* panel angosto: sin el ícono de la app *//* color del logo de filterLab (lo de Enviar a queda en amarillo) */#xmenuBtn svg{width:15px;height:15px}
 .pzbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:3px;padding:4px 6px;max-width:calc(100% - 20px);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:default}
-.pbrbar{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;max-width:calc(100% - 20px)}.pbrbar[hidden]{display:none}
+.tomat{display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:6px;width:calc(100% + 20px);margin:4px -10px -8px;padding:10px 14px 12px 30px;border:0;border-top:1px solid var(--line);border-radius:0 0 9px 9px;background:none;color:var(--muted);cursor:pointer;text-align:left}
+.tomat:hover{background:color-mix(in srgb,var(--fg) 5%,transparent);color:var(--fg)}.tomat .tm-l{grid-column:1;font:400 11px var(--f-mono);letter-spacing:.06em;line-height:1;margin-bottom:4px;color:var(--muted)}
+.tomat img{grid-column:1;display:block;height:19px;width:auto}.tomat svg{grid-column:2;grid-row:2;width:14px;height:14px;margin-bottom:2px}
+.pvinfo{position:absolute;left:14px;top:54px;z-index:5;font:500 11px var(--f-mono);color:var(--muted);letter-spacing:.02em;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}.center.float .pvinfo{top:50px}
+.pbrbar{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);z-index:6;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;pointer-events:none;max-width:calc(100% - 20px)}.pbrbar[hidden]{display:none}
 .pbrrow{pointer-events:auto;display:flex;align-items:center;gap:2px;padding:4px;background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:default}.pbrrow[hidden]{display:none}
 .pbrrow button{font:600 12px var(--f-mono);min-width:30px;height:26px;padding:0 7px;border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
 .pbrrow button:hover:not(:disabled){background:var(--panel-2);color:var(--fg)}.pbrrow button[aria-pressed="true"],.pbrrow button[aria-pressed="true"]:hover{background:var(--accent);color:var(--accent-ink)}.pbrrow button:disabled{opacity:.3;cursor:default}
@@ -53,7 +57,7 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .pbrrow label{font:500 11.5px var(--f-mono);color:var(--muted);display:flex;align-items:center;gap:7px;padding:0 4px 0 6px}.pbrrow input[type=range]{width:84px}.pbrrow output{min-width:18px;color:var(--fg)}
 .pv canvas.v3d{position:absolute;inset:0;width:100%;height:100%;z-index:4;cursor:grab;touch-action:none;box-shadow:none;background:radial-gradient(110% 90% at 50% 45%,#2c2b27,#121211)}.v3d.drag{cursor:grabbing}.v3d[hidden]{display:none}
 .v3dmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;font:500 12px var(--f-mono);color:var(--muted);pointer-events:none}
-.pzbar .ib{width:25px}.pzbar .zr{width:70px}.pzbar .zl{min-width:38px;text-align:center;font:500 11.5px var(--f-mono);color:var(--muted)}
+.pzbar .pxs{display:none!important}.pzbar .ib{width:25px}.pzbar .zr{width:70px}.pzbar .zl{min-width:38px;text-align:center;font:500 11.5px var(--f-mono);color:var(--muted)}
 .center.float .pzbar #orient{display:none}.xbtn{color:var(--accent)!important}.xbtn[aria-expanded="true"]{background:var(--panel-2);border-color:var(--line)}
 .xmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:230px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.55);padding:5px;display:grid}
 .xmenu[hidden]{display:none}#returnBtn{border-radius:10px;height:36px;padding:0 14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.35)}#returnBtn[hidden]{display:none}.xmenu button{display:flex;align-items:center;gap:9px;background:none;border:0;border-radius:5px;padding:7px 9px;text-align:left;cursor:pointer;font-size:13px;color:var(--fg)}
@@ -368,9 +372,6 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .swr .ib{width:28px;height:26px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}.swr .ib:hover{border-color:var(--accent)}.swr input[type=color]{height:26px!important}.swadd{border-radius:6px}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:none;border-radius:4px}input[type=color]::-moz-color-swatch{border:none;border-radius:4px}.swadd{justify-self:start}
 .pin.on .dot{background:var(--wire)}
-:root{--pt-color:#d8c39a;--pt-normal:#8f8cff;--pt-height:#e3dfd3;--pt-rough:#b8946a;--pt-metal:#86b4cc;--pt-ao:#7a7466}
-.pin.pt .dot{border-color:var(--ptc)}.pin.pt.on .dot{background:var(--ptc)}.pout.pt .dot{border-color:var(--ptc);background:var(--ptc)}
-.pt-color{--ptc:var(--pt-color)}.pt-normal{--ptc:var(--pt-normal)}.pt-height{--ptc:var(--pt-height)}.pt-rough{--ptc:var(--pt-rough)}.pt-metal{--ptc:var(--pt-metal)}.pt-ao{--ptc:var(--pt-ao)}
 .pin.mask .dot{border-radius:3px}.pin.gray .dot{border-color:#8d8d8d}.pin.gray.on .dot{background:#8d8d8d}
 .pin.rgb .dot{border-color:transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,conic-gradient(#ff5a5a,#ffd23f,#4bd16a,#3fb8ff,#a46bff,#ff5a5a) border-box}.pin.rgb.on .dot{background:linear-gradient(var(--wire),var(--wire)) padding-box,conic-gradient(#ff5a5a,#ffd23f,#4bd16a,#3fb8ff,#a46bff,#ff5a5a) border-box}
 /* Colores: rombo sólido (no se confunde con fondos ni cables punteados) */
@@ -1661,11 +1662,11 @@ const NT={
   glsl:`vec4 node(vec2 uv){vec2 d=vec2(uv.x,1.-uv.y)-vec2(p_cx,p_cy);if(p_unit<.5)d.x*=u_res.x/u_res.y;d=rot(d,-radians(p_rot))*p_sc;
  int m=int(p_out+.5);float v=m==0?d.x:m==1?d.y:m==2?length(d):fract(atan(-d.y,d.x)/6.2831853);return m==4?vec4(d,0.,1.):vec4(vec3(v),1.);}`},
  pbr_height:{name:'Altura',cat:'tresd',desc:'Saca un mapa de altura de una imagen (blanco = alto), como Materia: junta las formas grandes con el detalle y lo estira de negro a blanco. Va a Normales, a Oclusión y a la entrada Altura del Material PBR. Sale en 16 bits',
-  inputs:[{k:'in',l:'Entrada'}],f16:true,custom:'pbrgen',outPt:'height',params:[S('ch','Canal',['Luminancia','Rojo','Verde','Azul']),B('inv','Invertir (lo oscuro queda alto)'),
+  inputs:[{k:'in',l:'Entrada'}],f16:true,custom:'pbrgen',params:[S('ch','Canal',['Luminancia','Rojo','Verde','Azul']),B('inv','Invertir (lo oscuro queda alto)'),
    R('smooth','Suavizado',0,8,1,.1,'px'),R('size','Tamaño de formas',4,160,48,1,'px'),R('large','Formas grandes',0,1,.45,.01),R('detail','Detalle',0,2,1,.01),
    R('con','Contraste',-1,1,0,.01),R('mid','Nivel medio',.1,.9,.5,.01),B('wrap','Sin costuras (los bordes se repiten)',1)]},
  normals:{name:'Normales',cat:'tresd',desc:'Mapas de normales: sacar la normal de una altura (blanco = alto), normalizar un mapa de normales, iluminarlo con una luz (producto punto con la dirección de la luz) o el producto punto entre dos mapas',
-  inputs:[{k:'a',l:'Entrada'},{k:'b',l:'B'}],f16:true,outPt:P=>+P.mode<2?'normal':null,params:[S('mode','Modo',['Normal desde altura o color','Normalizar','Iluminar (producto punto con la luz)','Producto punto A · B']),
+  inputs:[{k:'a',l:'Entrada'},{k:'b',l:'B'}],f16:true,params:[S('mode','Modo',['Normal desde altura o color','Normalizar','Iluminar (producto punto con la luz)','Producto punto A · B']),
    Object.assign(R('str','Intensidad',0,30,4,.1),{show:P=>+P.mode===0}),Object.assign(R('fine','Detalle fino',0,2,0,.01),{show:P=>+P.mode===0}),
    Object.assign(B('inv','Invertir relieve'),{show:P=>+P.mode===0}),Object.assign(B('wrap','Sin costuras (los bordes se repiten)',1),{show:P=>+P.mode===0}),Object.assign(S('fmt','Formato',['OpenGL (Blender, Unity, Godot)','DirectX (Unreal)']),{show:P=>+P.mode===0}),Object.assign(B('flip','Invertir el verde (OpenGL ↔ DirectX)'),{show:P=>+P.mode===1}),
    Object.assign(R('la','Ángulo de la luz',0,360,135,1,'°'),{show:P=>+P.mode===2}),Object.assign(R('le','Altura de la luz',0,90,45,1,'°'),{show:P=>+P.mode===2})],
@@ -1683,25 +1684,26 @@ vec4 node(vec2 uv){ivec2 q=ivec2(gl_FragCoord.xy);vec4 A=texelFetch(u_t0,q,0);in
  if(m==2){float a=radians(p_la),e=radians(p_le);vec3 L=vec3(cos(e)*cos(a),cos(e)*sin(a),sin(e));return vec4(vec3(max(dot(n,L),0.)),u_has0==1?A.a:1.);}
  vec3 b=u_has1==1?dN(texelFetch(u_t1,q,0)):vec3(0.,0.,1.);return vec4(vec3(dot(n,b)),u_has0==1?A.a:1.);}`},
  pbr_rough:{name:'Rugosidad',cat:'tresd',desc:'Mapa de rugosidad (negro = liso y brillante, blanco = mate). Con una imagen conectada varía alrededor de la rugosidad media según sus luces; sin entrada es un gris parejo',
-  inputs:[{k:'in',l:'Entrada'}],custom:'pbrgen',outPt:'rough',params:[R('base','Rugosidad media',0,1,.65,.01),Object.assign(R('range','Variación',0,1,.35,.01),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),
+  inputs:[{k:'in',l:'Entrada'}],custom:'pbrgen',params:[R('base','Rugosidad media',0,1,.65,.01),Object.assign(R('range','Variación',0,1,.35,.01),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),
    Object.assign(B('inv','Invertir (lo claro queda liso)',1),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')})]},
  pbr_metal:{name:'Metálico',cat:'tresd',desc:'Mapa de metálico (blanco = metal, negro = no metal). Sin entrada es un valor parejo; con una imagen, sus zonas claras (con umbral) o su gris pasan a ser metal',
-  inputs:[{k:'in',l:'Entrada'}],outPt:'metal',params:[R('base','Valor base',0,1,0,.01),Object.assign(S('src','Usar la entrada',['Zonas claras (umbral)','Gris tal cual']),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),
+  inputs:[{k:'in',l:'Entrada'}],params:[R('base','Valor base',0,1,0,.01),Object.assign(S('src','Usar la entrada',['Zonas claras (umbral)','Gris tal cual']),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),
    Object.assign(B('inv','Invertir'),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),Object.assign(R('mask','Intensidad',0,1,1,.01),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),
    Object.assign(R('th','Umbral de brillo',0,1,.7,.01),{show:(P,n)=>(!n||!!edgeInto(n.uid,'in'))&&+P.src===0}),Object.assign(R('soft','Suavidad del umbral',.01,.5,.1,.01),{show:(P,n)=>(!n||!!edgeInto(n.uid,'in'))&&+P.src===0})],
   glsl:`vec4 node(vec2 uv){float v=0.;if(u_has0==1){vec4 c=texture(u_t0,uv);float L=luma(c.rgb)*c.a;if(p_inv>.5)L=1.-L;v=p_src<.5?ss(p_th-p_soft,p_th+p_soft,L):L;}
  return vec4(vec3(clamp(p_base+v*p_mask,0.,1.)),1.);}`},
  pbr_ao:{name:'Oclusión',cat:'tresd',desc:'Oclusión ambiental (AO) desde una altura: oscurece las cavidades, lo que queda más bajo que su alrededor. Medida a dos escalas, como Materia',
-  inputs:[{k:'in',l:'Altura',pt:'height'}],custom:'pbrgen',outPt:'ao',params:[R('rad','Radio',1,64,16,1,'px'),R('str','Intensidad',0,2,.6,.01),B('wrap','Sin costuras (los bordes se repiten)',1)]},
+  inputs:[{k:'in',l:'Altura'}],custom:'pbrgen',params:[R('rad','Radio',1,64,16,1,'px'),R('str','Intensidad',0,2,.6,.01),B('wrap','Sin costuras (los bordes se repiten)',1)]},
  pbr:{name:'Material PBR',cat:'tresd',desc:'Junta los mapas de un material: Color, Normal, Altura, Rugosidad, Metálico y Oclusión (todos opcionales). Conectado a la Salida, Exportar baja un .zip con un PNG por mapa (Altura en 16 bits) y Enviar a Materia los manda todos juntos; lo que falte lo genera Materia. En la vista previa, B/N/R/H/M/AO muestran cada mapa y 3D lo prueba en un cubo, una esfera o un plano',
-  inputs:[{k:'color',l:'Color',pt:'color'},{k:'normal',l:'Normal',pt:'normal'},{k:'height',l:'Altura',pt:'height'},{k:'rough',l:'Rugosidad',pt:'rough'},{k:'metal',l:'Metálico',pt:'metal'},{k:'ao',l:'Oclusión',pt:'ao'}],custom:'pbr',
-  params:[S('view','Ver en la vista previa',['Color','Normal','Altura','Rugosidad','Metálico','Oclusión'],0)]},
+  inputs:[{k:'color',l:'Color'},{k:'normal',l:'Normal'},{k:'height',l:'Altura'},{k:'rough',l:'Rugosidad'},{k:'metal',l:'Metálico'},{k:'ao',l:'Oclusión'}],custom:'pbr',
+  noThumb:true,params:[Object.assign(S('view','Ver en la vista previa',['Color','Normal','Altura','Rugosidad','Metálico','Oclusión'],0),{hid:true})]},
  output:{name:'Salida',cat:'basicos',desc:'Lo que se ve y se exporta',inputs:[{k:'in',l:'Entrada'}],params:[],noOut:true,noLib:true,
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`}
 };
 /* La Salida elige el formato: Exportar guarda directo eso. Los lotes toman cada nodo de la ruta que llega a la Salida. */
-const OUT_FMT=['PNG','JPG','WebP','TGA','Lote PSD','Lote ZIP'],OUT_MAX=32;
-Object.assign(NT.output,{desc:'Lo que se ve y se exporta. Exportar guarda en el formato elegido acá',params:[S('fmt','Formato',OUT_FMT,0)],onParam:()=>true});
+const OUT_FMT=['PNG','JPG','WebP','TGA','Lote PSD','Lote ZIP','GLB (modelo 3D)'],OUT_MAX=32,PBR_FMT=[4,5,6];
+/* Con un Material PBR en la Salida solo valen Lote ZIP (un PNG por mapa), Lote PSD (un mapa por capa) y GLB (el modelo de la vista 3D); GLB solo con Material PBR */
+Object.assign(NT.output,{desc:'Lo que se ve y se exporta. Exportar guarda en el formato elegido acá',params:[Object.assign(S('fmt','Formato',OUT_FMT,0),{dis:()=>pbrNode()?[0,1,2,3]:[6]})],onParam:()=>true});
 FILTERS.forEach(f=>{NT[f.id]={name:f.name,cat:['posterize','threshold','chmixer','selective','recolor'].includes(f.id)?'basicos':f.cat,desc:f.desc,filter:f,inputs:[{k:'in',l:'Entrada'},{k:'mask',l:'Máscara',mask:1}],
   params:[R('_mix','Intensidad',0,1,1,.01)].concat(f.params)};});
 NT.bokeh.inputs[1].l='Profundidad';
@@ -2284,6 +2286,9 @@ function visiblePixels(W,H){const t=previewTarget();if(t==null)return null;const
   const out=new Uint8ClampedArray(W*H*4);const row=W*4;for(let y=0;y<H;y++)out.set(buf.subarray((H-1-y)*row,(H-y)*row),y*row);return out;}
 let raf=0;function scheduleRender(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;linkSync();renderPreview();});}
 let lastMs=0;
+/* Debajo de "Salida": formato y tamaño de lo que se exporta, a modo de info */
+function syncPvInfo(){let e=$('#pvInfo');if(!e){e=el('div','pvinfo');e.id='pvInfo';pv.append(e);}const o=outputNode();if(!o){e.textContent='';return;}
+  const S=exportSize(state.exportScale,o.uid),f=pbrNode()?'ZIP PBR':(OUT_FMT[+o.params.fmt]||'PNG');const t=`${f} ${S.W}×${S.H} px`;if(e.textContent!==t)e.textContent=t;}
 function renderPreview(){
   if(!gl||!copyProg)return;const t=previewTarget();const doc=pvDoc();
   const r=pv.getBoundingClientRect();if(r.width<4||r.height<4)return;
@@ -2303,7 +2308,7 @@ function renderPreview(){
   const n=t&&byId(t);
   $('#info').textContent=`${doc.w}×${doc.h} px · ${Math.round(z*100)}% · ${lastMs.toFixed(0)} ms`;{const px=$('#pxs');if(px){const S=exportSize(state.exportScale,exportTarget().uid);px.textContent=`${S.W}×${S.H} px`;}}
   $('#viewingTag').hidden=true;if(window.pinsReady){const k=viewKey();if(k!==lastViewKey){lastViewKey=k;buildPinBar();}}
-  refreshErrors();refreshLinkedVals();scheduleThumbs();if(window.syncPbrBar)window.syncPbrBar();
+  refreshErrors();refreshLinkedVals();scheduleThumbs();if(window.syncPbrBar)window.syncPbrBar();syncPvInfo();
 }
 let pwAcc=0;
 pv.addEventListener('wheel',e=>{e.preventDefault();const r=pv.getBoundingClientRect();const doc=pvDoc();
@@ -2490,8 +2495,6 @@ const ICON={
 /* Íconos de los puertos (el nombre queda en el tooltip) */
 const PSVG=b=>'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+b+'</svg>';
 const PCH=c=>'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="'+c+'" fill-opacity=".75"/></svg>';
-/* Tipos de mapa PBR: el punto del conector (y el cable que sale) toma el color del tipo. Solo orienta, no prohíbe conexiones */
-function outPt(n){const T=n&&NT[n.type];const v=T&&T.outPt;return typeof v==='function'?v(n.params):v||null;}
 const PORTICON={
   img:PSVG('<path d="M7 3h5.5A1.5 1.5 0 0 1 14 4.5v7a1.5 1.5 0 0 1-1.5 1.5H7"/><path d="M2 8h7M6.5 5.5 9 8l-2.5 2.5"/>'),
   out:PSVG('<path d="M9 3H3.5A1.5 1.5 0 0 0 2 4.5v7A1.5 1.5 0 0 0 3.5 13H9"/><path d="M7 8h7M11.5 5.5 14 8l-2.5 2.5"/>'),
@@ -2502,7 +2505,7 @@ const PORTICON={
   map:PSVG('<path d="M2 5c2-2 4 2 6 0s4-2 6 0M2 8.5c2-2 4 2 6 0s4-2 6 0M2 12c2-2 4 2 6 0s4-2 6 0"/>'),
   r:PCH('#ff5a5a'),g:PCH('#4bd16a'),b:PCH('#3fb8ff')
 };
-const PORTBYLABEL={Entrada:'img',Imagen:'img',Salida:'out','Máscara':'mask',Fondo:'back',Base:'back',Frente:'front',Capa:'layer',Mapa:'map',Altura:'map',Rojo:'r',Verde:'g',Azul:'b',Profundidad:'mask'};
+const PORTBYLABEL={Entrada:'img',Imagen:'img',Salida:'out','Máscara':'mask',Fondo:'back',Base:'back',Frente:'front',Capa:'layer',Mapa:'map',Rojo:'r',Verde:'g',Azul:'b',Profundidad:'mask'};
 function portIcon(l){if(!l)return document.createTextNode('');const k=PORTBYLABEL[l];if(!k)return el('span','ptx',l);const w=el('span','plab'),s=el('span','pico');s.innerHTML=PORTICON[k];s.setAttribute('aria-hidden','true');const t=el('span','ptx',l);w.append(s,t);return w;}
 const DOTS='<g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1"/><circle cx="9" cy="4" r="1"/><circle cx="14" cy="6" r="1"/><circle cx="6" cy="9" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="13" cy="14.5" r="1"/></g>';
 const ICONS={
@@ -2742,16 +2745,18 @@ function makeNode(n){
   h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;startNodeDrag(e,n,d);});
   d.appendChild(h);
   const ports=el('div','ports');const pins=el('div','pins');
-  (T.pinOrder?T.pinOrder.map(i=>T.inputs[i]):T.inputs).forEach(inp=>{const p=el('div','pin'+(inp.mask?' mask':'')+(inp.gray?' gray':inp.rgb?' rgb':'')+(inp.pt?' pt pt-'+inp.pt:'')+(edgeInto(n.uid,inp.k)?' on':''));p.dataset.port=inp.k;if(inp.l)p.title=inp.l;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=inp.k;dot.dataset.dir='in';p.append(dot,portIcon(inp.l));pins.appendChild(p);});
+  (T.pinOrder?T.pinOrder.map(i=>T.inputs[i]):T.inputs).forEach(inp=>{const p=el('div','pin'+(inp.mask?' mask':'')+(inp.gray?' gray':inp.rgb?' rgb':'')+(edgeInto(n.uid,inp.k)?' on':''));p.dataset.port=inp.k;if(inp.l)p.title=inp.l;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=inp.k;dot.dataset.dir='in';p.append(dot,portIcon(inp.l));pins.appendChild(p);});
   ports.appendChild(pins);
-  if(!T.noOut||(T.dual&&!VK)){const opt=outPt(n);const po=el('div','pout'+(opt?' pt pt-'+opt:''));po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
+  if(!T.noOut||(T.dual&&!VK)){const po=el('div','pout');po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
   d.appendChild(ports);
-  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!VK)d.appendChild(th);
+  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!VK&&!T.noThumb)d.appendChild(th);
   const err=el('div','nerr');err.hidden=true;d.appendChild(err);
   const body=el('div','nb');
   if(T.image){const row=el('div','imgrow');const b=el('button','btn small','Cargar imagen…');b.onclick=()=>{nodeFileTarget=n.uid;$('#nodeFileIn').click();};
     const im=images.get(n.uid);const nm=el('span','nm',im?`${im.name} · ${im.w}×${im.h}`:'sin imagen');row.append(b,nm);body.appendChild(row);}
-  if(n.type==='output'){const f=OUT_FMT[+n.params.fmt]||'';if(f.startsWith('Lote')){const u=(edgeInto(n.uid,'in')||{}).from,k=u!=null&&byId(u)?routeNodes(u,OUT_MAX).length:0;
+  if(n.type==='output'&&pbrNode()){const pb=pbrNode(),k=PBR_MAPS.filter(m=>edgeInto(pb.uid,m[0])).length,f=+n.params.fmt;
+    body.appendChild(el('div','docinfo outcount',!k?'Conectá mapas al Material PBR':f===6?`Modelo .glb con ${k} ${k>1?'mapas':'mapa'} (la forma y escala de la vista 3D)`:`Material PBR: ${k} ${k>1?(f===4?'capas':'mapas'):(f===4?'capa':'mapa')}`));}
+  else if(n.type==='output'){const f=OUT_FMT[+n.params.fmt]||'';if(f.startsWith('Lote')){const u=(edgeInto(n.uid,'in')||{}).from,k=u!=null&&byId(u)?routeNodes(u,OUT_MAX).length:0;
     body.appendChild(el('div','docinfo outcount',k?`Se van a exportar ${k} ${f==='Lote PSD'?(k>1?'capas':'capa'):(k>1?'imágenes':'imagen')}`:'Conectá algo a la Salida'));}}
   if(T.filter&&T.filter.wheel)body.appendChild(wheelCtl(n));
   if(T.filter&&T.filter.curves)body.appendChild(curvesCtl(n));
@@ -2760,6 +2765,8 @@ function makeNode(n){
   if(T.palette)body.appendChild(paletteCtl(n));
   T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params,n))return;body.appendChild(paramCtl(p,n));});
   if(T.gstops)body.appendChild(gradStopsCtl(n));
+  if(T.custom==='pbr'){const b=el('button','tomat');b.type='button';b.title='Abre Materia con todos los mapas conectados, para verlo con su render y exportarlo';
+    b.setAttribute('aria-label','Enviar a Materia');b.innerHTML='<span class="tm-l">enviar a</span><img src="/lib/logos/materia.svg" alt="Materia" height="19"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();sendPbrToMateria(n);};body.appendChild(b);}
   if(VK){const r=el('div','swr vout');r.dataset.slot=0;const lb=el('span','vlab',VK==='c'?'Color':'Valor');const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';dot.dataset.slot=0;dot.title='Arrastrá hasta el punto de un parámetro';r.append(lb,dot);body.appendChild(r);}
   if(body.childNodes.length)d.appendChild(body);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
@@ -3090,7 +3097,7 @@ function paramCtl(p,n){
     const hl=n.type==='color'?el('span','hxl',String(n.params[p.k]).toUpperCase()):null;if(hl){const g=el('span','hxg');g.append(hl,inp);w.appendChild(g);}else w.appendChild(inp);
     if(n.type!=='eyedrop'){w.classList.add('pc');w.dataset.port='p:'+p.k;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='p:'+p.k;dot.dataset.dir='in';dot.title='Conectá acá un color de un Cuentagotas';w.prepend(dot);
       if(isLinked(n.uid,p.k)){w.classList.add('lk');inp.disabled=true;inp.title='Viene del Cuentagotas. Desconectá el cable para elegirlo a mano';}}}
-  else if(p.t==='s'){inp=el('select');const opt=i=>{const op=el('option',null,p.opts[i]);op.value=i;return op;};if(p.groups)p.groups.forEach(([gl,ix])=>{if(!gl){ix.forEach(i=>inp.appendChild(opt(i)));return;}const g=document.createElement('optgroup');g.label=gl;ix.forEach(i=>g.appendChild(opt(i)));inp.appendChild(g);});else p.opts.forEach((o,i)=>inp.appendChild(opt(i)));inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
+  else if(p.t==='s'){inp=el('select');const opt=i=>{const op=el('option',null,p.opts[i]);op.value=i;return op;};if(p.groups)p.groups.forEach(([gl,ix])=>{if(!gl){ix.forEach(i=>inp.appendChild(opt(i)));return;}const g=document.createElement('optgroup');g.label=gl;ix.forEach(i=>g.appendChild(opt(i)));inp.appendChild(g);});else p.opts.forEach((o,i)=>inp.appendChild(opt(i)));if(p.dis){const d=p.dis(n.params,n);[...inp.options].forEach(op=>op.disabled=d.includes(+op.value));}inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   else{inp=el('input');inp.type='checkbox';inp.setAttribute('role','switch');inp.checked=!!+n.params[p.k];inp.onchange=()=>{n.params[p.k]=inp.checked?1:0;paramHook(n,p);if(NT[n.type].params.some(q=>q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   inp.id=id;inp.addEventListener('pointerdown',stop);
   /* Punto para enchufar un valor de Funciones (Número, Vuelta, Operación) */
@@ -3212,7 +3219,7 @@ function drawWires(){drawMinimap();layoutGroupFrames();
   const temp=wiresSvg.querySelector('.temp');wiresSvg.innerHTML='';
   G.edges.forEach((e,i)=>{{const ga=closedGrp(e.from);if(ga&&ga===closedGrp(e.to))return;}const a=portPos(e.from,null,'out',e.slot),b=portPos(e.to,e.port,'in');if(!a||!b)return;
     const T=NT[byId(e.to).type];const isMask=(T.inputs.find(x=>x.k===e.port)||{}).mask;const isC=e.slot!=null;
-    const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=isVal(s)?'#5e87da':s.params['c'+e.slot];}else if(!isC&&!isMask&&i!==selEdge){const t=outPt(byId(e.from));if(t)p.style.stroke=`var(--pt-${t})`;}
+    const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=isVal(s)?'#5e87da':s.params['c'+e.slot];}
     const h=document.createElementNS('http://www.w3.org/2000/svg','path');h.setAttribute('d',d);h.setAttribute('class','whit');h.dataset.i=i;
     wiresSvg.append(p,h);});
   tpLinks();lkLinks();
@@ -3667,12 +3674,17 @@ $('#gpane>.pbar .fr').append($('#lvBar'));$('#ppane>.pbar .fr').append($('#copyB
   function curPbr(){const t=previewTarget();const n=t!=null&&byId(t);if(!n||n.bypass)return null;if(n.type==='pbr')return n;if(n.type==='output')return pbrNode();return null;}
   function pick(v){if(!node)return;if(on3)set3D(false);if(+node.params.view!==v){node.params.view=v;refreshNodeEls([node]);pushHistory();}scheduleRender();}
   function syncRow2(){sb.forEach((b,i)=>b.setAttribute('aria-pressed',String(SH[i][0]===cfg.shape)));rng.value=cfg.scale;outv.textContent=cfg.scale+'×';}
-  window.syncPbrBar=()=>{node=curPbr();bar.hidden=!node;if(!node){if(on3)set3D(false);return;}
+  /* Con Material PBR en la Salida, el formato pasa a Lote ZIP si no es uno de los suyos (y GLB vuelve a PNG si se saca); la ficha de la Salida se rehace al cambiar */
+  let fmtSig='';
+  window.syncPbrBar=()=>{{const o=outputNode(),pb=pbrNode();if(o){const f=+o.params.fmt||0,ok=pb?PBR_FMT.includes(f):f!==6;if(!ok)o.params.fmt=pb?5:0;
+      const sg=o.uid+(pb?'p'+PBR_MAPS.filter(m=>edgeInto(pb.uid,m[0])).length:'')+':'+o.params.fmt;if(sg!==fmtSig){fmtSig=sg;refreshNodeEls([o]);}}}
+    node=curPbr();bar.hidden=!node;if(!node){if(on3)set3D(false);return;}
     mb.forEach((b,i)=>{const [,,v,k]=MAPS[i];const has=!!edgeInto(node.uid,k);b.disabled=!has;b.title=MAPS[i][1]+(has?'':' (sin conectar)');b.setAttribute('aria-pressed',String(!on3&&+node.params.view===v));});
     b3.setAttribute('aria-pressed',String(on3));if(on3)queue();};
   /* ---- Vista 3D ---- */
   let R3=null,tm=0;
   function loadThree(){if(window.THREE)return Promise.resolve();return new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='/lib/three-0.147.0.min.js';sc.onload=ok;sc.onerror=()=>ko(new Error('three.js'));document.head.append(sc);});}
+  window.pbr3D={load:loadThree,shape:()=>cfg.shape,scale:()=>cfg.scale};
   async function set3D(v){on3=v;cvs.hidden=!v;r2.hidden=!v;b3.setAttribute('aria-pressed',String(v));if(node)mb.forEach((b,i)=>b.setAttribute('aria-pressed',String(!v&&+node.params.view===MAPS[i][2])));
     if(!v){msg.hidden=true;return;}syncRow2();
     if(!R3){msg.textContent='Cargando la vista 3D…';msg.hidden=false;try{await loadThree();init();}catch(err){msg.textContent='No se pudo cargar la vista 3D';return;}msg.hidden=true;}
@@ -3920,7 +3932,7 @@ async function renderFull(s,uid){const o=uid!=null&&byId(uid)?byId(uid):exportTa
 function busy(on,txt){const b=$('#busy');b.hidden=!on;if(txt)b.textContent=txt;}
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 $('#exportBtn').onclick=async()=>{const o=exportTarget();if(!o)return;if(o.type==='output'&&!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para exportar');return;}
-  {const pb=pbrNode();if(pb){await exportPBR(pb);return;}}
+  {const pb=pbrNode();if(pb){await exportPbrBy(pb);return;}}
   busy(true,'Exportando en resolución completa…');await nextFrame();
   try{const {blob,W,H,clamped}=await renderFull(state.exportScale);busy(false);renderPreview();
     if(!blob){toast('No se pudo generar el PNG (memoria de la GPU)');return;}if(clamped)toast(`Se limitó a ${W}×${H} px por la GPU`);
@@ -3994,6 +4006,51 @@ async function exportPBR(n){const o=outputNode();const {W,H,clamped}=exportSize(
     if(typeof JSZip!=='undefined'){const z=new JSZip();files.forEach(f=>z.file(f.name,f.blob));zipB=await z.generateAsync({type:'blob'});}else zipB=await storeZip(files);
     await saveFile(`${base}_pbr_${W}x${H}.zip`,zipB);}
   catch(err){busy(false);renderPreview();toast('Error al exportar: '+err.message);}}
+/* Material PBR según el formato de la Salida: Lote ZIP, Lote PSD o GLB */
+async function exportPbrBy(pb){const f=+outputNode().params.fmt;if(f===6)return exportPbrGLB(pb);if(f===4)return exportPbrPSD(pb);return exportPBR(pb);}
+function pbrBase(){const p=primaryImageNode();return slug((p&&images.get(p.uid)&&images.get(p.uid).name)||'material').replace(/\.[a-z0-9]+$/i,'');}
+const grayPx=(g,N)=>{const o=new Uint8ClampedArray(N*4);for(let i=0;i<N;i++){const v=Math.round(Math.min(1,Math.max(0,g[i]))*255);o[i*4]=o[i*4+1]=o[i*4+2]=v;o[i*4+3]=255;}return o;};
+async function exportPbrPSD(pb){const o=outputNode();const {W,H,clamped}=exportSize(state.exportScale,o.uid);busy(true,'Exportando los mapas en capas…');await nextFrame();
+  try{const layers=[];for(const [k,,,label] of PBR_MAPS){const e=edgeInto(pb.uid,k);if(!e||!byId(e.from))continue;
+      layers.push({name:label,px:k==='color'||k==='normal'?nodePixels(e.from,W,H):grayPx(nodeGray(e.from,W,H),W*H),hidden:k!=='color'});}
+    busy(false);renderPreview();if(!layers.length){toast('Conectá al menos un mapa al Material PBR');return;}if(clamped)toast(`Se limitó a ${W}×${H} px por la GPU`);
+    const top=layers.find(l=>!l.hidden)||layers[0];top.hidden=false;
+    await saveFile(`${pbrBase()}_pbr_${W}x${H}.psd`,buildPSD(W,H,layers,top.px));}
+  catch(err){busy(false);renderPreview();toast('Error al exportar: '+err.message);}}
+/* .glb: la forma y la escala de la vista 3D con el material adentro (color, normal y ORM = oclusión, rugosidad, metálico), como el .glb de Materia */
+async function exportPbrGLB(pb){const o=outputNode();const {W,H,clamped}=exportSize(state.exportScale,o.uid);busy(true,'Armando el modelo .glb…');await nextFrame();
+  try{await window.pbr3D.load();const T=THREE,shape=window.pbr3D.shape(),k=window.pbr3D.scale(),N=W*H;
+    const src=key=>{const e=edgeInto(pb.uid,key);return e&&byId(e.from)?e.from:null;};
+    const png=async px=>new Uint8Array(await (await encodeCanvas(pixelsToCanvas(px,W,H),'image/png')).arrayBuffer());
+    const col=src('color')!=null?await png(nodePixels(src('color'),W,H)):null,nor=src('normal')!=null?await png(nodePixels(src('normal'),W,H)):null;
+    const gr=(key,def)=>{const u=src(key);if(u!=null)return nodeGray(u,W,H);const a=new Float32Array(N);a.fill(def);return a;};
+    const ao=gr('ao',1),ro=gr('rough',.65),me=gr('metal',0),orm=new Uint8ClampedArray(N*4);
+    for(let i=0;i<N;i++){const c=v=>Math.round(Math.min(1,Math.max(0,v))*255);orm[i*4]=c(ao[i]);orm[i*4+1]=c(ro[i]);orm[i*4+2]=c(me[i]);orm[i*4+3]=255;}
+    const ormP=await png(orm);
+    const g=shape==='cube'?new T.BoxGeometry(1.45,1.45,1.45):shape==='plane'?new T.PlaneGeometry(2,2).rotateX(-Math.PI/2):new T.SphereGeometry(1.05,96,48);
+    const rep=shape==='sphere'?[2*k,k]:[k,k];const pos=new Float32Array(g.attributes.position.array),nrm=new Float32Array(g.attributes.normal.array),uv=new Float32Array(g.attributes.uv.array),idx=new Uint32Array(g.index.array);g.dispose();
+    /* glTF pone el origen de las UV arriba a la izquierda: se da vuelta la V */
+    for(let i=0;i<uv.length;i+=2){uv[i]*=rep[0];uv[i+1]=1-uv[i+1]*rep[1];}
+    const parts=[],views=[];let off=0;
+    const add=(bytes,target)=>{const pad=(4-off%4)%4;if(pad){parts.push(new Uint8Array(pad));off+=pad;}views.push(Object.assign({buffer:0,byteOffset:off,byteLength:bytes.byteLength},target?{target}:{}));parts.push(new Uint8Array(bytes.buffer,bytes.byteOffset,bytes.byteLength));off+=bytes.byteLength;return views.length-1;};
+    const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<pos.length;i+=3)for(let a=0;a<3;a++){mn[a]=Math.min(mn[a],pos[i+a]);mx[a]=Math.max(mx[a],pos[i+a]);}
+    const n=pos.length/3,vP=add(pos,34962),vN=add(nrm,34962),vU=add(uv,34962),vI=add(idx,34963),name=pbrBase();
+    const images=[],textures=[],ti=(bytes,nm)=>{images.push({bufferView:add(bytes),mimeType:'image/png',name:name+'_'+nm});textures.push({sampler:0,source:images.length-1});return textures.length-1;};
+    const mat={name,pbrMetallicRoughness:{metallicFactor:1,roughnessFactor:1}};
+    if(col)mat.pbrMetallicRoughness.baseColorTexture={index:ti(col,'color')};else mat.pbrMetallicRoughness.baseColorFactor=[.8,.8,.8,1];
+    const io=ti(ormP,'orm');mat.pbrMetallicRoughness.metallicRoughnessTexture={index:io};mat.occlusionTexture={index:io};if(nor)mat.normalTexture={index:ti(nor,'normal')};
+    const json={asset:{version:'2.0',generator:'filterLab · ezpatterns.app'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0,name}],
+      meshes:[{name,primitives:[{attributes:{POSITION:0,NORMAL:1,TEXCOORD_0:2},indices:3,material:0}]}],
+      accessors:[{bufferView:vP,componentType:5126,count:n,type:'VEC3',min:mn,max:mx},{bufferView:vN,componentType:5126,count:n,type:'VEC3'},
+        {bufferView:vU,componentType:5126,count:n,type:'VEC2'},{bufferView:vI,componentType:5125,count:idx.length,type:'SCALAR'}],
+      bufferViews:views,buffers:[{byteLength:0}],samplers:[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}],images,textures,materials:[mat]};
+    const binLen=Math.ceil(off/4)*4;json.buffers[0].byteLength=binLen;
+    const js=new TextEncoder().encode(JSON.stringify(json)),jsLen=Math.ceil(js.length/4)*4,jsPad=new Uint8Array(jsLen).fill(32);jsPad.set(js);
+    const h=new DataView(new ArrayBuffer(20));h.setUint32(0,0x46546C67,true);h.setUint32(4,2,true);h.setUint32(8,12+8+jsLen+8+binLen,true);h.setUint32(12,jsLen,true);h.setUint32(16,0x4E4F534A,true);
+    const b=new DataView(new ArrayBuffer(8));b.setUint32(0,binLen,true);b.setUint32(4,0x004E4942,true);
+    busy(false);renderPreview();if(clamped)toast(`Se limitó a ${W}×${H} px por la GPU`);
+    await saveFile(`${name}_${shape}_${Math.max(W,H)}.glb`,new Blob([h.buffer,jsPad,b.buffer,...parts,new Uint8Array(binLen-off)],{type:'model/gltf-binary'}));}
+  catch(err){busy(false);renderPreview();toast('Error al exportar: '+err.message);console.error(err);}}
 async function readGraphFromPNG(file){const b=new Uint8Array(await file.arrayBuffer());if(b.length<8||b[1]!==80||b[2]!==78||b[3]!==71)return null;const dv=new DataView(b.buffer);let p=8;
   while(p+8<=b.length){const len=dv.getUint32(p),type=String.fromCharCode(b[p+4],b[p+5],b[p+6],b[p+7]);
     if(type==='tEXt'){const d=b.subarray(p+8,p+8+len);const z=d.indexOf(0);const key=String.fromCharCode(...d.subarray(0,z));if(key==='filterlab'){let s='';for(let i=z+1;i<d.length;i++)s+=String.fromCharCode(d[i]);try{return JSON.parse(s);}catch(_){return null;}}}
@@ -4094,6 +4151,7 @@ async function encodeFmt(fmt,px,W,H,name){
   if(fmt==='PNG'&&b)b=await embedGraph(b);return b;}
 const EXT={PNG:'png',JPG:'jpg',WebP:'webp',TGA:'tga',PSD:'psd'};
 async function exportOutput(){const o=outputNode();if(!o)return;const u=(edgeInto(o.uid,'in')||{}).from;if(u==null||!byId(u)){toast('Conectá algo al nodo Salida para exportar');return;}
+  {const pb=pbrNode();if(pb){await exportPbrBy(pb);return;}}
   const fmt=OUT_FMT[+o.params.fmt]||'PNG',lote=fmt.startsWith('Lote'),ext=lote?(fmt==='Lote PSD'?'psd':'zip'):EXT[fmt];
   const {W,H,clamped}=exportSize(state.exportScale);const base=slugName(baseName());
   busy(true,'Exportando '+fmt+'…');await nextFrame();
@@ -4108,13 +4166,16 @@ async function exportOutput(){const o=outputNode();if(!o)return;const u=(edgeInt
     busy(false);renderPreview();if(clamped)toast(`Se limitó a ${W}×${H} px por la GPU`);
     if(!blob){toast('No se pudo generar el archivo (memoria de la GPU)');return;}await saveFile(name,blob);}
   catch(err){busy(false);renderPreview();toast('Error al exportar: '+(err&&err.message||err));console.error(err);}}
+/* Material PBR → Materia: todos los mapas conectados juntos (desde la Salida o desde el botón del nodo) */
+async function sendPbrToMateria(pb){if(!window.EzLab){toast('Materia no está disponible acá');return;}const {W,H}=expDims();
+  try{busy(true,'Preparando los mapas para Materia…');await nextFrame();const maps=await pbrMaps(pb,W,H);busy(false);renderPreview();if(!maps.length){toast('Conectá al menos un mapa al Material PBR');return;}
+    const pbr={};maps.forEach(m=>pbr[m.mid]=m.blob);const col=maps.find(m=>m.k==='color')||maps[0];
+    toast('Abriendo Materia con '+maps.length+(maps.length>1?' mapas':' mapa')+'…');await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:col.blob,from:'filterlab',data:{pbr}});}
+    catch(err){busy(false);renderPreview();toast('No se pudo enviar: '+err.message);}}
 /* Enviar a Materia: la salida en resolución del documento + la receta (código de ezPatterns si lo hay + este grafo). */
 if(window.EzLab){$('#sendMateriaBtn').hidden=!!EzLab.sendMenu;$('#sendMateriaBtn').onclick=async()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para enviar');return;}
   const {W,H}=expDims();const pb=pbrNode();
-  if(pb){try{busy(true,'Preparando los mapas para Materia…');await nextFrame();const maps=await pbrMaps(pb,W,H);busy(false);renderPreview();if(!maps.length){toast('Conectá al menos un mapa al Material PBR');return;}
-    const pbr={};maps.forEach(m=>pbr[m.mid]=m.blob);const col=maps.find(m=>m.k==='color')||maps[0];
-    toast('Abriendo Materia con '+maps.length+(maps.length>1?' mapas':' mapa')+'…');await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:col.blob,from:'filterlab',data:{pbr}});}
-    catch(err){busy(false);renderPreview();toast('No se pudo enviar: '+err.message);}return;}
+  if(pb){await sendPbrToMateria(pb);return;}
   try{busy(true,'Preparando para Materia…');await nextFrame();const c=pixelsToCanvas(nodePixels(o.uid,W,H),W,H);const blob=await encodeCanvas(c,'image/png');busy(false);renderPreview();
     toast('Abriendo Materia…');await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:blob,from:'filterlab'});}
   catch(e){busy(false);renderPreview();toast('No se pudo enviar: '+(e&&e.message||e));}};}
@@ -4137,7 +4198,8 @@ var SENDM=window.EzLab&&EzLab.sendButtons?EzLab.sendButtons({items:[
 function syncSend(){if(!SENDM)return;const ez=!!(CHAIN&&CHAIN.ezpatterns&&CHAIN.ezpatterns.code);
   SENDM.set('ezpatterns',{disabled:!ez,title:ez?'Volver a editar el diseño original en ezPatterns':'Solo si la imagen vino de ezPatterns'});
   SENDM.set('materia',{title:RETURN?'Volver a Materia: actualiza '+(RETURN.label||'el mapa')+' con esta salida':'Convertir la salida en material PBR'});}
-if(SENDM){$('#xsplit').before(SENDM.el);syncSend();}
+/* Fernando: sin los botones Enviar a ezPatterns / Materia arriba de la vista previa. Enviar a Materia queda en el menú de Exportar y en el nodo Material PBR */
+if(SENDM){SENDM=null;$('#sendMateriaBtn').hidden=false;}
 /* Cuenta y Mis proyectos (lib/ezcloud.js): botón de usuario primero en el grupo de arriba a la derecha.
    Se guarda el grafo (y de dónde vino la imagen). Las imágenes de los nodos Imagen van como inputs ("img:<n>", en el orden
    de los nodos Imagen del grafo): quedan en este navegador y, si el usuario lo activó, en su Google Drive. */
