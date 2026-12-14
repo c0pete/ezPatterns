@@ -45,7 +45,8 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .xsplit{position:relative;display:flex}#ppane>.pbar .fgroup.fr{gap:8px}#copyBtn.xcopy{width:36px!important;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--accent);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.35)}#copyBtn.xcopy svg{width:16px;height:16px}#copyBtn.xcopy:hover{border-color:var(--accent)}#ppane>.pbar.fbar .fgroup.fr{background:none;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 #xmenuBtn{width:auto!important;height:36px;border-radius:10px!important;box-shadow:0 6px 20px rgba(0,0,0,.35);display:inline-flex;align-items:center;gap:6px;padding:0 12px;font:600 13px var(--f-display);background:var(--accent);color:var(--accent-ink)!important;border-radius:8px}#xmenuBtn:hover{filter:brightness(1.08)}#xmenuBtn{background:var(--accent)!important;color:var(--accent-ink)!important;width:36px!important;padding:0!important;justify-content:center}#xmenuBtn svg{width:17px!important;height:17px!important}/* Exportar: solo el ícono */#ppane>.pbar .ezsends .ezsb>svg:first-child{display:none}#ppane>.pbar .ezsends{gap:6px}/* panel angosto: sin el ícono de la app *//* color del logo de filterLab (lo de Enviar a queda en amarillo) */#xmenuBtn svg{width:15px;height:15px}
 .pzbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:3px;padding:4px 6px;max-width:calc(100% - 20px);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:default}
-.pbrbar{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;max-width:calc(100% - 20px)}.pbrbar[hidden]{display:none}
+.btn.tomat{width:100%;margin-top:2px;justify-content:center;border-color:var(--suite);color:var(--suite);background:transparent}.btn.tomat:hover{background:color-mix(in srgb,var(--suite) 14%,transparent)}.btn.tomat img{display:block}
+.pbrbar{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;pointer-events:none;max-width:calc(100% - 20px)}.pbrbar[hidden]{display:none}
 .pbrrow{pointer-events:auto;display:flex;align-items:center;gap:2px;padding:4px;background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:default}.pbrrow[hidden]{display:none}
 .pbrrow button{font:600 12px var(--f-mono);min-width:30px;height:26px;padding:0 7px;border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
 .pbrrow button:hover:not(:disabled){background:var(--panel-2);color:var(--fg)}.pbrrow button[aria-pressed="true"],.pbrrow button[aria-pressed="true"]:hover{background:var(--accent);color:var(--accent-ink)}.pbrrow button:disabled{opacity:.3;cursor:default}
@@ -1695,7 +1696,7 @@ vec4 node(vec2 uv){ivec2 q=ivec2(gl_FragCoord.xy);vec4 A=texelFetch(u_t0,q,0);in
   inputs:[{k:'in',l:'Altura',pt:'height'}],custom:'pbrgen',outPt:'ao',params:[R('rad','Radio',1,64,16,1,'px'),R('str','Intensidad',0,2,.6,.01),B('wrap','Sin costuras (los bordes se repiten)',1)]},
  pbr:{name:'Material PBR',cat:'tresd',desc:'Junta los mapas de un material: Color, Normal, Altura, Rugosidad, Metálico y Oclusión (todos opcionales). Conectado a la Salida, Exportar baja un .zip con un PNG por mapa (Altura en 16 bits) y Enviar a Materia los manda todos juntos; lo que falte lo genera Materia. En la vista previa, B/N/R/H/M/AO muestran cada mapa y 3D lo prueba en un cubo, una esfera o un plano',
   inputs:[{k:'color',l:'Color',pt:'color'},{k:'normal',l:'Normal',pt:'normal'},{k:'height',l:'Altura',pt:'height'},{k:'rough',l:'Rugosidad',pt:'rough'},{k:'metal',l:'Metálico',pt:'metal'},{k:'ao',l:'Oclusión',pt:'ao'}],custom:'pbr',
-  params:[S('view','Ver en la vista previa',['Color','Normal','Altura','Rugosidad','Metálico','Oclusión'],0)]},
+  noThumb:true,params:[Object.assign(S('view','Ver en la vista previa',['Color','Normal','Altura','Rugosidad','Metálico','Oclusión'],0),{hid:true})]},
  output:{name:'Salida',cat:'basicos',desc:'Lo que se ve y se exporta',inputs:[{k:'in',l:'Entrada'}],params:[],noOut:true,noLib:true,
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`}
 };
@@ -2746,7 +2747,7 @@ function makeNode(n){
   ports.appendChild(pins);
   if(!T.noOut||(T.dual&&!VK)){const opt=outPt(n);const po=el('div','pout'+(opt?' pt pt-'+opt:''));po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
   d.appendChild(ports);
-  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!VK)d.appendChild(th);
+  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!VK&&!T.noThumb)d.appendChild(th);
   const err=el('div','nerr');err.hidden=true;d.appendChild(err);
   const body=el('div','nb');
   if(T.image){const row=el('div','imgrow');const b=el('button','btn small','Cargar imagen…');b.onclick=()=>{nodeFileTarget=n.uid;$('#nodeFileIn').click();};
@@ -2760,6 +2761,8 @@ function makeNode(n){
   if(T.palette)body.appendChild(paletteCtl(n));
   T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params,n))return;body.appendChild(paramCtl(p,n));});
   if(T.gstops)body.appendChild(gradStopsCtl(n));
+  if(T.custom==='pbr'){const b=el('button','btn small tomat');b.type='button';b.title='Abre Materia con todos los mapas conectados, para verlo con su render y exportarlo';
+    b.innerHTML='<img src="/lib/logos/favicon-materia.svg" alt="" width="14" height="14">Enviar a Materia';b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();sendPbrToMateria(n);};body.appendChild(b);}
   if(VK){const r=el('div','swr vout');r.dataset.slot=0;const lb=el('span','vlab',VK==='c'?'Color':'Valor');const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';dot.dataset.slot=0;dot.title='Arrastrá hasta el punto de un parámetro';r.append(lb,dot);body.appendChild(r);}
   if(body.childNodes.length)d.appendChild(body);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
@@ -4108,13 +4111,16 @@ async function exportOutput(){const o=outputNode();if(!o)return;const u=(edgeInt
     busy(false);renderPreview();if(clamped)toast(`Se limitó a ${W}×${H} px por la GPU`);
     if(!blob){toast('No se pudo generar el archivo (memoria de la GPU)');return;}await saveFile(name,blob);}
   catch(err){busy(false);renderPreview();toast('Error al exportar: '+(err&&err.message||err));console.error(err);}}
+/* Material PBR → Materia: todos los mapas conectados juntos (desde la Salida o desde el botón del nodo) */
+async function sendPbrToMateria(pb){if(!window.EzLab){toast('Materia no está disponible acá');return;}const {W,H}=expDims();
+  try{busy(true,'Preparando los mapas para Materia…');await nextFrame();const maps=await pbrMaps(pb,W,H);busy(false);renderPreview();if(!maps.length){toast('Conectá al menos un mapa al Material PBR');return;}
+    const pbr={};maps.forEach(m=>pbr[m.mid]=m.blob);const col=maps.find(m=>m.k==='color')||maps[0];
+    toast('Abriendo Materia con '+maps.length+(maps.length>1?' mapas':' mapa')+'…');await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:col.blob,from:'filterlab',data:{pbr}});}
+    catch(err){busy(false);renderPreview();toast('No se pudo enviar: '+err.message);}}
 /* Enviar a Materia: la salida en resolución del documento + la receta (código de ezPatterns si lo hay + este grafo). */
 if(window.EzLab){$('#sendMateriaBtn').hidden=!!EzLab.sendMenu;$('#sendMateriaBtn').onclick=async()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para enviar');return;}
   const {W,H}=expDims();const pb=pbrNode();
-  if(pb){try{busy(true,'Preparando los mapas para Materia…');await nextFrame();const maps=await pbrMaps(pb,W,H);busy(false);renderPreview();if(!maps.length){toast('Conectá al menos un mapa al Material PBR');return;}
-    const pbr={};maps.forEach(m=>pbr[m.mid]=m.blob);const col=maps.find(m=>m.k==='color')||maps[0];
-    toast('Abriendo Materia con '+maps.length+(maps.length>1?' mapas':' mapa')+'…');await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:col.blob,from:'filterlab',data:{pbr}});}
-    catch(err){busy(false);renderPreview();toast('No se pudo enviar: '+err.message);}return;}
+  if(pb){await sendPbrToMateria(pb);return;}
   try{busy(true,'Preparando para Materia…');await nextFrame();const c=pixelsToCanvas(nodePixels(o.uid,W,H),W,H);const blob=await encodeCanvas(c,'image/png');busy(false);renderPreview();
     toast('Abriendo Materia…');await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:blob,from:'filterlab'});}
   catch(e){busy(false);renderPreview();toast('No se pudo enviar: '+(e&&e.message||e));}};}
