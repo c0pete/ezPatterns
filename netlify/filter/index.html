@@ -1353,6 +1353,7 @@ function errDiffuse(px,W,H,p,scale){
 const BLEND_NAMES=['Normal','Multiplicar','Pantalla','Superponer','Luz suave','Luz fuerte','Aclarar','Oscurecer','Diferencia','Sumar','Restar','Sobreexponer color','Subexponer color','Color','Luminosidad'];
 const NCATS=[['basicos','Básicos'],['patrones','Patrones'],['texturas','Texturas'],['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['general','General'],['distorsion','Transformar']];
 const CATNAME=Object.fromEntries(NCATS);
+const START_MAX=4096;
 const CANVAS_PRESETS=[['Personalizado',0,0],['Cuadrado 1080×1080',1080,1080],['Vertical 4:5 · 1080×1350',1080,1350],['Historia 9:16 · 1080×1920',1080,1920],['Horizontal 16:9 · 1920×1080',1920,1080],['Miniatura de video · 1280×720',1280,720],['Banner 3:1 · 1500×500',1500,500],['Portada web · 1200×630',1200,630],['Foto 3:2 · 1800×1200',1800,1200],['Foto 4:3 · 1600×1200',1600,1200],['A4 a 300 ppp · 2480×3508',2480,3508]];
 const GFONTS=[['Inter','300;400;500;700;900'],['Roboto','300;400;500;700;900'],['Montserrat','300;400;500;700;900'],['Poppins','300;400;500;700;900'],['Rubik','300;400;500;700;900'],['Space Grotesk','300;400;500;700'],['Familjen Grotesk','400;500;700'],['Oswald','300;400;500;700'],['Bebas Neue',''],['Anton',''],['Archivo Black',''],['Bungee',''],['Black Ops One',''],['Playfair Display','400;500;700;900'],['Lora','400;500;700'],['Merriweather','300;400;700;900'],['Abril Fatface',''],['IBM Plex Mono','300;400;500;700'],['Space Mono','400;700'],['VT323',''],['Press Start 2P',''],['Permanent Marker',''],['Caveat','400;500;700'],['Pacifico',''],['Lobster','']];
 /* Formas básicas: figuras por SDF, centradas, blanco sobre negro (sirven como máscara). Posición, color, etc. se hacen con otros nodos. */
@@ -1398,6 +1399,17 @@ vec3 sss(vec3 t){return t*t*(3.-2.*t);}
 vec3 calcOp(int op,vec3 a,vec3 b,vec3 c){`+CALC_OPS.map((o,i)=>`if(op==${i})return ${o[2]};`).join('')+`return a;}`;
 function calcJS(op,a,b,c){const o=CALC_OPS[op|0];if(!o)return 0;const r=o[3](+a||0,+b||0,+c||0);return isFinite(r)?r:0;}
 const NT={
+ start:{name:'Inicio',cat:'basicos',desc:'Fija el tamaño de toda la mesa: proporción y resolución, o un ancho y alto propios. Si le conectás una imagen, la ajusta a ese tamaño. Va uno solo por mesa',inputs:[{k:'in',l:'Imagen'}],noFit:true,
+  params:[Object.assign(S('ratio','Proporción',['1:1','4:3','16:9'],0),{show:P=>!+P.custom}),Object.assign(S('orient','Orientación',['Horizontal','Vertical'],0),{show:P=>!+P.custom&&+P.ratio>0}),
+   Object.assign(S('res','Resolución',['512 px','1024 px','2048 px'],1),{show:P=>!+P.custom}),B('custom','Personalizado',0),
+   Object.assign(N('w','Ancho',1024,16,START_MAX,'px'),{show:P=>!!+P.custom}),Object.assign(N('h','Alto',1024,16,START_MAX,'px'),{show:P=>!!+P.custom}),
+   Object.assign(S('fit','Ajuste',['Cubrir','Contener','Estirar'],0),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')})],
+  glsl:`uniform vec2 u_tsz;
+  vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);int f=int(p_fit+.5);vec2 R=u_res,I=u_tsz;
+   float s=f==1?min(R.x/I.x,R.y/I.y):f==0?max(R.x/I.x,R.y/I.y):1.;vec2 D=f==2?R:I*s;
+   vec2 q=(uv*R-(R-D)*.5)/D;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec4(0.);
+   vec2 k=f==2?R/I:vec2(s);if(min(k.x,k.y)<.99){vec4 c=vec4(0.);for(int j=0;j<3;j++)for(int i=0;i<3;i++)c+=texture(u_t0,q+(vec2(i,j)-1.)/3./D);return c/9.;}
+   return texture(u_t0,q);}`},
  image:{name:'Imagen',cat:'basicos',desc:'Carga una imagen a su tamaño original. Para escalarla o moverla usá Transformar; para combinarla, Mezclar',inputs:[],image:true,
   params:[],
   glsl:`uniform vec2 u_isz;
@@ -1750,7 +1762,7 @@ const NGROUPS=[['Herramientas',[['entrada','Entrada'],['color','Ajustes'],['comp
  ['Generar',[['formas','Formas básicas'],['patrones','Patrones'],['texturas','Texturas']]],
  ['Estilos',[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['artistico','Artístico']]],
  ['Funciones',[['bucles','Bucles'],['valores','Valores'],['operaciones','Operaciones']]]];
-const RECAT={tunnel:'distorsion',lensdistort:'distorsion',duotone:'color',crossproc:'color',grain:'desenfoque',eyedrop:'entrada',opacity:'color',dropshadow:'desenfoque',outerglow:'desenfoque',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',tpsend:'composicion',tprecv:'composicion',
+const RECAT={tunnel:'distorsion',lensdistort:'distorsion',duotone:'color',crossproc:'color',grain:'desenfoque',eyedrop:'entrada',opacity:'color',dropshadow:'desenfoque',outerglow:'desenfoque',start:'entrada',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',tpsend:'composicion',tprecv:'composicion',
  blend:'composicion',expand:'desenfoque',lumamask:'composicion',channel:'composicion',merge:'composicion',edges:'desenfoque',transform:'distorsion',
  invert:'color',gray:'color',levels:'color',oil:'artistico',hsl:'color',posterize:'color',threshold:'color',chmixer:'color',selective:'color',recolor:'color',adjust:'color',curves:'color',gradmap:'color'};
 Object.entries(NT).forEach(([k,T])=>{if(RECAT[k])T.cat=RECAT[k];else if(T.cat==='general')T.cat='desenfoque';});
@@ -1992,10 +2004,15 @@ function primaryImageNode(){const s=byId(sel);if(s&&s.type==='image')return s;re
 /* Tamaño propio de cada nodo: un Lienzo fija el suyo y lo hereda todo lo que viene después;
    lo de antes del Lienzo sigue con el tamaño base (la primera imagen). Los nodos sin entradas toman el tamaño de quien los usa. */
 function canvasDim(n){return{w:Math.max(16,Math.round(+n.params.w)||1080),h:Math.max(16,Math.round(+n.params.h)||1080)};}
-function baseSize(){for(const n of [...G.nodes].sort((a,b)=>a.uid-b.uid)){if(n.type==='image'){const im=images.get(n.uid);if(im)return{w:im.w,h:im.h};}}return{w:1600,h:1066};}
-function domUp(uid,seen){const n=byId(uid);if(!n||seen.has(uid))return null;seen.add(uid);if(n.type==='canvas')return canvasDim(n);
+/* Inicio: uno solo por mesa. Si está, fija el tamaño base de todo; lo que entra a él (la imagen) mantiene su propio tamaño */
+const startNode=()=>G.nodes.find(n=>n.type==='start');
+function startDim(n){const P=n.params,cl=v=>Math.max(16,Math.min(START_MAX,Math.round(+v)||1024));if(+P.custom)return{w:cl(P.w),h:cl(P.h)};
+  const L=[512,1024,2048][+P.res]??1024,r=[1,4/3,16/9][+P.ratio]||1,S=Math.round(L/r);return +P.orient===1&&r>1?{w:S,h:L}:{w:L,h:S};}
+function baseSize(){const s=startNode();return s?startDim(s):imgBaseSize();}
+function imgBaseSize(){for(const n of [...G.nodes].sort((a,b)=>a.uid-b.uid)){if(n.type==='image'){const im=images.get(n.uid);if(im)return{w:im.w,h:im.h};}}return{w:1600,h:1066};}
+function domUp(uid,seen){const n=byId(uid);if(!n||seen.has(uid))return null;seen.add(uid);if(n.type==='canvas')return canvasDim(n);if(n.type==='start')return startDim(n);
   const T=NT[n.type];for(const e of srcEdges(uid,T)){if(e){const d=domUp(e.from,seen);if(d)return d;}}return null;}
-function domDown(uid,seen){if(seen.has(uid))return null;seen.add(uid);const e=depEdges().find(x=>x.from===uid&&byId(x.to));if(!e)return null;const c=byId(e.to);if(c.type==='canvas')return null;
+function domDown(uid,seen){if(seen.has(uid))return null;seen.add(uid);const e=depEdges().find(x=>x.from===uid&&byId(x.to));if(!e)return null;const c=byId(e.to);if(c.type==='canvas')return null;if(c.type==='start')return imgBaseSize();
   return domUp(c.uid,new Set())||domDown(c.uid,seen);}
 function nodeDom(uid){return domUp(uid,new Set())||domDown(uid,new Set())||baseSize();}
 function docSize(){const on=outputNode();return on?nodeDom(on.uid):baseSize();}
@@ -2257,7 +2274,7 @@ function runNode(n,T,ins,out,W,H,scale){
   gl.uniform1i(U('u_has0'),ins[0]?1:0);gl.uniform1i(U('u_has1'),ins[1]?1:0);gl.uniform1i(U('u_has2'),ins[2]?1:0);gl.uniform1i(U('u_hasimg'),im?1:0);
   gl.uniform2f(U('u_res'),W,H);gl.uniform1f(U('u_scale'),scale);gl.uniform1f(U('u_seed'),state.seed);
   if(im)gl.uniform2f(U('u_isz'),im.w,im.h);
-  if(n.type==='canvas')gl.uniform2f(U('u_tsz'),ins[0]?ins[0].w:W,ins[0]?ins[0].h:H);
+  if(n.type==='canvas'||n.type==='start')gl.uniform2f(U('u_tsz'),ins[0]?ins[0].w:W,ins[0]?ins[0].h:H);
   if(n.type==='transform'){gl.uniform1i(U('u_direct'),direct);gl.uniform2f(U('u_tsz'),direct?im.w:W,direct?im.h:H);if(!direct)gl.uniform1i(U('u_hasimg'),0);}
   for(const p of T.params){if(p.t==='x')continue;const v=P[p.k];if(p.t==='c')gl.uniform3fv(U('p_'+p.k),hex(v));else gl.uniform1f(U('p_'+p.k),+v);}
   drawTo(out,W,H);
@@ -2577,7 +2594,7 @@ sh_prim:'<rect x="2.5" y="5" width="8" height="8" rx="1"/><circle cx="13" cy="11
 sh_poly:'<path d="M10 2.5l7.1 5.2-2.7 8.3H5.6L2.9 7.7z"/>',
 sh_star:'<path d="M10 2.5l2.2 4.8 5.2.6-3.9 3.5 1.1 5.1L10 13.9l-4.6 2.6 1.1-5.1-3.9-3.5 5.2-.6z"/>',
 palette:'<circle cx="10" cy="10" r="7"/><circle cx="10" cy="5.6" r="1.3"/><circle cx="14" cy="8.6" r="1.3"/><circle cx="12.6" cy="13.4" r="1.3"/><circle cx="7.4" cy="13.4" r="1.3"/><circle cx="6" cy="8.6" r="1.3"/>',
-canvas:'<path d="M5.5 2.5v12h12"/><path d="M2.5 5.5h12v12"/>',
+canvas:'<path d="M5.5 2.5v12h12"/><path d="M2.5 5.5h12v12"/>',start:'<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M8 7v6l5-3z"/>',
 alpha:'<g fill="currentColor" stroke="none" fill-opacity=".45"><rect x="3" y="3" width="3.5" height="3.5"/><rect x="10" y="3" width="3.5" height="3.5"/><rect x="6.5" y="6.5" width="3.5" height="3.5"/><rect x="3" y="10" width="3.5" height="3.5"/><rect x="6.5" y="13.5" width="3.5" height="3.5"/></g><rect x="3" y="3" width="14" height="14" rx="1.5" stroke-opacity=".45"/><circle cx="12.5" cy="12.5" r="4.5" fill="currentColor"/>',
 chromakey:'<g fill="currentColor" stroke="none" fill-opacity=".45"><rect x="3" y="11" width="3" height="3"/><rect x="9" y="11" width="3" height="3"/><rect x="6" y="14" width="3" height="3"/><rect x="12" y="14" width="3" height="3"/></g><path d="M10 2.5c2.6 3 4.2 5.2 4.2 7.2a4.2 4.2 0 0 1-8.4 0c0-2 1.6-4.2 4.2-7.2z" fill="currentColor"/>',
 opacity:'<circle cx="10" cy="10" r="7"/><path d="M10 3v14"/><path d="M10 5h3M10 8h5M10 11h5M10 14h3" stroke-opacity=".55"/>',
@@ -3303,8 +3320,9 @@ function updateTemp(e){let t=wiresSvg.querySelector('.temp');if(!t){t=document.c
 function removeTemp(){const t=wiresSvg.querySelector('.temp');if(t)t.remove();}
 
 /* Agregar nodos: desde la biblioteca se encadenan después del nodo seleccionado */
+function oneStart(type){const s=type==='start'&&startNode();if(!s)return false;sel=s.uid;selSet=new Set([s.uid]);selEdge=-1;buildGraphDOM();toast('Ya hay un Inicio en la mesa: va uno solo');return true;}
 function addFromLibrary(type,at){
-  const T=NT[type];let n;if(T.macro){wrapLoop();return null;}
+  const T=NT[type];let n;if(T.macro){wrapLoop();return null;}if(oneStart(type))return null;
   if(at){n=addNode(type,at.x,at.y);}
   else{
     let anchor=byId(sel);const out=outputNode();
@@ -3321,7 +3339,7 @@ function addFromLibrary(type,at){
   sel=n.uid;selEdge=-1;pushHistory();buildGraphDOM();if(touchesGraph(n))scheduleRender();return n;
 }
 /* Un nodo suelto (sin cables) no cambia la imagen: no hace falta recalcular la vista previa */
-const touchesGraph=n=>n.type==='image'||n.type==='tprecv'||G.edges.some(e=>e.from===n.uid||e.to===n.uid);
+const touchesGraph=n=>n.type==='image'||n.type==='start'||n.type==='tprecv'||G.edges.some(e=>e.from===n.uid||e.to===n.uid);
 /* Menú rápido */
 let qa=null;
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -3331,7 +3349,7 @@ function openQA(cx,cy,w,link){
   const inp=el('input');inp.placeholder=link&&link.after!=null&&byId(link.after)?(byId(link.after).type==='output'?'Agregar antes de la Salida…':'Agregar después de '+NT[byId(link.after).type].name+'…'):'Buscar nodo…';inp.setAttribute('aria-label','Buscar nodo');const ul=el('ul');qa.append(inp,ul);graphEl.appendChild(qa);
   let idx=0,list=[];
   const types=Object.keys(NT).filter(k=>!NT[k].noLib&&(!link||link.from==null||NT[k].inputs.length)&&(!link||link.to==null||!NT[k].noOut));
-  const pick=k=>{if(NT[k].macro){closeQA();wrapLoop();return;}if(link&&link.after!=null){closeQA();if(NT[k].inputs.length){sel=link.after;selSet=new Set([sel]);addFromLibrary(k);return;}link=null;}const n=addNode(k,w.x,w.y);
+  const pick=k=>{if(NT[k].macro){closeQA();wrapLoop();return;}if(k==='start'&&startNode()){closeQA();oneStart(k);return;}if(link&&link.after!=null){closeQA();if(NT[k].inputs.length){sel=link.after;selSet=new Set([sel]);addFromLibrary(k);return;}link=null;}const n=addNode(k,w.x,w.y);
     if(link&&link.from!=null&&NT[k].inputs.length)connect(link.from,n.uid,NT[k].inputs[0].k);
     if(link&&link.to!=null)connect(n.uid,link.to,link.port);
     sel=n.uid;closeQA();pushHistory();buildGraphDOM();if(touchesGraph(n))scheduleRender();};
@@ -3519,7 +3537,7 @@ function extractSub(list){const ids=new Set(list.filter(u=>{const n=byId(u);retu
   return{nodes,edges,groups};}
 function insertSub(sub,dx,dy,imgs){const map=new Map(),gmap=new Map();
   (sub.groups||[]).forEach(g=>{const c=Object.assign({},g,{id:guid++,x:Math.round((g.x||0)+dx),y:Math.round((g.y||0)+dy)});gmap.set(g.id,c);});
-  (sub.nodes||[]).forEach(m=>{if(!NT[m.type]||m.type==='output')return;const c=addNode(m.type,(m.x||0)+dx,(m.y||0)+dy,JSON.parse(JSON.stringify(m.params||{})));c.collapsed=!!m.collapsed;if(m.bypass)c.bypass=true;if(m.pv)c.pv=m.pv;
+  (sub.nodes||[]).forEach(m=>{if(!NT[m.type]||m.type==='output'||(m.type==='start'&&startNode()))return;const c=addNode(m.type,(m.x||0)+dx,(m.y||0)+dy,JSON.parse(JSON.stringify(m.params||{})));c.collapsed=!!m.collapsed;if(m.bypass)c.bypass=true;if(m.pv)c.pv=m.pv;
     if(m.grp!=null&&gmap.has(m.grp))c.grp=gmap.get(m.grp).id;const im=imgs&&imgs.get(m.uid);if(im)images.set(c.uid,im);map.set(m.uid,c.uid);});
   (sub.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(f==null||t==null)return;const T=NT[byId(t).type];
     if(e.slot==null&&!T.inputs.some(i=>i.k===e.port))return;G.edges.push(Object.assign({},e,{from:f,to:t}));});
