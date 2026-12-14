@@ -1410,8 +1410,17 @@ async function handleInc(inc){
       await setCustom(r.map,inc.image,"desde filterLab");CUSTOM[r.map].graph=(inc.data&&inc.data.graph)||null;CUSTOM[r.map].orig=orig;asRelief(r);
       select(r.map);status((r.label||"El mapa")+" actualizado desde filterLab.");}
     catch(e){status("No se pudo volver de filterLab: "+(e&&e.message||e));}}
-  else if(inc&&inc.recipe){try{await openRecipe(inc.recipe,inc.image);if(window.EzCloud&&EzCloud.received)await EzCloud.received(inc);}catch(e){status("No se pudo abrir lo que llegó: "+(e&&e.message||e));}}
+  else if(inc&&inc.recipe){try{await openRecipe(inc.recipe,inc.image);if(inc.data&&inc.data.pbr)await applyPBR(inc.data.pbr);if(window.EzCloud&&EzCloud.received)await EzCloud.received(inc);}catch(e){status("No se pudo abrir lo que llegó: "+(e&&e.message||e));}}
 }
+/* Material PBR de filterLab: cada mapa que llega entra tal cual (Imagen propia, sin ajustes encima); lo que no llega se genera desde el color */
+async function applyPBR(m){const got=[];P.tile.on=false;
+  for(const id of ["albedo","normal","height","rough","metal","ao"]){if(!m[id])continue;await setCustom(id,m[id],"desde filterLab");got.push(GROUPS.find(g=>g.id===id).name);}
+  if(m.rough){const c=CUSTOM.rough.canvas,x=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;let s=0;for(let i=0;i<x.length;i+=4)s+=(.2126*x[i]+.7152*x[i+1]+.0722*x[i+2])/255;
+    Object.assign(P.rough,{invert:false,range:.5,base:s/(x.length/4)});}
+  if(m.metal)Object.assign(P.metal,{invert:false,base:0,mask:1});
+  if(m.albedo)Object.assign(P.albedo,{bright:0,contrast:0,sat:0,hue:0});
+  if(m.ao)P.ao.toAlbedo=0;
+  buildParams();schedule(true);status("Material desde filterLab: "+got.join(", ")+(got.length<6?". Lo demás se genera desde el color.":"."));}
 /* Cuenta y Mis proyectos (lib/ezcloud.js): botón de usuario en el encabezado, a la derecha del nombre. */
 if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:"materia",toast:status,saveDialog:true,
   place:b=>document.querySelector(".left>header").appendChild(b),current:cloudCurrent,open:r=>openRecipe(r.recipe),inputs:cloudInputs});

@@ -1649,6 +1649,9 @@ const NT={
    R('cx','Centro X',0,1,.5,.01),R('cy','Centro Y',0,1,.5,.01),R('sc','Escala',.05,20,1,.01),R('rot','Rotación',0,360,0,1,'°')],
   glsl:`vec4 node(vec2 uv){vec2 d=vec2(uv.x,1.-uv.y)-vec2(p_cx,p_cy);if(p_unit<.5)d.x*=u_res.x/u_res.y;d=rot(d,-radians(p_rot))*p_sc;
  int m=int(p_out+.5);float v=m==0?d.x:m==1?d.y:m==2?length(d):fract(atan(-d.y,d.x)/6.2831853);return m==4?vec4(d,0.,1.):vec4(vec3(v),1.);}`},
+ pbr:{name:'Material PBR',cat:'tresd',desc:'Junta los mapas de un material: Color, Normal, Altura, Rugosidad, Metálico y Oclusión (todos opcionales). Conectado a la Salida, Exportar baja un .zip con un PNG por mapa (Altura en 16 bits) y Enviar a Materia los manda todos juntos; lo que falte lo genera Materia',
+  inputs:[{k:'color',l:'Color'},{k:'normal',l:'Normal'},{k:'height',l:'Altura'},{k:'rough',l:'Rugosidad'},{k:'metal',l:'Metálico'},{k:'ao',l:'Oclusión'}],custom:'pbr',
+  params:[S('view','Ver en la vista previa',['Color','Normal','Altura','Rugosidad','Metálico','Oclusión'],0)]},
  normals:{name:'Normales',cat:'tresd',desc:'Mapas de normales: sacar la normal de una altura (blanco = alto), normalizar un mapa de normales, iluminarlo con una luz (producto punto con la dirección de la luz) o el producto punto entre dos mapas',
   inputs:[{k:'a',l:'Entrada'},{k:'b',l:'B'}],f16:true,params:[S('mode','Modo',['Normal desde altura','Normalizar','Iluminar (producto punto con la luz)','Producto punto A · B']),
    Object.assign(R('str','Intensidad',0,30,4,.1),{show:P=>+P.mode===0}),Object.assign(S('fmt','Formato',['OpenGL (Blender, Unity, Godot)','DirectX (Unreal)']),{show:P=>+P.mode===0}),Object.assign(B('flip','Invertir el verde (OpenGL ↔ DirectX)'),{show:P=>+P.mode===1}),
@@ -2104,6 +2107,7 @@ function morphNode(T,P,inT,out,W,H,scale){
 function runNode(n,T,ins,out,W,H,scale){
   const P=n.params;
   if(T.custom==='expand'){expandNode(T,P,ins[0]?ins[0].tex:null,out,W,H,scale);return;}
+  if(T.custom==='pbr'){const it=ins[+P.view|0];bindUnits([it?it.tex:null]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
   if(T.custom==='out'){const c=ins.filter(Boolean),it=c[0];bindUnits([it?it.tex:null]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
   if(T.filter){
     const f=T.filter,inT=ins[0]?ins[0].tex:dummyTex,maskT=ins[1]?ins[1].tex:null;
@@ -2434,6 +2438,7 @@ const ICONS={
  bucle:'<path d="M4 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/>',loopin:'<path d="M3 4v12"/><path d="M6 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/>',loopout:'<path d="M4 8.5a5 5 0 0 1 8.6-3.5L15 7.4"/><path d="M15 3.5v3.9h-3.9"/><path d="M16 11.5a5 5 0 0 1-8.6 3.5L5 12.6"/><path d="M5 16.5v-3.9h3.9"/><path d="M17.5 4v12"/>',
  prog:'<path d="M3 16.5C8 16.5 12 12 16.5 3.5"/><path d="M3 3.5v13h13.5"/>',vuelta:'<path d="M10 3.5a6.5 6.5 0 1 1-6.1 4.3"/><path d="M3.5 4v3.9h3.9"/><path d="M10 7v3.2l2 1.3"/>',num:'<path d="M7.5 3.5 6 16.5M14 3.5l-1.5 13M3.5 7.5h13M3 12.5h13"/>',calc:'<rect x="3.5" y="3.5" width="13" height="13" rx="2"/><path d="M6.5 7.5h3M8 6v3M11 7.5h3M6.7 11.5l2.6 2.6M9.3 11.5l-2.6 2.6M11 12h3M11 14h3"/>',cmix:'<circle cx="7.5" cy="10" r="4.5"/><circle cx="12.5" cy="10" r="4.5"/>',
 c_range:'<path d="M3 10h14"/><path d="M6 6.5v7M14 6.5v7"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/>',c_trig:'<path d="M2.5 10c1.9-6 3.6-6 5.5 0s3.6 6 5.5 0 2.5-4 4-3"/>',c_logic:'<circle cx="7.5" cy="10" r="4.5"/><circle cx="12.5" cy="10" r="4.5"/><path d="M10 6.6v6.8"/>',
+pbr:'<path d="M10 2.8 16.5 6.4v7.2L10 17.2 3.5 13.6V6.4z"/><path d="M3.5 6.4 10 10l6.5-3.6M10 10v7.2"/>',
 rand:'<rect x="3.5" y="3.5" width="13" height="13" rx="2.5"/><circle cx="7" cy="7" r="1" fill="currentColor"/><circle cx="13" cy="13" r="1" fill="currentColor"/><circle cx="10" cy="10" r="1" fill="currentColor"/>',
 coord:'<path d="M3.5 16.5h13M3.5 16.5v-13"/><circle cx="11" cy="9" r="1.6" fill="currentColor"/><path d="M11 9H3.5M11 9v7.5" stroke-dasharray="1.5 1.6"/>',normals:'<path d="M3 15.5c3-4 11-4 14 0"/><path d="M10 12V3.5M7.6 5.8 10 3.5l2.4 2.3"/><path d="M5 13.2 3.6 8.6M14.9 13.2l1.5-4.6"/>',
 sh_prim:'<rect x="2.5" y="5" width="8" height="8" rx="1"/><circle cx="13" cy="11" r="4.5"/>',
@@ -3654,7 +3659,13 @@ const BUILTIN_G=[
  {n:'Cálculo: viñeta a medida',g:{nodes:[
    {uid:1,type:'image',x:0,y:60,params:{}},{uid:2,type:'coord',x:0,y:520,params:{out:2}},{uid:3,type:'c_range',x:260,y:520,params:{op:15,b:.75,c:.3}},
    {uid:4,type:'calc',x:520,y:520,params:{op:4,b:1.5}},{uid:5,type:'calc',x:780,y:60,params:{op:2}},{uid:6,type:'output',x:1040,y:60,params:{}}],
-  edges:[{from:2,to:3,port:'a'},{from:3,to:4,port:'a'},{from:1,to:5,port:'a'},{from:4,to:5,port:'b'},{from:5,to:6,port:'in'}]}}
+  edges:[{from:2,to:3,port:'a'},{from:3,to:4,port:'a'},{from:1,to:5,port:'a'},{from:4,to:5,port:'b'},{from:5,to:6,port:'in'}]}},
+ {n:'Material PBR: chapa con ondas',g:{nodes:[
+   {uid:1,type:'image',x:0,y:60,params:{}},{uid:2,type:'coord',x:0,y:520,params:{out:2,sc:6}},{uid:3,type:'c_trig',x:260,y:520,params:{op:21}},
+   {uid:4,type:'c_range',x:520,y:520,params:{op:12,b:-1,c:1}},{uid:5,type:'normals',x:780,y:520,params:{mode:0,str:10}},{uid:6,type:'c_range',x:780,y:860,params:{op:13}},
+   {uid:7,type:'pbr',x:1060,y:60,params:{view:0}},{uid:8,type:'output',x:1320,y:60,params:{}}],
+  edges:[{from:2,to:3,port:'a'},{from:3,to:4,port:'a'},{from:4,to:5,port:'a'},{from:4,to:6,port:'a'},
+   {from:1,to:7,port:'color'},{from:5,to:7,port:'normal'},{from:4,to:7,port:'height'},{from:6,to:7,port:'rough'},{from:7,to:8,port:'in'}]}}
 ];
 /* Grafos viejos: Mezclar con escala/posición pasa a un Transformar antes del frente */
 function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type==='transform'&&n.params&&n.params.sy==null){n.params.sy=n.params.scale==null?1:n.params.scale;n.params.lock=1;}});let next=Math.max(0,...g.nodes.map(n=>n.uid))+1;g.edges=g.edges||[];
@@ -3741,6 +3752,7 @@ async function renderFull(s,uid){const o=uid!=null&&byId(uid)?byId(uid):exportTa
 function busy(on,txt){const b=$('#busy');b.hidden=!on;if(txt)b.textContent=txt;}
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 $('#exportBtn').onclick=async()=>{const o=exportTarget();if(!o)return;if(o.type==='output'&&!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para exportar');return;}
+  {const pb=pbrNode();if(pb){await exportPBR(pb);return;}}
   busy(true,'Exportando en resolución completa…');await nextFrame();
   try{const {blob,W,H,clamped}=await renderFull(state.exportScale);busy(false);renderPreview();
     if(!blob){toast('No se pudo generar el PNG (memoria de la GPU)');return;}if(clamped)toast(`Se limitó a ${W}×${H} px por la GPU`);
@@ -3777,6 +3789,43 @@ async function embedGraph(blob){const buf=new Uint8Array(await blob.arrayBuffer(
   const key='filterlab';const data=new Uint8Array(key.length+1+json.length);for(let i=0;i<key.length;i++)data[i]=key.charCodeAt(i);data[key.length]=0;for(let i=0;i<json.length;i++)data[key.length+1+i]=json.charCodeAt(i);
   const chunk=new Uint8Array(12+data.length);const dv=new DataView(chunk.buffer);dv.setUint32(0,data.length);chunk.set([116,69,88,116],4);chunk.set(data,8);dv.setUint32(8+data.length,crc32(chunk.subarray(4,8+data.length)));
   const iend=buf.length-12;const out=new Uint8Array(buf.length+chunk.length);out.set(buf.subarray(0,iend));out.set(chunk,iend);out.set(buf.subarray(iend),iend+chunk.length);return new Blob([out],{type:'image/png'});}
+/* Material PBR: un mapa por entrada. Exportar → .zip con un PNG por mapa; Enviar a Materia → todos juntos.
+   Color y Normal en RGB; Altura, Rugosidad, Metálico y Oclusión en gris (Altura en 16 bits). */
+const PBR_MAPS=[['color','albedo','color','Color'],['normal','normal','normal','Normal'],['height','height','height','Altura'],['rough','rough','roughness','Rugosidad'],['metal','metal','metallic','Metálico'],['ao','ao','ao','Oclusión']];
+function pbrNode(){const o=outputNode();const e=o&&edgeInto(o.uid,'in');const n=e&&byId(e.from);return n&&n.type==='pbr'&&!n.bypass?n:null;}
+/* Gris de 0 a 1 en coma flotante de un nodo, de arriba hacia abajo (lee 16/32 bits sin pasar por 8) */
+function nodeGray(uid,W,H){const {res,memo}=evaluate(uid,W,H,false,W/docSize().w);const out=new Float32Array(W*H);
+  if(res.f){const b=new Float32Array(W*H*4);gl.bindFramebuffer(gl.FRAMEBUFFER,res.fb);gl.readPixels(0,0,W,H,gl.RGBA,gl.FLOAT,b);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=((H-1-y)*W+x)*4;out[y*W+x]=b[i]*.2126+b[i+1]*.7152+b[i+2]*.0722;}}
+  else{const b=new Uint8Array(W*H*4);readPx(res,0,0,W,H,b);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=((H-1-y)*W+x)*4;out[y*W+x]=(b[i]*.2126+b[i+1]*.7152+b[i+2]*.0722)/255;}}
+  releaseAll(memo);return out;}
+/* PNG en escala de grises de 8 o 16 bits (16 para la altura: sin escalones) */
+async function grayPNG(g,W,H,bits){const bp=bits/8,row=1+W*bp,raw=new Uint8Array(row*H);
+  for(let y=0;y<H;y++){raw[y*row]=0;for(let x=0;x<W;x++){const v=Math.min(1,Math.max(0,g[y*W+x]||0)),o=y*row+1+x*bp;if(bits===16){const q=Math.round(v*65535);raw[o]=q>>8;raw[o+1]=q&255;}else raw[o]=Math.round(v*255);}}
+  const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const chunk=(t,d)=>{const c=new Uint8Array(12+d.length),dv=new DataView(c.buffer);dv.setUint32(0,d.length);for(let i=0;i<4;i++)c[4+i]=t.charCodeAt(i);c.set(d,8);dv.setUint32(8+d.length,crc32(c.subarray(4,8+d.length)));return c;};
+  const ih=new Uint8Array(13),dv=new DataView(ih.buffer);dv.setUint32(0,W);dv.setUint32(4,H);ih[8]=bits;ih[9]=0;
+  return new Blob([new Uint8Array([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',z),chunk('IEND',new Uint8Array(0))],{type:'image/png'});}
+/* Los mapas conectados al Material PBR, como PNG: [{k, mid (id en Materia), file, label, blob}] */
+async function pbrMaps(n,W,H){const out=[];for(const [k,mid,file,label] of PBR_MAPS){const e=edgeInto(n.uid,k);if(!e||!byId(e.from))continue;let blob;
+  if(k==='color'||k==='normal')blob=await encodeCanvas(pixelsToCanvas(nodePixels(e.from,W,H),W,H),'image/png');
+  else blob=await grayPNG(nodeGray(e.from,W,H),W,H,k==='height'?16:8);
+  out.push({k,mid,file,label,blob});}return out;}
+/* .zip sin comprimir (los PNG ya vienen comprimidos), por si no cargó JSZip */
+async function storeZip(files){const parts=[],cen=[];let off=0;const enc=new TextEncoder();
+  for(const f of files){const d=new Uint8Array(await f.blob.arrayBuffer()),nm=enc.encode(f.name),c=crc32(d);
+    const h=new Uint8Array(30+nm.length),v=new DataView(h.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint32(14,c,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,nm.length,true);h.set(nm,30);
+    const ce=new Uint8Array(46+nm.length),w=new DataView(ce.buffer);w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint32(16,c,true);w.setUint32(20,d.length,true);w.setUint32(24,d.length,true);w.setUint16(28,nm.length,true);w.setUint32(42,off,true);ce.set(nm,46);
+    parts.push(h,d);cen.push(ce);off+=h.length+d.length;}
+  const cs=cen.reduce((a,b)=>a+b.length,0),e=new Uint8Array(22),ev=new DataView(e.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,cs,true);ev.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'application/zip'});}
+async function exportPBR(n){const o=outputNode();const {W,H,clamped}=exportSize(state.exportScale,o.uid);busy(true,'Exportando los mapas del material…');await nextFrame();
+  try{const maps=await pbrMaps(n,W,H);busy(false);renderPreview();if(!maps.length){toast('Conectá al menos un mapa al Material PBR');return;}if(clamped)toast(`Se limitó a ${W}×${H} px por la GPU`);
+    const p=primaryImageNode();const base=slug((p&&images.get(p.uid)&&images.get(p.uid).name)||'material').replace(/\.[a-z0-9]+$/i,'');
+    const files=maps.map(m=>({name:`${base}_${m.file}.png`,blob:m.blob}));let zipB;
+    if(typeof JSZip!=='undefined'){const z=new JSZip();files.forEach(f=>z.file(f.name,f.blob));zipB=await z.generateAsync({type:'blob'});}else zipB=await storeZip(files);
+    await saveFile(`${base}_pbr_${W}x${H}.zip`,zipB);}
+  catch(err){busy(false);renderPreview();toast('Error al exportar: '+err.message);}}
 async function readGraphFromPNG(file){const b=new Uint8Array(await file.arrayBuffer());if(b.length<8||b[1]!==80||b[2]!==78||b[3]!==71)return null;const dv=new DataView(b.buffer);let p=8;
   while(p+8<=b.length){const len=dv.getUint32(p),type=String.fromCharCode(b[p+4],b[p+5],b[p+6],b[p+7]);
     if(type==='tEXt'){const d=b.subarray(p+8,p+8+len);const z=d.indexOf(0);const key=String.fromCharCode(...d.subarray(0,z));if(key==='filterlab'){let s='';for(let i=z+1;i<d.length;i++)s+=String.fromCharCode(d[i]);try{return JSON.parse(s);}catch(_){return null;}}}
@@ -3893,7 +3942,12 @@ async function exportOutput(){const o=outputNode();if(!o)return;const u=(edgeInt
   catch(err){busy(false);renderPreview();toast('Error al exportar: '+(err&&err.message||err));console.error(err);}}
 /* Enviar a Materia: la salida en resolución del documento + la receta (código de ezPatterns si lo hay + este grafo). */
 if(window.EzLab){$('#sendMateriaBtn').hidden=!!EzLab.sendMenu;$('#sendMateriaBtn').onclick=async()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para enviar');return;}
-  const {W,H}=expDims();try{busy(true,'Preparando para Materia…');await nextFrame();const c=pixelsToCanvas(nodePixels(o.uid,W,H),W,H);const blob=await encodeCanvas(c,'image/png');busy(false);renderPreview();
+  const {W,H}=expDims();const pb=pbrNode();
+  if(pb){try{busy(true,'Preparando los mapas para Materia…');await nextFrame();const maps=await pbrMaps(pb,W,H);busy(false);renderPreview();if(!maps.length){toast('Conectá al menos un mapa al Material PBR');return;}
+    const pbr={};maps.forEach(m=>pbr[m.mid]=m.blob);const col=maps.find(m=>m.k==='color')||maps[0];
+    toast('Abriendo Materia con '+maps.length+(maps.length>1?' mapas':' mapa')+'…');await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:col.blob,from:'filterlab',data:{pbr}});}
+    catch(err){busy(false);renderPreview();toast('No se pudo enviar: '+err.message);}return;}
+  try{busy(true,'Preparando para Materia…');await nextFrame();const c=pixelsToCanvas(nodePixels(o.uid,W,H),W,H);const blob=await encodeCanvas(c,'image/png');busy(false);renderPreview();
     toast('Abriendo Materia…');await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:blob,from:'filterlab'});}
   catch(e){busy(false);renderPreview();toast('No se pudo enviar: '+(e&&e.message||e));}};}
 /* Volver a Materia: el resultado reemplaza el mapa que vino de allá, en la misma pestaña de Materia (se puede repetir). */
