@@ -3634,7 +3634,16 @@ const BUILTIN_G=[
  {n:'Cálculo: espiral',g:{nodes:[
    {uid:1,type:'coord',x:0,y:0,params:{out:3}},{uid:2,type:'coord',x:0,y:420,params:{out:2,sc:4}},{uid:3,type:'calc',x:260,y:60,params:{op:0}},
    {uid:4,type:'calc',x:520,y:60,params:{op:20}},{uid:5,type:'calc',x:780,y:60,params:{op:15,b:-.25,c:.25}},{uid:6,type:'output',x:1040,y:60,params:{}}],
-  edges:[{from:1,to:3,port:'a'},{from:2,to:3,port:'b'},{from:3,to:4,port:'a'},{from:4,to:5,port:'a'},{from:5,to:6,port:'in'}]}}
+  edges:[{from:1,to:3,port:'a'},{from:2,to:3,port:'b'},{from:3,to:4,port:'a'},{from:4,to:5,port:'a'},{from:5,to:6,port:'in'}]}},
+ {n:'Cálculo: miniatura (tilt-shift)',g:{nodes:[
+   {uid:1,type:'image',x:0,y:60,params:{}},{uid:2,type:'gblur',x:260,y:300,params:{rad:14}},
+   {uid:3,type:'coord',x:0,y:520,params:{out:1,cy:.55}},{uid:4,type:'calc',x:260,y:620,params:{op:9}},{uid:5,type:'calc',x:520,y:620,params:{op:15,b:.08,c:.3}},
+   {uid:6,type:'calc',x:780,y:60,params:{op:19}},{uid:7,type:'adjust',x:1040,y:60,params:{sat:1.35,con:1.1}},{uid:8,type:'output',x:1300,y:60,params:{}}],
+  edges:[{from:1,to:2,port:'in'},{from:3,to:4,port:'a'},{from:4,to:5,port:'a'},{from:1,to:6,port:'a'},{from:2,to:6,port:'b'},{from:5,to:6,port:'c'},{from:6,to:7,port:'in'},{from:7,to:8,port:'in'}]}},
+ {n:'Cálculo: viñeta a medida',g:{nodes:[
+   {uid:1,type:'image',x:0,y:60,params:{}},{uid:2,type:'coord',x:0,y:520,params:{out:2}},{uid:3,type:'calc',x:260,y:520,params:{op:15,b:.75,c:.3}},
+   {uid:4,type:'calc',x:520,y:520,params:{op:4,b:1.5}},{uid:5,type:'calc',x:780,y:60,params:{op:2}},{uid:6,type:'output',x:1040,y:60,params:{}}],
+  edges:[{from:2,to:3,port:'a'},{from:3,to:4,port:'a'},{from:1,to:5,port:'a'},{from:4,to:5,port:'b'},{from:5,to:6,port:'in'}]}}
 ];
 /* Grafos viejos: Mezclar con escala/posición pasa a un Transformar antes del frente */
 function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type==='transform'&&n.params&&n.params.sy==null){n.params.sy=n.params.scale==null?1:n.params.scale;n.params.lock=1;}});let next=Math.max(0,...g.nodes.map(n=>n.uid))+1;g.edges=g.edges||[];
