@@ -12,7 +12,7 @@
 /* Layout: biblioteca a la izquierda · mapa de nodos y vista previa en un panel dividido y redimensionable. Tema oscuro neutro a propósito, para no teñir la lectura del color. */
 :root{--hs:0 6px 0 rgba(7,7,5,.45);
   --bg:#151513;--panel:#1c1b19;--panel-2:#24231f;--line:#34322c;--fg:#ece8de;--muted:#9b968a;
-  --accent:#bdda1b;--accent-ink:#1a2306;--ezc-app:#bdda1b;--sel:#bdda1b;--suite:#e0991c;--outc:#b9b2a8;--gap:#0b0b0a;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
+  --accent:#bdda1b;--accent-ink:#1a2306;--ezc-app:#bdda1b;--sel:#bdda1b;--suite:#e0991c;--outc:#8f8d86;--gap:#0b0b0a;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
   --stage:#0f0f0e;--graph:#121211;--grid:#1d1c1a;--gmin:#1b1a18;--gmaj:#272520;--node:#22211e;--node-h:#2b2a26;--wire:#6f675f;
   --f-display:"Familjen Grotesk","IBM Plex Sans",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -186,12 +186,16 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .fempty{color:var(--muted);font-size:13px;padding:8px}
 .node[class*=" k-"] .nh{background:color-mix(in srgb,var(--cc) 14%,var(--node-h))}
 .node[class*=" k-"] .nh b{color:color-mix(in srgb,var(--cc) 60%,var(--fg))}
-/* La Salida se distingue del resto: oscura, encabezado más oscuro que el cuerpo y borde grueso del color de los cables (boceto de Fernando) */
-.node.isout{--cc:var(--outc);border:2px solid var(--wire);border-radius:10px}
-.node.isout .nh{background:#1a1917;border-radius:8px 8px 0 0}
-.node.isout .nh b{color:var(--fg)}
+/* La Salida se distingue del resto: ficha entera en gris cálido (--outc), texto oscuro, sin miniatura; el desplegable también claro */
+.node.isout{--cc:var(--outc);background:var(--outc);border-color:#a5a09c;color:#161513}
+.node.isout .nh{background:rgba(0,0,0,.10)}
+.node.isout .nh b,.node.isout .nh .nico,.node.isout .nh .ib{color:#161513}
+.node.isout .nb,.node.isout .ports,.node.isout .prm,.node.isout label,.node.isout .docinfo{color:#161513}
+.node.isout .nb,.node.isout .ports{border-color:rgba(0,0,0,.28)}
+.node.isout .plab,.node.isout .ptx,.node.isout .plab svg{color:rgba(22,21,19,.7)}
+.node.isout select{background-color:rgba(0,0,0,.14);color:#161513;border-color:rgba(0,0,0,.25);color-scheme:light}
+.node.isout select option{background:#d8d5cf;color:#161513}
 .node.isout .nb{padding-top:12px}
-.node.isout.sel{border-radius:10px}
 .c-out{color:var(--outc)}
 .divider{height:1px;background:var(--line);margin:16px 0 12px}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
