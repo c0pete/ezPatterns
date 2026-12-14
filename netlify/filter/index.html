@@ -301,7 +301,9 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .tppop{display:none;position:absolute;left:0;top:36px;width:210px;padding:8px 10px;background:var(--node);border:1px solid var(--line);border-radius:8px;box-shadow:var(--hs);cursor:default}
 .node.tpnode.sel .tppop{display:block}
 .tppop .prm,.tppop .prm.full{margin:0;display:block!important;padding:0;width:100%}.tppop .prm>label{display:block;padding:0 0 5px 8px}.tppop .txin,.tppop select{width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box}.tppop .tpinfo{padding-top:8px}
-.lpnode .tpi{color:#5e87da}.lpnode .lpeye{width:18px;height:18px;margin:0 -4px 0 1px;color:var(--muted)}.lpnode .lpeye svg{width:12px;height:12px}.lpnode.off .tpb{opacity:.55;border-style:dashed}.lpnode.off .lpeye{color:var(--fg);opacity:1}.lpnode .tpn{font:600 11px var(--f-mono)}.node.lpnode.sel{z-index:30}
+.node.lpstd{width:224px}.node.lpbad{border-color:var(--danger)}
+.lprow{display:flex;gap:10px;align-items:flex-end;padding-top:6px}.lprow .prm{display:flex!important;flex-direction:column;align-items:stretch;gap:4px;min-width:0}.lprow .prm:last-child{flex:1}
+.lprow .prm label{padding:0}.lprow .prm .numin{width:46px;height:26px;text-align:center;padding:2px 4px}.lprow .prm select{width:100%;max-width:none;height:26px}
 .node.rpbody,.node.rpbody.sel{outline:2px dashed #5e87da;outline-offset:3px}
 .prm.pn>.dot{opacity:0;transition:opacity .12s}.node:hover .prm.pn>.dot,.app.dragcol .prm.pn>.dot,.prm.pn.lk>.dot{opacity:1}.prm.pn.lk>.dot{background:#5e87da;border-color:#5e87da}
 .prm.pn.lk input[type=range]{opacity:.45}.prm.pn.lk label::after{content:" · enlazado";color:var(--muted);font-size:11px}
@@ -1677,9 +1679,9 @@ const NT={
   glsl:`vec4 node(vec2 uv){return vec4(uv.x<p_split?texture(u_t0,uv).rgb:texture(u_t1,uv).rgb,1.);}`},
  /* Funciones: bucles y valores */
  loopin:{name:'Inicio de bucle',cat:'bucles',desc:'Todo lo que conectes entre este Inicio y un Fin de bucle se repite las veces elegidas: lo que sale del Fin vuelve a entrar acá en la vuelta siguiente. Con una Progresión podés hacer que un parámetro cambie en cada vuelta',
-  inputs:[{k:'in',l:'Entrada'}],params:[N('n','Veces',10,1,REP_MAX),S('src','Cada vuelta parte de',['La vuelta anterior (se acumula)','La entrada original'],0)],loop:'in',custom:'out'},
+  inputs:[{k:'in',l:'Entrada'}],params:[N('n','Veces',10,1,REP_MAX),S('src','A partir de',['Acumulativo','Original'],0)],loop:'in',custom:'out',noThumb:true},
  loopout:{name:'Fin de bucle',cat:'bucles',desc:'Cierra el bucle que empieza en un Inicio de bucle: devuelve lo que llega acá al Inicio hasta completar las vueltas, y después lo deja pasar',
-  inputs:[{k:'in',l:'Entrada'}],params:[S('acc','Juntar vueltas',['No: queda la última vuelta','Normal (cada una encima)','Aclarar','Oscurecer','Multiplicar','Pantalla','Diferencia (alterna)','Sumar'],0)],loop:'out',custom:'out'},
+  inputs:[{k:'in',l:'Entrada'}],params:[S('acc','Juntar vueltas',['Última vuelta','Normal','Aclarar','Oscurecer','Multiplicar','Pantalla','Diferencia','Sumar'],0)],loop:'out',custom:'out',noThumb:true},
  bucle:{name:'Bucle (Inicio + Fin)',cat:'bucles',desc:'Pone un Inicio y un Fin de bucle alrededor de los nodos elegidos (o un par vacío si no hay nada elegido)',inputs:[{k:'in',l:'Entrada'}],params:[],macro:true},
  rand:{name:'Aleatorio',cat:'valores',desc:'Un número al azar entre Mínimo y Máximo que se repite igual con la misma semilla. En un bucle puede dar uno distinto en cada vuelta',inputs:[],noOut:true,val:'n',
   params:[F('lo','Mínimo',0),F('hi','Máximo',1),N('seed','Semilla',1,0,99999),S('per','Cambia',['Nunca (fijo)','En cada vuelta del bucle'],1),B('int','Solo enteros')]},
@@ -2736,48 +2738,23 @@ function makeTpNode(n){const T=NT[n.type],send=!T.tpr,ok=send||!!tpSender(n);
     markSelection();drawWires();},true);
   return d;}
 /* Inicio / Fin de bucle: pastillas como Enviar/Recibir. Al elegir una se marcan su par y los nodos del bucle */
-function makeLoopNode(n){const T=NT[n.type],isIn=T.loop==='in';const start=isIn?n:loopStart(n);const ends=isIn?loopEnds(n):[];const ok=isIn?ends.length>0:!!start;
-  const N=start?Math.round(+start.params.n)||1:0;
-  const d=el('div','node tpnode lpnode'+(isIn?' tps':' tpr')+(ok?'':' tpoff')+(n.bypass?' off':''));d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
-  d.title=isIn?(ok?`Inicio de bucle: lo que está entre acá y el Fin se repite ${N} veces`:'Falta un Fin de bucle más adelante en la cadena'):(ok?`Fin de bucle: devuelve el resultado al Inicio hasta completar ${N} vueltas`:'No hay un Inicio de bucle antes en la cadena');
-  const pill=el('div','tpb');
-  const p=el('div','pin'+(edgeInto(n.uid,'in')?' on':''));p.dataset.port='in';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='in';dot.dataset.dir='in';p.appendChild(dot);pill.appendChild(p);
-  const ic=el('span','tpi');ic.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS[n.type]+'</svg>';
-  pill.append(ic,el('span','tpn',isIn?'×'+N:'Fin'+(ok?' ×'+N:'')+(!isIn&&+n.params.acc?' +':'')));
-  {const eye=el('button','ib eyeb lpeye');eye.innerHTML=n.bypass?ICON.eyeoff:ICON.eye;eye.title=n.bypass?(isIn?'Bucle apagado: pasa una sola vez. Clic para encender':'Fin apagado: deja pasar sin repetir. Clic para encender'):(isIn?'Apagar el bucle (pasa una sola vez)':'Apagar el Fin (deja pasar sin repetir)');eye.setAttribute('aria-label',eye.title);eye.setAttribute('aria-pressed',!!n.bypass);
-   eye.addEventListener('pointerdown',e=>e.stopPropagation());eye.onclick=e=>{e.stopPropagation();n.bypass=!n.bypass;pushHistory();buildGraphDOM();scheduleRender();};pill.appendChild(eye);}
-  const po=el('div','pout');const od=el('span','dot');od.dataset.uid=n.uid;od.dataset.dir='out';po.appendChild(od);pill.appendChild(po);
-  pill.addEventListener('pointerdown',e=>{if(e.target.closest('.dot,button'))return;startNodeDrag(e,n,d);});d.appendChild(pill);
-  const pop=el('div','tppop');pop.addEventListener('pointerdown',e=>e.stopPropagation());
-  if(isIn){const c=paramCtl(T.params[0],n);const i=c.querySelector('input');if(i){const f=i.onchange;i.onchange=()=>{f&&f();buildGraphDOM();};}c.title='Cuántas veces se repite lo que está entre el Inicio y el Fin (hasta '+REP_MAX+')';pop.appendChild(c);
-    {const c2=paramCtl(T.params[1],n);c2.title='La vuelta anterior: cada vuelta trabaja sobre el resultado de la anterior (un Transformar 0,8 achica cada vez más). La entrada original: cada vuelta empieza de nuevo y cambia con Vuelta o Progresión (pasos parejos)';pop.appendChild(c2);}
-    if(!ok)pop.appendChild(el('div','docinfo tpwarn','Poné un Fin de bucle después de los nodos que querés repetir'));}
-  else{const c=paramCtl(T.params[0],n);const sl=c.querySelector('select');if(sl){const f=sl.onchange;sl.onchange=()=>{f&&f();buildGraphDOM();};}
-    c.title='Sin juntar, sale solo la última vuelta. Juntando, cada vuelta queda dibujada sobre las anteriores (Diferencia alterna blanco y negro: anillos)';pop.appendChild(c);
-    pop.appendChild(el('div','docinfo'+(ok?'':' tpwarn'),ok?`Repite ${N} veces lo que está entre el Inicio y este Fin. Las veces se cambian en el Inicio.`:'Falta un Inicio de bucle antes en la cadena'));
-    if(ok&&loopBody(n,start).body.some(u=>{const m=byId(u);return m&&m.type==='edges';}))pop.appendChild(el('div','docinfo tpwarn','Detectar bordes adentro del bucle vuelve a detectar los bordes de la vuelta anterior (líneas dobles y el borde del lienzo). Ponelo después del Fin y juntá las vueltas con Diferencia.'));}
-  d.appendChild(pop);
-  d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
-    if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
-    else if(!selSet.has(n.uid)){selSet=new Set([n.uid]);sel=n.uid;}else sel=n.uid;
-    markSelection();drawWires();},true);
-  return d;}
+function loopPaired(n){return NT[n.type].loop==='in'?loopEnds(n).length>0:!!loopStart(n);}
 /* Bucle desde la biblioteca: Inicio antes y Fin después de lo elegido (o un par suelto) */
 function wrapLoop(){const S=new Set([...selSet].filter(u=>{const m=byId(u);return m&&m.type!=='output'&&!isVal(m)&&(!NT[m.type].noOut||NT[m.type].dual);}));
-  if(!S.size){const r=graphEl.getBoundingClientRect();const c=toWorld(r.left+r.width/2,r.top+r.height/2);const a=addNode('loopin',c.x-120,c.y),b=addNode('loopout',c.x+60,c.y);connect(a.uid,b.uid,'in');
+  if(!S.size){const r=graphEl.getBoundingClientRect();const c=toWorld(r.left+r.width/2,r.top+r.height/2);const a=addNode('loopin',c.x-250,c.y),b=addNode('loopout',c.x+20,c.y);connect(a.uid,b.uid,'in');
     sel=a.uid;selSet=new Set([a.uid]);pushHistory();buildGraphDOM();toast('Bucle: poné entre el Inicio y el Fin los nodos que querés repetir');return;}
   const ins=[...S].filter(u=>{const es=imgEdgesInto(u);return !es.some(e=>S.has(e.from));}),outs=[...S].filter(u=>!G.edges.some(e=>e.from===u&&S.has(e.to)&&e.slot==null));
   if(ins.length!==1||outs.length!==1){toast('Elegí una cadena de nodos con una sola entrada y una sola salida');return;}
   const first=byId(ins[0]),last=byId(outs[0]);const FT=NT[first.type];const fk=FT.inputs.length?FT.inputs[0].k:null;
-  /* se abre lugar para las pastillas: todo lo que está desde el primero se corre a la derecha, y de nuevo después del último */
-  const DX=130,fx=first.x;G.nodes.forEach(m=>{if(m.x>=fx-5)m.x+=DX;});(G.groups||[]).forEach(g=>{if(!g.open&&g.x>=fx-5)g.x+=DX;});
+  /* se abre lugar para las fichas: todo lo que está desde el primero se corre a la derecha, y de nuevo después del último */
+  const DX=260,fx=first.x;G.nodes.forEach(m=>{if(m.x>=fx-5)m.x+=DX;});(G.groups||[]).forEach(g=>{if(!g.open&&g.x>=fx-5)g.x+=DX;});
   const lx=last.x+((nodeEl(last.uid)||{}).offsetWidth||224);G.nodes.forEach(m=>{if(!S.has(m.uid)&&m.x>=lx-5)m.x+=DX;});(G.groups||[]).forEach(g=>{if(!g.open&&g.x>=lx-5)g.x+=DX;});
-  const a=addNode('loopin',fx+8,first.y+8),b=addNode('loopout',lx+30,last.y+8);
+  const a=addNode('loopin',fx,first.y),b=addNode('loopout',lx+30,last.y);
   const eIn=fk&&edgeInto(first.uid,fk);if(eIn){G.edges.push({from:eIn.from,to:a.uid,port:'in'});eIn.from=a.uid;}else if(fk)G.edges.push({from:a.uid,to:first.uid,port:fk});
   G.edges.forEach(e=>{if(e.from===last.uid&&!S.has(e.to)&&e.slot==null&&e.to!==b.uid)e.from=b.uid;});G.edges.push({from:last.uid,to:b.uid,port:'in'});
   sel=a.uid;selSet=new Set([a.uid]);pushHistory();buildGraphDOM();scheduleRender();toast(`Bucle de 10 vueltas alrededor de ${S.size>1?S.size+' nodos':'1 nodo'}. Cambiá las veces en el Inicio`);}
 function makeNode(n){
-  const T=NT[n.type];if(T.tp)return makeTpNode(n);if(T.loop)return makeLoopNode(n);const d=el('div','node k-'+T.cat+(n.type==='output'?' isout':'')+(n.collapsed?' collapsed':'')+(n.bypass?' off':'')+(T.tiny?' tiny':'')+(isPinned(n.uid)?' pinned':''));if(T.tiny){d.title='Desvío';d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});}d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
+  const T=NT[n.type];if(T.tp)return makeTpNode(n);const d=el('div','node k-'+T.cat+(T.loop?' lpstd'+(loopPaired(n)?'':' lpbad'):'')+(n.type==='output'?' isout':'')+(n.collapsed?' collapsed':'')+(n.bypass?' off':'')+(T.tiny?' tiny':'')+(isPinned(n.uid)?' pinned':''));if(T.tiny){d.title='Desvío';d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});}d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
   const h=el('div','nh');
   const cb=el('button','ib');cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';cb.setAttribute('aria-label',cb.title);
   cb.onclick=e=>{e.stopPropagation();n.collapsed=!n.collapsed;d.classList.toggle('collapsed',n.collapsed);cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';pushHistory();drawWires();};
@@ -2789,7 +2766,7 @@ function makeNode(n){
     const hl=on=>linkMates(n).forEach(m=>{const e2=nodeEl(m.uid);if(e2)e2.classList.toggle('lkhl',on);});
     lb.onpointerenter=()=>hl(true);lb.onpointerleave=()=>hl(false);lb.onclick=e=>{e.stopPropagation();hl(false);unlinkNodes([n]);};h.appendChild(lb);}
   const VK=valKind(n);
-  if(n.type!=='output'&&!VK){const pb=el('button','ib pinb');const on=isPinned(n.uid);pb.innerHTML=ICON.pin;pb.title=on?'Sacar de las capas de la vista previa (P)':'Pinear como capa en la vista previa (P)';pb.setAttribute('aria-label',pb.title);pb.setAttribute('aria-pressed',on);
+  if(n.type!=='output'&&!VK&&!T.loop){const pb=el('button','ib pinb');const on=isPinned(n.uid);pb.innerHTML=ICON.pin;pb.title=on?'Sacar de las capas de la vista previa (P)':'Pinear como capa en la vista previa (P)';pb.setAttribute('aria-label',pb.title);pb.setAttribute('aria-pressed',on);
     pb.onclick=e=>{e.stopPropagation();togglePin(n.uid);};h.appendChild(pb);}
   if(n.type!=='output'){const eye=el('button','ib eyeb');const setEye=()=>{eye.innerHTML=n.bypass?ICON.eyeoff:ICON.eye;eye.title=n.bypass?'Efecto apagado: la entrada pasa sin cambios. Clic para encender':'Apagar este efecto sin cortar la cadena';eye.setAttribute('aria-label',eye.title);eye.setAttribute('aria-pressed',!!n.bypass);};setEye();
     eye.onclick=e=>{e.stopPropagation();n.bypass=!n.bypass;d.classList.toggle('off',!!n.bypass);setEye();pushHistory();scheduleRender();};h.appendChild(eye);}
@@ -2814,7 +2791,8 @@ function makeNode(n){
   if(T.levelsUI)body.appendChild(levelsCtl(n));
   if(T.swatch)body.appendChild(swatchCtl(n));
   if(T.palette)body.appendChild(paletteCtl(n));
-  T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params,n))return;body.appendChild(paramCtl(p,n));});
+  {const dst=T.loop?el('div','lprow'):body;if(T.loop)body.appendChild(dst);
+   T.params.forEach(p=>{if(p.hid)return;if(p.gk!=null&&p.g!==Math.round(+n.params[p.gk]))return;if(p.show&&!p.show(n.params,n))return;dst.appendChild(paramCtl(p,n));});}
   if(T.gstops)body.appendChild(gradStopsCtl(n));
   if(T.custom==='pbr'){const b=el('button','tomat');b.type='button';b.title='Abre Materia con todos los mapas conectados, para verlo con su render y exportarlo';
     b.setAttribute('aria-label','Enviar a Materia');b.innerHTML='<span class="tm-l">enviar a</span><img src="/lib/logos/materia.svg" alt="Materia" height="14"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();sendPbrToMateria(n);};body.appendChild(b);}
