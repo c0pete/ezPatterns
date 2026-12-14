@@ -186,10 +186,14 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .fempty{color:var(--muted);font-size:13px;padding:8px}
 .node[class*=" k-"] .nh{background:color-mix(in srgb,var(--cc) 14%,var(--node-h))}
 .node[class*=" k-"] .nh b{color:color-mix(in srgb,var(--cc) 60%,var(--fg))}
-/* La Salida se distingue del resto: color propio (--outc), borde y encabezado más marcados */
-.node.isout{--cc:var(--outc);border-color:color-mix(in srgb,var(--outc) 60%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--outc) 35%,transparent),var(--hs)}
-.node.isout .nh{background:color-mix(in srgb,var(--outc) 24%,var(--node-h))}
-.node.isout .nh b{color:var(--outc)}
+/* La Salida se distingue del resto: ficha entera en plata (--outc), texto oscuro, sin miniatura */
+.node.isout{--cc:var(--outc);background:var(--outc);border-color:transparent;color:#161513}
+.node.isout .nh{background:rgba(0,0,0,.10)}
+.node.isout .nh b,.node.isout .nh .nico,.node.isout .nh .ib{color:#161513}
+.node.isout .nb,.node.isout .ports,.node.isout .prm,.node.isout label,.node.isout .docinfo{color:#161513}
+.node.isout .plab,.node.isout .ptx,.node.isout .plab svg{color:rgba(22,21,19,.7)}
+.node.isout select{background:rgba(0,0,0,.14);color:#161513;border-color:rgba(0,0,0,.25)}
+.node.isout .nb{padding-top:12px}
 .c-out{color:var(--outc)}
 .divider{height:1px;background:var(--line);margin:16px 0 12px}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
