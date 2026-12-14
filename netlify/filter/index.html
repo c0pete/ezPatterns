@@ -12,7 +12,7 @@
 /* Layout: biblioteca a la izquierda · mapa de nodos y vista previa en un panel dividido y redimensionable. Tema oscuro neutro a propósito, para no teñir la lectura del color. */
 :root{--hs:0 6px 0 rgba(7,7,5,.45);
   --bg:#151513;--panel:#1c1b19;--panel-2:#24231f;--line:#34322c;--fg:#ece8de;--muted:#9b968a;
-  --accent:#bdda1b;--accent-ink:#1a2306;--ezc-app:#bdda1b;--sel:#bdda1b;--suite:#e0991c;--gap:#0b0b0a;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
+  --accent:#bdda1b;--accent-ink:#1a2306;--ezc-app:#bdda1b;--sel:#bdda1b;--suite:#e0991c;--outc:#dfe3e8;--gap:#0b0b0a;--mag:#e2508f;--yel:#e9cf3a;--danger:#e06a5a;
   --stage:#0f0f0e;--graph:#121211;--grid:#1d1c1a;--gmin:#1b1a18;--gmaj:#272520;--node:#22211e;--node-h:#2b2a26;--wire:#8f8a7e;
   --f-display:"Familjen Grotesk","IBM Plex Sans",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -186,6 +186,11 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .fempty{color:var(--muted);font-size:13px;padding:8px}
 .node[class*=" k-"] .nh{background:color-mix(in srgb,var(--cc) 14%,var(--node-h))}
 .node[class*=" k-"] .nh b{color:color-mix(in srgb,var(--cc) 60%,var(--fg))}
+/* La Salida se distingue del resto: color propio (--outc), borde y encabezado más marcados */
+.node.isout{--cc:var(--outc);border-color:color-mix(in srgb,var(--outc) 60%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--outc) 35%,transparent),var(--hs)}
+.node.isout .nh{background:color-mix(in srgb,var(--outc) 24%,var(--node-h))}
+.node.isout .nh b{color:var(--outc)}
+.c-out{color:var(--outc)}
 .divider{height:1px;background:var(--line);margin:16px 0 12px}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:4px 9px;font-size:12.5px;cursor:pointer}
@@ -422,6 +427,20 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 .imgrow .nm{flex:1;min-width:0;font:400 11px var(--f-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .docinfo{font:400 11px var(--f-mono);color:var(--muted);padding-top:6px}
 .ghelp b{color:var(--fg);font-weight:600}.ghelp{position:absolute;left:10px;bottom:8px;font:400 11px/1.5 var(--f-mono);color:var(--muted);pointer-events:none;max-width:calc(100% - 20px)}
+/* Buscar nodos de la mesa (lupa / Ctrl+F): ventana centrada que filtra mientras se escribe */
+.findov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;justify-content:center;align-items:flex-start;padding-top:18vh}
+.findbox{width:min(460px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:8px}
+.findbox .fin{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:0 10px;color:var(--muted)}
+.findbox .fin:focus-within{border-color:var(--accent)}.findbox .fin svg{width:16px;height:16px;flex:none}
+.findbox input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--fg);font:inherit;font-size:14px;padding:9px 0}
+.findbox ul{list-style:none;margin:6px 0 0;padding:0;max-height:min(340px,50vh);overflow:auto}
+.findbox li{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13.5px}
+.findbox li .nico{width:18px;height:18px}.findbox li .nico svg{width:15px;height:15px}
+.findbox li span.fl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.findbox li small{color:var(--muted);font:400 10.5px var(--f-mono);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.findbox li.on{background:var(--panel-2)}.findbox li.on span.fl{color:var(--accent)}
+.findbox .fempty{padding:10px 8px}
+.findbox .fhint{font:400 10.5px var(--f-mono);color:var(--muted);padding:7px 8px 2px;border-top:1px solid var(--line);margin-top:6px}
 .qa{position:absolute;z-index:10;width:250px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.5);padding:6px}
 .qa input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px 8px;margin-bottom:4px}
 .qa ul{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
@@ -534,6 +553,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
         <button class="ib" id="expandAll" title="Expandir todos" aria-label="Expandir"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 6 8 2.5 11.5 6M4.5 10 8 13.5l3.5-3.5"/></svg></button>
         <button class="ib" id="arrangeBtn" title="Organizar los nodos" aria-label="Organizar los nodos"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.5" y="2.5" width="4" height="3.4" rx=".8"/><rect x="1.5" y="10.1" width="4" height="3.4" rx=".8"/><rect x="10.5" y="6.3" width="4" height="3.4" rx=".8"/><path d="M5.5 4.2h1.7c.9 0 1.3.5 1.3 1.3v1.2c0 .8.4 1.3 1.3 1.3h.7M5.5 11.8h1.7c.9 0 1.3-.5 1.3-1.3V9.3c0-.8.4-1.3 1.3-1.3"/></svg></button>
         <button class="ib" id="thumbsBtn" title="Mostrar u ocultar miniaturas" aria-label="Miniaturas" aria-pressed="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="m2.5 11 3.5-3.5 3 3 2-2 2.5 2.5"/></svg></button>
+        <button class="ib" id="findBtn" title="Buscar un nodo en la mesa (Ctrl+F)" aria-label="Buscar nodo en la mesa"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.4 10.4 3.6 3.6"/></svg></button>
       </div>
       <div class="graph" id="graph" tabindex="0">
         <div class="world" id="world"><svg class="wires" id="wires"></svg></div>
@@ -603,6 +623,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
     <kbd>Trackpad</kbd><span>Dos dedos: mover la mesa · pellizcar: zoom</span>
     <kbd>A</kbd><span>Seleccionar todos los nodos</span>
     <kbd>F</kbd><span>Encuadrar todo</span>
+    <kbd>Ctrl + F</kbd><span>Buscar un nodo de la mesa</span>
     <h4>General</h4>
     <kbd>Ctrl + Z</kbd><span>Deshacer · Ctrl + Shift + Z: rehacer</span>
     <kbd>Tab</kbd><span>Pantalla completa con vista previa flotante</span>
@@ -2657,7 +2678,7 @@ t_concrete:'<rect x="3" y="3" width="14" height="14" rx="1"/><g fill="currentCol
 };
 Object.assign(ICONS,{
  gray:'<circle cx="10" cy="10" r="6.5"/><path d="M10 3.5v13"/><path d="M10 5.5h3M10 8h5M10 10.5h5.5M10 13h4.5"/>'});
-function iconEl(type,cls){const T=NT[type];const s=el('span',cls+' c-'+T.cat);s.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[type]||'<rect x="4" y="4" width="12" height="12" rx="2"/>')+'</svg>';return s;}
+function iconEl(type,cls){const T=NT[type];const s=el('span',cls+' c-'+(type==='output'?'out':T.cat));s.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[type]||'<rect x="4" y="4" width="12" height="12" rx="2"/>')+'</svg>';return s;}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function buildGraphDOM(){
   linkSync();wheelDraw.clear();pruneGroups();buildFrames();
@@ -2733,7 +2754,7 @@ function wrapLoop(){const S=new Set([...selSet].filter(u=>{const m=byId(u);retur
   G.edges.forEach(e=>{if(e.from===last.uid&&!S.has(e.to)&&e.slot==null&&e.to!==b.uid)e.from=b.uid;});G.edges.push({from:last.uid,to:b.uid,port:'in'});
   sel=a.uid;selSet=new Set([a.uid]);pushHistory();buildGraphDOM();scheduleRender();toast(`Bucle de 10 vueltas alrededor de ${S.size>1?S.size+' nodos':'1 nodo'}. Cambiá las veces en el Inicio`);}
 function makeNode(n){
-  const T=NT[n.type];if(T.tp)return makeTpNode(n);if(T.loop)return makeLoopNode(n);const d=el('div','node k-'+T.cat+(n.collapsed?' collapsed':'')+(n.bypass?' off':'')+(T.tiny?' tiny':'')+(isPinned(n.uid)?' pinned':''));if(T.tiny){d.title='Desvío';d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});}d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
+  const T=NT[n.type];if(T.tp)return makeTpNode(n);if(T.loop)return makeLoopNode(n);const d=el('div','node k-'+T.cat+(n.type==='output'?' isout':'')+(n.collapsed?' collapsed':'')+(n.bypass?' off':'')+(T.tiny?' tiny':'')+(isPinned(n.uid)?' pinned':''));if(T.tiny){d.title='Desvío';d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot'))return;startNodeDrag(e,n,d);});}d.dataset.uid=n.uid;d.style.left=n.x+'px';d.style.top=n.y+'px';
   const h=el('div','nh');
   const cb=el('button','ib');cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';cb.setAttribute('aria-label',cb.title);
   cb.onclick=e=>{e.stopPropagation();n.collapsed=!n.collapsed;d.classList.toggle('collapsed',n.collapsed);cb.innerHTML=n.collapsed?ICON.chevr:ICON.chev;cb.title=n.collapsed?'Expandir':'Contraer';pushHistory();drawWires();};
@@ -3609,6 +3630,7 @@ window.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!typing){e.preventDefault();e.shiftKey?redo():undo();return;}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'&&!typing){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&!e.shiftKey){e.preventDefault();saveProject();return;}
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='f'&&!$('#app').classList.contains('libmode')){e.preventDefault();openFind();return;}
   if(typing)return;
   if(e.key==='Delete'||e.key==='Backspace'){if(selEdge>=0){unlinkRestore(G.edges.splice(selEdge,1));selEdge=-1;pushHistory();buildGraphDOM();scheduleRender();}else if(selSet.size)deleteNodes([...selSet]);e.preventDefault();}
   else if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyD'){e.preventDefault();if(sel!=null)dupLinked();}
@@ -3623,6 +3645,32 @@ window.addEventListener('keydown',e=>{
   else if(e.key==='o'||e.key==='O'){if(!state.showOriginal){state.showOriginal=true;scheduleRender();}}
 });
 window.addEventListener('keyup',e=>{if(e.key==='o'||e.key==='O'){state.showOriginal=false;scheduleRender();}});
+/* Buscar nodos de la mesa: lupa de la barra o Ctrl+F. Filtra por nombre, nombre propio, categoría o grupo; al elegir, lo selecciona y centra */
+let findOv=null;
+function closeFind(){if(findOv){findOv.remove();findOv=null;graphEl.focus({preventScroll:true});}}
+function openFind(){if(findOv){findOv.querySelector('input').select();return;}if($('#app').classList.contains('libmode'))return;closeQA();
+  findOv=el('div','findov');const box=el('div','findbox');box.setAttribute('role','dialog');box.setAttribute('aria-label','Buscar nodo en la mesa');
+  const fi=el('label','fin');fi.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.4 10.4 3.6 3.6"/></svg>';
+  const inp=el('input');inp.placeholder='Buscar en la mesa…';inp.setAttribute('aria-label','Buscar nodo en la mesa');fi.appendChild(inp);
+  const ul=el('ul');ul.setAttribute('role','listbox');const hint=el('div','fhint','↑ ↓ elegir · Enter ir al nodo · Esc cerrar');box.append(fi,ul,hint);findOv.appendChild(box);document.body.appendChild(findOv);
+  const grpOf=n=>n.grp!=null&&G.groups?G.groups.find(g=>g.id===n.grp):null;
+  const items=G.nodes.filter(n=>NT[n.type]&&!NT[n.type].tiny).map(n=>{const T=NT[n.type];let lb=nodeLabel(n);if(T.tp||n.type==='tpsend'||n.type==='tprecv'){try{lb=T.name+' · '+tpName(n);}catch(_){}}
+    const g=grpOf(n);const sub=g?'Grupo '+(g.name||''):n.type==='output'?'':(CATNAME[T.cat]||'');return{n,lb,sub,key:norm(lb+' '+T.name+' '+sub+' '+(CATNAME[T.cat]||''))};})
+    .sort((a,b)=>(a.n.type==='output')-(b.n.type==='output')||a.n.x-b.n.x||a.n.y-b.n.y);
+  let idx=0,list=[];
+  const go=it=>{closeFind();const n=it.n;const g=closedGrp(n.uid);if(g){selSet=new Set(members(g).map(m=>m.uid));sel=n.uid;}else{sel=n.uid;selSet=new Set([n.uid]);}selEdge=-1;markSelection();drawWires();centerOnNode(n);};
+  const draw=()=>{const qs=norm(inp.value.trim()).split(/\s+/).filter(Boolean);list=items.filter(it=>qs.every(q=>it.key.includes(q)));idx=Math.min(idx,Math.max(0,list.length-1));ul.replaceChildren();
+    if(!list.length){ul.appendChild(el('li','fempty',items.length?'Ningún nodo de la mesa coincide':'La mesa está vacía'));return;}
+    list.forEach((it,i)=>{const li=el('li',i===idx?'on':'');li.setAttribute('role','option');li.append(iconEl(it.n.type,'nico'),el('span','fl',it.lb),el('small',null,it.sub));
+      li.onpointerenter=()=>{if(idx!==i){idx=i;ul.querySelectorAll('li').forEach((x,k)=>x.classList.toggle('on',k===i));}};li.onclick=()=>go(it);ul.appendChild(li);});
+    const on=ul.children[idx];if(on)on.scrollIntoView({block:'nearest'});};
+  inp.oninput=()=>{idx=0;draw();};
+  inp.onkeydown=e=>{e.stopPropagation();if(e.key==='ArrowDown'){idx=Math.min(idx+1,list.length-1);draw();e.preventDefault();}else if(e.key==='ArrowUp'){idx=Math.max(idx-1,0);draw();e.preventDefault();}
+    else if(e.key==='Enter'){if(list[idx])go(list[idx]);e.preventDefault();}else if(e.key==='Escape'){closeFind();e.preventDefault();}
+    else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();inp.select();}};
+  findOv.addEventListener('pointerdown',e=>{if(e.target===findOv)closeFind();e.stopPropagation();});
+  draw();inp.focus();}
+$('#findBtn').onclick=openFind;
 const targets=()=>selSet.size>1?G.nodes.filter(n=>selSet.has(n.uid)):G.nodes;
 $('#collapseAll').onclick=()=>{targets().forEach(n=>n.collapsed=true);pushHistory();buildGraphDOM();};
 $('#expandAll').onclick=()=>{targets().forEach(n=>n.collapsed=false);pushHistory();buildGraphDOM();};
