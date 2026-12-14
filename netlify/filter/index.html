@@ -2221,7 +2221,7 @@ function renderPreview(){
   const n=t&&byId(t);
   $('#info').textContent=`${doc.w}×${doc.h} px · ${Math.round(z*100)}% · ${lastMs.toFixed(0)} ms`;{const px=$('#pxs');if(px){const S=exportSize(state.exportScale,exportTarget().uid);px.textContent=`${S.W}×${S.H} px`;}}
   $('#viewingTag').hidden=true;if(window.pinsReady){const k=viewKey();if(k!==lastViewKey){lastViewKey=k;buildPinBar();}}
-  refreshErrors();scheduleThumbs();
+  refreshErrors();refreshLinkedVals();scheduleThumbs();
 }
 let pwAcc=0;
 pv.addEventListener('wheel',e=>{e.preventDefault();const r=pv.getBoundingClientRect();const doc=pvDoc();
@@ -2562,7 +2562,7 @@ function buildGraphDOM(){
   world.querySelectorAll('.node').forEach(n=>n.remove());
   G.nodes.forEach(n=>{if(!closedGrp(n.uid))world.appendChild(makeNode(n));});
   G.groups.forEach(g=>{if(!g.open)world.appendChild(makeGroupBox(g));});buildGroupFrames();
-  markSelection();drawWires();if(state.thumbs)paintCachedThumbs();scheduleThumbs();
+  markSelection();drawWires();refreshLinkedVals();if(state.thumbs)paintCachedThumbs();scheduleThumbs();
 }
 /* Enviar / Recibir: pastilla chica de conector (como el Desvío) con el nombre; al elegirla aparece debajo el control */
 function makeTpNode(n){const T=NT[n.type],send=!T.tpr,ok=send||!!tpSender(n);
@@ -2697,6 +2697,12 @@ let dragBoxActive=false;
 function markViewing(){world.querySelectorAll('.node').forEach(e=>{const v=+e.dataset.uid===previewUid;e.classList.toggle('viewing',v);});}
 /* La vista previa siempre muestra la Salida; doble clic en un nodo lo pinea (o lo saca) como capa */
 function togglePreview(uid){const n=byId(uid);if(!n||n.type==='output'||NT[n.type].tiny||isVal(n))return;togglePin(uid);}
+/* Parámetros con un valor conectado: muestran el número que llega (en un bucle, el de la primera vuelta), no el propio */
+function refreshLinkedVals(){if(typeof world==='undefined')return;const cache=new Map();
+  world.querySelectorAll('.prm.pn.lk').forEach(w=>{const u=+w.closest('.node').dataset.uid,n=byId(u);if(!n)return;const k=w.dataset.k,p=NT[n.type].params.find(q=>q.k===k);if(!p)return;
+    if(!cache.has(u)){const pi=loopIter,pn=loopN;loopIter=0;loopN=1;try{cache.set(u,valParams(n,0));}finally{loopIter=pi;loopN=pn;}}
+    const v=cache.get(u)[k];if(v==null)return;const inp=w.querySelector('input');if(!inp||document.activeElement===inp)return;
+    if(p.t==='r'){inp.value=v;rangeP(inp);const o=w.querySelector('output');if(o)o.textContent=fmt(p,v);}else inp.value=p.t==='f'?+(+v).toFixed(4):v;});}
 function refreshErrors(){world.querySelectorAll('.node').forEach(e=>{const m=errs.get(+e.dataset.uid);const x=e.querySelector('.nerr');if(!x)return;x.hidden=!m;x.textContent=m?'Error: '+m.slice(0,140):'';});}
 function deleteNodes(list){list.forEach(u=>deleteNode(u,true));selSet.clear();sel=null;pushHistory();buildGraphDOM();scheduleRender();}
 function deleteNode(uid,batch){const n=byId(uid);if(!n||n.type==='output')return;
