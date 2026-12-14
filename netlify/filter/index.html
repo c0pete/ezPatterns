@@ -401,7 +401,6 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .prm input[type=range].bip::-webkit-slider-runnable-track{background:linear-gradient(to right,transparent calc(var(--z,50%) - 1px),#8a867c calc(var(--z,50%) - 1px),#8a867c calc(var(--z,50%) + 1px),transparent calc(var(--z,50%) + 1px)),linear-gradient(to right,#45433d var(--a,50%),var(--fill) var(--a,50%),var(--fill) var(--b,50%),#45433d var(--b,50%))}
 .prm input[type=range].bip::-moz-range-progress{background:transparent}
 .prm input[type=range].bip::-moz-range-track{background:linear-gradient(to right,transparent calc(var(--z,50%) - 1px),#8a867c calc(var(--z,50%) - 1px),#8a867c calc(var(--z,50%) + 1px),transparent calc(var(--z,50%) + 1px)),linear-gradient(to right,#45433d var(--a,50%),var(--fill) var(--a,50%),var(--fill) var(--b,50%),#45433d var(--b,50%))}
-.prm .biend{grid-column:1/-1;display:grid;grid-template-columns:1fr auto 1fr;font:500 9.5px var(--f-mono);color:var(--muted);opacity:.75;margin-top:-1px;pointer-events:none}.prm .biend span:last-child{text-align:right}
 .prm input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.15)}
 .prm.full,.prm.inl2{display:grid}.prm.inl2{grid-template-columns:minmax(0,1fr) auto auto}.prm .unit{font:400 11px var(--f-mono);color:var(--muted)}
 .numin{width:76px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:2px 6px;font:12px var(--f-mono);text-align:right}
@@ -1592,8 +1591,8 @@ const NT={
   onParam(P,k,n){if(k==='base')palFromBase(P);palApply(P);syncLinks();if(typeof drawWires==='function')drawWires();
    if(k!=='base'&&n&&typeof world!=='undefined'){const i=world.querySelector(`.node[data-uid="${n.uid}"] .prm[data-k="base"] input[type=color]`);if(i)i.value=P.base;}return k==='base';},
   glsl:`vec4 node(vec2 uv){int i=min(int(uv.x*5.),4);vec3 c=i==0?p_c0:i==1?p_c1:i==2?p_c2:i==3?p_c3:p_c4;return vec4(c,1.);}`},
- expand:{name:'Expandir / Contraer',cat:'composicion',desc:'Agranda o achica zonas de la imagen: el contorno de un PNG transparente (alfa), lo claro sobre lo oscuro (luminancia), cada canal por separado o un color elegido. La barra arranca en 0 al medio: hacia la izquierda (−) contrae y hacia la derecha (+) expande',inputs:[{k:'in',l:'Entrada'}],custom:'expand',
-  params:[S('mode','Actúa sobre',['Alfa (contorno)','Luminancia','Por canal','Color elegido']),Object.assign(R('amt','Cantidad',-300,300,8,.5,'px'),{bi:1}),
+ expand:{name:'Expandir / Contraer',cat:'composicion',desc:'Agranda o achica zonas de la imagen: el contorno de un PNG transparente (alfa), lo claro sobre lo oscuro (luminancia), cada canal por separado o un color elegido. La cantidad es un % del lado corto de la imagen (así sirve igual en 1000 o en 4000 px): 0 al medio, hacia la izquierda (−) contrae y hacia la derecha (+) expande',inputs:[{k:'in',l:'Entrada'}],custom:'expand',
+  params:[S('mode','Actúa sobre',['Alfa (contorno)','Luminancia','Por canal','Color elegido']),Object.assign(R('pct','Cantidad',-25,25,.75,.05,'%'),{bi:1,show:P=>+P.rel!==0}),Object.assign(R('amt','Cantidad',-300,300,8,.5,'px'),{bi:1,show:P=>+P.rel===0}),Object.assign(B('rel','Relativa al tamaño',1),{hid:1}),
    Object.assign(S('fill','Relleno',['Color','Colores del borde (sangrado)']),{show:P=>+P.mode===0}),Object.assign(C('color','Color','#ffffff'),{show:P=>+P.mode===0&&+P.fill===0}),
    Object.assign(S('ch','Canales',['RGB','R','G','B','RG','GB','BR']),{show:P=>+P.mode===2}),Object.assign(B('tog','Canales juntos',1),{show:P=>+P.mode===2&&+P.ch>=4}),Object.assign(S('shape','Forma',['Redonda','Cuadrada']),{show:P=>+P.mode>0}),
    Object.assign(C('key','Color que crece','#ffffff'),{show:P=>+P.mode===3}),Object.assign(R('tol','Tolerancia',0,1,.15,.01),{show:P=>+P.mode===3})],
@@ -2097,6 +2096,8 @@ void main(){vec2 uv=v_uv;vec4 I=texture(u_tex,uv);ivec2 q=ivec2(gl_FragCoord.xy)
   gl.uniform2f(pr.U('u_res'),W,H);gl.uniform1f(pr.U('u_scale'),scale);gl.uniform1f(pr.U('u_mix'),P._mix==null?1:+P._mix);gl.uniform1i(pr.U('u_hasMask'),maskT?1:0);setParams(pr,f.params,P);
   bindUnits([inT,sd.tex,maskT]);drawTo(out,W,H);release(sd);}
 function expandNode(T,P,inT,out,W,H,scale){
+  /* Cantidad relativa: % del lado corto de lo que se dibuja (los proyectos viejos, rel=0, siguen en px) */
+  if(+P.rel!==0)P=Object.assign({},P,{amt:(+P.pct||0)/100*Math.min(W,H)/(scale||1)});
   if(+P.mode>0&&inT){morphNode(T,P,inT,out,W,H,scale);return;}
   if(!T._prog)T._prog=program(HEAD+decl(T.params)+'\n'+JFA_E+`
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texture(u_tex,v_uv);float e=p_amt*u_scale;
@@ -3070,8 +3071,7 @@ function paramCtl(p,n){
   let inp;
   if(p.t==='r'){const out=el('output',null,fmt(p,n.params[p.k]));inp=el('input');inp.type='range';if(p.bi){inp.className='bip';w.classList.add('bipw');}inp.min=p.min;inp.max=p.max;inp.step=p.st;inp.value=n.params[p.k];rangeP(inp);
     inp.oninput=()=>{n.params[p.k]=+inp.value;rangeP(inp);out.textContent=fmt(p,inp.value);paramHook(n,p);scheduleRender();};inp.onchange=pushHistory;
-    const reset=()=>{inp.value=p.d;inp.oninput();pushHistory();};inp.ondblclick=reset;lab.ondblclick=reset;w.append(out,inp);
-    if(p.bi){const lg=el('div','biend');lg.append(el('span',null,'− Contraer'),el('span',null,'0'),el('span',null,'Expandir +'));w.appendChild(lg);}}
+    const reset=()=>{inp.value=p.d;inp.oninput();pushHistory();};inp.ondblclick=reset;lab.ondblclick=reset;w.append(out,inp);}
   else if(p.t==='n'){inp=el('input','numin');inp.type='number';inp.min=p.min;inp.max=p.max;inp.step=1;inp.value=n.params[p.k];
     inp.onchange=()=>{let v=Math.round(+inp.value);if(!isFinite(v))v=p.d;v=Math.min(p.max,Math.max(p.min,v));inp.value=v;n.params[p.k]=v;paramHook(n,p);scheduleRender();pushHistory();};
     inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')inp.blur();});w.classList.add('inl2');w.appendChild(inp);if(p.u)w.appendChild(el('span','unit',p.u));}
@@ -3857,7 +3857,7 @@ const BUILTIN_G=[
    {from:1,to:7,port:'color'},{from:3,to:7,port:'normal'},{from:2,to:7,port:'height'},{from:5,to:7,port:'rough'},{from:6,to:7,port:'metal'},{from:4,to:7,port:'ao'},{from:7,to:8,port:'in'}]}}
 ];
 /* Grafos viejos: Mezclar con escala/posición pasa a un Transformar antes del frente */
-function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type==='transform'&&n.params&&n.params.sy==null){n.params.sy=n.params.scale==null?1:n.params.scale;n.params.lock=1;}});let next=Math.max(0,...g.nodes.map(n=>n.uid))+1;g.edges=g.edges||[];
+function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type==='expand'&&n.params&&n.params.rel==null)n.params.rel=0;});/* Expandir viejo: sigue en px */g.nodes.forEach(n=>{if(n.type==='transform'&&n.params&&n.params.sy==null){n.params.sy=n.params.scale==null?1:n.params.scale;n.params.lock=1;}});let next=Math.max(0,...g.nodes.map(n=>n.uid))+1;g.edges=g.edges||[];
   g.nodes.slice().forEach(n=>{if(n.type!=='blend'||!n.params)return;const P=n.params,sc=P.scale==null?1:+P.scale,tx=+P.tx||0,ty=+P.ty||0;if(sc===1&&!tx&&!ty)return;
     const e=g.edges.find(e=>e.to===n.uid&&e.port==='b');delete P.scale;delete P.tx;delete P.ty;if(!e)return;
     const t={uid:next++,type:'transform',x:(n.x||0)-240,y:(n.y||0)+200,params:{scale:sc,tx,ty}};g.nodes.push(t);g.edges.push({from:e.from,to:t.uid,port:'in'});e.from=t.uid;});
