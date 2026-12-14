@@ -368,6 +368,9 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .swr .ib{width:28px;height:26px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}.swr .ib:hover{border-color:var(--accent)}.swr input[type=color]{height:26px!important}.swadd{border-radius:6px}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:none;border-radius:4px}input[type=color]::-moz-color-swatch{border:none;border-radius:4px}.swadd{justify-self:start}
 .pin.on .dot{background:var(--wire)}
+:root{--pt-color:#d8c39a;--pt-normal:#8f8cff;--pt-height:#e3dfd3;--pt-rough:#b8946a;--pt-metal:#86b4cc;--pt-ao:#7a7466}
+.pin.pt .dot{border-color:var(--ptc)}.pin.pt.on .dot{background:var(--ptc)}.pout.pt .dot{border-color:var(--ptc);background:var(--ptc)}
+.pt-color{--ptc:var(--pt-color)}.pt-normal{--ptc:var(--pt-normal)}.pt-height{--ptc:var(--pt-height)}.pt-rough{--ptc:var(--pt-rough)}.pt-metal{--ptc:var(--pt-metal)}.pt-ao{--ptc:var(--pt-ao)}
 .pin.mask .dot{border-radius:3px}.pin.gray .dot{border-color:#8d8d8d}.pin.gray.on .dot{background:#8d8d8d}
 .pin.rgb .dot{border-color:transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,conic-gradient(#ff5a5a,#ffd23f,#4bd16a,#3fb8ff,#a46bff,#ff5a5a) border-box}.pin.rgb.on .dot{background:linear-gradient(var(--wire),var(--wire)) padding-box,conic-gradient(#ff5a5a,#ffd23f,#4bd16a,#3fb8ff,#a46bff,#ff5a5a) border-box}
 /* Colores: rombo sólido (no se confunde con fondos ni cables punteados) */
@@ -1658,11 +1661,11 @@ const NT={
   glsl:`vec4 node(vec2 uv){vec2 d=vec2(uv.x,1.-uv.y)-vec2(p_cx,p_cy);if(p_unit<.5)d.x*=u_res.x/u_res.y;d=rot(d,-radians(p_rot))*p_sc;
  int m=int(p_out+.5);float v=m==0?d.x:m==1?d.y:m==2?length(d):fract(atan(-d.y,d.x)/6.2831853);return m==4?vec4(d,0.,1.):vec4(vec3(v),1.);}`},
  pbr_height:{name:'Altura',cat:'tresd',desc:'Saca un mapa de altura de una imagen (blanco = alto), como Materia: junta las formas grandes con el detalle y lo estira de negro a blanco. Va a Normales, a Oclusión y a la entrada Altura del Material PBR. Sale en 16 bits',
-  inputs:[{k:'in',l:'Entrada'}],f16:true,custom:'pbrgen',params:[S('ch','Canal',['Luminancia','Rojo','Verde','Azul']),B('inv','Invertir (lo oscuro queda alto)'),
+  inputs:[{k:'in',l:'Entrada'}],f16:true,custom:'pbrgen',outPt:'height',params:[S('ch','Canal',['Luminancia','Rojo','Verde','Azul']),B('inv','Invertir (lo oscuro queda alto)'),
    R('smooth','Suavizado',0,8,1,.1,'px'),R('size','Tamaño de formas',4,160,48,1,'px'),R('large','Formas grandes',0,1,.45,.01),R('detail','Detalle',0,2,1,.01),
    R('con','Contraste',-1,1,0,.01),R('mid','Nivel medio',.1,.9,.5,.01),B('wrap','Sin costuras (los bordes se repiten)',1)]},
  normals:{name:'Normales',cat:'tresd',desc:'Mapas de normales: sacar la normal de una altura (blanco = alto), normalizar un mapa de normales, iluminarlo con una luz (producto punto con la dirección de la luz) o el producto punto entre dos mapas',
-  inputs:[{k:'a',l:'Entrada'},{k:'b',l:'B'}],f16:true,params:[S('mode','Modo',['Normal desde altura o color','Normalizar','Iluminar (producto punto con la luz)','Producto punto A · B']),
+  inputs:[{k:'a',l:'Entrada'},{k:'b',l:'B'}],f16:true,outPt:P=>+P.mode<2?'normal':null,params:[S('mode','Modo',['Normal desde altura o color','Normalizar','Iluminar (producto punto con la luz)','Producto punto A · B']),
    Object.assign(R('str','Intensidad',0,30,4,.1),{show:P=>+P.mode===0}),Object.assign(R('fine','Detalle fino',0,2,0,.01),{show:P=>+P.mode===0}),
    Object.assign(B('inv','Invertir relieve'),{show:P=>+P.mode===0}),Object.assign(B('wrap','Sin costuras (los bordes se repiten)',1),{show:P=>+P.mode===0}),Object.assign(S('fmt','Formato',['OpenGL (Blender, Unity, Godot)','DirectX (Unreal)']),{show:P=>+P.mode===0}),Object.assign(B('flip','Invertir el verde (OpenGL ↔ DirectX)'),{show:P=>+P.mode===1}),
    Object.assign(R('la','Ángulo de la luz',0,360,135,1,'°'),{show:P=>+P.mode===2}),Object.assign(R('le','Altura de la luz',0,90,45,1,'°'),{show:P=>+P.mode===2})],
@@ -1680,18 +1683,18 @@ vec4 node(vec2 uv){ivec2 q=ivec2(gl_FragCoord.xy);vec4 A=texelFetch(u_t0,q,0);in
  if(m==2){float a=radians(p_la),e=radians(p_le);vec3 L=vec3(cos(e)*cos(a),cos(e)*sin(a),sin(e));return vec4(vec3(max(dot(n,L),0.)),u_has0==1?A.a:1.);}
  vec3 b=u_has1==1?dN(texelFetch(u_t1,q,0)):vec3(0.,0.,1.);return vec4(vec3(dot(n,b)),u_has0==1?A.a:1.);}`},
  pbr_rough:{name:'Rugosidad',cat:'tresd',desc:'Mapa de rugosidad (negro = liso y brillante, blanco = mate). Con una imagen conectada varía alrededor de la rugosidad media según sus luces; sin entrada es un gris parejo',
-  inputs:[{k:'in',l:'Entrada'}],custom:'pbrgen',params:[R('base','Rugosidad media',0,1,.65,.01),Object.assign(R('range','Variación',0,1,.35,.01),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),
+  inputs:[{k:'in',l:'Entrada'}],custom:'pbrgen',outPt:'rough',params:[R('base','Rugosidad media',0,1,.65,.01),Object.assign(R('range','Variación',0,1,.35,.01),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),
    Object.assign(B('inv','Invertir (lo claro queda liso)',1),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')})]},
  pbr_metal:{name:'Metálico',cat:'tresd',desc:'Mapa de metálico (blanco = metal, negro = no metal). Sin entrada es un valor parejo; con una imagen, sus zonas claras (con umbral) o su gris pasan a ser metal',
-  inputs:[{k:'in',l:'Entrada'}],params:[R('base','Valor base',0,1,0,.01),Object.assign(S('src','Usar la entrada',['Zonas claras (umbral)','Gris tal cual']),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),
+  inputs:[{k:'in',l:'Entrada'}],outPt:'metal',params:[R('base','Valor base',0,1,0,.01),Object.assign(S('src','Usar la entrada',['Zonas claras (umbral)','Gris tal cual']),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),
    Object.assign(B('inv','Invertir'),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),Object.assign(R('mask','Intensidad',0,1,1,.01),{show:(P,n)=>!n||!!edgeInto(n.uid,'in')}),
    Object.assign(R('th','Umbral de brillo',0,1,.7,.01),{show:(P,n)=>(!n||!!edgeInto(n.uid,'in'))&&+P.src===0}),Object.assign(R('soft','Suavidad del umbral',.01,.5,.1,.01),{show:(P,n)=>(!n||!!edgeInto(n.uid,'in'))&&+P.src===0})],
   glsl:`vec4 node(vec2 uv){float v=0.;if(u_has0==1){vec4 c=texture(u_t0,uv);float L=luma(c.rgb)*c.a;if(p_inv>.5)L=1.-L;v=p_src<.5?ss(p_th-p_soft,p_th+p_soft,L):L;}
  return vec4(vec3(clamp(p_base+v*p_mask,0.,1.)),1.);}`},
  pbr_ao:{name:'Oclusión',cat:'tresd',desc:'Oclusión ambiental (AO) desde una altura: oscurece las cavidades, lo que queda más bajo que su alrededor. Medida a dos escalas, como Materia',
-  inputs:[{k:'in',l:'Altura'}],custom:'pbrgen',params:[R('rad','Radio',1,64,16,1,'px'),R('str','Intensidad',0,2,.6,.01),B('wrap','Sin costuras (los bordes se repiten)',1)]},
+  inputs:[{k:'in',l:'Altura',pt:'height'}],custom:'pbrgen',outPt:'ao',params:[R('rad','Radio',1,64,16,1,'px'),R('str','Intensidad',0,2,.6,.01),B('wrap','Sin costuras (los bordes se repiten)',1)]},
  pbr:{name:'Material PBR',cat:'tresd',desc:'Junta los mapas de un material: Color, Normal, Altura, Rugosidad, Metálico y Oclusión (todos opcionales). Conectado a la Salida, Exportar baja un .zip con un PNG por mapa (Altura en 16 bits) y Enviar a Materia los manda todos juntos; lo que falte lo genera Materia. En la vista previa, B/N/R/H/M/AO muestran cada mapa y 3D lo prueba en un cubo, una esfera o un plano',
-  inputs:[{k:'color',l:'Color'},{k:'normal',l:'Normal'},{k:'height',l:'Altura'},{k:'rough',l:'Rugosidad'},{k:'metal',l:'Metálico'},{k:'ao',l:'Oclusión'}],custom:'pbr',
+  inputs:[{k:'color',l:'Color',pt:'color'},{k:'normal',l:'Normal',pt:'normal'},{k:'height',l:'Altura',pt:'height'},{k:'rough',l:'Rugosidad',pt:'rough'},{k:'metal',l:'Metálico',pt:'metal'},{k:'ao',l:'Oclusión',pt:'ao'}],custom:'pbr',
   params:[S('view','Ver en la vista previa',['Color','Normal','Altura','Rugosidad','Metálico','Oclusión'],0)]},
  output:{name:'Salida',cat:'basicos',desc:'Lo que se ve y se exporta',inputs:[{k:'in',l:'Entrada'}],params:[],noOut:true,noLib:true,
   glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`}
@@ -2171,7 +2174,9 @@ function runNode(n,T,ins,out,W,H,scale){
   const P=n.params;
   if(T.custom==='expand'){expandNode(T,P,ins[0]?ins[0].tex:null,out,W,H,scale);return;}
   if(T.custom==='pbrgen'){pbrGen(n.type,P,ins[0],out,W,H,scale);return;}
-  if(T.custom==='pbr'){const it=ins[+P.view|0];bindUnits([it?it.tex:null]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
+  if(T.custom==='pbr'){const v=+P.view|0,it=ins[v];bindUnits([it?it.tex:null]);
+    /* Altura, Rugosidad, Metálico y Oclusión se leen en gris (luminancia): cualquier imagen sirve sin pasarla antes a escala de grises */
+    if(v>=2){const G=pbrProgs();pbrRun(G.gray,[it],out,W,H,{});}else{gl.useProgram(copyProg.p);drawTo(out,W,H);}return;}
   if(T.custom==='out'){const c=ins.filter(Boolean),it=c[0];bindUnits([it?it.tex:null]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
   if(T.filter){
     const f=T.filter,inT=ins[0]?ins[0].tex:dummyTex,maskT=ins[1]?ins[1].tex:null;
@@ -2485,6 +2490,8 @@ const ICON={
 /* Íconos de los puertos (el nombre queda en el tooltip) */
 const PSVG=b=>'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+b+'</svg>';
 const PCH=c=>'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="'+c+'" fill-opacity=".75"/></svg>';
+/* Tipos de mapa PBR: el punto del conector (y el cable que sale) toma el color del tipo. Solo orienta, no prohíbe conexiones */
+function outPt(n){const T=n&&NT[n.type];const v=T&&T.outPt;return typeof v==='function'?v(n.params):v||null;}
 const PORTICON={
   img:PSVG('<path d="M7 3h5.5A1.5 1.5 0 0 1 14 4.5v7a1.5 1.5 0 0 1-1.5 1.5H7"/><path d="M2 8h7M6.5 5.5 9 8l-2.5 2.5"/>'),
   out:PSVG('<path d="M9 3H3.5A1.5 1.5 0 0 0 2 4.5v7A1.5 1.5 0 0 0 3.5 13H9"/><path d="M7 8h7M11.5 5.5 14 8l-2.5 2.5"/>'),
@@ -2735,9 +2742,9 @@ function makeNode(n){
   h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;startNodeDrag(e,n,d);});
   d.appendChild(h);
   const ports=el('div','ports');const pins=el('div','pins');
-  (T.pinOrder?T.pinOrder.map(i=>T.inputs[i]):T.inputs).forEach(inp=>{const p=el('div','pin'+(inp.mask?' mask':'')+(inp.gray?' gray':inp.rgb?' rgb':'')+(edgeInto(n.uid,inp.k)?' on':''));p.dataset.port=inp.k;if(inp.l)p.title=inp.l;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=inp.k;dot.dataset.dir='in';p.append(dot,portIcon(inp.l));pins.appendChild(p);});
+  (T.pinOrder?T.pinOrder.map(i=>T.inputs[i]):T.inputs).forEach(inp=>{const p=el('div','pin'+(inp.mask?' mask':'')+(inp.gray?' gray':inp.rgb?' rgb':'')+(inp.pt?' pt pt-'+inp.pt:'')+(edgeInto(n.uid,inp.k)?' on':''));p.dataset.port=inp.k;if(inp.l)p.title=inp.l;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=inp.k;dot.dataset.dir='in';p.append(dot,portIcon(inp.l));pins.appendChild(p);});
   ports.appendChild(pins);
-  if(!T.noOut||(T.dual&&!VK)){const po=el('div','pout');po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
+  if(!T.noOut||(T.dual&&!VK)){const opt=outPt(n);const po=el('div','pout'+(opt?' pt pt-'+opt:''));po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
   d.appendChild(ports);
   const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!VK)d.appendChild(th);
   const err=el('div','nerr');err.hidden=true;d.appendChild(err);
@@ -3205,7 +3212,7 @@ function drawWires(){drawMinimap();layoutGroupFrames();
   const temp=wiresSvg.querySelector('.temp');wiresSvg.innerHTML='';
   G.edges.forEach((e,i)=>{{const ga=closedGrp(e.from);if(ga&&ga===closedGrp(e.to))return;}const a=portPos(e.from,null,'out',e.slot),b=portPos(e.to,e.port,'in');if(!a||!b)return;
     const T=NT[byId(e.to).type];const isMask=(T.inputs.find(x=>x.k===e.port)||{}).mask;const isC=e.slot!=null;
-    const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=isVal(s)?'#1bb4da':s.params['c'+e.slot];}
+    const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=isVal(s)?'#1bb4da':s.params['c'+e.slot];}else if(!isC&&!isMask&&i!==selEdge){const t=outPt(byId(e.from));if(t)p.style.stroke=`var(--pt-${t})`;}
     const h=document.createElementNS('http://www.w3.org/2000/svg','path');h.setAttribute('d',d);h.setAttribute('class','whit');h.dataset.i=i;
     wiresSvg.append(p,h);});
   tpLinks();lkLinks();
@@ -3707,6 +3714,7 @@ $('#gpane>.pbar .fr').append($('#lvBar'));$('#ppane>.pbar .fr').append($('#copyB
     for(const [,,,key] of MAPS){const e=edgeInto(node.uid,key),src=e&&byId(e.from);const old=R3.tex[key];
       if(!src){if(old){old.dispose();R3.tex[key]=null;}continue;}
       let buf;try{const {res,memo}=evaluate(src.uid,W,H,false,W/d.w);buf=new Uint8Array(W*H*4);readPx(res,0,0,W,H,buf);releaseAll(memo);}catch(err){console.error(err);continue;}
+      if(key!=='color'&&key!=='normal')for(let i=0;i<buf.length;i+=4){const g=Math.round(buf[i]*.2126+buf[i+1]*.7152+buf[i+2]*.0722);buf[i]=buf[i+1]=buf[i+2]=g;buf[i+3]=255;}
       let t=old;if(!t||t.image.width!==W||t.image.height!==H){if(t)t.dispose();t=new T.DataTexture(buf,W,H,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=R3.r.capabilities.getMaxAnisotropy();
         if(key==='color')t.encoding=T.sRGBEncoding;R3.tex[key]=t;}else t.image.data=buf;t.needsUpdate=true;}
     applyMaps();draw();}
