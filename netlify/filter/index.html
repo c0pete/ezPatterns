@@ -196,7 +196,9 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .node.isout select{background-color:rgba(0,0,0,.14);color:#161513;border-color:rgba(0,0,0,.25);color-scheme:light}
 .node.isout select option{background:#d8d5cf;color:#161513}
 .node.isout .nb{padding-top:12px}
-.docinfo.stinfo{padding:0 0 4px;white-space:nowrap}
+.docinfo.stinfo{padding:0 0 4px;white-space:nowrap;text-align:center}
+.node.isout .prm.inl2{grid-template-columns:minmax(0,1fr) auto}
+.node.isout .numin{width:74px;background:rgba(0,0,0,.14);color:#161513;border-color:rgba(0,0,0,.25);color-scheme:light;height:24px;box-sizing:border-box;font-size:12px;font-family:inherit;text-align:left;padding:2px 6px}
 .c-out{color:var(--outc)}
 .divider{height:1px;background:var(--line);margin:16px 0 12px}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
@@ -1400,13 +1402,13 @@ vec3 sss(vec3 t){return t*t*(3.-2.*t);}
 vec3 calcOp(int op,vec3 a,vec3 b,vec3 c){`+CALC_OPS.map((o,i)=>`if(op==${i})return ${o[2]};`).join('')+`return a;}`;
 function calcJS(op,a,b,c){const o=CALC_OPS[op|0];if(!o)return 0;const r=o[3](+a||0,+b||0,+c||0);return isFinite(r)?r:0;}
 const NT={
- start:{name:'Inicio',cat:'basicos',desc:'Fija el tamaño de toda la mesa. Con una imagen conectada toma su tamaño (Resolución la achica sin deformarla); sin imagen, proporción y resolución. Personalizado: ancho y alto propios. Va uno solo por mesa',inputs:[{k:'in',l:'Imagen'}],noFit:true,
+ start:{name:'Entrada',cat:'basicos',desc:'Fija el tamaño de toda la mesa. Con una imagen conectada toma su tamaño (Resolución la achica sin deformarla); sin imagen, proporción y resolución. Personalizado: ancho y alto propios. Va uno solo por mesa',inputs:[{k:'in',l:'Imagen'}],noFit:true,
   params:[Object.assign(S('ratio','Proporción',['1:1','4:3','16:9'],0),{show:(P,n)=>!+P.custom&&!(n&&edgeInto(n.uid,'in'))}),Object.assign(S('orient','Orientación',['Horizontal','Vertical'],0),{show:(P,n)=>!+P.custom&&+P.ratio>0&&!(n&&edgeInto(n.uid,'in'))}),
    Object.assign(S('res','Resolución',['Original','512 px','1024 px','2048 px'],0),{show:P=>!+P.custom}),B('custom','Personalizado',0),
-   Object.assign(N('w','Ancho',1024,16,START_MAX,'px'),{show:P=>!!+P.custom}),Object.assign(N('h','Alto',1024,16,START_MAX,'px'),{show:P=>!!+P.custom}),
+   Object.assign(N('w','Ancho',1024,16,START_MAX),{show:P=>!!+P.custom}),Object.assign(N('h','Alto',1024,16,START_MAX),{show:P=>!!+P.custom}),
    Object.assign(S('fit','Ajuste',['Cubrir','Contener','Estirar'],0),{show:(P,n)=>!!+P.custom&&(!n||!!edgeInto(n.uid,'in'))})],
   glsl:`uniform vec2 u_tsz;
-  vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);int f=int(p_fit+.5);vec2 R=u_res,I=u_tsz;
+  vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);if(p_custom<.5)return texture(u_t0,uv);int f=int(p_fit+.5);vec2 R=u_res,I=u_tsz;
    float s=f==1?min(R.x/I.x,R.y/I.y):f==0?max(R.x/I.x,R.y/I.y):1.;vec2 D=f==2?R:I*s;
    vec2 q=(uv*R-(R-D)*.5)/D;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec4(0.);
    vec2 k=f==2?R/I:vec2(s);if(min(k.x,k.y)<.99){vec4 c=vec4(0.);for(int j=0;j<3;j++)for(int i=0;i<3;i++)c+=texture(u_t0,q+(vec2(i,j)-1.)/3./D);return c/9.;}
@@ -2430,7 +2432,7 @@ function renderThumbs(){
   if(!gl||!copyProg||!state.thumbs||!G.nodes.length)return;
   /* Cada ficha toma la proporción de su nodo; todo se evalúa con una sola escala y se dibuja encajado */
   const TW=208,doms=new Map(G.nodes.map(n=>[n.uid,nodeDom(n.uid)]));let k=0,mx=1;
-  doms.forEach(d=>{k=Math.max(k,Math.min(TW/d.w,180/d.h));mx=Math.max(mx,d.w,d.h);});k=Math.min(k,720/mx);
+  doms.forEach(d=>{k=Math.max(k,Math.min(TW/d.w,TW*4/3/d.h));mx=Math.max(mx,d.w,d.h);});k=Math.min(k,720/mx);
   const o=outputNode(),od=o?doms.get(o.uid):docSize();
   const sigs=nodeSigs(k.toFixed(5)+'/'+thumbEpoch);[...thumbCache.keys()].forEach(u=>{if(!byId(u))thumbCache.delete(u);});
   paintCachedThumbs();
@@ -2809,7 +2811,7 @@ function makeNode(n){
   const body=el('div','nb');
   if(T.image){const row=el('div','imgrow');const b=el('button','btn small','Cargar imagen…');b.onclick=()=>{nodeFileTarget=n.uid;$('#nodeFileIn').click();};
     const im=images.get(n.uid);const nm=el('span','nm',im?`${im.name} · ${im.w}×${im.h}`:'sin imagen');row.append(b,nm);body.appendChild(row);}
-  if(n.type==='start'&&!+n.params.custom){const d=startInDim(n);if(d)body.appendChild(el('div','docinfo stinfo',`De la imagen · ${d.w}×${d.h} px`));}
+  if(n.type==='start'&&!+n.params.custom){const d=startInDim(n);if(d)body.appendChild(el('div','docinfo stinfo',`Imagen: ${d.w}×${d.h} px`));}
   if(n.type==='output'&&pbrNode()){}
   else if(n.type==='output'){const f=OUT_FMT[+n.params.fmt]||'';if(f.startsWith('Lote')){const u=(edgeInto(n.uid,'in')||{}).from,k=u!=null&&byId(u)?routeNodes(u,OUT_MAX).length:0;
     body.appendChild(el('div','docinfo outcount',k?`Se van a exportar ${k} ${f==='Lote PSD'?(k>1?'capas':'capa'):(k>1?'imágenes':'imagen')}`:'Conectá algo a la Salida'));}}
@@ -3330,7 +3332,7 @@ function updateTemp(e){let t=wiresSvg.querySelector('.temp');if(!t){t=document.c
 function removeTemp(){const t=wiresSvg.querySelector('.temp');if(t)t.remove();}
 
 /* Agregar nodos: desde la biblioteca se encadenan después del nodo seleccionado */
-function oneStart(type){const s=type==='start'&&startNode();if(!s)return false;sel=s.uid;selSet=new Set([s.uid]);selEdge=-1;buildGraphDOM();toast('Ya hay un Inicio en la mesa: va uno solo');return true;}
+function oneStart(type){const s=type==='start'&&startNode();if(!s)return false;sel=s.uid;selSet=new Set([s.uid]);selEdge=-1;buildGraphDOM();toast('Ya hay una Entrada en la mesa: va una sola');return true;}
 function addFromLibrary(type,at){
   const T=NT[type];let n;if(T.macro){wrapLoop();return null;}if(oneStart(type))return null;
   if(at){n=addNode(type,at.x,at.y);}
