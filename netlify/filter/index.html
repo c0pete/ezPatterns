@@ -1720,7 +1720,7 @@ const NT={
    R('con','Contraste',-1,1,0,.01),R('mid','Nivel medio',.1,.9,.5,.01),B('wrap','Sin costuras (los bordes se repiten)',1)]},
  normals:{name:'Normales',cat:'tresd',desc:'Mapas de normales: sacar la normal de una altura (blanco = alto), normalizar un mapa de normales, iluminarlo con una luz (producto punto con la dirección de la luz) o el producto punto entre dos mapas',
   inputs:[{k:'a',l:'Entrada'},{k:'b',l:'B'}],f16:true,params:[S('mode','Modo',['Normal desde altura o color','Normalizar','Iluminar (producto punto con la luz)','Producto punto A · B']),
-   Object.assign(R('str','Intensidad',0,30,4,.1),{show:P=>+P.mode===0}),Object.assign(R('fine','Detalle fino',0,2,0,.01),{show:P=>+P.mode===0}),
+   Object.assign(R('str','Intensidad',0,200,4,.1),{pw:2,show:P=>+P.mode===0}),Object.assign(R('fine','Detalle fino',0,2,0,.01),{show:P=>+P.mode===0}),
    Object.assign(B('inv','Invertir relieve'),{show:P=>+P.mode===0}),Object.assign(B('wrap','Sin costuras (los bordes se repiten)',1),{show:P=>+P.mode===0}),Object.assign(S('fmt','Formato',['OpenGL (Blender, Unity, Godot)','DirectX (Unreal)']),{show:P=>+P.mode===0}),Object.assign(B('flip','Invertir el verde (OpenGL ↔ DirectX)'),{show:P=>+P.mode===1}),
    Object.assign(R('la','Ángulo de la luz',0,360,135,1,'°'),{show:P=>+P.mode===2}),Object.assign(R('le','Altura de la luz',0,90,45,1,'°'),{show:P=>+P.mode===2})],
   glsl:`vec3 dN(vec4 c){return normalize(c.rgb*2.-1.+vec3(0.,0.,1e-5));}
@@ -2870,7 +2870,7 @@ function refreshLinkedVals(){if(typeof world==='undefined')return;const cache=ne
   world.querySelectorAll('.prm.pn.lk').forEach(w=>{const u=+w.closest('.node').dataset.uid,n=byId(u);if(!n)return;const k=w.dataset.k,p=NT[n.type].params.find(q=>q.k===k);if(!p)return;
     if(!cache.has(u)){const pi=loopIter,pn=loopN;loopIter=0;loopN=1;try{cache.set(u,valParams(n,0));}finally{loopIter=pi;loopN=pn;}}
     const v=cache.get(u)[k];if(v==null)return;const inp=w.querySelector('input');if(!inp||document.activeElement===inp)return;
-    if(p.t==='r'){inp.value=v;rangeP(inp);const o=w.querySelector('output');if(o)o.textContent=fmt(p,v);}else inp.value=p.t==='f'?+(+v).toFixed(4):v;});}
+    if(p.t==='r'){rangeSet(inp,p,v);const o=w.querySelector('output');if(o)o.textContent=fmt(p,v);}else inp.value=p.t==='f'?+(+v).toFixed(4):v;});}
 function refreshErrors(){world.querySelectorAll('.node').forEach(e=>{const m=errs.get(+e.dataset.uid);const x=e.querySelector('.nerr');if(!x)return;x.hidden=!m;x.textContent=m?'Error: '+m.slice(0,140):'';});}
 function deleteNodes(list){list.forEach(u=>deleteNode(u,true));selSet.clear();sel=null;pushHistory();buildGraphDOM();scheduleRender();}
 function deleteNode(uid,batch){const n=byId(uid);if(!n||n.type==='output')return;
@@ -3124,6 +3124,9 @@ function gradStopsCtl(n){const P=n.params;const N=gN(P);const w=el('div','gcols'
 const SYSFONTS=['Arial','Arial Black','Bahnschrift','Calibri','Cambria','Candara','Century Gothic','Comic Sans MS','Consolas','Constantia','Corbel','Courier New','Franklin Gothic Medium','Gabriola','Garamond','Georgia','Helvetica','Impact','Lucida Console','Palatino Linotype','Segoe Print','Segoe Script','Segoe UI','Tahoma','Times New Roman','Trebuchet MS','Verdana'];
 function ensureSysFontList(){if(!document.getElementById('sysFontList'))fillSysFonts(SYSFONTS);}
 function fillSysFonts(list){let d=document.getElementById('sysFontList');if(!d){d=document.createElement('datalist');d.id='sysFontList';document.body.appendChild(d);}d.replaceChildren(...list.map(f=>{const o=document.createElement('option');o.value=f;return o;}));}
+/* Sliders con pw: el recorrido es una curva (valor = mín + rango × posición^pw), más precisa en los valores bajos */
+function rangeSet(i,p,v){i.value=p.pw?Math.pow(Math.max(0,(+v-p.min)/((p.max-p.min)||1)),1/p.pw):v;rangeP(i);}
+function rangeGet(i,p){if(!p.pw)return +i.value;const v=p.min+(p.max-p.min)*Math.pow(+i.value,p.pw);return +(Math.round(v/p.st)*p.st).toFixed(4);}
 function rangeP(i){const mn=+i.min,mx=+i.max,sp=(mx-mn)||1,p=(+i.value-mn)/sp*100;i.style.setProperty('--p',p+'%');
   /* barra bipolar: el relleno sale desde el 0 (al medio) hacia el valor */
   if(i.classList.contains('bip')){const z=(0-mn)/sp*100;i.style.setProperty('--a',Math.min(z,p)+'%');i.style.setProperty('--b',Math.max(z,p)+'%');i.style.setProperty('--z',z+'%');}}
@@ -3132,9 +3135,9 @@ function paramCtl(p,n){
   const lab=el('label',null,p.l);lab.htmlFor=id;w.appendChild(lab);
   const stop=e=>e.stopPropagation();
   let inp;
-  if(p.t==='r'){const out=el('output',null,fmt(p,n.params[p.k]));inp=el('input');inp.type='range';if(p.bi){inp.className='bip';w.classList.add('bipw');}inp.min=p.min;inp.max=p.max;inp.step=p.st;inp.value=n.params[p.k];rangeP(inp);
-    inp.oninput=()=>{n.params[p.k]=+inp.value;rangeP(inp);out.textContent=fmt(p,inp.value);paramHook(n,p);scheduleRender();};inp.onchange=pushHistory;
-    const reset=()=>{inp.value=p.d;inp.oninput();pushHistory();};inp.ondblclick=reset;lab.ondblclick=reset;w.append(out,inp);}
+  if(p.t==='r'){const out=el('output',null,fmt(p,n.params[p.k]));inp=el('input');inp.type='range';if(p.bi){inp.className='bip';w.classList.add('bipw');}inp.min=p.pw?0:p.min;inp.max=p.pw?1:p.max;inp.step=p.pw?.0005:p.st;rangeSet(inp,p,n.params[p.k]);
+    inp.oninput=()=>{const v=rangeGet(inp,p);n.params[p.k]=v;rangeP(inp);out.textContent=fmt(p,v);paramHook(n,p);scheduleRender();};inp.onchange=pushHistory;
+    const reset=()=>{rangeSet(inp,p,p.d);inp.oninput();pushHistory();};inp.ondblclick=reset;lab.ondblclick=reset;w.append(out,inp);}
   else if(p.t==='n'){inp=el('input','numin');inp.type='number';inp.min=p.min;inp.max=p.max;inp.step=1;inp.value=n.params[p.k];
     inp.onchange=()=>{let v=Math.round(+inp.value);if(!isFinite(v))v=p.d;v=Math.min(p.max,Math.max(p.min,v));inp.value=v;n.params[p.k]=v;paramHook(n,p);scheduleRender();pushHistory();};
     inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')inp.blur();});w.classList.add('inl2');w.appendChild(inp);if(p.u)w.appendChild(el('span','unit',p.u));}
