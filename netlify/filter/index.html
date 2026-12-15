@@ -3791,7 +3791,7 @@ $('#gpane>.pbar .fr').append($('#lvBar'));$('#ppane>.pbar .fr').append($('#copyB
   $('#pv').append(cvs,msg,bar);
   let on3=false,node=null;
   /* El Material PBR que se está mirando: el nodo mismo o el que llega a la Salida */
-  function curPbr(){const t=previewTarget();const n=t!=null&&byId(t);if(!n||n.bypass)return null;if(n.type==='pbr')return n;if(n.type==='output')return pbrNode();return null;}
+  function curPbr(){const t=previewTarget();const n=t!=null&&byId(t);if(!n||n.bypass)return null;if(n.type==='output')return pbrNode();return pbrFrom(n.uid);}
   function pick(v){if(!node)return;if(on3)set3D(false);if(+node.params.view!==v){node.params.view=v;refreshNodeEls([node]);pushHistory();}scheduleRender();}
   function syncRow2(){sb.forEach((b,i)=>b.setAttribute('aria-pressed',String(on3&&SH[i][0]===cfg.shape)));xb.forEach((b,i)=>{b.disabled=!on3;b.setAttribute('aria-pressed',String(on3&&cfg.scale===i+1));});}
   /* Con Material PBR en la Salida, el formato pasa a Lote ZIP si no es uno de los suyos (y GLB vuelve a PNG si se saca); la ficha de la Salida se rehace al cambiar */
@@ -4092,7 +4092,12 @@ async function embedGraph(blob){const buf=new Uint8Array(await blob.arrayBuffer(
 /* Material PBR: un mapa por entrada. Exportar → .zip con un PNG por mapa; Enviar a Materia → todos juntos.
    Color y Normal en RGB; Altura, Rugosidad, Metálico y Oclusión en gris (Altura en 16 bits). */
 const PBR_MAPS=[['color','albedo','color','Color'],['normal','normal','normal','Normal'],['height','height','height','Altura'],['rough','rough','roughness','Rugosidad'],['metal','metal','metallic','Metálico'],['ao','ao','ao','Oclusión']];
-function pbrNode(){const o=outputNode();const e=o&&edgeInto(o.uid,'in');const n=e&&byId(e.from);return n&&n.type==='pbr'&&!n.bypass?n:null;}
+/* El Material PBR detrás de un nodo, atravesando los de paso (Desvío, Enviar, Recibir): así los mapas viajan todos juntos por un Enviar/Recibir y no solo el que se ve */
+const PBR_PASS=new Set(['reroute','tpsend','tprecv']);
+function pbrFrom(uid){const seen=new Set();let n=uid!=null&&byId(uid);
+  while(n&&!seen.has(n.uid)){seen.add(n.uid);if(n.bypass)return null;if(n.type==='pbr')return n;if(!PBR_PASS.has(n.type))return null;
+    const e=n.type==='tprecv'?tpSender(n):edgeInto(n.uid,'in');n=e?(n.type==='tprecv'?e:byId(e.from)):null;}return null;}
+function pbrNode(){const o=outputNode();const e=o&&edgeInto(o.uid,'in');return e?pbrFrom(e.from):null;}
 /* Gris de 0 a 1 en coma flotante de un nodo, de arriba hacia abajo (lee 16/32 bits sin pasar por 8) */
 function nodeGray(uid,W,H){const {res,memo}=evaluate(uid,W,H,false,W/docSize().w);const out=new Float32Array(W*H);
   if(res.f){const b=new Float32Array(W*H*4);gl.bindFramebuffer(gl.FRAMEBUFFER,res.fb);gl.readPixels(0,0,W,H,gl.RGBA,gl.FLOAT,b);
