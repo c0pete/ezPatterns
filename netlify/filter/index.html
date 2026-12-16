@@ -85,6 +85,9 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .libview{padding-top:58px}
 .center.float #ppane>.pbar.fbar{position:static;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);pointer-events:auto}
 .center.float #ppane>.pbar.fbar .fgroup{background:none;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.app.pmode #libview,.app.pmode .lv-bar{display:none!important}.app:not(.pmode) #presetview{display:none}
+.pr-tip{margin:0 0 10px}.pr-sec{margin-bottom:6px}.pr-sec .lv-sh{gap:8px;padding:0 2px}.pr-dot{width:9px;height:9px;border-radius:3px;background:var(--cc);flex:none}.pr-h{font:600 14px var(--f-body);color:var(--cc)}.k-mezclas{--cc:var(--yel)}
+.cfg.pr .cfg-a .ib{color:var(--fg)}.cfg.pr:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .libview.drag{outline:2px dashed var(--accent);outline-offset:-8px}
 .lv-bar{display:none;align-items:center;gap:3px}.lv-bar .muted{font:500 11.5px var(--f-mono);padding:0 6px}.app.libmode .lv-bar{display:flex}.ib.zipb{color:var(--accent);width:auto;display:inline-flex;align-items:center;gap:3px;padding:0 7px}.ib.zipb b{font:700 10.5px var(--f-mono);letter-spacing:.02em}.lv-bar h2{font:600 20px var(--f-display);margin:0}
 .lv-tip{color:var(--muted);font-size:12.5px;margin:6px 0 16px}
@@ -556,7 +559,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   <div class="center h" id="center">
     <section class="pane" id="gpane" aria-label="Mapa de nodos">
       <div class="pbar">
-        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false">Mis proyectos</button></div><span class="cfgname" id="cfgName" title=""></span><button class="ib" id="saveBtn" title="Guardar proyecto (Ctrl+S)" aria-label="Guardar proyecto"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button>
+        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false">Mis proyectos</button><button role="tab" data-v="presets" aria-selected="false">Presets</button></div><span class="cfgname" id="cfgName" title=""></span><button class="ib" id="saveBtn" title="Guardar proyecto (Ctrl+S)" aria-label="Guardar proyecto"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button>
         <button class="ib" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3 2 6l3 3M2 6h7a4 4 0 0 1 0 8H7"/></svg></button>
         <button class="ib" id="redo" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 3l3 3-3 3M14 6H7a4 4 0 0 0 0 8h2"/></svg></button>
         <span class="sp"></span>
@@ -576,6 +579,10 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
         <div class="ghelp">Presioná <b>?</b> para ver los atajos</div>
         <canvas class="minimap" id="minimap" width="200" height="130" title="Minimapa: clic o arrastrá para moverte por la mesa"></canvas>
       </div>
+      <section class="libview pview" id="presetview" aria-label="Presets">
+        <p class="lv-tip pr-tip">Tocá un preset para sumarlo a la mesa abierta, en un marco con su nombre. Con <b>+</b> se abre en una mesa nueva. Las vistas previas usan tu imagen.</p>
+        <div class="cfg-body" id="presetGrid"></div>
+      </section>
       <section class="libview" id="libview" aria-label="Mis proyectos">
         <div class="lv-bar" id="lvBar"><span id="lvReload"></span><span class="muted" id="cfgCount"></span><button class="ib zipb" id="cfgNewG" type="button" title="Crear un grupo (o soltá un proyecto acá para crear uno con él)" hidden><b>+ GRUPO</b></button><span class="lv-vw" id="cfgView" role="group" aria-label="Vista" hidden></span>
           <button class="ib" id="cfgSave" title="Guardar lo que está en la mesa (Ctrl+S)" aria-label="Guardar proyecto" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button></div>
@@ -3977,6 +3984,96 @@ const BUILTIN_G=[
   edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'a'},{from:2,to:4,port:'in'},{from:1,to:5,port:'in'},
    {from:1,to:7,port:'color'},{from:3,to:7,port:'normal'},{from:2,to:7,port:'height'},{from:5,to:7,port:'rough'},{from:6,to:7,port:'metal'},{from:4,to:7,port:'ao'},{from:7,to:8,port:'in'}]}}
 ];
+/* ============================================================
+   Presets: recetas armadas, por categoría y mezcladas. Se agregan a la mesa abierta dentro de un marco con su nombre
+   (si la mesa está vacía, en una mesa nueva). La imagen del preset pasa a ser lo que hoy llega a la Salida.
+   ============================================================ */
+const PG=(ns,es)=>({nodes:ns.map((n,i)=>({uid:i+1,type:n[0],x:n[1],y:n[2],params:n[3]||{}})),edges:es.map(e=>Object.assign({from:e[0],to:e[1],port:e[2]},e[3]!=null?{slot:e[3]}:{}))});
+const BG=n=>{const b=BUILTIN_G.find(x=>x.n===n);return b?b.g:null;};
+const PRESETS=[
+ {id:'color',name:'Ajustes y color',k:'color',items:[
+  {n:'Blanco y negro dramático',g:chainGraph([['gray'],['levels',{black:.1,white:.88,gamma:.85}],['vignette',{amt:.55}]])},
+  {n:'Tarde dorada',g:chainGraph([['adjust',{temp:.45,con:1.1,sat:1.15}],['bloom',{thr:.6,amt:.6}],['vignette',{amt:.3}]])},
+  {n:'Duotono pop',g:chainGraph([['duotone',{c1:'#1d1a4f',c3:'#ff5c8a'}]])},
+  {n:'Degradado neón',g:chainGraph([['gradmap',{n:3,c1:'#120a2e',c2:'#e0307a',c3:'#ffe66d'}]])},
+  {n:'Póster de 5 tintas',g:chainGraph([['posterize',{levels:5}],['hsl',{sat:1.35}]])}]},
+ {id:'efectos',name:'Efectos',k:'desenfoque',items:[
+  {n:'Sueño suave',g:chainGraph([['bloom',{thr:.45,rad:60,amt:1.1}],['adjust',{con:.9,sat:.9}],['grain',{amt:.1}]])},
+  {n:'Velocidad',g:chainGraph([['mblur',{len:140,ang:0}],['chroma',{amt:6}]])},
+  {n:'Dibujo de bordes',g:chainGraph([['edges',{width:1.5,gain:3,inv:1}],['levels',{black:.2}]])},
+  {n:'Cine',g:chainGraph([['adjust',{con:1.15,sat:.85,temp:-.15}],['grain',{amt:.22}],['vignette',{amt:.45}]])}]},
+ {id:'transformar',name:'Transformar',k:'distorsion',items:[
+  {n:'Caleidoscopio',g:chainGraph([['kaleido',{seg:8}]])},
+  {n:'Pequeño planeta',g:chainGraph([['polar',{mode:0,rot:180,edge:2}]])},
+  {n:'Remolino líquido',g:chainGraph([['twirl',{angle:220,rad:.8}],['turbulence',{amt:30}]])},
+  {n:'Mosaico espejado',g:chainGraph([['tile',{cols:3,rows:3,flip:1}]])}]},
+ {id:'composicion',name:'Composición',k:'composicion',items:[
+  {n:'Doble exposición con nubes',g:PG([['image',0,60],['t_clouds',0,420,{warp:1.2,c1:'#10131f',c2:'#9fd3ff'}],['blend',260,60,{mode:2,opacity:.85}],['output',520,60]],[[1,3,'a'],[2,3,'b'],[3,4,'in']])},
+  {n:'Textura de papel',g:PG([['image',0,60],['t_paper',0,420],['blend',260,60,{mode:1,opacity:1}],['output',520,60]],[[1,3,'a'],[2,3,'b'],[3,4,'in']])},
+  {n:'Teñido con degradado',g:PG([['image',0,60],['gradient',0,420,{c1:'#ff4f7b',c2:'#3a2bd6'}],['blend',260,60,{mode:13,opacity:.7}],['output',520,60]],[[1,3,'a'],[2,3,'b'],[3,4,'in']])}]},
+ {id:'generar',name:'Generar',k:'texturas',items:[
+  {n:'Nubes de atardecer',g:PG([['t_clouds',0,60,{warp:1.2}],['gradmap',250,60,{n:3,c1:'#1b1440',c2:'#e05a47',c3:'#ffd27a'}],['output',500,60]],[[1,2,'in'],[2,3,'in']])},
+  {n:'Mármol verde',g:PG([['t_marble',0,60,{c1:'#0d2b22',c2:'#d8e6dc'}],['output',260,60]],[[1,2,'in']])},
+  {n:'Tartán',g:PG([['p_tartan',0,60],['output',260,60]],[[1,2,'in']])},
+  {n:'Panal dorado',g:PG([['p_hex',0,60,{c1:'#e0991c',c2:'#3b2508'}],['output',260,60]],[[1,2,'in']])},
+  {n:'Madera',g:PG([['t_wood',0,60],['output',260,60]],[[1,2,'in']])}]},
+ {id:'estilos',name:'Estilos',k:'impreso',items:['Póster riso','Diario viejo','Fotocopia punk','Monitor CRT','Cinta VHS','Consola de bolsillo','Glitch digital','Punto cruz','Cianotipia'].map(n=>({n,g:BG(n)})).concat([
+  {n:'Lomo con luz',g:chainGraph([['lomo'],['leak',{int:.8}]])},
+  {n:'Acuarela',g:chainGraph([['watercolor',{rad:6,bleed:.7,edge:.8}]])},
+  {n:'Pintura al óleo',g:chainGraph([['oil',{rad:12,texture:.8}]])}])},
+ {id:'mezclas',name:'Mezclas',k:'mezclas',items:[
+  {n:'Semitono en las sombras',g:BG('Semitono en las sombras')},
+  {n:'Póster con degradado',g:BG('Póster con degradado')},
+  {n:'Cómic',g:chainGraph([['outline',{fill:2,levels:4}],['halftone',{size:6,cmode:1,transp:0}]])},
+  {n:'Tapiz',g:chainGraph([['posterize',{levels:6}],['weave',{size:10,relief:.8}]])},
+  {n:'Recuerdo de viaje',g:PG([['image',0,60],['instant',250,60],['t_dust',250,460],['blend',500,60,{mode:2,opacity:.6}],['output',760,60]],[[1,2,'in'],[2,4,'a'],[3,4,'b'],[4,5,'in']])},
+  {n:'Caleidoscopio en vitral',g:chainGraph([['kaleido',{seg:6}],['stainedglass']])}]},
+ {id:'funciones',name:'Funciones',k:'bucles',items:['Bucle: bordes internos','Bucle: anillos parejos','Bucle: marcos que giran','Cálculo: anillos con relieve','Cálculo: espiral','Cálculo: miniatura (tilt-shift)','Cálculo: viñeta a medida'].map(n=>{const t=n.replace(/^(Bucle|Cálculo): /,'');return{n:t[0].toUpperCase()+t.slice(1),g:BG(n)};})},
+ {id:'3d',name:'3D',k:'tresd',items:['Material PBR: chapa con ondas','Material PBR: desde una foto'].map(n=>({n:n.replace('Material PBR: ','Material: '),g:BG(n)}))}
+];
+PRESETS.forEach(c=>c.items=c.items.filter(p=>p.g));
+const presetChain=g=>{const t=g.nodes.filter(n=>n.type!=='image'&&n.type!=='output').sort((a,b)=>a.x-b.x||a.y-b.y).map(n=>NT[n.type]?NT[n.type].name:n.type);const u=[...new Set(t)];return u.length>4?u.slice(0,4).join(' · ')+' …':u.join(' · ');};
+/* Agrega el preset a la mesa abierta (o a una nueva): queda en un marco con su nombre, debajo de lo que ya hay */
+function insertPreset(p,fresh){
+  showView('mesa');
+  if(fresh||!G.nodes.some(n=>n.type!=='output'&&n.type!=='start'))newProject();
+  const g=migrateGraph(JSON.parse(JSON.stringify(p.g)));const out=outputNode();
+  const feed=out&&edgeInto(out.uid,'in');const pi=primaryImageNode();const src=feed?feed.from:pi?pi.uid:null;
+  const drop=new Set(g.nodes.filter(n=>n.type==='output'||(n.type==='image'&&src!=null)).map(n=>n.uid));
+  const keep=g.nodes.filter(n=>!drop.has(n.uid));if(!keep.length){toast('Este preset no tiene nodos para agregar');return;}
+  const bx=visBoxes();let X0=0,Y0=60;
+  if(bx.length){const srcN=src!=null&&byId(src);X0=srcN?srcN.x+250:Math.min(...bx.map(b=>b.x));Y0=Math.max(...bx.map(b=>b.y+b.h))+130;}
+  const mx=Math.min(...keep.map(n=>n.x||0)),my=Math.min(...keep.map(n=>n.y||0));
+  const map=insertSub({nodes:keep,edges:g.edges.filter(e=>!drop.has(e.from)&&!drop.has(e.to)),groups:[]},X0-mx,Y0-my,null);
+  const outE=g.edges.find(e=>out&&g.nodes.find(n=>n.uid===e.to&&n.type==='output')&&map.has(e.from));
+  g.edges.forEach(e=>{const fn=g.nodes.find(n=>n.uid===e.from);if(!fn||fn.type!=='image'||src==null||!map.has(e.to))return;G.edges.push(Object.assign({},e,{from:src,to:map.get(e.to)}));});
+  if(outE){G.edges=G.edges.filter(e=>!(e.to===out.uid&&e.port==='in'));G.edges.push({from:map.get(outE.from),to:out.uid,port:'in'});}
+  selSet=new Set(map.values());sel=[...selSet].pop();selEdge=-1;buildGraphDOM();
+  /* Las recetas guardan posiciones aproximadas: se separan columnas y filas según el tamaño real de cada ficha */
+  {const ns=[...selSet].map(byId),cols=[...new Set(ns.map(n=>n.x))].sort((a,b)=>a-b);let cx=cols[0];
+    cols.forEach(x=>{const col=ns.filter(n=>n.x===x).sort((a,b)=>a.y-b.y);let w=0,ny=-1e9;col.forEach(n=>{const nd=nodeEl(n.uid),h=nd?nd.offsetHeight:120;n.x=cx;n.y=Math.max(n.y,ny);ny=n.y+h+30;w=Math.max(w,nd?nd.offsetWidth:224);});cx+=w+50;});
+    if(outE&&out.x<cx+40&&out.y<Y0)out.x=cx+40;buildGraphDOM();}
+  {let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;selSet.forEach(u=>{const n=byId(u),nd=nodeEl(u);x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+(nd?nd.offsetWidth:224));y1=Math.max(y1,n.y+(nd?nd.offsetHeight:120));});
+    G.frames.push({id:fuid++,x:Math.round(x0-24),y:Math.round(y0-46),w:Math.round(x1-x0+48),h:Math.round(y1-y0+70),title:p.n,c:G.frames.length%FCOLS.length});buildFrames();pushHistory();}
+  scheduleRender();requestAnimationFrame(()=>requestAnimationFrame(frameAll));toast('Preset “'+p.n+'” agregado a la mesa');}
+/* Pestaña Presets: fichas con nombre y vista previa (con la imagen de la mesa) */
+const presetThumbs=new Map();let presetImg=null,presetSeq=0;
+function buildPresetGrid(){const g=$('#presetGrid');const seq=++presetSeq;g.innerHTML='';
+  const pi=primaryImageNode(),img=pi?images.get(pi.uid):null;if(img!==presetImg){presetThumbs.clear();presetImg=img;}
+  const todo=[];
+  PRESETS.forEach(cat=>{const sec=el('section','lv-sec pr-sec k-'+cat.k);const h=el('div','lv-sh');h.append(el('span','pr-dot'),el('span','pr-h',cat.name),el('span','lv-gc',String(cat.items.length)));sec.appendChild(h);
+    const l=el('div','cfg-grid');
+    cat.items.forEach(p=>{const c=el('div','cfg pr');c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Agregar el preset '+p.n+' a la mesa');c.title='Agregar a la mesa';
+      const th=el('div','cfg-th');const tt=el('div','cfg-t');tt.append(el('b',null,p.n),el('span',null,presetChain(p.g)));const acts=el('div','cfg-a');c.append(th,tt,acts);
+      const nb=el('button','ib');nb.innerHTML=ICO('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M8 5.5v5M5.5 8h5"/>');nb.title='Abrir en una mesa nueva';nb.setAttribute('aria-label','Abrir '+p.n+' en una mesa nueva');
+      nb.onclick=e=>{e.stopPropagation();insertPreset(p,true);};acts.appendChild(nb);
+      c.onclick=()=>insertPreset(p,false);c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)insertPreset(p,false);};
+      const u=presetThumbs.get(p.n);if(u){const im=el('img');im.src=u;im.alt='';th.appendChild(im);}else todo.push([p,th]);l.appendChild(c);});
+    sec.appendChild(l);g.appendChild(sec);});
+  /* Las miniaturas se arman de a una para no trabar la página */
+  const step=()=>{if(seq!==presetSeq||!todo.length||!$('#app').classList.contains('pmode'))return;const[p,th]=todo.shift();
+    const u=makeThumb(JSON.parse(JSON.stringify(p.g)),img?[img]:null).url;if(u){presetThumbs.set(p.n,u);const im=el('img');im.src=u;im.alt='';th.appendChild(im);}setTimeout(step,0);};
+  setTimeout(step,30);}
 /* Grafos viejos: Mezclar con escala/posición pasa a un Transformar antes del frente */
 function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type==='expand'&&n.params&&n.params.rel==null)n.params.rel=0;});/* Expandir viejo: sigue en px */g.nodes.forEach(n=>{if(n.type==='transform'&&n.params&&n.params.sy==null){n.params.sy=n.params.scale==null?1:n.params.scale;n.params.lock=1;}});let next=Math.max(0,...g.nodes.map(n=>n.uid))+1;g.edges=g.edges||[];
   g.nodes.slice().forEach(n=>{if(n.type!=='blend'||!n.params)return;const P=n.params,sc=P.scale==null?1:+P.scale,tx=+P.tx||0,ty=+P.ty||0;if(sc===1&&!tx&&!ty)return;
@@ -4483,7 +4580,7 @@ function makeThumb(graph,imgs){
   try{let k=0;
     migrateGraph(graph);G.nodes=(graph.nodes||[]).filter(n=>NT[n.type]).map(n=>{const c={uid:n.uid+OFF,type:n.type,x:0,y:0,params:Object.assign(defaults(NT[n.type].params),n.params||{})};if(n.bypass)c.bypass=true;tmpIds.push(c.uid);
       if(n.type==='image'){const r=(imgs&&imgs[k++])||fallback;if(r)images.set(c.uid,r);}return c;});
-    G.edges=(graph.edges||[]).map(e=>({from:e.from+OFF,to:e.to+OFF,port:e.port}));
+    G.edges=(graph.edges||[]).map(e=>Object.assign({},e,{from:e.from+OFF,to:e.to+OFF}));
     const out=G.nodes.find(n=>n.type==='output');dims=docSize();
     if(out){let TW=360,TH=Math.round(TW*dims.h/dims.w);if(TH>270){TH=270;TW=Math.max(8,Math.round(TH*dims.w/dims.h));}TH=Math.max(8,TH);
       const {res,memo}=evaluate(out.uid,TW,TH,false);const px=new Uint8Array(TW*TH*4);readPx(res,0,0,TW,TH,px);releaseAll(memo);
@@ -4499,8 +4596,8 @@ function refreshCfgName(){if(window.EzCloud&&EzCloud.currentRow)EzCloud.currentR
 function initConfigs(){const g=serialize();defThumb=makeThumb(g,G.nodes.filter(n=>n.type==='image').map(n=>images.get(n.uid)||null)).url;refreshCfgName();}
 function legacyCfgs(){try{const a=JSON.parse(localStorage.getItem(CFG_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.graph&&Array.isArray(x.graph.nodes)):[];}catch(_){return[];}}
 /* Vistas */
-function showView(v){const lib=v==='lib';$('#app').classList.toggle('libmode',lib);document.querySelectorAll('#viewTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
-  if(lib)buildCfgGrid();else scheduleRender();}
+function showView(v){const lib=v==='lib'||v==='presets';$('#app').classList.toggle('libmode',lib);$('#app').classList.toggle('pmode',v==='presets');document.querySelectorAll('#viewTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
+  if(v==='presets')buildPresetGrid();else if(lib)buildCfgGrid();else scheduleRender();}
 $('#viewTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showView(b.dataset.v);});
 function newProject(){if(window.EzCloud&&EzCloud.detach)EzCloud.detach();loadGraph(chainGraph([]));
   const p=primaryImageNode();if(p&&!images.get(p.uid)){const rec=makeSourceTex(sampleImage());rec.name='ejemplo';images.set(p.uid,rec);}
