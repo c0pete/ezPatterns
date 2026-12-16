@@ -2027,7 +2027,15 @@ function domUp(uid,seen){const n=byId(uid);if(!n||seen.has(uid))return null;seen
   const T=NT[n.type];for(const e of srcEdges(uid,T)){if(e){const d=domUp(e.from,seen);if(d)return d;}}return null;}
 function domDown(uid,seen){if(seen.has(uid))return null;seen.add(uid);const e=depEdges().find(x=>x.from===uid&&byId(x.to));if(!e)return null;const c=byId(e.to);if(c.type==='canvas')return null;if(c.type==='start')return startInDim(c)||imgBaseSize();
   return domUp(c.uid,new Set())||domDown(c.uid,seen);}
-function nodeDom(uid){return domUp(uid,new Set())||domDown(uid,new Set())||baseSize();}
+/* Sin tamaño arriba ni abajo (p. ej. un Mezclar de formas y colores que no va a ningún lado): toma el que tienen sus entradas por sus otras salidas,
+   así no cae al tamaño base y deja lo que entra como un cuadrito en el medio */
+function domSide(uid,seen){if(seen.has(uid))return null;seen.add(uid);const n=byId(uid);if(!n)return null;const DE=depEdges();
+  for(const e of srcEdges(uid,NT[n.type])){if(!e||!byId(e.from))continue;
+    for(const x of DE){if(x.from!==e.from||x.to===uid||seen.has(x.to))continue;const c=byId(x.to);if(!c||c.type==='canvas')continue;
+      if(c.type==='start')return startInDim(c)||imgBaseSize();const d=domUp(c.uid,new Set())||domDown(c.uid,new Set([...seen]));if(d)return d;}
+    const d=domSide(e.from,seen);if(d)return d;}
+  return null;}
+function nodeDom(uid){return domUp(uid,new Set())||domDown(uid,new Set())||domSide(uid,new Set())||baseSize();}
 function docSize(){const on=outputNode();return on?nodeDom(on.uid):baseSize();}
 
 /* ============================================================
