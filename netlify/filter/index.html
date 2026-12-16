@@ -2021,7 +2021,9 @@ function startDim(n){const P=n.params,cl=v=>Math.max(16,Math.min(START_MAX,Math.
   const L=R||1024,r=[1,4/3,16/9][+P.ratio]||1,S=Math.round(L/r);return +P.orient===1&&r>1?{w:S,h:L}:{w:L,h:S};}
 function baseSize(){const s=startNode();return s?startDim(s):imgBaseSize();}
 function imgBaseSize(){for(const n of [...G.nodes].sort((a,b)=>a.uid-b.uid)){if(n.type==='image'){const im=images.get(n.uid);if(im)return{w:im.w,h:im.h};}}return{w:1600,h:1066};}
+/* Una Imagen tiene su propio tamaño: lo que viene después de ella no hereda el tamaño de un Recortar que entra por otro lado (p. ej. el fondo de un Mezclar), que la recortaba antes de Transformar */
 function domUp(uid,seen){const n=byId(uid);if(!n||seen.has(uid))return null;seen.add(uid);if(n.type==='canvas')return canvasDim(n);if(n.type==='start')return startDim(n);
+  if(n.type==='image'){const im=images.get(uid);if(im)return{w:im.w,h:im.h};}
   const T=NT[n.type];for(const e of srcEdges(uid,T)){if(e){const d=domUp(e.from,seen);if(d)return d;}}return null;}
 function domDown(uid,seen){if(seen.has(uid))return null;seen.add(uid);const e=depEdges().find(x=>x.from===uid&&byId(x.to));if(!e)return null;const c=byId(e.to);if(c.type==='canvas')return null;if(c.type==='start')return startInDim(c)||imgBaseSize();
   return domUp(c.uid,new Set())||domDown(c.uid,seen);}
