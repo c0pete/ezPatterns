@@ -93,7 +93,7 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .prd-tags button[aria-selected="true"]{background:var(--cc,var(--fg));border-color:var(--cc,var(--fg));color:#151513}
 .prd-tip{margin:0 10px 6px;color:var(--muted);font-size:11px}.prd-tip span{font-family:var(--f-mono);font-size:10.5px}
 .prd-body{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;padding:2px 10px 8px}
-.pr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));grid-auto-rows:62px;gap:6px}
+.pr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px}
 .pr-card{position:relative;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;height:62px;box-sizing:border-box;background:var(--node);border:1px solid var(--line);border-radius:9px;cursor:pointer;min-width:0}
 .pr-card:hover{border-color:color-mix(in srgb,var(--cc) 55%,var(--line))}.pr-card:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .pr-th{width:52px;height:52px;flex:none;border-radius:6px;overflow:hidden;background:repeating-conic-gradient(#141413 0 25%,#111110 0 50%) 0 0/12px 12px}.pr-th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
@@ -103,7 +103,9 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .pr-new{right:3px}.pr-del{right:26px}.pr-new svg,.pr-del svg{width:12px;height:12px}
 .pr-card:hover .pr-new,.pr-card:focus-within .pr-new,.pr-card:hover .pr-del,.pr-card:focus-within .pr-del{opacity:1}@media (hover:none){.pr-new,.pr-del{opacity:1}}
 .pr-del.on{color:var(--danger)}.k-mios{--cc:var(--accent)}.k-mezclas{--cc:var(--yel)}
-.pr-save{display:flex;gap:5px;align-items:center}.pr-save input{width:160px;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:4px 9px;font:inherit;font-size:12px}.pr-save .btn{font-size:12px;padding:4px 10px}
+.prd-name{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:7px 10px;font:inherit;font-size:13.5px}#prSave svg{color:var(--accent)}
+.pr-fam{grid-column:1/-1;display:flex;align-items:center;gap:7px;margin:8px 0 0;font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--cc)}.pr-fam::after{content:'';flex:1;height:1px;background:color-mix(in srgb,var(--cc) 30%,var(--line))}.pr-fam:first-child{margin-top:0}
+.k-fherr{--cc:#bdda1b}.k-fgen{--cc:#dab11b}.k-festi{--cc:#bd4370}.k-ffun{--cc:#5e87da}
 .pr-empty{grid-column:1/-1;color:var(--muted);font-size:12.5px;padding:10px 2px;margin:0;max-width:560px}
 .libview.drag{outline:2px dashed var(--accent);outline-offset:-8px}
 .lv-bar{display:none;align-items:center;gap:3px}.lv-bar .muted{font:500 11.5px var(--f-mono);padding:0 6px}.app.libmode .lv-bar{display:flex}.ib.zipb{color:var(--accent);width:auto;display:inline-flex;align-items:center;gap:3px;padding:0 7px}.ib.zipb b{font:700 10.5px var(--f-mono);letter-spacing:.02em}.lv-bar h2{font:600 20px var(--f-display);margin:0}
@@ -576,7 +578,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   <div class="center h" id="center">
     <section class="pane" id="gpane" aria-label="Mapa de nodos">
       <div class="pbar">
-        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false">Mis proyectos</button><button role="tab" data-v="presets" aria-selected="false">Presets</button></div><span class="cfgname" id="cfgName" title=""></span><button class="ib" id="saveBtn" title="Guardar proyecto (Ctrl+S)" aria-label="Guardar proyecto"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button>
+        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true" title="Mapa de nodos">Nodos</button><button role="tab" data-v="lib" aria-selected="false" title="Mis proyectos">Proyectos</button><button role="tab" data-v="presets" aria-selected="false">Presets</button></div><span class="cfgname" id="cfgName" title=""></span><button class="ib" id="saveBtn" title="Guardar proyecto (Ctrl+S)" aria-label="Guardar proyecto"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button>
         <button class="ib" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3 2 6l3 3M2 6h7a4 4 0 0 1 0 8H7"/></svg></button>
         <button class="ib" id="redo" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 3l3 3-3 3M14 6H7a4 4 0 0 0 0 8h2"/></svg></button>
         <span class="sp"></span>
@@ -599,7 +601,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
       <section class="prdrawer" id="presetview" aria-label="Presets" hidden>
         <div class="prd-grip" id="prGrip" title="Arrastrá para cambiar el alto"></div>
         <div class="prd-head"><div class="prd-tags" id="prTags" role="tablist" aria-label="Filtrar presets"></div><span class="sp"></span>
-          <div class="pr-save"><input id="prName" placeholder="Nombre del preset" aria-label="Nombre del preset"><button class="btn" id="prSave" type="button" title="Guarda los nodos elegidos en la mesa, o toda la mesa si no hay ninguno elegido">Guardar como preset</button></div>
+          <button class="ib" id="prSave" type="button" title="Guardar como preset (Shift+S)" aria-label="Guardar como preset"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button>
           <button class="ib" id="prClose" type="button" title="Cerrar presets (Esc)" aria-label="Cerrar presets"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
         <div class="prd-body"><div class="pr-grid" id="presetGrid"></div></div>
       </section>
@@ -657,6 +659,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
     <kbd>Alt + D</kbd><span>Duplicar enlazado: la copia comparte los ajustes con la original (clic en la cadena para desenlazar). También con clic derecho</span>
     <kbd>Ctrl + Shift + C / V</kbd><span>Copiar los ajustes de un nodo y pegarlos en otro del mismo tipo, sin enlazarlos</span>
     <kbd>Ctrl + C / V</kbd><span>Copiar y pegar fichas o grupos, también entre pestañas · Ctrl + X: cortar</span>
+    <kbd>Shift + S</kbd><span>Guardar como preset los nodos elegidos (o toda la mesa)</span>
     <kbd>Ctrl + G</kbd><span>Agrupar las fichas elegidas · Ctrl + Shift + G: desagrupar</span>
     <kbd>Doble clic</kbd><span>En un grupo: abrirlo · en su nombre: renombrarlo</span>
     <kbd>Supr</kbd><span>Borrar fichas o cable</span>
@@ -675,6 +678,12 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
     <kbd>?</kbd><span>Mostrar u ocultar esta ayuda</span>
   </div>
   <div class="dlg-b"><span class="sp"></span><button class="btn primary" id="keysClose">Cerrar</button></div>
+</dialog>
+<dialog class="dlg" id="prDlg" aria-labelledby="prDlgT">
+  <h2 id="prDlgT">Guardar como preset</h2>
+  <p class="muted" id="prDlgInfo" style="margin:-6px 0 12px;font-size:12.5px"></p>
+  <input id="prName" class="prd-name" placeholder="Nombre del preset" aria-label="Nombre del preset" autocomplete="off">
+  <div class="dlg-b"><button class="btn ghost" id="prCancel" type="button">Cancelar</button><span class="sp"></span><button class="btn primary" id="prOk" type="button">Guardar</button></div>
 </dialog>
 <dialog class="dlg" id="expDlg" aria-labelledby="expTitle">
   <h2 id="expTitle">Exportar</h2>
@@ -4116,7 +4125,7 @@ function myPresets(){try{const a=JSON.parse(localStorage.getItem(PR_MINE_KEY)||'
 function writeMyPresets(a){try{localStorage.setItem(PR_MINE_KEY,JSON.stringify(a));return true;}catch(_){toast('Este navegador no deja guardar presets');return false;}}
 /* Arma la receta de un preset con esos nodos: lo que entra de afuera pasa a salir de una Imagen, y el último nodo va a una Salida */
 function savePreset(uids,name){const ids=uids.filter(u=>{const n=byId(u);return n&&n.type!=='output'&&n.type!=='start';});
-  if(!ids.length){toast('No hay nodos para guardar');return false;}
+  if(!ids.some(u=>byId(u).type!=='image')){toast('No hay nodos para guardar: sumá algún efecto a la mesa o elegí los nodos que querés guardar');return false;}
   const sub=extractSub(ids),inS=new Set(sub.nodes.map(n=>n.uid));sub.nodes.forEach(n=>{delete n.pv;n.grp=undefined;});sub.groups=[];
   let next=Math.max(...sub.nodes.map(n=>n.uid))+1;const x0=Math.min(...sub.nodes.map(n=>n.x)),y0=Math.min(...sub.nodes.map(n=>n.y));
   const ext=G.edges.filter(e=>!inS.has(e.from)&&inS.has(e.to)&&e.slot==null&&!String(e.port).startsWith('p:'));
@@ -4128,12 +4137,21 @@ function savePreset(uids,name){const ids=uids.filter(u=>{const n=byId(u);return 
   name=String(name||'').trim()||'Mi preset';const a=myPresets().filter(p=>p.n!==name);a.unshift({n:name,g:{nodes:sub.nodes,edges:sub.edges}});
   if(!writeMyPresets(a))return false;presetThumbs.delete('mine:'+name);
   toast('Preset “'+name+'” guardado ('+ids.length+(ids.length>1?' nodos':' nodo')+'). Está en Presets › Mis presets.');if(presetsOpen())buildPresetGrid();return true;}
-$('#prSave').onclick=()=>{const us=selSet.size?[...selSet]:G.nodes.map(n=>n.uid);if(savePreset(us,$('#prName').value))$('#prName').value='';};
-$('#prName').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('#prSave').click();};
+/* Ventana para guardar: los nodos elegidos, o toda la mesa si no hay ninguno */
+function openSavePreset(){if($('#app').classList.contains('libmode'))return;const d=$('#prDlg'),n=selSet.size,inp=$('#prName');
+  $('#prDlgInfo').textContent=n?'Se guardan los '+n+(n>1?' nodos elegidos':' nodo elegido')+' en la mesa.':'Se guarda toda la mesa. Para guardar solo una parte, elegí esos nodos antes.';
+  inp.value='';d.showModal();inp.focus();}
+$('#prSave').onclick=openSavePreset;
+$('#prCancel').onclick=()=>$('#prDlg').close();
+$('#prOk').onclick=()=>{const us=selSet.size?[...selSet]:G.nodes.map(n=>n.uid);if(savePreset(us,$('#prName').value))$('#prDlg').close();};
+$('#prName').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('#prOk').click();}else if(e.key==='Escape'){$('#prDlg').close();}};
+document.addEventListener('keydown',e=>{if(e.code!=='KeyS'||!e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||isTyping(document.activeElement)||document.querySelector('dialog[open]'))return;e.preventDefault();openSavePreset();});
 const PR_TAG_KEY='filterlab.presets.tag';
 const presetTypes=g=>[...new Set(g.nodes.filter(n=>NT[n.type]&&n.type!=='image'&&n.type!=='output'&&n.type!=='start').sort((a,b)=>a.x-b.x||a.y-b.y).map(n=>n.type))];
 let prTag=(()=>{try{return localStorage.getItem(PR_TAG_KEY)||'todos';}catch(_){return 'todos';}})(),prDragP=null;
 const presetCats=()=>[{id:'mios',name:'Mis presets',k:'mios',mine:true,items:myPresets()}].concat(PRESETS);
+/* Familias (las de la biblioteca de nodos): las etiquetas filtran por familia, no por subcategoría */
+const PR_FAMS=[['fherr','Herramientas',['color','efectos','transformar','composicion','3d']],['fgen','Generar',['generar']],['festi','Estilos',['estilos','mezclas']],['ffun','Funciones',['formas','matematicas','bucles']]];
 function findPreset(key){for(const c of presetCats())for(const p of c.items)if((c.mine?'mine:':'')+p.n===key)return p;return null;}
 function presetsOpen(){return !$('#presetview').hidden;}
 function setPresets(on){const d=$('#presetview');if(on&&$('#app').classList.contains('libmode'))showView('mesa');d.hidden=!on;
@@ -4148,14 +4166,17 @@ $('#prGrip').addEventListener('pointerdown',e=>{e.preventDefault();const pane=$(
   $('#prGrip').addEventListener('pointermove',mv);$('#prGrip').addEventListener('pointerup',up);});
 function buildPresetGrid(){const g=$('#presetGrid');const seq=++presetSeq;g.innerHTML='';
   const pi=primaryImageNode(),img=pi?images.get(pi.uid):null;if(img!==presetImg){presetThumbs.clear();presetImg=img;}
-  const cats=presetCats();if(prTag!=='todos'&&!cats.some(c=>c.id===prTag))prTag='todos';
-  {const n=selSet.size;$('#prSave').title=n?'Guarda los '+n+' nodos elegidos en la mesa':'Guarda toda la mesa (o elegí nodos antes)';$('#presetview').title='';}
+  const cats=presetCats();if(prTag!=='todos'&&prTag!=='mios'&&!PR_FAMS.some(f=>f[0]===prTag))prTag='todos';
+  
   const tags=$('#prTags');tags.innerHTML='';
-  [{id:'todos',name:'Todos',k:'todos'}].concat(cats).forEach(c=>{const b=el('button','k-'+c.k,c.name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(c.id===prTag));
+  [{id:'todos',name:'Todos',k:'todos'},{id:'mios',name:'Mis presets',k:'mios'}].concat(PR_FAMS.map(([id,name])=>({id,name,k:id}))).forEach(c=>{const b=el('button','k-'+c.k,c.name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(c.id===prTag));
     b.onclick=()=>{prTag=c.id;try{localStorage.setItem(PR_TAG_KEY,prTag);}catch(_){}buildPresetGrid();};tags.appendChild(b);});
   const todo=[];
-  cats.filter(c=>prTag==='todos'||c.id===prTag).forEach(cat=>cat.items.forEach(p=>{const key=(cat.mine?'mine:':'')+p.n;
-    const c=el('div','pr-card k-'+cat.k);c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Agregar el preset '+p.n+' a la mesa');
+  [['fmios','Mis presets',['mios']]].concat(PR_FAMS).forEach(([fid,fname,ids])=>{const kk=fid==='fmios'?'mios':fid;if(!(prTag==='todos'||prTag===fid||prTag===kk))return;
+    const fc=cats.filter(c=>ids.includes(c.id)&&c.items.length);if(!fc.length)return;
+    if(prTag==='todos')g.appendChild(el('div','pr-fam k-'+kk,fname));
+  fc.forEach(cat=>cat.items.forEach(p=>{const key=(cat.mine?'mine:':'')+p.n;
+    const c=el('div','pr-card k-'+kk);c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Agregar el preset '+p.n+' a la mesa');
     c.title=p.n+'\n'+presetTypes(p.g).map(k=>NT[k].name).join(' · ')+'\nClic: agregar a la mesa en un marco · Arrastrar a la mesa: sobre un cable queda en el medio';
     const types=presetTypes(p.g),th=el('div','pr-th'),tx=el('div','pr-tx');tx.appendChild(el('b',null,p.n));
     const ic=el('div','pr-ic');types.slice(0,6).forEach(k=>{const e=iconEl(k,'ico');e.title=NT[k].name;ic.appendChild(e);});if(types.length>6)ic.appendChild(el('span','pr-more','+'+(types.length-6)));tx.appendChild(ic);c.append(th,tx);
@@ -4168,7 +4189,7 @@ function buildPresetGrid(){const g=$('#presetGrid');const seq=++presetSeq;g.inne
     c.draggable=true;c.addEventListener('dragstart',e=>{prDragP=p;e.dataTransfer.setData('application/x-preset',key);e.dataTransfer.effectAllowed='copy';const im=th.querySelector('img');if(im)e.dataTransfer.setDragImage(im,26,26);
       setTimeout(()=>$('#presetview').classList.add('ghost'),0);});
     c.addEventListener('dragend',()=>{$('#presetview').classList.remove('ghost');prDragP=null;wirePreviewOff();});
-    const u=presetThumbs.get(key);if(u){const im=el('img');im.src=u;im.alt='';th.appendChild(im);}else todo.push([p,th,key]);g.appendChild(c);}));
+    const u=presetThumbs.get(key);if(u){const im=el('img');im.src=u;im.alt='';th.appendChild(im);}else todo.push([p,th,key]);g.appendChild(c);}));});
   if(!g.firstChild)g.appendChild(el('p','pr-empty',prTag==='mios'?'Todavía no guardaste presets. Elegí nodos en la mesa y tocá “Guardar como preset”, o usá el ícono de guardar en el título de un marco.':'No hay presets acá.'));
   /* Las miniaturas se arman de a una para no trabar la página */
   const step=()=>{if(seq!==presetSeq||!todo.length||!presetsOpen())return;const[p,th,key]=todo.shift();
