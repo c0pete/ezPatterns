@@ -85,21 +85,27 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .libview{padding-top:58px}
 .center.float #ppane>.pbar.fbar{position:static;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);pointer-events:auto}
 .center.float #ppane>.pbar.fbar .fgroup{background:none;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
-.app.pmode #libview,.app.pmode .lv-bar{display:none!important}.app:not(.pmode) #presetview{display:none}
-.pr-tip{margin:0 0 10px}.k-mezclas{--cc:var(--yel)}
-.pr-sec{border-radius:9px;margin:0 -6px 2px;padding:0 6px}.pr-sec.open{background:color-mix(in srgb,var(--cc) 5%,transparent);padding-bottom:10px}
-.pr-sh{width:100%;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 6px;border:0;border-radius:7px;background:none;cursor:pointer;text-align:left}
-.pr-sh:hover{background:var(--panel-2)}.pr-sh .chev{width:13px;height:13px;color:var(--cc);transition:transform .15s;flex:none}.pr-sec.open .pr-sh .chev{transform:rotate(90deg)}
-.pr-h{font:600 14px var(--f-body);color:var(--cc)}
-.pr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:4px}
-.pr-card{position:relative;display:flex;align-items:center;gap:9px;padding:4px 6px 4px 4px;background:var(--node);border:1px solid var(--line);border-radius:9px;cursor:pointer;min-width:0}
-.pr-card:hover{border-color:color-mix(in srgb,var(--cc) 55%,var(--line))}.pr-card:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.pr-th{width:52px;height:52px;flex:none;border-radius:6px;overflow:hidden;background:repeating-conic-gradient(#141413 0 25%,#111110 0 50%) 0 0/12px 12px}.pr-th img{width:100%;height:100%;object-fit:cover;display:block}
-.pr-tx{flex:1;min-width:0;display:grid;gap:5px}.pr-tx b{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pr-ic{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.pr-ic{gap:2px}.pr-ic .ico{width:15px;height:15px;display:inline-grid;place-items:center;color:var(--cc)}.pr-ic .ico svg{width:14px!important;height:14px!important}.pr-more{font:500 10.5px var(--f-mono);color:var(--muted)}
-.pr-save{display:flex;gap:6px;align-items:center;margin:0 0 12px;flex-wrap:wrap}.pr-save input{width:200px;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:5px 9px;font:inherit;font-size:12.5px}.pr-save .muted{font-size:11.5px}
-.pr-del.on{color:var(--danger)}.k-mios{--cc:var(--accent)}
-.pr-new,.pr-del{flex:none;opacity:0;transition:opacity .12s}.pr-card:hover .pr-new,.pr-card:focus-within .pr-new,.pr-card:hover .pr-del,.pr-card:focus-within .pr-del{opacity:1}@media (hover:none){.pr-new,.pr-del{opacity:1}}
+.prdrawer{position:absolute;left:0;right:0;bottom:0;height:var(--prh,75%);z-index:8;display:flex;flex-direction:column;background:color-mix(in srgb,var(--panel) 94%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);box-shadow:0 -14px 40px rgba(0,0,0,.45);animation:prup .18s ease-out;transition:opacity .15s}
+.prdrawer[hidden]{display:none}.prdrawer.ghost{opacity:.12;pointer-events:none}.app.libmode .prdrawer{display:none}
+@keyframes prup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.prd-grip{height:10px;cursor:ns-resize;flex:none;position:relative}.prd-grip::after{content:'';position:absolute;left:50%;top:4px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--line)}
+.prd-head{display:flex;align-items:center;gap:8px;padding:0 12px 6px;flex-wrap:wrap}.prd-head .sp{flex:1}
+.prd-tags{display:flex;gap:4px;flex-wrap:wrap}.prd-tags button{border:1px solid color-mix(in srgb,var(--cc,var(--fg)) 35%,var(--line));background:none;color:var(--cc,var(--fg));border-radius:999px;padding:3px 10px;font:500 12px var(--f-body);cursor:pointer}
+.prd-tags button[aria-selected="true"]{background:var(--cc,var(--fg));border-color:var(--cc,var(--fg));color:#151513}.prd-tags .k-todos{--cc:var(--fg)}
+.prd-tip{margin:0 12px 8px;color:var(--muted);font-size:11.5px}.prd-tip span{font-family:var(--f-mono);font-size:11px}
+.prd-body{flex:1;min-height:0;overflow:auto;padding:2px 12px 16px}
+.pr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.pr-card{position:relative;display:flex;flex-direction:column;background:var(--node);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;min-width:0}
+.pr-card::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cc)}
+.pr-card:hover{border-color:color-mix(in srgb,var(--cc) 60%,var(--line))}.pr-card:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pr-th{aspect-ratio:1;background:repeating-conic-gradient(#141413 0 25%,#111110 0 50%) 0 0/12px 12px}.pr-th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.pr-card b{display:block;padding:5px 7px 8px;font-weight:600;font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-new,.pr-del{position:absolute;top:4px;width:22px;height:22px;border-radius:6px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);opacity:0;transition:opacity .12s;color:var(--fg)}
+.pr-new{right:4px}.pr-del{left:4px}.pr-new svg,.pr-del svg{width:13px;height:13px}
+.pr-card:hover .pr-new,.pr-card:focus-within .pr-new,.pr-card:hover .pr-del,.pr-card:focus-within .pr-del{opacity:1}@media (hover:none){.pr-new,.pr-del{opacity:1}}
+.pr-del.on{color:var(--danger)}.k-mios{--cc:var(--accent)}.k-mezclas{--cc:var(--yel)}
+.pr-save{display:flex;gap:5px;align-items:center}.pr-save input{width:170px;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:4px 9px;font:inherit;font-size:12px}.pr-save .btn{font-size:12px;padding:4px 10px}
+.pr-empty{color:var(--muted);font-size:12.5px;padding:10px 0}
 .libview.drag{outline:2px dashed var(--accent);outline-offset:-8px}
 .lv-bar{display:none;align-items:center;gap:3px}.lv-bar .muted{font:500 11.5px var(--f-mono);padding:0 6px}.app.libmode .lv-bar{display:flex}.ib.zipb{color:var(--accent);width:auto;display:inline-flex;align-items:center;gap:3px;padding:0 7px}.ib.zipb b{font:700 10.5px var(--f-mono);letter-spacing:.02em}.lv-bar h2{font:600 20px var(--f-display);margin:0}
 .lv-tip{color:var(--muted);font-size:12.5px;margin:6px 0 16px}
@@ -591,10 +597,13 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
         <div class="ghelp">Presioná <b>?</b> para ver los atajos</div>
         <canvas class="minimap" id="minimap" width="200" height="130" title="Minimapa: clic o arrastrá para moverte por la mesa"></canvas>
       </div>
-      <section class="libview pview" id="presetview" aria-label="Presets">
-        <p class="lv-tip pr-tip">Tocá un preset para sumarlo a la mesa abierta, en un marco con su nombre. Con <b>+</b> se abre en una mesa nueva. Las vistas previas usan tu imagen.</p>
-        <div class="pr-save"><input id="prName" placeholder="Nombre del preset" aria-label="Nombre del preset"><button class="btn" id="prSave" type="button" title="Guarda los nodos elegidos en la mesa, o toda la mesa si no hay ninguno elegido">Guardar como preset</button><span class="muted" id="prSaveHint"></span></div>
-        <div class="cfg-body" id="presetGrid"></div>
+      <section class="prdrawer" id="presetview" aria-label="Presets" hidden>
+        <div class="prd-grip" id="prGrip" title="Arrastrá para cambiar el alto"></div>
+        <div class="prd-head"><div class="prd-tags" id="prTags" role="tablist" aria-label="Filtrar presets"></div><span class="sp"></span>
+          <div class="pr-save"><input id="prName" placeholder="Nombre del preset" aria-label="Nombre del preset"><button class="btn" id="prSave" type="button" title="Guarda los nodos elegidos en la mesa, o toda la mesa si no hay ninguno elegido">Guardar como preset</button></div>
+          <button class="ib" id="prClose" type="button" title="Cerrar presets (Esc)" aria-label="Cerrar presets"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+        <p class="prd-tip">Tocá un preset para sumarlo a la mesa en un marco con su nombre, o arrastralo: si lo soltás sobre un cable, queda en el medio. <b>+</b> lo abre en una mesa nueva. <span id="prSaveHint"></span></p>
+        <div class="prd-body"><div class="pr-grid" id="presetGrid"></div></div>
       </section>
       <section class="libview" id="libview" aria-label="Mis proyectos">
         <div class="lv-bar" id="lvBar"><span id="lvReload"></span><span class="muted" id="cfgCount"></span><button class="ib zipb" id="cfgNewG" type="button" title="Crear un grupo (o soltá un proyecto acá para crear uno con él)" hidden><b>+ GRUPO</b></button><span class="lv-vw" id="cfgView" role="group" aria-label="Vista" hidden></span>
@@ -4074,28 +4083,33 @@ const PRESETS=[
 PRESETS.forEach(c=>c.items=c.items.filter(p=>p.g));
 const presetChain=g=>{const t=g.nodes.filter(n=>n.type!=='image'&&n.type!=='output').sort((a,b)=>a.x-b.x||a.y-b.y).map(n=>NT[n.type]?NT[n.type].name:n.type);const u=[...new Set(t)];return u.length>4?u.slice(0,4).join(' · ')+' …':u.join(' · ');};
 /* Agrega el preset a la mesa abierta (o a una nueva): queda en un marco con su nombre, debajo de lo que ya hay */
-function insertPreset(p,fresh){
-  showView('mesa');
+function insertPreset(p,fresh,opt){opt=opt||{};
+  if(!$('#app').classList.contains('libmode')){}else showView('mesa');
   if(fresh||!G.nodes.some(n=>n.type!=='output'&&n.type!=='start'))newProject();
-  const g=migrateGraph(JSON.parse(JSON.stringify(p.g)));const out=outputNode();
-  const feed=out&&edgeInto(out.uid,'in');const pi=primaryImageNode();const src=feed?feed.from:pi?pi.uid:null;
+  const g=migrateGraph(JSON.parse(JSON.stringify(p.g)));
+  /* Soltado sobre un cable: el preset queda en el medio de ese cable */
+  const wE=opt.edge!=null?G.edges[opt.edge]:null;if(wE)G.edges.splice(opt.edge,1);
+  const out=wE?byId(wE.to):outputNode(),outPort=wE?wE.port:'in';
+  const feed=wE||(out&&edgeInto(out.uid,'in'));const pi=primaryImageNode();const src=feed?feed.from:pi?pi.uid:null;
   const drop=new Set(g.nodes.filter(n=>n.type==='output'||(n.type==='image'&&src!=null)).map(n=>n.uid));
   const keep=g.nodes.filter(n=>!drop.has(n.uid));if(!keep.length){toast('Este preset no tiene nodos para agregar');return;}
   const bx=visBoxes();let X0=0,Y0=60;
-  if(bx.length){const srcN=src!=null&&byId(src);X0=srcN?srcN.x+250:Math.min(...bx.map(b=>b.x));Y0=Math.max(...bx.map(b=>b.y+b.h))+130;}
+  if(opt.at){X0=opt.at.x;Y0=opt.at.y;if(wE){const sN=byId(wE.from),sw=(nodeEl(wE.from)||{}).offsetWidth||224;if(sN){X0=Math.max(X0,sN.x+sw+70);Y0=sN.y;}}}
+  else if(bx.length){const srcN=src!=null&&byId(src);X0=srcN?srcN.x+250:Math.min(...bx.map(b=>b.x));Y0=Math.max(...bx.map(b=>b.y+b.h))+130;}
   const mx=Math.min(...keep.map(n=>n.x||0)),my=Math.min(...keep.map(n=>n.y||0));
   const map=insertSub({nodes:keep,edges:g.edges.filter(e=>!drop.has(e.from)&&!drop.has(e.to)),groups:[]},X0-mx,Y0-my,null);
   const outE=g.edges.find(e=>out&&g.nodes.find(n=>n.uid===e.to&&n.type==='output')&&map.has(e.from));
   g.edges.forEach(e=>{const fn=g.nodes.find(n=>n.uid===e.from);if(!fn||fn.type!=='image'||src==null||!map.has(e.to))return;G.edges.push(Object.assign({},e,{from:src,to:map.get(e.to)}));});
-  if(outE){G.edges=G.edges.filter(e=>!(e.to===out.uid&&e.port==='in'));G.edges.push({from:map.get(outE.from),to:out.uid,port:'in'});}
+  if(outE&&out){G.edges=G.edges.filter(e=>!(e.to===out.uid&&e.port===outPort));G.edges.push({from:map.get(outE.from),to:out.uid,port:outPort});}
   selSet=new Set(map.values());sel=[...selSet].pop();selEdge=-1;buildGraphDOM();
   /* Las recetas guardan posiciones aproximadas: se separan columnas y filas según el tamaño real de cada ficha */
   {const ns=[...selSet].map(byId),cols=[...new Set(ns.map(n=>n.x))].sort((a,b)=>a-b);let cx=cols[0];
     cols.forEach(x=>{const col=ns.filter(n=>n.x===x).sort((a,b)=>a.y-b.y);let w=0,ny=-1e9;col.forEach(n=>{const nd=nodeEl(n.uid),h=nd?nd.offsetHeight:120;n.x=cx;n.y=Math.max(n.y,ny);ny=n.y+h+30;w=Math.max(w,nd?nd.offsetWidth:224);});cx+=w+50;});
-    if(outE&&out.x<cx+40&&out.y<Y0)out.x=cx+40;buildGraphDOM();}
+    if(wE&&out&&out.x<cx+40&&out.x>=X0-200){const dx=cx+40-out.x,ins=new Set(selSet);G.nodes.forEach(m=>{if(!ins.has(m.uid)&&m.x>=out.x-5)m.x+=dx;});}
+    else if(outE&&out&&!wE&&out.x<cx+40&&out.y<Y0)out.x=cx+40;buildGraphDOM();}
   {let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;selSet.forEach(u=>{const n=byId(u),nd=nodeEl(u);x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+(nd?nd.offsetWidth:224));y1=Math.max(y1,n.y+(nd?nd.offsetHeight:120));});
     G.frames.push({id:fuid++,x:Math.round(x0-24),y:Math.round(y0-46),w:Math.round(x1-x0+48),h:Math.round(y1-y0+70),title:p.n,c:G.frames.length%FCOLS.length});buildFrames();pushHistory();}
-  scheduleRender();requestAnimationFrame(()=>requestAnimationFrame(frameAll));toast('Preset “'+p.n+'” agregado a la mesa');}
+  scheduleRender();if(!opt.at)requestAnimationFrame(()=>requestAnimationFrame(frameAll));toast('Preset “'+p.n+'” agregado a la mesa'+(wE?', en el medio del cable':''));}
 /* Pestaña Presets: fichas con nombre y vista previa (con la imagen de la mesa) */
 const presetThumbs=new Map();let presetImg=null,presetSeq=0;
 /* Presets propios: solo la receta (sin imágenes), en este navegador */
@@ -4115,41 +4129,63 @@ function savePreset(uids,name){const ids=uids.filter(u=>{const n=byId(u);return 
   if(tail!=null){const t=sub.nodes.find(n=>n.uid===tail);sub.nodes.push({uid:next++,type:'output',x:t.x+260,y:t.y,params:{}});sub.edges.push({from:tail,to:next-1,port:'in'});}
   name=String(name||'').trim()||'Mi preset';const a=myPresets().filter(p=>p.n!==name);a.unshift({n:name,g:{nodes:sub.nodes,edges:sub.edges}});
   if(!writeMyPresets(a))return false;presetThumbs.delete('mine:'+name);
-  const o=presetOpen();o.add('mios');try{localStorage.setItem(PR_OPEN_KEY,JSON.stringify([...o]));}catch(_){}
-  toast('Preset “'+name+'” guardado ('+ids.length+(ids.length>1?' nodos':' nodo')+'). Está en la pestaña Presets.');if($('#app').classList.contains('pmode'))buildPresetGrid();return true;}
+  toast('Preset “'+name+'” guardado ('+ids.length+(ids.length>1?' nodos':' nodo')+'). Está en Presets › Mis presets.');if(presetsOpen())buildPresetGrid();return true;}
 $('#prSave').onclick=()=>{const us=selSet.size?[...selSet]:G.nodes.map(n=>n.uid);if(savePreset(us,$('#prName').value))$('#prName').value='';};
 $('#prName').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('#prSave').click();};
-const PR_OPEN_KEY='filterlab.presets.open';
-function presetOpen(){try{const a=JSON.parse(localStorage.getItem(PR_OPEN_KEY));if(Array.isArray(a))return new Set(a);}catch(_){}return new Set([PRESETS[0].id]);}
+const PR_TAG_KEY='filterlab.presets.tag';
 const presetTypes=g=>[...new Set(g.nodes.filter(n=>NT[n.type]&&n.type!=='image'&&n.type!=='output'&&n.type!=='start').sort((a,b)=>a.x-b.x||a.y-b.y).map(n=>n.type))];
+let prTag=(()=>{try{return localStorage.getItem(PR_TAG_KEY)||'todos';}catch(_){return 'todos';}})(),prDragP=null;
+const presetCats=()=>{const m=myPresets();return(m.length?[{id:'mios',name:'Mis presets',k:'mios',mine:true,items:m}]:[]).concat(PRESETS);};
+function findPreset(key){for(const c of presetCats())for(const p of c.items)if((c.mine?'mine:':'')+p.n===key)return p;return null;}
+function presetsOpen(){return !$('#presetview').hidden;}
+function setPresets(on){const d=$('#presetview');if(on&&$('#app').classList.contains('libmode'))showView('mesa');d.hidden=!on;
+  document.querySelectorAll('#viewTabs button').forEach(b=>{if(b.dataset.v==='presets')b.setAttribute('aria-selected',String(on));else if(b.dataset.v==='mesa')b.setAttribute('aria-selected',String(!on&&!$('#app').classList.contains('libmode')));});
+  if(on)buildPresetGrid();else presetSeq++;}
+$('#prClose').onclick=()=>setPresets(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&presetsOpen()&&!document.querySelector('dialog[open]')&&!isTyping(document.activeElement)){setPresets(false);}});
+/* Alto del panel: se arrastra desde la manija */
+$('#prGrip').addEventListener('pointerdown',e=>{e.preventDefault();const pane=$('#gpane'),r=pane.getBoundingClientRect(),d=$('#presetview');$('#prGrip').setPointerCapture(e.pointerId);
+  const mv=ev=>{const h=Math.min(.92,Math.max(.25,(r.bottom-ev.clientY)/r.height));d.style.setProperty('--prh',(h*100).toFixed(1)+'%');};
+  const up=()=>{$('#prGrip').removeEventListener('pointermove',mv);$('#prGrip').removeEventListener('pointerup',up);};
+  $('#prGrip').addEventListener('pointermove',mv);$('#prGrip').addEventListener('pointerup',up);});
 function buildPresetGrid(){const g=$('#presetGrid');const seq=++presetSeq;g.innerHTML='';
   const pi=primaryImageNode(),img=pi?images.get(pi.uid):null;if(img!==presetImg){presetThumbs.clear();presetImg=img;}
-  const open=presetOpen(),todo=[];const mine=myPresets();
-  {const n=selSet.size;$('#prSaveHint').textContent=n?'Se guardan los '+n+' nodos elegidos':'Se guarda toda la mesa (o elegí nodos antes)';}
-  (mine.length?[{id:'mios',name:'Mis presets',k:'mios',mine:true,items:mine}]:[]).concat(PRESETS).forEach(cat=>{const on=open.has(cat.id);const sec=el('section','pr-sec k-'+cat.k+(on?' open':''));
-    const h=el('button','pr-sh');h.type='button';h.setAttribute('aria-expanded',String(on));
-    h.innerHTML='<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>';
-    h.append(el('span','pr-h',cat.name),el('span','lv-gc',String(cat.items.length)));
-    h.onclick=()=>{const o=presetOpen();o.has(cat.id)?o.delete(cat.id):o.add(cat.id);try{localStorage.setItem(PR_OPEN_KEY,JSON.stringify([...o]));}catch(_){}buildPresetGrid();};
-    sec.appendChild(h);
-    if(on){const l=el('div','pr-grid');
-      cat.items.forEach(p=>{const c=el('div','pr-card');c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Agregar el preset '+p.n+' a la mesa');
-        const types=presetTypes(p.g);c.title=p.n+' · '+types.map(k=>NT[k].name).join(', ')+'\nClic: agregar a la mesa';
-        const th=el('div','pr-th');const tx=el('div','pr-tx');tx.appendChild(el('b',null,p.n));
-        const ic=el('div','pr-ic');types.slice(0,6).forEach(k=>{const e=iconEl(k,'ico');e.title=NT[k].name;ic.appendChild(e);});if(types.length>6)ic.appendChild(el('span','pr-more','+'+(types.length-6)));tx.appendChild(ic);
-        const nb=el('button','ib pr-new');nb.innerHTML=ICO('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M8 5.5v5M5.5 8h5"/>');nb.title='Abrir en una mesa nueva';nb.setAttribute('aria-label','Abrir '+p.n+' en una mesa nueva');
-        nb.onclick=e=>{e.stopPropagation();insertPreset(p,true);};
-        c.append(th,tx,nb);
-        if(cat.mine){const db=el('button','ib pr-del');db.innerHTML=ICON.del;db.title='Borrar el preset';db.setAttribute('aria-label','Borrar el preset '+p.n);let armed=false;
-          db.onclick=e=>{e.stopPropagation();if(!armed){armed=true;db.classList.add('on');toast('Tocá de nuevo para borrar “'+p.n+'”');setTimeout(()=>{armed=false;db.classList.remove('on');},2500);return;}
-            writeMyPresets(myPresets().filter(x=>x.n!==p.n));buildPresetGrid();};c.appendChild(db);}c.onclick=()=>insertPreset(p,false);c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)insertPreset(p,false);};
-        const key=(cat.mine?'mine:':'')+p.n;const u=presetThumbs.get(key);if(u){const im=el('img');im.src=u;im.alt='';th.appendChild(im);}else todo.push([p,th,key]);l.appendChild(c);});
-      sec.appendChild(l);}
-    g.appendChild(sec);});
+  const cats=presetCats();if(prTag!=='todos'&&!cats.some(c=>c.id===prTag))prTag='todos';
+  {const n=selSet.size;$('#prSaveHint').textContent=n?'· Guardar como preset guarda los '+n+' nodos elegidos.':'· Guardar como preset guarda toda la mesa (o elegí nodos antes).';}
+  const tags=$('#prTags');tags.innerHTML='';
+  [{id:'todos',name:'Todos',k:'todos'}].concat(cats).forEach(c=>{const b=el('button','k-'+c.k,c.name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(c.id===prTag));
+    b.onclick=()=>{prTag=c.id;try{localStorage.setItem(PR_TAG_KEY,prTag);}catch(_){}buildPresetGrid();};tags.appendChild(b);});
+  const todo=[];
+  cats.filter(c=>prTag==='todos'||c.id===prTag).forEach(cat=>cat.items.forEach(p=>{const key=(cat.mine?'mine:':'')+p.n;
+    const c=el('div','pr-card k-'+cat.k);c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Agregar el preset '+p.n+' a la mesa');
+    c.title=p.n+'\n'+presetTypes(p.g).map(k=>NT[k].name).join(' · ')+'\nClic: agregar a la mesa · Arrastrar: soltarlo donde quieras';
+    const th=el('div','pr-th');c.append(th,el('b',null,p.n));
+    const nb=el('button','ib pr-new');nb.innerHTML=ICO('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M8 5.5v5M5.5 8h5"/>');nb.title='Abrir en una mesa nueva';nb.setAttribute('aria-label','Abrir '+p.n+' en una mesa nueva');
+    nb.onclick=e=>{e.stopPropagation();setPresets(false);insertPreset(p,true);};c.appendChild(nb);
+    if(cat.mine){const db=el('button','ib pr-del');db.innerHTML=ICON.del;db.title='Borrar el preset';db.setAttribute('aria-label','Borrar el preset '+p.n);let armed=false;
+      db.onclick=e=>{e.stopPropagation();if(!armed){armed=true;db.classList.add('on');toast('Tocá de nuevo para borrar “'+p.n+'”');setTimeout(()=>{armed=false;db.classList.remove('on');},2500);return;}
+        writeMyPresets(myPresets().filter(x=>x.n!==p.n));buildPresetGrid();};c.appendChild(db);}
+    const go=()=>{setPresets(false);insertPreset(p,false);};c.onclick=go;c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)go();};
+    c.draggable=true;c.addEventListener('dragstart',e=>{prDragP=p;e.dataTransfer.setData('application/x-preset',key);e.dataTransfer.effectAllowed='copy';const im=th.querySelector('img');if(im)e.dataTransfer.setDragImage(im,26,26);
+      setTimeout(()=>$('#presetview').classList.add('ghost'),0);});
+    c.addEventListener('dragend',()=>{$('#presetview').classList.remove('ghost');prDragP=null;wirePreviewOff();});
+    const u=presetThumbs.get(key);if(u){const im=el('img');im.src=u;im.alt='';th.appendChild(im);}else todo.push([p,th,key]);g.appendChild(c);}));
+  if(!g.firstChild)g.appendChild(el('p','pr-empty','No hay presets acá.'));
   /* Las miniaturas se arman de a una para no trabar la página */
-  const step=()=>{if(seq!==presetSeq||!todo.length||!$('#app').classList.contains('pmode'))return;const[p,th,key]=todo.shift();
+  const step=()=>{if(seq!==presetSeq||!todo.length||!presetsOpen())return;const[p,th,key]=todo.shift();
     const u=makeThumb(JSON.parse(JSON.stringify(p.g)),img?[img]:null).url;if(u){presetThumbs.set(key,u);const im=el('img');im.src=u;im.alt='';th.appendChild(im);}setTimeout(step,0);};
   setTimeout(step,30);}
+/* Soltar un preset en la mesa: sobre un cable queda en el medio; si no, donde cae */
+function wireAtPoint(w){let best=-1,bd=36;
+  wiresSvg.querySelectorAll('.whit').forEach(h=>{const i=+h.dataset.i,e=G.edges[i];if(!e||e.slot!=null||String(e.port).startsWith('p:'))return;
+    let L;try{L=h.getTotalLength();}catch(_){return;}const st=Math.max(5,L/60);for(let t=0;t<=L;t+=st){const p=h.getPointAtLength(t),d=Math.hypot(p.x-w.x,p.y-w.y);if(d<bd){bd=d;best=i;}}});return best;}
+function wirePreviewOff(){if(insEdge>=0){insEdge=-1;world.classList.remove('insing');drawWires();}}
+graphEl.addEventListener('dragover',e=>{if(![...e.dataTransfer.types].includes('application/x-preset'))return;e.preventDefault();e.dataTransfer.dropEffect='copy';
+  const i=wireAtPoint(toWorld(e.clientX,e.clientY));if(i!==insEdge){insEdge=i;world.classList.toggle('insing',i>=0);drawWires();}});
+graphEl.addEventListener('dragleave',e=>{if(!graphEl.contains(e.relatedTarget))wirePreviewOff();});
+graphEl.addEventListener('drop',e=>{const key=e.dataTransfer.getData('application/x-preset');if(!key)return;e.preventDefault();const p=findPreset(key)||prDragP;if(!p)return;
+  const w=toWorld(e.clientX,e.clientY),i=wireAtPoint(w);wirePreviewOff();$('#presetview').classList.remove('ghost');setPresets(false);
+  insertPreset(p,false,{at:{x:w.x-60,y:w.y-40},edge:i>=0?i:null});});
 /* Grafos viejos: Mezclar con escala/posición pasa a un Transformar antes del frente */
 function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type==='expand'&&n.params&&n.params.rel==null)n.params.rel=0;});/* Expandir viejo: sigue en px */g.nodes.forEach(n=>{if(n.type==='transform'&&n.params&&n.params.sy==null){n.params.sy=n.params.scale==null?1:n.params.scale;n.params.lock=1;}});let next=Math.max(0,...g.nodes.map(n=>n.uid))+1;g.edges=g.edges||[];
   g.nodes.slice().forEach(n=>{if(n.type!=='blend'||!n.params)return;const P=n.params,sc=P.scale==null?1:+P.scale,tx=+P.tx||0,ty=+P.ty||0;if(sc===1&&!tx&&!ty)return;
@@ -4672,8 +4708,8 @@ function refreshCfgName(){if(window.EzCloud&&EzCloud.currentRow)EzCloud.currentR
 function initConfigs(){const g=serialize();defThumb=makeThumb(g,G.nodes.filter(n=>n.type==='image').map(n=>images.get(n.uid)||null)).url;refreshCfgName();}
 function legacyCfgs(){try{const a=JSON.parse(localStorage.getItem(CFG_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.graph&&Array.isArray(x.graph.nodes)):[];}catch(_){return[];}}
 /* Vistas */
-function showView(v){const lib=v==='lib'||v==='presets';$('#app').classList.toggle('libmode',lib);$('#app').classList.toggle('pmode',v==='presets');document.querySelectorAll('#viewTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
-  if(v==='presets')buildPresetGrid();else if(lib)buildCfgGrid();else scheduleRender();}
+function showView(v){if(v==='presets'){setPresets(!presetsOpen());return;}if(presetsOpen()){$('#presetview').hidden=true;presetSeq++;}const lib=v==='lib';$('#app').classList.toggle('libmode',lib);document.querySelectorAll('#viewTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
+  if(lib)buildCfgGrid();else scheduleRender();}
 $('#viewTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showView(b.dataset.v);});
 function newProject(){if(window.EzCloud&&EzCloud.detach)EzCloud.detach();loadGraph(chainGraph([]));
   const p=primaryImageNode();if(p&&!images.get(p.uid)){const rec=makeSourceTex(sampleImage());rec.name='ejemplo';images.set(p.uid,rec);}
