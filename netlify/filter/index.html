@@ -85,27 +85,26 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .libview{padding-top:58px}
 .center.float #ppane>.pbar.fbar{position:static;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);pointer-events:auto}
 .center.float #ppane>.pbar.fbar .fgroup{background:none;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
-.prdrawer{position:absolute;left:0;right:0;bottom:0;height:var(--prh,75%);z-index:8;display:flex;flex-direction:column;background:color-mix(in srgb,var(--panel) 94%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);box-shadow:0 -14px 40px rgba(0,0,0,.45);animation:prup .18s ease-out;transition:opacity .15s}
+.prdrawer{position:absolute;left:10px;right:10px;top:58px;height:var(--prh,33.3%);min-height:190px;z-index:8;display:flex;flex-direction:column;background:color-mix(in srgb,var(--panel) 94%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.45);transition:opacity .15s}
 .prdrawer[hidden]{display:none}.prdrawer.ghost{opacity:.12;pointer-events:none}.app.libmode .prdrawer{display:none}
-@keyframes prup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-.prd-grip{height:10px;cursor:ns-resize;flex:none;position:relative}.prd-grip::after{content:'';position:absolute;left:50%;top:4px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--line)}
-.prd-head{display:flex;align-items:center;gap:8px;padding:0 12px 6px;flex-wrap:wrap}.prd-head .sp{flex:1}
-.prd-tags{display:flex;gap:4px;flex-wrap:wrap}.prd-tags button{border:1px solid color-mix(in srgb,var(--cc,var(--fg)) 35%,var(--line));background:none;color:var(--cc,var(--fg));border-radius:999px;padding:3px 10px;font:500 12px var(--f-body);cursor:pointer}
-.prd-tags button[aria-selected="true"]{background:var(--cc,var(--fg));border-color:var(--cc,var(--fg));color:#151513}.prd-tags .k-todos{--cc:var(--fg)}
-.prd-tip{margin:0 12px 8px;color:var(--muted);font-size:11.5px}.prd-tip span{font-family:var(--f-mono);font-size:11px}
-.prd-body{flex:1;min-height:0;overflow:auto;padding:2px 12px 16px}
-.pr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.pr-card{position:relative;display:flex;flex-direction:column;background:var(--node);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;min-width:0}
-.pr-card::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cc)}
-.pr-card:hover{border-color:color-mix(in srgb,var(--cc) 60%,var(--line))}.pr-card:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.pr-th{aspect-ratio:1;background:repeating-conic-gradient(#141413 0 25%,#111110 0 50%) 0 0/12px 12px}.pr-th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.pr-card b{display:block;padding:5px 7px 8px;font-weight:600;font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pr-new,.pr-del{position:absolute;top:4px;width:22px;height:22px;border-radius:6px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);opacity:0;transition:opacity .12s;color:var(--fg)}
-.pr-new{right:4px}.pr-del{left:4px}.pr-new svg,.pr-del svg{width:13px;height:13px}
+.prd-grip{order:9;height:9px;cursor:ns-resize;flex:none;position:relative}.prd-grip::after{content:'';position:absolute;left:50%;top:3px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--line)}
+.prd-head{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;flex-wrap:wrap}.prd-head .sp{flex:1}
+.prd-tags{display:flex;gap:4px;flex-wrap:wrap}.prd-tags button{border:1px solid color-mix(in srgb,var(--cc,var(--fg)) 35%,var(--line));background:none;color:var(--cc,var(--fg));border-radius:7px;padding:3px 9px;font:500 12px var(--f-body);cursor:pointer}
+.prd-tags button[aria-selected="true"]{background:var(--cc,var(--fg));border-color:var(--cc,var(--fg));color:#151513}
+.prd-tip{margin:0 10px 6px;color:var(--muted);font-size:11px}.prd-tip span{font-family:var(--f-mono);font-size:10.5px}
+.prd-body{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;padding:2px 10px 6px}
+.pr-grid{height:100%;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,62px);grid-auto-columns:168px;gap:6px;align-content:start}
+.pr-card{position:relative;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;height:62px;box-sizing:border-box;background:var(--node);border:1px solid var(--line);border-radius:9px;cursor:pointer;min-width:0}
+.pr-card:hover{border-color:color-mix(in srgb,var(--cc) 55%,var(--line))}.pr-card:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pr-th{width:52px;height:52px;flex:none;border-radius:6px;overflow:hidden;background:repeating-conic-gradient(#141413 0 25%,#111110 0 50%) 0 0/12px 12px}.pr-th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.pr-tx{flex:1;min-width:0;display:grid;gap:5px}.pr-tx b{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-ic{display:flex;gap:2px;align-items:center;flex-wrap:nowrap;overflow:hidden}.pr-ic .ico{width:15px;height:15px;flex:none;display:inline-grid;place-items:center;color:var(--cc)}.pr-ic .ico svg{width:14px!important;height:14px!important}.pr-more{font:500 10px var(--f-mono);color:var(--muted)}
+.pr-new,.pr-del{position:absolute;top:3px;width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);opacity:0;transition:opacity .12s;color:var(--fg)}
+.pr-new{right:3px}.pr-del{right:26px}.pr-new svg,.pr-del svg{width:12px;height:12px}
 .pr-card:hover .pr-new,.pr-card:focus-within .pr-new,.pr-card:hover .pr-del,.pr-card:focus-within .pr-del{opacity:1}@media (hover:none){.pr-new,.pr-del{opacity:1}}
 .pr-del.on{color:var(--danger)}.k-mios{--cc:var(--accent)}.k-mezclas{--cc:var(--yel)}
-.pr-save{display:flex;gap:5px;align-items:center}.pr-save input{width:170px;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:4px 9px;font:inherit;font-size:12px}.pr-save .btn{font-size:12px;padding:4px 10px}
-.pr-empty{color:var(--muted);font-size:12.5px;padding:10px 0}
+.pr-save{display:flex;gap:5px;align-items:center}.pr-save input{width:160px;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:4px 9px;font:inherit;font-size:12px}.pr-save .btn{font-size:12px;padding:4px 10px}
+.pr-empty{color:var(--muted);font-size:12.5px;padding:10px 2px;white-space:normal;width:520px;margin:0}
 .libview.drag{outline:2px dashed var(--accent);outline-offset:-8px}
 .lv-bar{display:none;align-items:center;gap:3px}.lv-bar .muted{font:500 11.5px var(--f-mono);padding:0 6px}.app.libmode .lv-bar{display:flex}.ib.zipb{color:var(--accent);width:auto;display:inline-flex;align-items:center;gap:3px;padding:0 7px}.ib.zipb b{font:700 10.5px var(--f-mono);letter-spacing:.02em}.lv-bar h2{font:600 20px var(--f-display);margin:0}
 .lv-tip{color:var(--muted);font-size:12.5px;margin:6px 0 16px}
@@ -602,7 +601,6 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
         <div class="prd-head"><div class="prd-tags" id="prTags" role="tablist" aria-label="Filtrar presets"></div><span class="sp"></span>
           <div class="pr-save"><input id="prName" placeholder="Nombre del preset" aria-label="Nombre del preset"><button class="btn" id="prSave" type="button" title="Guarda los nodos elegidos en la mesa, o toda la mesa si no hay ninguno elegido">Guardar como preset</button></div>
           <button class="ib" id="prClose" type="button" title="Cerrar presets (Esc)" aria-label="Cerrar presets"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
-        <p class="prd-tip">Tocá un preset para sumarlo a la mesa en un marco con su nombre, o arrastralo: si lo soltás sobre un cable, queda en el medio. <b>+</b> lo abre en una mesa nueva. <span id="prSaveHint"></span></p>
         <div class="prd-body"><div class="pr-grid" id="presetGrid"></div></div>
       </section>
       <section class="libview" id="libview" aria-label="Mis proyectos">
@@ -4134,8 +4132,8 @@ $('#prSave').onclick=()=>{const us=selSet.size?[...selSet]:G.nodes.map(n=>n.uid)
 $('#prName').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('#prSave').click();};
 const PR_TAG_KEY='filterlab.presets.tag';
 const presetTypes=g=>[...new Set(g.nodes.filter(n=>NT[n.type]&&n.type!=='image'&&n.type!=='output'&&n.type!=='start').sort((a,b)=>a.x-b.x||a.y-b.y).map(n=>n.type))];
-let prTag=(()=>{try{return localStorage.getItem(PR_TAG_KEY)||'todos';}catch(_){return 'todos';}})(),prDragP=null;
-const presetCats=()=>{const m=myPresets();return(m.length?[{id:'mios',name:'Mis presets',k:'mios',mine:true,items:m}]:[]).concat(PRESETS);};
+let prTag=(()=>{try{return localStorage.getItem(PR_TAG_KEY)||'mios';}catch(_){return 'mios';}})(),prDragP=null;
+const presetCats=()=>[{id:'mios',name:'Mis presets',k:'mios',mine:true,items:myPresets()}].concat(PRESETS);
 function findPreset(key){for(const c of presetCats())for(const p of c.items)if((c.mine?'mine:':'')+p.n===key)return p;return null;}
 function presetsOpen(){return !$('#presetview').hidden;}
 function setPresets(on){const d=$('#presetview');if(on&&$('#app').classList.contains('libmode'))showView('mesa');d.hidden=!on;
@@ -4145,21 +4143,22 @@ $('#prClose').onclick=()=>setPresets(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&presetsOpen()&&!document.querySelector('dialog[open]')&&!isTyping(document.activeElement)){setPresets(false);}});
 /* Alto del panel: se arrastra desde la manija */
 $('#prGrip').addEventListener('pointerdown',e=>{e.preventDefault();const pane=$('#gpane'),r=pane.getBoundingClientRect(),d=$('#presetview');$('#prGrip').setPointerCapture(e.pointerId);
-  const mv=ev=>{const h=Math.min(.92,Math.max(.25,(r.bottom-ev.clientY)/r.height));d.style.setProperty('--prh',(h*100).toFixed(1)+'%');};
+  const top=d.getBoundingClientRect().top;const mv=ev=>{const h=Math.min(.85,Math.max(.2,(ev.clientY-top)/r.height));d.style.setProperty('--prh',(h*100).toFixed(1)+'%');};
   const up=()=>{$('#prGrip').removeEventListener('pointermove',mv);$('#prGrip').removeEventListener('pointerup',up);};
   $('#prGrip').addEventListener('pointermove',mv);$('#prGrip').addEventListener('pointerup',up);});
 function buildPresetGrid(){const g=$('#presetGrid');const seq=++presetSeq;g.innerHTML='';
   const pi=primaryImageNode(),img=pi?images.get(pi.uid):null;if(img!==presetImg){presetThumbs.clear();presetImg=img;}
-  const cats=presetCats();if(prTag!=='todos'&&!cats.some(c=>c.id===prTag))prTag='todos';
-  {const n=selSet.size;$('#prSaveHint').textContent=n?'· Guardar como preset guarda los '+n+' nodos elegidos.':'· Guardar como preset guarda toda la mesa (o elegí nodos antes).';}
+  const cats=presetCats();if(!cats.some(c=>c.id===prTag))prTag='mios';
+  {const n=selSet.size;$('#prSave').title=n?'Guarda los '+n+' nodos elegidos en la mesa':'Guarda toda la mesa (o elegí nodos antes)';$('#presetview').title='';}
   const tags=$('#prTags');tags.innerHTML='';
-  [{id:'todos',name:'Todos',k:'todos'}].concat(cats).forEach(c=>{const b=el('button','k-'+c.k,c.name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(c.id===prTag));
+  cats.forEach(c=>{const b=el('button','k-'+c.k,c.name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(c.id===prTag));
     b.onclick=()=>{prTag=c.id;try{localStorage.setItem(PR_TAG_KEY,prTag);}catch(_){}buildPresetGrid();};tags.appendChild(b);});
   const todo=[];
-  cats.filter(c=>prTag==='todos'||c.id===prTag).forEach(cat=>cat.items.forEach(p=>{const key=(cat.mine?'mine:':'')+p.n;
+  cats.filter(c=>c.id===prTag).forEach(cat=>cat.items.forEach(p=>{const key=(cat.mine?'mine:':'')+p.n;
     const c=el('div','pr-card k-'+cat.k);c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Agregar el preset '+p.n+' a la mesa');
-    c.title=p.n+'\n'+presetTypes(p.g).map(k=>NT[k].name).join(' · ')+'\nClic: agregar a la mesa · Arrastrar: soltarlo donde quieras';
-    const th=el('div','pr-th');c.append(th,el('b',null,p.n));
+    c.title=p.n+'\n'+presetTypes(p.g).map(k=>NT[k].name).join(' · ')+'\nClic: agregar a la mesa en un marco · Arrastrar a la mesa: sobre un cable queda en el medio';
+    const types=presetTypes(p.g),th=el('div','pr-th'),tx=el('div','pr-tx');tx.appendChild(el('b',null,p.n));
+    const ic=el('div','pr-ic');types.slice(0,6).forEach(k=>{const e=iconEl(k,'ico');e.title=NT[k].name;ic.appendChild(e);});if(types.length>6)ic.appendChild(el('span','pr-more','+'+(types.length-6)));tx.appendChild(ic);c.append(th,tx);
     const nb=el('button','ib pr-new');nb.innerHTML=ICO('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M8 5.5v5M5.5 8h5"/>');nb.title='Abrir en una mesa nueva';nb.setAttribute('aria-label','Abrir '+p.n+' en una mesa nueva');
     nb.onclick=e=>{e.stopPropagation();setPresets(false);insertPreset(p,true);};c.appendChild(nb);
     if(cat.mine){const db=el('button','ib pr-del');db.innerHTML=ICON.del;db.title='Borrar el preset';db.setAttribute('aria-label','Borrar el preset '+p.n);let armed=false;
@@ -4170,11 +4169,13 @@ function buildPresetGrid(){const g=$('#presetGrid');const seq=++presetSeq;g.inne
       setTimeout(()=>$('#presetview').classList.add('ghost'),0);});
     c.addEventListener('dragend',()=>{$('#presetview').classList.remove('ghost');prDragP=null;wirePreviewOff();});
     const u=presetThumbs.get(key);if(u){const im=el('img');im.src=u;im.alt='';th.appendChild(im);}else todo.push([p,th,key]);g.appendChild(c);}));
-  if(!g.firstChild)g.appendChild(el('p','pr-empty','No hay presets acá.'));
+  if(!g.firstChild)g.appendChild(el('p','pr-empty',prTag==='mios'?'Todavía no guardaste presets. Elegí nodos en la mesa y tocá “Guardar como preset”, o usá el ícono de guardar en el título de un marco.':'No hay presets acá.'));
   /* Las miniaturas se arman de a una para no trabar la página */
   const step=()=>{if(seq!==presetSeq||!todo.length||!presetsOpen())return;const[p,th,key]=todo.shift();
     const u=makeThumb(JSON.parse(JSON.stringify(p.g)),img?[img]:null).url;if(u){presetThumbs.set(key,u);const im=el('img');im.src=u;im.alt='';th.appendChild(im);}setTimeout(step,0);};
   setTimeout(step,30);}
+/* La rueda del mouse mueve la fila de presets hacia los costados */
+$('#presetview .prd-body').addEventListener('wheel',e=>{const b=e.currentTarget;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){b.scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});
 /* Soltar un preset en la mesa: sobre un cable queda en el medio; si no, donde cae */
 function wireAtPoint(w){let best=-1,bd=36;
   wiresSvg.querySelectorAll('.whit').forEach(h=>{const i=+h.dataset.i,e=G.edges[i];if(!e||e.slot!=null||String(e.port).startsWith('p:'))return;
