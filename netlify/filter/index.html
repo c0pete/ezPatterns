@@ -118,7 +118,7 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .cfg-t{padding:9px 12px 11px;display:grid;gap:2px}.cfg-t b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cfg-t span{font:400 11.5px var(--f-mono);color:var(--muted)}
 .cfg-nr{display:flex;align-items:center;gap:2px;min-width:0}.cfg-nr b{min-width:0}.cfg-pen{width:24px;height:22px;color:var(--muted)}.cfg-pen svg{width:13px;height:13px}
 .cfg-a .ib.on{color:var(--yel)}.cfg-t .cfg-lk{display:inline-grid;place-items:center;color:var(--yel);margin-left:2px}.cfg-lk svg{width:13px;height:13px}
-#saveBtn{flex:none;margin-left:2px}#saveBtn svg{color:var(--accent)}
+#saveBtn{flex:none;margin-left:2px;width:auto!important;display:inline-flex;align-items:center;gap:5px;padding:0 9px 0 7px;font:600 12.5px var(--f-display);color:var(--fg);white-space:nowrap}#saveBtn svg{color:var(--accent);flex:none}
 .lv-login{max-width:380px;margin:40px auto;padding:22px;border-radius:14px;background:var(--node);border:1px solid var(--line);--ezc-bg:var(--node)}
 .lv-login h3{margin:0 0 6px;font-size:17px;font-weight:600}.lv-login>p{margin:0 0 14px;color:var(--muted);font-size:13.5px;line-height:1.5}
 .cfg-body{display:flex;flex-direction:column;gap:8px}
@@ -204,6 +204,7 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .lsearch:focus{outline:none;border-color:var(--accent)}
 .tgrp{margin:0 0 8px}.tgrp>small{display:block;font:500 10px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 4px 2px}
 .tgrp .tabs{margin:0}
+.fsep{height:1px;background:var(--line);margin:5px 8px}
 .fsub{font:500 10.5px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 8px 4px}
 .fempty{color:var(--muted);font-size:13px;padding:8px}
 .node[class*=" k-"] .nh{background:color-mix(in srgb,var(--cc) 14%,var(--node-h))}
@@ -273,15 +274,17 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .gframe .ft{flex:1;font:600 14px var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:color-mix(in srgb,var(--fc) 70%,var(--fg))}
 .gframe .fti{flex:1;background:var(--panel-2);border:1px solid var(--line);border-radius:4px;color:var(--fg);font:600 13px var(--f-display);padding:2px 6px}
 .gframe .feb{opacity:0}.gframe .fh:hover .feb,.gframe .feb:focus-visible{opacity:1}.gframe .ib{width:22px;height:22px}.gframe .ib svg{width:13px;height:13px}
-.node.gnode{--cc:var(--accent);box-shadow:5px 5px 0 -1px var(--node),5px 5px 0 0 var(--line),var(--hs)}
-.node.gnode.sel{box-shadow:0 0 0 2px var(--sel),5px 5px 0 1px var(--node),5px 5px 0 2px var(--line),var(--hs)}
-.gnode .nh{border-bottom-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+.node.gnode{--cc:var(--grpc);border-color:color-mix(in srgb,var(--grpc) 55%,var(--line));box-shadow:5px 5px 0 -1px var(--node),5px 5px 0 0 color-mix(in srgb,var(--grpc) 45%,var(--line)),10px 10px 0 -1px var(--node),10px 10px 0 0 color-mix(in srgb,var(--grpc) 30%,var(--line)),var(--hs)}
+.node.gnode.sel{box-shadow:0 0 0 2px var(--sel),5px 5px 0 1px var(--node),5px 5px 0 2px color-mix(in srgb,var(--grpc) 45%,var(--line)),10px 10px 0 1px var(--node),10px 10px 0 2px color-mix(in srgb,var(--grpc) 30%,var(--line)),var(--hs)}
+.node.gnode .nh{background:color-mix(in srgb,var(--grpc) 22%,var(--node-h))}.node.gnode .nh b{color:var(--grpc)}
+:root{--grpc:#b99cff}
+.gnode .nh{border-bottom-color:color-mix(in srgb,var(--grpc) 40%,var(--line))}
 .gico{display:inline-grid;place-items:center;width:20px;height:20px;color:var(--accent);flex:none}.gico svg{width:17px;height:17px}
 .gcnt{font:600 11px var(--f-body);color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 80%,transparent);border-radius:9px;padding:1px 6px;margin-right:2px}
 .gnode .pouts{display:grid;gap:3px;align-content:start}
 .gnode .gpl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 .gnode .gti,.gopen .gti{flex:1;min-width:0}
-.gframe.gopen{--fc:var(--accent);border-style:dashed;background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.gframe.gopen{--fc:var(--grpc);border-style:dashed;background:color-mix(in srgb,var(--grpc) 5%,transparent)}
 .gframe.gopen.sel{border-style:solid}
 .gframe.gopen .fh{padding-left:4px;gap:6px}.gframe.gopen .gico{width:18px}
 .gframe .fr{pointer-events:auto;position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,color-mix(in srgb,var(--fc) 60%,transparent) 50%);border-radius:0 0 9px 0}
@@ -578,7 +581,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   <div class="center h" id="center">
     <section class="pane" id="gpane" aria-label="Mapa de nodos">
       <div class="pbar">
-        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true" title="Mapa de nodos">Nodos</button><button role="tab" data-v="lib" aria-selected="false" title="Mis proyectos">Proyectos</button><button role="tab" data-v="presets" aria-selected="false">Presets</button></div><span class="cfgname" id="cfgName" title=""></span><button class="ib" id="saveBtn" title="Guardar proyecto (Ctrl+S)" aria-label="Guardar proyecto"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button>
+        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false" title="Mis proyectos">Proyectos</button><button role="tab" data-v="presets" aria-selected="false">Presets</button></div><span class="cfgname" id="cfgName" title=""></span><button class="ib" id="saveBtn" title="Guardar proyecto (Ctrl+S)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg><span>Guardar proyecto</span></button>
         <button class="ib" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3 2 6l3 3M2 6h7a4 4 0 0 1 0 8H7"/></svg></button>
         <button class="ib" id="redo" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 3l3 3-3 3M14 6H7a4 4 0 0 0 0 8h2"/></svg></button>
         <span class="sp"></span>
@@ -3929,13 +3932,17 @@ function fitemEl(k){const T=NT[k];const b=el('button','fitem');const tx=el('div'
   b.draggable=true;b.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-nodo',k);e.dataTransfer.effectAllowed='copy';});
   b.onclick=()=>{if(T.macro){addFromLibrary(k);return;}addFromLibrary(k);toast(`“${T.name}” agregado`);};return b;}
 /* Biblioteca en acordeón: abrir una categoría cierra las demás */
+/* Orden de Ajustes como en Photoshop (null = separador) */
+const CAT_ORDER={color:['adjust','levels','curves',null,'hsl','crossproc','gray','chmixer','recolor',null,'invert','posterize','threshold','gradmap','duotone','selective',null,'opacity']};
+function orderKeys(id,keys){const o=CAT_ORDER[id];if(!o)return keys;const out=[];let sep=false;o.forEach(k=>{if(k===null){sep=out.length>0;return;}if(keys.includes(k)){if(sep){out.push(null);sep=false;}out.push(k);}});
+  keys.forEach(k=>{if(!o.includes(k))out.push(k);});return out;}
 function buildTabs(){const t=$('#tabs');t.innerHTML='';
   NGROUPS.forEach(([gn,cats])=>{t.appendChild(el('div','acc-g',gn));
     cats.forEach(([id,name])=>{const keys=Object.keys(NT).filter(k=>!NT[k].noLib&&NT[k].cat===id);const open=id===curCat;
       const sec=el('section','acc k-'+id+(open?' open':''));const h=el('button','acc-h');h.setAttribute('aria-expanded',open);
       h.innerHTML='<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>';
       h.append(el('span','acc-l',name[0]),el('span','acc-n',name),el('small',null,String(keys.length)));h.title=name;h.onclick=()=>{curCat=open?null:id;buildTabs();if(curCat)requestAnimationFrame(()=>sec.scrollIntoView({block:'nearest'}));};sec.appendChild(h);
-      if(open){const l=el('div','flist k-'+id);let lastSub=null;keys.forEach(k=>{const T=NT[k];if(T.sub&&T.sub!==lastSub){lastSub=T.sub;l.appendChild(el('div','fsub',T.sub));}l.appendChild(fitemEl(k));});sec.appendChild(l);}
+      if(open){const l=el('div','flist k-'+id);let lastSub=null;orderKeys(id,keys).forEach(k=>{if(k===null){l.appendChild(el('div','fsep'));return;}const T=NT[k];if(T.sub&&T.sub!==lastSub){lastSub=T.sub;l.appendChild(el('div','fsub',T.sub));}l.appendChild(fitemEl(k));});sec.appendChild(l);}
       t.appendChild(sec);});});}
 function buildList(){}
 graphEl.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('application/x-nodo')){e.preventDefault();e.dataTransfer.dropEffect='copy';}});
@@ -4114,8 +4121,10 @@ function insertPreset(p,fresh,opt){opt=opt||{};
     cols.forEach(x=>{const col=ns.filter(n=>n.x===x).sort((a,b)=>a.y-b.y);let w=0,ny=-1e9;col.forEach(n=>{const nd=nodeEl(n.uid),h=nd?nd.offsetHeight:120;n.x=cx;n.y=Math.max(n.y,ny);ny=n.y+h+30;w=Math.max(w,nd?nd.offsetWidth:224);});cx+=w+50;});
     if(wE&&out&&out.x<cx+40&&out.x>=X0-200){const dx=cx+40-out.x,ins=new Set(selSet);G.nodes.forEach(m=>{if(!ins.has(m.uid)&&m.x>=out.x-5)m.x+=dx;});}
     else if(outE&&out&&!wE&&out.x<cx+40&&out.y<Y0)out.x=cx+40;buildGraphDOM();}
-  {let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;selSet.forEach(u=>{const n=byId(u),nd=nodeEl(u);x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+(nd?nd.offsetWidth:224));y1=Math.max(y1,n.y+(nd?nd.offsetHeight:120));});
-    G.frames.push({id:fuid++,x:Math.round(x0-24),y:Math.round(y0-46),w:Math.round(x1-x0+48),h:Math.round(y1-y0+70),title:p.n,c:G.frames.length%FCOLS.length});buildFrames();pushHistory();}
+  /* Queda como un grupo cerrado con el nombre del preset (doble clic lo abre) */
+  {const ns=[...selSet].map(byId).filter(n=>n&&n.type!=='output'),g={id:guid++,name:p.n,x:0,y:0,open:false,ins:[],outs:[]};
+    ns.forEach(n=>n.grp=g.id);if(!G.groups)G.groups=[];G.groups.push(g);pruneGroups();seedPorts(g);const b=grpBBox(g);g.x=Math.round(b.x0);g.y=Math.round(b.y0);
+    sel=grpMain(g);pushHistory();buildGraphDOM();}
   scheduleRender();if(!opt.at)requestAnimationFrame(()=>requestAnimationFrame(frameAll));toast('Preset “'+p.n+'” agregado a la mesa'+(wE?', en el medio del cable':''));}
 /* Pestaña Presets: fichas con nombre y vista previa (con la imagen de la mesa) */
 const presetThumbs=new Map();let presetImg=null,presetSeq=0;
@@ -4177,7 +4186,7 @@ function buildPresetGrid(){const g=$('#presetGrid');const seq=++presetSeq;g.inne
     if(prTag==='todos')g.appendChild(el('div','pr-fam k-'+kk,fname));
   fc.forEach(cat=>cat.items.forEach(p=>{const key=(cat.mine?'mine:':'')+p.n;
     const c=el('div','pr-card k-'+kk);c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Agregar el preset '+p.n+' a la mesa');
-    c.title=p.n+'\n'+presetTypes(p.g).map(k=>NT[k].name).join(' · ')+'\nClic: agregar a la mesa en un marco · Arrastrar a la mesa: sobre un cable queda en el medio';
+    c.title=p.n+'\n'+presetTypes(p.g).map(k=>NT[k].name).join(' · ')+'\nClic: agregar a la mesa como grupo · Arrastrar a la mesa: sobre un cable queda en el medio';
     const types=presetTypes(p.g),th=el('div','pr-th'),tx=el('div','pr-tx');tx.appendChild(el('b',null,p.n));
     const ic=el('div','pr-ic');types.slice(0,6).forEach(k=>{const e=iconEl(k,'ico');e.title=NT[k].name;ic.appendChild(e);});if(types.length>6)ic.appendChild(el('span','pr-more','+'+(types.length-6)));tx.appendChild(ic);c.append(th,tx);
     const nb=el('button','ib pr-new');nb.innerHTML=ICO('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M8 5.5v5M5.5 8h5"/>');nb.title='Abrir en una mesa nueva';nb.setAttribute('aria-label','Abrir '+p.n+' en una mesa nueva');
