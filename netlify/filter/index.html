@@ -103,7 +103,7 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .pr-new{right:3px}.pr-del{right:26px}.pr-new svg,.pr-del svg{width:12px;height:12px}
 .pr-card:hover .pr-new,.pr-card:focus-within .pr-new,.pr-card:hover .pr-del,.pr-card:focus-within .pr-del{opacity:1}@media (hover:none){.pr-new,.pr-del{opacity:1}}
 .pr-del.on{color:var(--danger)}.k-mios{--cc:var(--accent)}.k-mezclas{--cc:var(--yel)}
-.prd-name{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:7px 10px;font:inherit;font-size:13.5px}#prSave svg{color:var(--accent)}
+.prd-name{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:7px 10px;font:inherit;font-size:13.5px}#prSave{width:auto!important;display:inline-flex;align-items:center;gap:5px;padding:0 9px 0 7px;font:600 12px var(--f-display);color:var(--fg);white-space:nowrap}#prSave svg{color:var(--fg);flex:none}
 .pr-fam{grid-column:1/-1;display:flex;align-items:center;gap:7px;margin:8px 0 0;font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--cc)}.pr-fam::after{content:'';flex:1;height:1px;background:color-mix(in srgb,var(--cc) 30%,var(--line))}.pr-fam:first-child{margin-top:0}
 .k-fherr{--cc:#bdda1b}.k-fgen{--cc:#dab11b}.k-festi{--cc:#bd4370}.k-ffun{--cc:#5e87da}
 .pr-empty{grid-column:1/-1;color:var(--muted);font-size:12.5px;padding:10px 2px;margin:0;max-width:560px}
@@ -118,7 +118,7 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .cfg-t{padding:9px 12px 11px;display:grid;gap:2px}.cfg-t b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cfg-t span{font:400 11.5px var(--f-mono);color:var(--muted)}
 .cfg-nr{display:flex;align-items:center;gap:2px;min-width:0}.cfg-nr b{min-width:0}.cfg-pen{width:24px;height:22px;color:var(--muted)}.cfg-pen svg{width:13px;height:13px}
 .cfg-a .ib.on{color:var(--yel)}.cfg-t .cfg-lk{display:inline-grid;place-items:center;color:var(--yel);margin-left:2px}.cfg-lk svg{width:13px;height:13px}
-#saveBtn{flex:none;margin-left:2px;width:auto!important;display:inline-flex;align-items:center;gap:5px;padding:0 9px 0 7px;font:600 12.5px var(--f-display);color:var(--fg);white-space:nowrap}#saveBtn svg{color:var(--accent);flex:none}
+#saveBtn{flex:none;margin-left:2px;color:var(--fg)}#saveBtn svg{color:var(--fg)}
 .lv-login{max-width:380px;margin:40px auto;padding:22px;border-radius:14px;background:var(--node);border:1px solid var(--line);--ezc-bg:var(--node)}
 .lv-login h3{margin:0 0 6px;font-size:17px;font-weight:600}.lv-login>p{margin:0 0 14px;color:var(--muted);font-size:13.5px;line-height:1.5}
 .cfg-body{display:flex;flex-direction:column;gap:8px}
@@ -581,7 +581,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   <div class="center h" id="center">
     <section class="pane" id="gpane" aria-label="Mapa de nodos">
       <div class="pbar">
-        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false" title="Mis proyectos">Proyectos</button><button role="tab" data-v="presets" aria-selected="false">Presets</button></div><span class="cfgname" id="cfgName" title=""></span><button class="ib" id="saveBtn" title="Guardar proyecto (Ctrl+S)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg><span>Guardar proyecto</span></button>
+        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false" title="Mis proyectos">Proyectos</button><button role="tab" data-v="presets" aria-selected="false">Presets</button></div><span class="cfgname" id="cfgName" title=""></span><button class="ib" id="saveBtn" title="Guardar proyecto (Ctrl+S)" aria-label="Guardar proyecto"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button>
         <button class="ib" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3 2 6l3 3M2 6h7a4 4 0 0 1 0 8H7"/></svg></button>
         <button class="ib" id="redo" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 3l3 3-3 3M14 6H7a4 4 0 0 0 0 8h2"/></svg></button>
         <span class="sp"></span>
@@ -604,7 +604,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
       <section class="prdrawer" id="presetview" aria-label="Presets" hidden>
         <div class="prd-grip" id="prGrip" title="Arrastrá para cambiar el alto"></div>
         <div class="prd-head"><div class="prd-tags" id="prTags" role="tablist" aria-label="Filtrar presets"></div><span class="sp"></span>
-          <button class="ib" id="prSave" type="button" title="Guardar como preset (Shift+S)" aria-label="Guardar como preset"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button>
+          <button class="ib" id="prSave" type="button" title="Guardar los nodos elegidos (o toda la mesa) como preset · Shift+S"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg><span>Guardar preset</span></button>
           <button class="ib" id="prClose" type="button" title="Cerrar presets (Esc)" aria-label="Cerrar presets"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
         <div class="prd-body"><div class="pr-grid" id="presetGrid"></div></div>
       </section>
@@ -1084,10 +1084,17 @@ const FILTERS=[
  params:[R('amt','Cantidad',0,3,.8,.01),R('rad','Radio',.5,10,1.5,.1,'px')],
  glsl:`vec4 fx(vec2 uv){vec3 c=Tc(uv);vec2 px=max(p_rad*u_scale,.5)/u_res;vec3 b=vec3(0.);
   for(int i=0;i<8;i++){float a=float(i)*PI/4.;b+=Tc(uv+vec2(cos(a),sin(a))*px);}b=(b/8.+c)*.5;return vec4(c+(c-b)*p_amt*2.,1.);}`},
-{id:'adjust',cat:'general',name:'Ajustes',desc:'Brillo, contraste, saturación, gamma',
- params:[R('bri','Brillo',-.5,.5,0,.01),R('con','Contraste',0,3,1,.01),R('sat','Saturación',0,3,1,.01),R('gam','Gamma',.2,3,1,.01),R('temp','Temperatura',-1,1,0,.01)],
+{id:'adjust',cat:'general',name:'Brillo y contraste',desc:'Brillo y contraste (la saturación y la temperatura están en Tono y saturación; la gamma, en Exposición)',
+ /* Saturación, gamma y temperatura quedan solo para recetas viejas: se muestran si alguna vez se usaron */
+ params:[R('bri','Brillo',-.5,.5,0,.01),R('con','Contraste',0,3,1,.01),Object.assign(R('sat','Saturación',0,3,1,.01),{show:P=>+P.sat!==1}),Object.assign(R('gam','Gamma',.2,3,1,.01),{show:P=>+P.gam!==1}),Object.assign(R('temp','Temperatura',-1,1,0,.01),{show:P=>+P.temp!==0})],
  glsl:`vec4 fx(vec2 uv){vec3 c=Tc(uv)+p_bri;c=(c-.5)*p_con+.5;c=sat3(c,p_sat);c*=vec3(1.+p_temp*.1,1.,1.-p_temp*.1);
   return vec4(pow(max(c,0.),vec3(1./p_gam)),1.);}`},
+{id:'exposure',cat:'general',name:'Exposición',desc:'Exposición en pasos, desplazamiento y corrección de gamma, como en Photoshop',
+ params:[R('exp','Exposición',-5,5,0,.01),R('off','Desplazamiento',-.5,.5,0,.001),R('gam','Corrección de gamma',.1,9.99,1,.01)],
+ glsl:`vec4 fx(vec2 uv){vec3 c=Tc(uv)*exp2(p_exp)+p_off;return vec4(pow(max(c,0.),vec3(1./p_gam)),1.);}`},
+{id:'photofilter',cat:'general',name:'Filtro de fotografía',desc:'Como poner un filtro de color delante de la lente',
+ params:[C('color','Color','#ec8a00'),R('dens','Densidad',0,1,.25,.01),B('lum','Conservar luminosidad',1)],
+ glsl:`vec4 fx(vec2 uv){vec3 c=Tc(uv);vec3 f=mix(c,c*p_color*1.6,p_dens);if(p_lum>.5)f*=luma(c)/max(luma(f),1e-4);return vec4(clamp(f,0.,1.),1.);}`},
 {id:'posterize',cat:'general',name:'Posterizar',desc:'Reduce los niveles de color',
  params:[R('levels','Niveles',2,16,5,1),B('lum','Solo luminancia')],
  glsl:`vec4 fx(vec2 uv){vec3 c=Tc(uv);float L=max(p_levels-1.,1.);
@@ -1504,12 +1511,12 @@ const NT={
  levels:{name:'Niveles',cat:'basicos',desc:'Punto negro, blanco y gamma sobre el histograma',inputs:[{k:'in',l:'Entrada'}],levelsUI:true,
   params:[R('black','Negro de entrada',0,1,0,.001),R('white','Blanco de entrada',0,1,1,.001),R('gamma','Gamma',.1,9.99,1,.01),R('oblack','Negro de salida',0,1,0,.001),R('owhite','Blanco de salida',0,1,1,.001)].map(p=>Object.assign(p,{hid:1})),
   glsl:`vec4 node(vec2 uv){vec3 c=texture(u_t0,uv).rgb;c=clamp((c-p_black)/max(p_white-p_black,.002),0.,1.);c=pow(c,vec3(1./p_gamma));return vec4(mix(vec3(p_oblack),vec3(p_owhite),c),texture(u_t0,uv).a);}`},
- hsl:{name:'Tono y saturación',cat:'basicos',desc:'Gira el tono, satura o aclara',inputs:[{k:'in',l:'Entrada'}],
-  params:[R('hue','Tono',-180,180,0,1,'°'),R('sat','Saturación',0,2,1,.01),R('light','Luminosidad',-1,1,0,.01)],
+ hsl:{name:'Tono y saturación',cat:'basicos',desc:'Gira el tono, satura, aclara o cambia la temperatura',inputs:[{k:'in',l:'Entrada'}],
+  params:[R('hue','Tono',-180,180,0,1,'°'),R('sat','Saturación',0,2,1,.01),R('light','Luminosidad',-1,1,0,.01),R('temp','Temperatura',-1,1,0,.01)],
   glsl:`vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}
   vec3 hsv2rgb(vec3 c){vec3 p=abs(fract(c.xxx+vec3(1.,2./3.,1./3.))*6.-3.);return c.z*mix(vec3(1.),clamp(p-1.,0.,1.),c.y);}
   vec4 node(vec2 uv){vec3 h=rgb2hsv(texture(u_t0,uv).rgb);h.x=fract(h.x+p_hue/360.);h.y=clamp(h.y*p_sat,0.,1.);vec3 c=hsv2rgb(h);
-   c=p_light>0.?mix(c,vec3(1.),p_light):c*(1.+p_light);return vec4(c,texture(u_t0,uv).a);}`},
+   c=p_light>0.?mix(c,vec3(1.),p_light):c*(1.+p_light);c*=vec3(1.+p_temp*.1,1.,1.-p_temp*.1);return vec4(c,texture(u_t0,uv).a);}`},
  edges:{name:'Detectar bordes',cat:'basicos',desc:'Detecta contornos (Sobel)',inputs:[{k:'in',l:'Entrada'}],
   params:[R('width','Grosor',.5,6,1,.1,'px'),R('gain','Fuerza',.5,8,2.5,.1),B('inv','Líneas oscuras sobre blanco',1),B('color','Conservar color')],
   glsl:`float L(vec2 uv){vec4 c=texture(u_t0,uv);return luma(c.rgb)*c.a;}
@@ -1804,7 +1811,7 @@ const NGROUPS=[['Herramientas',[['entrada','Entrada'],['color','Ajustes'],['comp
  ['Generar',[['formas','Formas básicas'],['patrones','Patrones'],['texturas','Texturas']]],
  ['Estilos',[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['artistico','Artístico']]],
  ['Funciones',[['bucles','Bucles'],['valores','Valores'],['operaciones','Operaciones']]]];
-const RECAT={tunnel:'distorsion',lensdistort:'distorsion',duotone:'color',crossproc:'color',grain:'desenfoque',eyedrop:'entrada',opacity:'color',dropshadow:'desenfoque',outerglow:'desenfoque',start:'entrada',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',tpsend:'composicion',tprecv:'composicion',
+const RECAT={exposure:'color',photofilter:'color',tunnel:'distorsion',lensdistort:'distorsion',duotone:'color',crossproc:'color',grain:'desenfoque',eyedrop:'entrada',opacity:'color',dropshadow:'desenfoque',outerglow:'desenfoque',start:'entrada',image:'entrada',canvas:'distorsion',text:'entrada',border:'desenfoque',color:'entrada',gradient:'entrada',output:'entrada',reroute:'composicion',tpsend:'composicion',tprecv:'composicion',
  blend:'composicion',expand:'desenfoque',lumamask:'composicion',channel:'composicion',merge:'composicion',edges:'desenfoque',transform:'distorsion',
  invert:'color',gray:'color',levels:'color',oil:'artistico',hsl:'color',posterize:'color',threshold:'color',chmixer:'color',selective:'color',recolor:'color',adjust:'color',curves:'color',gradmap:'color'};
 Object.entries(NT).forEach(([k,T])=>{if(RECAT[k])T.cat=RECAT[k];else if(T.cat==='general')T.cat='desenfoque';});
@@ -2721,7 +2728,7 @@ channel:'<circle cx="10" cy="7" r="3.5" fill="currentColor"/><circle cx="7" cy="
 merge:'<circle cx="10" cy="7" r="3.5"/><circle cx="7" cy="12.5" r="3.5"/><circle cx="13" cy="12.5" r="3.5"/><circle cx="10" cy="10.6" r="1.5" fill="currentColor"/>',
 invert:'<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M3.5 16.5 16.5 3.5V16.5z" fill="currentColor"/>',
 levels:'<path d="M3 16.5h14M4.5 16V12M7 16V8M9.5 16V5M12 16V9M14.5 16v-5M16.5 16v-2"/>',
-hsl:'<circle cx="10" cy="10" r="6.5"/><path d="M10 3.5V10l5.6 3.2"/>',
+hsl:'<circle cx="10" cy="10" r="6.5"/><path d="M10 3.5V10l5.6 3.2"/>',exposure:'<circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/><path d="M13 8v4M11 10h4"/>',photofilter:'<rect x="2.5" y="6" width="10" height="8" rx="1.5"/><circle cx="7.5" cy="10" r="2.3"/><circle cx="14" cy="10" r="3.5" fill="currentColor" fill-opacity=".35"/>',
 edges:'<path d="M4 15c2-6 4-10 6-10s4 4 6 10" stroke-dasharray="2 1.6"/>',
 transform:'<path d="M10 2.5v15M2.5 10h15M8 4.5l2-2 2 2M8 15.5l2 2 2-2M4.5 8l-2 2 2 2M15.5 8l2 2-2 2"/>',
 output:'<rect x="9" y="4" width="8.5" height="12" rx="1.5"/><path d="M2.5 10H12M9 7l3 3-3 3"/>',
@@ -3933,7 +3940,7 @@ function fitemEl(k){const T=NT[k];const b=el('button','fitem');const tx=el('div'
   b.onclick=()=>{if(T.macro){addFromLibrary(k);return;}addFromLibrary(k);toast(`“${T.name}” agregado`);};return b;}
 /* Biblioteca en acordeón: abrir una categoría cierra las demás */
 /* Orden de Ajustes como en Photoshop (null = separador) */
-const CAT_ORDER={color:['adjust','levels','curves',null,'hsl','crossproc','gray','chmixer','recolor',null,'invert','posterize','threshold','gradmap','duotone','selective',null,'opacity']};
+const CAT_ORDER={color:['adjust','levels','curves','exposure',null,'hsl','crossproc','gray','photofilter','chmixer','recolor',null,'invert','posterize','threshold','gradmap','duotone','selective',null,'opacity']};
 function orderKeys(id,keys){const o=CAT_ORDER[id];if(!o)return keys;const out=[];let sep=false;o.forEach(k=>{if(k===null){sep=out.length>0;return;}if(keys.includes(k)){if(sep){out.push(null);sep=false;}out.push(k);}});
   keys.forEach(k=>{if(!o.includes(k))out.push(k);});return out;}
 function buildTabs(){const t=$('#tabs');t.innerHTML='';
@@ -4036,16 +4043,16 @@ const GEN=(gen,gp,after)=>{const ns=[[gen,0,60,gp]],es=[];let prev=1,x=0;(after|
 const PRESETS=[
  {id:'color',name:'Ajustes y color',k:'color',items:[
   {n:'Blanco y negro dramático',g:chainGraph([['gray'],['levels',{black:.1,white:.88,gamma:.85}],['vignette',{amt:.55}]])},
-  {n:'Tarde dorada',g:chainGraph([['adjust',{temp:.45,con:1.1,sat:1.15}],['bloom',{thr:.6,amt:.6}],['vignette',{amt:.3}]])},
+  {n:'Tarde dorada',g:chainGraph([['hsl',{sat:1.15,temp:.45}],['adjust',{con:1.1}],['bloom',{thr:.6,amt:.6}],['vignette',{amt:.3}]])},
   {n:'Póster de 5 tintas',g:chainGraph([['posterize',{levels:5}],['hsl',{sat:1.35}],['grain',{amt:.12}]])},
   {n:'Neón en las luces',g:PG([['image',0,60],['gradmap',260,60,{n:3,c1:'#120a2e',c2:'#e0307a',c3:'#ffe66d'}],['lumamask',0,460,{low:.45,high:.8}],['bloom',520,60,{thr:.5,amt:.8}],['output',780,60]],[[1,2,'in'],[1,3,'in'],[3,2,'mask'],[2,4,'in'],[4,5,'in']])}]},
  {id:'efectos',name:'Efectos',k:'desenfoque',items:[
-  {n:'Sueño suave',g:chainGraph([['bloom',{thr:.45,rad:60,amt:1.1}],['adjust',{con:.9,sat:.9}],['grain',{amt:.1}]])},
-  {n:'Cine',g:chainGraph([['adjust',{con:1.15,sat:.85,temp:-.15}],['grain',{amt:.22}],['vignette',{amt:.45}]])},
+  {n:'Sueño suave',g:chainGraph([['bloom',{thr:.45,rad:60,amt:1.1}],['hsl',{sat:.9}],['adjust',{con:.9}],['grain',{amt:.1}]])},
+  {n:'Cine',g:chainGraph([['hsl',{sat:.85,temp:-.15}],['adjust',{con:1.15}],['grain',{amt:.22}],['vignette',{amt:.45}]])},
   {n:'Velocidad',g:chainGraph([['mblur',{len:140,ang:0}],['chroma',{amt:6}],['vignette',{amt:.4}]])}]},
  {id:'transformar',name:'Transformar',k:'distorsion',items:[
   {n:'Caleidoscopio vivo',g:chainGraph([['kaleido',{seg:8}],['hsl',{sat:1.4}],['vignette',{amt:.5}]])},
-  {n:'Pequeño planeta',g:chainGraph([['polar',{mode:0,rot:180,edge:2}],['adjust',{con:1.1,sat:1.2}],['vignette',{amt:.45}]])},
+  {n:'Pequeño planeta',g:chainGraph([['polar',{mode:0,rot:180,edge:2}],['hsl',{sat:1.2}],['adjust',{con:1.1}],['vignette',{amt:.45}]])},
   {n:'Remolino líquido',g:chainGraph([['twirl',{angle:220,rad:.8}],['turbulence',{amt:30}],['chroma',{amt:4}]])}]},
  {id:'composicion',name:'Composición',k:'composicion',items:[
   {n:'Doble exposición con nubes',g:OVER('t_clouds',{warp:1.2,c1:'#10131f',c2:'#9fd3ff'},2,.85)},
@@ -4055,14 +4062,14 @@ const PRESETS=[
   {n:'Nubes de atardecer',g:GEN('t_clouds',{warp:1.2},[['gradmap',{n:3,c1:'#1b1440',c2:'#e05a47',c3:'#ffd27a'}],['bloom',{thr:.6,amt:.5}]])},
   {n:'Mármol pulido',g:PG([['t_marble',0,60,{c1:'#0d2b22',c2:'#d8e6dc'}],['t_clouds',0,460,{c1:'#000000',c2:'#ffffff'}],['blend',260,60,{mode:4,opacity:.6}],['adjust',520,60,{con:1.15}],['output',780,60]],[[1,3,'a'],[2,3,'b'],[3,4,'in'],[4,5,'in']])},
   {n:'Tela escocesa gastada',g:PG([['p_tartan',0,60],['t_canvas',0,460],['blend',260,60,{mode:1,opacity:1}],['grain',520,60,{amt:.15}],['output',780,60]],[[1,3,'a'],[2,3,'b'],[3,4,'in'],[4,5,'in']])},
-  {n:'Madera barnizada',g:GEN('t_wood',{},[['adjust',{con:1.2,sat:1.2,temp:.2}],['bloom',{thr:.7,amt:.4}]])}]},
+  {n:'Madera barnizada',g:GEN('t_wood',{},[['hsl',{sat:1.2,temp:.2}],['adjust',{con:1.2}],['bloom',{thr:.7,amt:.4}]])}]},
  {id:'estilos',name:'Estilos',k:'impreso',items:['Fotocopia punk','Diario viejo','Póster riso','Cinta VHS','Glitch digital'].map(n=>({n,g:BG(n)})).concat([
   {n:'Lomo con luz',g:chainGraph([['lomo'],['leak',{int:.8}],['grain',{amt:.12}]])},
   {n:'Acuarela sobre papel',g:PG([['image',0,60],['watercolor',260,60,{rad:6,bleed:.7,edge:.8}],['t_paper',260,460],['blend',520,60,{mode:1,opacity:1}],['output',780,60]],[[1,2,'in'],[2,4,'a'],[3,4,'b'],[4,5,'in']])}])},
  {id:'mezclas',name:'Mezclas',k:'mezclas',items:[
   {n:'Semitono en las sombras',g:BG('Semitono en las sombras')},
   {n:'Póster con degradado',g:BG('Póster con degradado')},
-  {n:'Cómic',g:chainGraph([['adjust',{con:1.2,sat:1.3}],['outline',{fill:2,levels:4}],['halftone',{size:6,cmode:1,transp:0}]])},
+  {n:'Cómic',g:chainGraph([['hsl',{sat:1.3}],['adjust',{con:1.2}],['outline',{fill:2,levels:4}],['halftone',{size:6,cmode:1,transp:0}]])},
   {n:'Tapiz',g:chainGraph([['posterize',{levels:6}],['weave',{size:10,relief:.8}],['vignette',{amt:.35}]])},
   {n:'Recuerdo de viaje',g:PG([['image',0,60],['instant',250,60],['t_dust',250,460],['blend',500,60,{mode:2,opacity:.6}],['output',760,60]],[[1,2,'in'],[2,4,'a'],[3,4,'b'],[4,5,'in']])},
   {n:'Caleidoscopio en vitral',g:chainGraph([['kaleido',{seg:6}],['stainedglass'],['bloom',{thr:.55,amt:.6}]])}]},
