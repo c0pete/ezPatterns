@@ -92,8 +92,8 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .prd-tags{display:flex;gap:4px;flex-wrap:wrap}.prd-tags button{border:1px solid color-mix(in srgb,var(--cc,var(--fg)) 35%,var(--line));background:none;color:var(--cc,var(--fg));border-radius:7px;padding:3px 9px;font:500 12px var(--f-body);cursor:pointer}
 .prd-tags button[aria-selected="true"]{background:var(--cc,var(--fg));border-color:var(--cc,var(--fg));color:#151513}
 .prd-tip{margin:0 10px 6px;color:var(--muted);font-size:11px}.prd-tip span{font-family:var(--f-mono);font-size:10.5px}
-.prd-body{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;padding:2px 10px 6px}
-.pr-grid{height:100%;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,62px);grid-auto-columns:168px;gap:6px;align-content:start}
+.prd-body{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;padding:2px 10px 8px}
+.pr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));grid-auto-rows:62px;gap:6px}
 .pr-card{position:relative;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;height:62px;box-sizing:border-box;background:var(--node);border:1px solid var(--line);border-radius:9px;cursor:pointer;min-width:0}
 .pr-card:hover{border-color:color-mix(in srgb,var(--cc) 55%,var(--line))}.pr-card:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .pr-th{width:52px;height:52px;flex:none;border-radius:6px;overflow:hidden;background:repeating-conic-gradient(#141413 0 25%,#111110 0 50%) 0 0/12px 12px}.pr-th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
@@ -104,7 +104,7 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .pr-card:hover .pr-new,.pr-card:focus-within .pr-new,.pr-card:hover .pr-del,.pr-card:focus-within .pr-del{opacity:1}@media (hover:none){.pr-new,.pr-del{opacity:1}}
 .pr-del.on{color:var(--danger)}.k-mios{--cc:var(--accent)}.k-mezclas{--cc:var(--yel)}
 .pr-save{display:flex;gap:5px;align-items:center}.pr-save input{width:160px;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:4px 9px;font:inherit;font-size:12px}.pr-save .btn{font-size:12px;padding:4px 10px}
-.pr-empty{color:var(--muted);font-size:12.5px;padding:10px 2px;white-space:normal;width:520px;margin:0}
+.pr-empty{grid-column:1/-1;color:var(--muted);font-size:12.5px;padding:10px 2px;margin:0;max-width:560px}
 .libview.drag{outline:2px dashed var(--accent);outline-offset:-8px}
 .lv-bar{display:none;align-items:center;gap:3px}.lv-bar .muted{font:500 11.5px var(--f-mono);padding:0 6px}.app.libmode .lv-bar{display:flex}.ib.zipb{color:var(--accent);width:auto;display:inline-flex;align-items:center;gap:3px;padding:0 7px}.ib.zipb b{font:700 10.5px var(--f-mono);letter-spacing:.02em}.lv-bar h2{font:600 20px var(--f-display);margin:0}
 .lv-tip{color:var(--muted);font-size:12.5px;margin:6px 0 16px}
@@ -4132,7 +4132,7 @@ $('#prSave').onclick=()=>{const us=selSet.size?[...selSet]:G.nodes.map(n=>n.uid)
 $('#prName').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('#prSave').click();};
 const PR_TAG_KEY='filterlab.presets.tag';
 const presetTypes=g=>[...new Set(g.nodes.filter(n=>NT[n.type]&&n.type!=='image'&&n.type!=='output'&&n.type!=='start').sort((a,b)=>a.x-b.x||a.y-b.y).map(n=>n.type))];
-let prTag=(()=>{try{return localStorage.getItem(PR_TAG_KEY)||'mios';}catch(_){return 'mios';}})(),prDragP=null;
+let prTag=(()=>{try{return localStorage.getItem(PR_TAG_KEY)||'todos';}catch(_){return 'todos';}})(),prDragP=null;
 const presetCats=()=>[{id:'mios',name:'Mis presets',k:'mios',mine:true,items:myPresets()}].concat(PRESETS);
 function findPreset(key){for(const c of presetCats())for(const p of c.items)if((c.mine?'mine:':'')+p.n===key)return p;return null;}
 function presetsOpen(){return !$('#presetview').hidden;}
@@ -4148,13 +4148,13 @@ $('#prGrip').addEventListener('pointerdown',e=>{e.preventDefault();const pane=$(
   $('#prGrip').addEventListener('pointermove',mv);$('#prGrip').addEventListener('pointerup',up);});
 function buildPresetGrid(){const g=$('#presetGrid');const seq=++presetSeq;g.innerHTML='';
   const pi=primaryImageNode(),img=pi?images.get(pi.uid):null;if(img!==presetImg){presetThumbs.clear();presetImg=img;}
-  const cats=presetCats();if(!cats.some(c=>c.id===prTag))prTag='mios';
+  const cats=presetCats();if(prTag!=='todos'&&!cats.some(c=>c.id===prTag))prTag='todos';
   {const n=selSet.size;$('#prSave').title=n?'Guarda los '+n+' nodos elegidos en la mesa':'Guarda toda la mesa (o elegí nodos antes)';$('#presetview').title='';}
   const tags=$('#prTags');tags.innerHTML='';
-  cats.forEach(c=>{const b=el('button','k-'+c.k,c.name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(c.id===prTag));
+  [{id:'todos',name:'Todos',k:'todos'}].concat(cats).forEach(c=>{const b=el('button','k-'+c.k,c.name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(c.id===prTag));
     b.onclick=()=>{prTag=c.id;try{localStorage.setItem(PR_TAG_KEY,prTag);}catch(_){}buildPresetGrid();};tags.appendChild(b);});
   const todo=[];
-  cats.filter(c=>c.id===prTag).forEach(cat=>cat.items.forEach(p=>{const key=(cat.mine?'mine:':'')+p.n;
+  cats.filter(c=>prTag==='todos'||c.id===prTag).forEach(cat=>cat.items.forEach(p=>{const key=(cat.mine?'mine:':'')+p.n;
     const c=el('div','pr-card k-'+cat.k);c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Agregar el preset '+p.n+' a la mesa');
     c.title=p.n+'\n'+presetTypes(p.g).map(k=>NT[k].name).join(' · ')+'\nClic: agregar a la mesa en un marco · Arrastrar a la mesa: sobre un cable queda en el medio';
     const types=presetTypes(p.g),th=el('div','pr-th'),tx=el('div','pr-tx');tx.appendChild(el('b',null,p.n));
@@ -4174,8 +4174,6 @@ function buildPresetGrid(){const g=$('#presetGrid');const seq=++presetSeq;g.inne
   const step=()=>{if(seq!==presetSeq||!todo.length||!presetsOpen())return;const[p,th,key]=todo.shift();
     const u=makeThumb(JSON.parse(JSON.stringify(p.g)),img?[img]:null).url;if(u){presetThumbs.set(key,u);const im=el('img');im.src=u;im.alt='';th.appendChild(im);}setTimeout(step,0);};
   setTimeout(step,30);}
-/* La rueda del mouse mueve la fila de presets hacia los costados */
-$('#presetview .prd-body').addEventListener('wheel',e=>{const b=e.currentTarget;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){b.scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});
 /* Soltar un preset en la mesa: sobre un cable queda en el medio; si no, donde cae */
 function wireAtPoint(w){let best=-1,bd=36;
   wiresSvg.querySelectorAll('.whit').forEach(h=>{const i=+h.dataset.i,e=G.edges[i];if(!e||e.slot!=null||String(e.port).startsWith('p:'))return;
