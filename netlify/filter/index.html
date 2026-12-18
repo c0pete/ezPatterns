@@ -295,6 +295,15 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .node.gnode.sel{box-shadow:0 0 0 2px var(--sel),5px 5px 0 1px var(--node),5px 5px 0 2px color-mix(in srgb,var(--grpc) 45%,var(--line)),10px 10px 0 1px var(--node),10px 10px 0 2px color-mix(in srgb,var(--grpc) 30%,var(--line)),var(--hs)}
 .node.gnode .nh{background:color-mix(in srgb,var(--grpc) 22%,var(--node-h))}.node.gnode .nh b{color:var(--grpc)}
 :root{--grpc:#b99cff}
+.gcrumb{position:absolute;left:10px;bottom:10px;z-index:5;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 6px;border-radius:10px;border:1px solid color-mix(in srgb,var(--grpc) 55%,var(--line));background:color-mix(in srgb,var(--panel) 88%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.35);font:500 12px var(--f-mono);white-space:nowrap}
+.gcrumb[hidden]{display:none}.gcrumb .gcb{display:flex;align-items:center;gap:4px;background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;padding:3px 6px;border-radius:6px}.gcrumb .gcb:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 8%,transparent)}.gcrumb .gcb svg{width:13px;height:13px}
+.gcrumb .gcs{color:var(--muted)}.gcrumb .gcg{display:flex;align-items:center;gap:6px;color:var(--grpc)}.gcrumb .gcg svg{width:15px;height:15px}.gcrumb .gcn{font-weight:600}.gcrumb .gcc{color:var(--muted);font-weight:400}.gcrumb .gck{color:var(--muted);font-weight:400;font-size:10.5px;padding-left:8px;border-left:1px solid var(--line)}
+.graph.ingrp{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--grpc) 45%,transparent)}.graph.ingrp .gframe:not(.gopen),.graph.ingrp .ghelp{display:none}
+.gptag{position:absolute;z-index:1;display:flex;align-items:center;gap:5px;max-width:170px;padding:3px 9px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--grpc) 70%,var(--line));background:color-mix(in srgb,var(--grpc) 10%,var(--node));color:var(--grpc);font:500 10px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;pointer-events:auto;cursor:default;white-space:nowrap}
+.gptag .gpt{overflow:hidden;text-overflow:ellipsis}.gptag .gpa{font-size:11px;line-height:1}
+.wire.gpw{stroke:var(--grpc);stroke-dasharray:4 4;opacity:.75}
+@media (max-width:760px){.gcrumb .gck{display:none}}
+
 .gnode .nh{border-bottom-color:color-mix(in srgb,var(--grpc) 40%,var(--line))}
 .gico{display:inline-grid;place-items:center;width:20px;height:20px;color:var(--accent);flex:none}.gico svg{width:17px;height:17px}
 .gcnt{font:600 11px var(--f-body);color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 80%,transparent);border-radius:9px;padding:1px 6px;margin-right:2px}
@@ -616,6 +625,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
       <div class="graph" id="graph" tabindex="0">
         <div class="world" id="world"><svg class="wires" id="wires"></svg></div>
         <div class="ghelp">Presioná <b>?</b> para ver los atajos</div>
+        <nav class="gcrumb" id="gcrumb" aria-label="Ruta" hidden><button type="button" class="gcb" id="gcBack" title="Volver al mapa de nodos (Esc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 4 6 8l4 4"/></svg>Mapa de nodos</button><span class="gcs">›</span><span class="gcg"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="11" height="11" rx="2"/><path d="M6.5 4.5V4a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 4v8a1.5 1.5 0 0 1-1.5 1.5h-.5"/></svg><b class="gcn"></b><span class="gcc"></span></span><span class="gck">Esc para volver</span></nav>
         <canvas class="minimap" id="minimap" width="200" height="130" title="Minimapa: clic o arrastrá para moverte por la mesa"></canvas>
       </div>
       <section class="prdrawer" id="presetview" aria-label="Presets" hidden>
@@ -691,7 +701,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
     <kbd>Ctrl + C / V</kbd><span>Copiar y pegar fichas o grupos, también entre pestañas · Ctrl + X: cortar</span>
     <kbd>Shift + S</kbd><span>Guardar como preset los nodos elegidos (o toda la mesa)</span>
     <kbd>Ctrl + G</kbd><span>Agrupar las fichas elegidas · Ctrl + Shift + G: desagrupar</span>
-    <kbd>Doble clic</kbd><span>En un grupo: abrirlo · en su nombre: renombrarlo</span>
+    <kbd>Doble clic</kbd><span>En un grupo: entrar y ver solo sus nodos (Esc vuelve) · en su nombre: renombrarlo</span>
     <kbd>Supr</kbd><span>Borrar fichas o cable</span>
     <kbd>Shift + clic</kbd><span>Sumar a la selección · arrastrar en el fondo: recuadro</span>
     <kbd>Clic central</kbd><span>Mover la mesa (también Espacio + arrastrar o el minimapa)</span>
@@ -1989,6 +1999,8 @@ function makeSourceTex(img){
    Grafo
    ============================================================ */
 const G={nodes:[],edges:[],groups:[]};
+/* Grupo en el que se entró (doble clic): la mesa muestra solo sus nodos. Es estado de la vista, no se guarda */
+let inG=null,inGView=null;
 let nuid=1;
 const images=new Map(); // uid de nodo Imagen → {tex,w,h,name}
 const errs=new Map();
@@ -1998,7 +2010,7 @@ let sel=null,selEdge=-1,previewUid=null;let selSet=new Set();let spaceDown=false
 const byId=u=>G.nodes.find(n=>n.uid===u);
 const edgeInto=(u,k)=>G.edges.find(e=>e.to===u&&e.port===k);
 function defaults(ps){const o={};ps.forEach(p=>o[p.k]=p.d);return o;}
-function addNode(type,x,y,params){const T=NT[type];const n={uid:nuid++,type,x:Math.round(x),y:Math.round(y),collapsed:false,params:Object.assign(defaults(T.params),params||{})};
+function addNode(type,x,y,params){const T=NT[type];const n={uid:nuid++,type,x:Math.round(x),y:Math.round(y),collapsed:false,params:Object.assign(defaults(T.params),params||{})};if(inG!=null&&type!=='output')n.grp=inG;
   if(T.tp&&!tpName(n))n.params.name=T.tpr?tpDefaultRecv():tpUnique('Señal');G.nodes.push(n);return n;}
 function reaches(a,b){const DE=depEdges();const st=[a],seen=new Set();while(st.length){const u=st.pop();if(u===b)return true;if(seen.has(u))continue;seen.add(u);for(const e of DE)if(e.from===u)st.push(e.to);}return false;}
 /* Enviar / Recibir: cada Recibir depende del Enviar con su mismo nombre por un cable invisible ("virtual").
@@ -2653,18 +2665,19 @@ graphEl.addEventListener('wheel',e=>{if(e.target.closest('.nb select'))return;
 const gzStep=d=>{const cur=Math.round(view.z*100);const nx=d>0?Math.floor(cur/25+1e-6)*25+25:Math.ceil(cur/25-1e-6)*25-25;zoomGraph(Math.min(200,Math.max(25,nx))/100/view.z);};
 $('#gzIn').onclick=()=>gzStep(1);$('#gzOut').onclick=()=>gzStep(-1);
 $('#gzr').addEventListener('input',e=>{zoomGraph(+e.target.value/100/view.z);});$('#gzr').addEventListener('pointerdown',e=>e.stopPropagation());
-function frameAll(){if(!G.nodes.length)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  visBoxes().forEach(b=>{x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h);});
+function frameAll(){if(!G.nodes.length)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const vb=visBoxes();if(!vb.length)return;
+  vb.forEach(b=>{x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h);});
+  if(inG!=null){x0-=200;x1+=200;y0-=60;y1+=30;}/* adentro de un grupo: lugar para las etiquetas de entrada y salida y la barra de arriba */
   const r=graphEl.getBoundingClientRect();const pad=30;const z=Math.min(1.2,Math.max(.2,Math.min((r.width-pad*2)/(x1-x0),(r.height-pad*2)/(y1-y0))));
   const zz=Math.max(z,.62);view.z=zz;const cw=(x1-x0)*zz,ch=(y1-y0)*zz;view.x=cw>r.width-pad*2?pad-x0*zz:(r.width-cw)/2-x0*zz;view.y=ch>r.height-pad*2?pad-y0*zz:(r.height-ch)/2-y0*zz;applyView();}
-$('#frame').onclick=frameAll;
+$('#frame').onclick=frameAll;$('#gcBack').onclick=()=>exitGroup();
 const nodeEl=uid=>world.querySelector(`.node[data-uid="${uid}"]`);
 /* Organizar: acomoda la mesa en columnas siguiendo los cables, de izquierda (entradas) a derecha (Salida).
    Cada nodo queda a la altura del nodo al que alimenta, así las cadenas quedan en línea recta.
    Los grupos cerrados se mueven como una sola caja y los marcos se ajustan a los nodos que tenían adentro. */
 /* Shift+A: alinea los elegidos en fila (si están más repartidos a lo ancho) o en columna, sin que se pisen */
 function alignSel(){const us=[];G.nodes.forEach(n=>{if(!selSet.has(n.uid)||closedGrp(n.uid))return;const e=nodeEl(n.uid);us.push({n,x:n.x,y:n.y,w:e?e.offsetWidth:224,h:e?e.offsetHeight:120,e});});
-  (G.groups||[]).forEach(g=>{if(g.open||!members(g).length||!members(g).every(m=>selSet.has(m.uid)))return;const e=gboxEl(g);us.push({g,x:g.x,y:g.y,w:e?e.offsetWidth:224,h:e?e.offsetHeight:120,e});});
+  (G.groups||[]).forEach(g=>{if(!boxed(g)||!members(g).length||!members(g).every(m=>selSet.has(m.uid)))return;const e=gboxEl(g);us.push({g,x:g.x,y:g.y,w:e?e.offsetWidth:224,h:e?e.offsetHeight:120,e});});
   if(us.length<2){toast('Elegí dos o más nodos para alinearlos');return;}
   const cx=us.map(u=>u.x+u.w/2),cy=us.map(u=>u.y+u.h/2);const row=Math.max(...cx)-Math.min(...cx)>=Math.max(...cy)-Math.min(...cy);
   if(row){const y=Math.round(us.reduce((a,u)=>a+u.y,0)/us.length);us.sort((a,b)=>a.x-b.x);us.forEach((u,i)=>{u.ny=y;u.nx=i?Math.max(u.x,us[i-1].nx+us[i-1].w+30):u.x;});}
@@ -2675,11 +2688,11 @@ function alignSel(){const us=[];G.nodes.forEach(n=>{if(!selSet.has(n.uid)||close
   pushHistory();}
 function arrangeGraph(){if(!G.nodes.length)return;closeQA();
   const units=[],uOf=new Map();
-  G.nodes.forEach(n=>{if(closedGrp(n.uid))return;const e=nodeEl(n.uid);const u={i:units.length,x:n.x,y:n.y,w:e?e.offsetWidth:224,h:e?e.offsetHeight:120,n};units.push(u);uOf.set(n.uid,u);});
-  (G.groups||[]).forEach(g=>{if(g.open)return;const e=gboxEl(g);const u={i:units.length,x:g.x,y:g.y,w:e?e.offsetWidth:224,h:e?e.offsetHeight:120,g};units.push(u);members(g).forEach(m=>uOf.set(m.uid,u));});
+  G.nodes.forEach(n=>{if(closedGrp(n.uid)||hidN(n))return;const e=nodeEl(n.uid);const u={i:units.length,x:n.x,y:n.y,w:e?e.offsetWidth:224,h:e?e.offsetHeight:120,n};units.push(u);uOf.set(n.uid,u);});
+  (G.groups||[]).forEach(g=>{if(!boxed(g))return;const e=gboxEl(g);const u={i:units.length,x:g.x,y:g.y,w:e?e.offsetWidth:224,h:e?e.offsetHeight:120,g};units.push(u);members(g).forEach(m=>uOf.set(m.uid,u));});
   if(!units.length)return;
   /* marcos: qué cajas tenía cada uno adentro */
-  const fr=(G.frames||[]).map(f=>({f,us:units.filter(u=>{const cx=u.x+u.w/2,cy=u.y+u.h/2;return cx>f.x&&cx<f.x+f.w&&cy>f.y&&cy<f.y+f.h;})}));
+  const fr=(inG!=null?[]:(G.frames||[])).map(f=>({f,us:units.filter(u=>{const cx=u.x+u.w/2,cy=u.y+u.h/2;return cx>f.x&&cx<f.x+f.w&&cy>f.y&&cy<f.y+f.h;})}));
   const succ=units.map(()=>[]),pred=units.map(()=>[]);const seen=new Set();
   G.edges.forEach(e=>{const a=uOf.get(e.from),b=uOf.get(e.to);if(!a||!b||a===b)return;const tn=byId(e.to);const T=tn&&NT[tn.type];let pi=T?T.inputs.findIndex(x=>x.k===e.port):0;if(pi<0)pi=T?T.inputs.length+1:0;
     const k=a.i+'>'+b.i;if(seen.has(k))return;seen.add(k);succ[a.i].push({u:b,pi});pred[b.i].push({u:a,pi});});
@@ -2897,10 +2910,10 @@ Object.assign(ICONS,{
 function iconEl(type,cls){const T=NT[type];const s=el('span',cls+' c-'+(type==='output'||type==='start'?'out':T.cat));s.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[type]||'<rect x="4" y="4" width="12" height="12" rx="2"/>')+'</svg>';return s;}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function buildGraphDOM(){
-  linkSync();wheelDraw.clear();pruneGroups();buildFrames();
+  linkSync();wheelDraw.clear();pruneGroups();if(inG!=null&&!grpById(inG)){inG=null;inGView=null;}updCrumb();buildFrames();
   world.querySelectorAll('.node').forEach(n=>n.remove());
-  G.nodes.forEach(n=>{if(!closedGrp(n.uid))world.appendChild(makeNode(n));});
-  G.groups.forEach(g=>{if(!g.open)world.appendChild(makeGroupBox(g));});buildGroupFrames();
+  G.nodes.forEach(n=>{if(!closedGrp(n.uid)&&!hidN(n))world.appendChild(makeNode(n));});
+  G.groups.forEach(g=>{if(boxed(g))world.appendChild(makeGroupBox(g));});buildGroupFrames();
   markSelection();drawWires();refreshLinkedVals();if(state.thumbs)paintCachedThumbs();scheduleThumbs();
 }
 /* Enviar / Recibir: pastilla chica de conector (como el Desvío) con el nombre; al elegirla aparece debajo el control */
@@ -2938,8 +2951,8 @@ function wrapLoop(){const S=new Set([...selSet].filter(u=>{const m=byId(u);retur
   if(ins.length!==1||outs.length!==1){toast('Elegí una cadena de nodos con una sola entrada y una sola salida');return;}
   const first=byId(ins[0]),last=byId(outs[0]);const FT=NT[first.type];const fk=FT.inputs.length?FT.inputs[0].k:null;
   /* se abre lugar para las fichas: todo lo que está desde el primero se corre a la derecha, y de nuevo después del último */
-  const DX=260,fx=first.x;G.nodes.forEach(m=>{if(m.x>=fx-5)m.x+=DX;});(G.groups||[]).forEach(g=>{if(!g.open&&g.x>=fx-5)g.x+=DX;});
-  const lx=last.x+((nodeEl(last.uid)||{}).offsetWidth||224);G.nodes.forEach(m=>{if(!S.has(m.uid)&&m.x>=lx-5)m.x+=DX;});(G.groups||[]).forEach(g=>{if(!g.open&&g.x>=lx-5)g.x+=DX;});
+  const DX=260,fx=first.x;G.nodes.forEach(m=>{if(!hidN(m)&&m.x>=fx-5)m.x+=DX;});(G.groups||[]).forEach(g=>{if(boxed(g)&&g.x>=fx-5)g.x+=DX;});
+  const lx=last.x+((nodeEl(last.uid)||{}).offsetWidth||224);G.nodes.forEach(m=>{if(!hidN(m)&&!S.has(m.uid)&&m.x>=lx-5)m.x+=DX;});(G.groups||[]).forEach(g=>{if(boxed(g)&&g.x>=lx-5)g.x+=DX;});
   const a=addNode('loopin',fx,first.y),b=addNode('loopout',lx+30,last.y);
   const eIn=fk&&edgeInto(first.uid,fk);if(eIn){G.edges.push({from:eIn.from,to:a.uid,port:'in'});eIn.from=a.uid;}else if(fk)G.edges.push({from:a.uid,to:first.uid,port:fk});
   G.edges.forEach(e=>{if(e.from===last.uid&&!S.has(e.to)&&e.slot==null&&e.to!==b.uid)e.from=b.uid;});G.edges.push({from:last.uid,to:b.uid,port:'in'});
@@ -3353,7 +3366,7 @@ function startNodeDrag(e,n,d,isG){if(e.button!==0||spaceDown||!n)return;e.preven
     if(fresh.size){selSet=fresh;sel=mine!=null?mine:[...fresh].pop();buildGraphDOM();scheduleRender();n=byId(sel);d=nodeEl(sel);dupDrag=true;}}
   /* Se mueven las fichas elegidas, también las que están adentro de un grupo cerrado, y la caja de ese grupo */
   const items=[...selSet].map(byId).filter(Boolean).map(m=>({n:m,d:nodeEl(m.uid),x:m.x,y:m.y}));
-  const gs=(G.groups||[]).filter(g=>!g.open&&members(g).some(m=>selSet.has(m.uid))).map(g=>({g,d:gboxEl(g),x:g.x,y:g.y}));
+  const gs=(G.groups||[]).filter(g=>boxed(g)&&members(g).some(m=>selSet.has(m.uid))).map(g=>({g,d:gboxEl(g),x:g.x,y:g.y}));
   drag={kind:'node',n,d,items,gs,isG,tgt:e.target,sx:e.clientX,sy:e.clientY,moved:false,dup:dupDrag};dupDrag=false;graphEl.setPointerCapture(e.pointerId);}
 let downOnNode=false,lastTap={},dupDrag=false;
 graphEl.addEventListener('pointerdown',e=>{{const ae=document.activeElement;if(ae&&ae!==document.body&&ae!==graphEl&&!graphEl.contains(ae)&&!e.target.closest('input,select,textarea,button'))ae.blur();}
@@ -3390,7 +3403,7 @@ graphEl.addEventListener('pointerup',e=>{
   if(dg.kind==='node'&&insEdge>=0){const i=insEdge;insEdge=-1;if(dropOnWire(dg.n,i)){pushHistory();buildGraphDOM();scheduleRender();return;}drawWires();}
   if(dg.kind==='node'&&(dg.moved||dg.dup))pushHistory();
   if(dg.kind==='node'&&!dg.moved&&dg.isG){/* grupo: doble clic en el nombre lo renombra, en el resto de la caja lo abre */
-    const g=grpOf(dg.n.uid);const now=performance.now();if(g&&lastTap.gid===g.id&&now-lastTap.t<400){lastTap={};const nm=dg.tgt&&dg.tgt.closest&&dg.tgt.closest('.gname');if(nm)renameGroup(g,nm);else if(dg.isG==='box')toggleGroup(g,true);}else lastTap={gid:g&&g.id,t:now};}
+    const g=grpOf(dg.n.uid);const now=performance.now();if(g&&lastTap.gid===g.id&&now-lastTap.t<400){lastTap={};const nm=dg.tgt&&dg.tgt.closest&&dg.tgt.closest('.gname');if(nm)renameGroup(g,nm);else if(dg.isG==='box')enterGroup(g);}else lastTap={gid:g&&g.id,t:now};}
   else if(dg.kind==='node'&&!dg.moved){const now=performance.now();if(lastTap.uid===dg.n.uid&&now-lastTap.t<400){if(NT[dg.n.type].tp)tpJump(dg.n.uid);else togglePreview(dg.n.uid);lastTap={};}else lastTap={uid:dg.n.uid,t:now};}
   if(dg.kind==='wire'){
     document.querySelectorAll('.dot.hot').forEach(x=>x.classList.remove('hot'));
@@ -3423,7 +3436,7 @@ function wireUnder(dg){if(dg.items.length!==1||(dg.gs&&dg.gs.length)||!canInsert
 function dropOnWire(n,i){const e=G.edges[i];if(!e||!canInsert(n))return false;const T=NT[n.type];
   G.edges.splice(i,1);G.edges.push({from:e.from,to:n.uid,port:T.inputs[0].k},{from:n.uid,to:e.to,port:e.port});
   /* Si el nodo quedó encima de otro, corre lo que sigue para hacerle lugar */
-  const w=(nodeEl(n.uid)||{}).offsetWidth||224,to=byId(e.to);if(to&&to.x<n.x+w+30){const dx=n.x+w+50-to.x;G.nodes.forEach(m=>{if(m!==n&&m.x>=to.x-5)m.x+=dx;});(G.groups||[]).forEach(g=>{if(!g.open&&g.x>=to.x-5)g.x+=dx;});}
+  const w=(nodeEl(n.uid)||{}).offsetWidth||224,to=byId(e.to);if(to&&to.x<n.x+w+30){const dx=n.x+w+50-to.x;G.nodes.forEach(m=>{if(m!==n&&!hidN(m)&&m.x>=to.x-5)m.x+=dx;});(G.groups||[]).forEach(g=>{if(boxed(g)&&g.x>=to.x-5)g.x+=dx;});}
   sel=n.uid;selSet=new Set([n.uid]);return true;}
 function updateBox(e){const dg=drag;const r=graphEl.getBoundingClientRect();
   const x0=Math.min(dg.sx,e.clientX),y0=Math.min(dg.sy,e.clientY),x1=Math.max(dg.sx,e.clientX),y1=Math.max(dg.sy,e.clientY);
@@ -3460,7 +3473,7 @@ function drawWires(){drawMinimap();layoutGroupFrames();
     const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=isVal(s)?'#5e87da':s.params['c'+e.slot];}
     p.dataset.i=i;const h=document.createElementNS('http://www.w3.org/2000/svg','path');h.setAttribute('d',d);h.setAttribute('class','whit');h.dataset.i=i;
     wiresSvg.append(p,h);});
-  tpLinks();lkLinks();hlWires();markHeavy();
+  tpLinks();lkLinks();hlWires();markHeavy();grpTags();
   if(temp)wiresSvg.appendChild(temp);
   world.querySelectorAll('.pin').forEach(p=>{const u=+(p.dataset.uid||p.closest('.node').dataset.uid);p.classList.toggle('on',!!edgeInto(u,p.dataset.port));});
   world.querySelectorAll('.swr').forEach(r=>{const u=+r.closest('.node').dataset.uid,s=byId(u);const d=r.querySelector('.dot');if(s&&d&&!isVal(s))d.style.background=s.params['c'+r.dataset.slot];});
@@ -3484,7 +3497,7 @@ let camTok=0;
 function animView(tx,ty,tz){const tok=++camTok,sx=view.x,sy=view.y,sz=view.z,ez=tz==null?sz:tz,t0=performance.now();
   const step=now=>{if(tok!==camTok)return;const k=Math.min(1,(now-t0)/280),q=1-Math.pow(1-k,3);view.x=sx+(tx-sx)*q;view.y=sy+(ty-sy)*q;view.z=sz+(ez-sz)*q;applyView();if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);}
 /* Centra la mesa en un nodo. opt.cy: altura (px dentro de la mesa) donde dejarlo; opt.flash=false: sin destello */
-function centerOnNode(n,opt){opt=opt||{};const r=graphEl.getBoundingClientRect();const g=closedGrp(n.uid);const e=g?gboxEl(g):nodeEl(n.uid);const x=g?g.x:n.x,y=g?g.y:n.y;
+function centerOnNode(n,opt){opt=opt||{};if(hidN(n)){const keep=[selSet,sel];exitGroup(false);[selSet,sel]=keep;markSelection();}const r=graphEl.getBoundingClientRect();const g=closedGrp(n.uid);const e=g?gboxEl(g):nodeEl(n.uid);const x=g?g.x:n.x,y=g?g.y:n.y;
   const w=e?e.offsetWidth:220,h=e?e.offsetHeight:120;const cy=opt.cy!=null?opt.cy:r.height/2;animView(r.width/2-(x+w/2)*view.z,cy-(y+h/2)*view.z);
   if(e&&opt.flash!==false){e.classList.remove('tpflash');void e.offsetWidth;e.classList.add('tpflash');setTimeout(()=>e.classList.remove('tpflash'),900);}}
 function updateTemp(e){let t=wiresSvg.querySelector('.temp');if(!t){t=document.createElementNS('http://www.w3.org/2000/svg','path');t.setAttribute('class','wire temp');wiresSvg.appendChild(t);}
@@ -3631,7 +3644,10 @@ const UNGICO='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-
 let guid=1;
 function grpById(id){return (G.groups||[]).find(g=>g.id===id)||null;}
 function grpOf(uid){const n=byId(uid);return n&&n.grp!=null?grpById(n.grp):null;}
-function closedGrp(uid){const g=grpOf(uid);return g&&!g.open?g:null;}
+function closedGrp(uid){const g=grpOf(uid);return g&&!g.open&&g.id!==inG?g:null;}
+/* Adentro de un grupo: lo que no es del grupo no se ve; las cajas de grupos solo existen afuera */
+function hidN(n){return inG!=null&&n.grp!==inG;}
+function boxed(g){return inG==null&&!g.open;}
 function members(g){return g?G.nodes.filter(n=>n.grp===g.id):[];}
 function gSel(id){const ms=members(grpById(id));return ms.length>0&&ms.every(m=>selSet.has(m.uid));}
 function gboxEl(g){return world.querySelector(`.gnode[data-gid="${g.id}"]`);}
@@ -3654,13 +3670,13 @@ function seedPorts(g){const ms=members(g),ids=new Set(ms.map(n=>n.uid));const {i
 function grpMain(g){const p=grpPorts(g);if(p.outs.length)return p.outs[p.outs.length-1].uid;const ms=members(g);return ms.length?ms[ms.length-1].uid:null;}
 function grpBBox(g){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;members(g).forEach(n=>{const nd=nodeEl(n.uid);x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+(nd?nd.offsetWidth:224));y1=Math.max(y1,n.y+(nd?nd.offsetHeight:120));});return{x0,y0,x1,y1};}
 function nextGrpName(){let k=1;(G.groups||[]).forEach(g=>{const m=/^Grupo (\d+)$/.exec(g.name||'');if(m)k=Math.max(k,+m[1]+1);});return 'Grupo '+k;}
-function groupSel(){const ns=[...selSet].map(byId).filter(n=>n&&n.type!=='output');
+function groupSel(){if(inG!=null){toast('Todavía no se pueden armar grupos dentro de un grupo');return;}const ns=[...selSet].map(byId).filter(n=>n&&n.type!=='output');
   if(!ns.length){toast(selSet.size?'La Salida no se puede agrupar':'Elegí los nodos que querés agrupar (Shift + clic o recuadro)');return;}
   const g={id:guid++,name:nextGrpName(),x:0,y:0,open:false,ins:[],outs:[]};
   ns.forEach(n=>n.grp=g.id);if(!G.groups)G.groups=[];G.groups.push(g);pruneGroups();seedPorts(g);
   const b=grpBBox(g);g.x=Math.round(b.x0);g.y=Math.round(b.y0);
   selSet=new Set(ns.map(n=>n.uid));sel=grpMain(g);pushHistory();buildGraphDOM();
-  toast(`${g.name}: ${ns.length} ${ns.length>1?'nodos':'nodo'}. Doble clic para abrirlo`);}
+  toast(`${g.name}: ${ns.length} ${ns.length>1?'nodos':'nodo'}. Doble clic para entrar`);}
 function ungroup(g){if(!g)return;members(g).forEach(n=>{delete n.grp;});G.groups=G.groups.filter(x=>x!==g);pushHistory();buildGraphDOM();}
 function ungroupSel(){const gs=new Set();[...selSet].forEach(u=>{const g=grpOf(u);if(g)gs.add(g);});if(!gs.size){toast('Elegí un grupo para desagrupar');return;}
   gs.forEach(g=>{members(g).forEach(n=>{delete n.grp;});G.groups=G.groups.filter(x=>x!==g);});pushHistory();buildGraphDOM();}
@@ -3668,6 +3684,29 @@ function toggleGroup(g,open){if(!g)return;const to=open==null?!g.open:!!open;if(
   if(!to){const b=grpBBox(g);g.x=Math.round(b.x0);g.y=Math.round(b.y0);}
   else{/* al abrir, los nodos aparecen donde está la caja */const b=grpBBox(g);const dx=g.x-b.x0,dy=g.y-b.y0;if(dx||dy)members(g).forEach(n=>{n.x=Math.round(n.x+dx);n.y=Math.round(n.y+dy);});}
   g.open=to;pushHistory();buildGraphDOM();}
+/* Entrar a un grupo (como en Nuke o Houdini): la mesa muestra solo sus nodos, con una ruta arriba para volver.
+   Las entradas y salidas que cruzan el borde se ven como etiquetas punteadas con el nombre de lo que está afuera. */
+function enterGroup(g){if(!g)return;closeQA();if(inG==null)inGView={x:view.x,y:view.y,z:view.z};inG=g.id;
+  sel=null;selSet=new Set();selEdge=-1;buildGraphDOM();frameAll();}
+function exitGroup(anim){if(inG==null)return;const g=grpById(inG),v=inGView;inG=null;inGView=null;closeQA();
+  if(g){selSet=new Set(members(g).map(m=>m.uid));sel=grpMain(g);}else{sel=null;selSet=new Set();}selEdge=-1;buildGraphDOM();
+  if(v){if(anim===false){view.x=v.x;view.y=v.y;view.z=v.z;applyView();}else animView(v.x,v.y,v.z);}else frameAll();}
+function updCrumb(){const c=$('#gcrumb');if(!c)return;const g=inG!=null?grpById(inG):null;graphEl.classList.toggle('ingrp',!!g);c.hidden=!g;if(!g)return;
+  c.querySelector('.gcn').textContent=g.name||'Grupo';const k=members(g).length;c.querySelector('.gcc').textContent=k+(k>1?' nodos':' nodo');}
+function extName(uid){const n=byId(uid);if(!n)return '';const g=closedGrp(uid);return g?(g.name||'Grupo'):nodeLabel(n);}
+function grpTags(){world.querySelectorAll('.gptag').forEach(x=>x.remove());if(inG==null)return;const g=grpById(inG);if(!g)return;
+  const {ins,outs}=grpPorts(g);const ns='http://www.w3.org/2000/svg';const bb=grpBBox(g);/* etiquetas afuera del borde del grupo: entradas a la izquierda, salidas a la derecha */
+  const tag=(x,y,txt,tip,side)=>{const t=el('div','gptag '+side);t.title=tip;t.append(el('span','gpa',side==='in'?'⇢':'⇢'),el('span','gpt',txt));world.appendChild(t);
+    const w=t.offsetWidth,h=t.offsetHeight;const lx=side==='in'?x-w:x;t.style.left=lx+'px';t.style.top=(y-h/2)+'px';return side==='in'?{x:lx+w,y}:{x:lx,y};};
+  const wire=(a,b)=>{const p=document.createElementNS(ns,'path');p.setAttribute('d',curve(a,b));p.setAttribute('class','wire gpw');wiresSvg.appendChild(p);};
+  ins.forEach(p=>{const b=portPos(p.uid,p.port,'in');if(!b)return;const e=edgeInto(p.uid,p.port);const nm=e?extName(e.from):'';
+    const a=tag(Math.min(b.x-60,bb.x0-50),b.y,nm||'Entrada',nm?`Entra desde afuera del grupo: ${nm}`:'Entrada del grupo (afuera no hay nada conectado)','in');wire(a,b);});
+  outs.forEach(p=>{const a=portPos(p.uid,null,'out');if(!a)return;const ids=new Set(members(g).map(m=>m.uid));
+    const to=[...new Set(G.edges.filter(e=>e.from===p.uid&&e.slot==null&&!ids.has(e.to)).map(e=>extName(e.to)))];
+    const txt=to.length?(to.length>2?to.slice(0,2).join(', ')+' +'+(to.length-2):to.join(', ')):'Salida';
+    const b=tag(Math.max(a.x+60,bb.x1+50),a.y,txt,to.length?`Sale hacia afuera del grupo: ${to.join(', ')}`:'Salida del grupo (afuera no está conectada)','out');wire(a,b);});}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||inG==null||e.defaultPrevented)return;if(document.querySelector('dialog[open]')||isTyping(document.activeElement)||qa||pickTarget)return;
+  if(typeof presetsOpen==='function'&&presetsOpen())return;if(typeof filesOpen==='function'&&filesOpen())return;if($('#app').classList.contains('libmode'))return;exitGroup();});
 function renameGroup(g,span){const inp=el('input','fti gti');inp.value=g.name||'';span.replaceWith(inp);inp.focus();inp.select();
   let fin=false;const done=ok=>{if(fin||!inp.isConnected)return;fin=true;if(ok){g.name=inp.value.trim()||g.name||'Grupo';pushHistory();}span.textContent=g.name;inp.replaceWith(span);};
   inp.onkeydown=k=>{k.stopPropagation();if(k.key==='Enter')done(true);else if(k.key==='Escape')done(false);};inp.onblur=()=>done(true);inp.onpointerdown=k=>k.stopPropagation();}
@@ -3678,7 +3717,7 @@ function selectGroup(e,g){if(e.button!==0||spaceDown)return;selEdge=-1;const ids
 /* Caja del grupo cerrado: se ve como un nodo, con las entradas a la izquierda y las salidas a la derecha */
 function makeGroupBox(g){const {ins,outs}=grpPorts(g);const ms=members(g);
   const d=el('div','node gnode k-grp');d.dataset.gid=g.id;d.style.left=g.x+'px';d.style.top=g.y+'px';
-  const h=el('div','nh');const ob=el('button','ib');ob.innerHTML=ICON.chevr;ob.title='Abrir grupo (doble clic)';ob.setAttribute('aria-label','Abrir grupo');ob.onclick=e=>{e.stopPropagation();toggleGroup(g,true);};
+  const h=el('div','nh');const ob=el('button','ib');ob.innerHTML=ICON.chevr;ob.title='Entrar al grupo (doble clic) · Esc para volver';ob.setAttribute('aria-label','Entrar al grupo');ob.onclick=e=>{e.stopPropagation();enterGroup(g);};
   const ico=el('span','nico gico');ico.innerHTML=GICO;
   const tt=el('div','tt');const nm=el('b','gname',g.name||'Grupo');nm.title='Doble clic en el nombre para renombrar';tt.append(nm);
   const cnt=el('span','gcnt',String(ms.length));cnt.title=ms.length+(ms.length>1?' nodos adentro':' nodo adentro');
@@ -3696,7 +3735,7 @@ function makeGroupBox(g){const {ins,outs}=grpPorts(g);const ms=members(g);
   return d;}
 /* Grupo abierto: un recuadro alrededor de sus nodos, con el nombre arriba */
 function buildGroupFrames(){world.querySelectorAll('.gopen').forEach(x=>x.remove());const wires=$('#wires');
-  (G.groups||[]).forEach(g=>{if(!g.open)return;const d=el('div','gframe gopen');d.dataset.gid=g.id;
+  (G.groups||[]).forEach(g=>{if(!g.open||inG!=null)return;const d=el('div','gframe gopen');d.dataset.gid=g.id;
     const h=el('div','fh');const ico=el('span','gico');ico.innerHTML=GICO;const t=el('span','ft gname',g.name||'Grupo');t.title='Doble clic para renombrar';
     const cb=el('button','ib');cb.innerHTML=ICON.chev;cb.title='Cerrar grupo';cb.setAttribute('aria-label','Cerrar grupo');cb.onclick=e=>{e.stopPropagation();toggleGroup(g,false);};
     const ub=el('button','ib');ub.innerHTML=UNGICO;ub.title='Desagrupar (Ctrl+Shift+G). Los nodos quedan';ub.setAttribute('aria-label','Desagrupar');ub.onclick=e=>{e.stopPropagation();ungroup(g);};
@@ -3707,8 +3746,8 @@ function layoutGroupFrames(){world.querySelectorAll('.gopen').forEach(d=>{const 
   const x0=b.x0-16,y0=b.y0-44,w=b.x1-b.x0+32,hh=b.y1-b.y0+60;Object.assign(d.style,{left:x0+'px',top:y0+'px',width:w+'px',height:hh+'px'});
   d.classList.toggle('sel',members(g).every(m=>selSet.has(m.uid)));});}
 /* Lo que se ve en la mesa: nodos sueltos y cajas de grupos cerrados (para encuadrar y el minimapa) */
-function visBoxes(){const out=[];G.nodes.forEach(n=>{if(closedGrp(n.uid))return;const e=nodeEl(n.uid);out.push({x:n.x,y:n.y,w:e?e.offsetWidth:224,h:e?e.offsetHeight:120,el:e,sel:selSet.has(n.uid)});});
-  (G.groups||[]).forEach(g=>{if(g.open)return;const e=gboxEl(g);if(!e&&!members(g).length)return;out.push({x:g.x,y:g.y,w:e?e.offsetWidth:224,h:e?e.offsetHeight:120,el:e,sel:members(g).every(m=>selSet.has(m.uid))});});return out;}
+function visBoxes(){const out=[];G.nodes.forEach(n=>{if(closedGrp(n.uid)||hidN(n))return;const e=nodeEl(n.uid);out.push({x:n.x,y:n.y,w:e?e.offsetWidth:224,h:e?e.offsetHeight:120,el:e,sel:selSet.has(n.uid)});});
+  (G.groups||[]).forEach(g=>{if(!boxed(g))return;const e=gboxEl(g);if(!e&&!members(g).length)return;out.push({x:g.x,y:g.y,w:e?e.offsetWidth:224,h:e?e.offsetHeight:120,el:e,sel:members(g).every(m=>selSet.has(m.uid))});});return out;}
 /* Copiar / pegar / duplicar: los cables de adentro y los grupos completos vienen con los nodos */
 function extractSub(list){const ids=new Set(list.filter(u=>{const n=byId(u);return n&&n.type!=='output';}));
   const nodes=G.nodes.filter(n=>ids.has(n.uid)).map(n=>JSON.parse(JSON.stringify(n)));
@@ -3716,7 +3755,7 @@ function extractSub(list){const ids=new Set(list.filter(u=>{const n=byId(u);retu
   const groups=(G.groups||[]).filter(g=>{const ms=members(g);return ms.length&&ms.every(m=>ids.has(m.uid));}).map(g=>JSON.parse(JSON.stringify(g)));
   return{nodes,edges,groups};}
 function insertSub(sub,dx,dy,imgs){const map=new Map(),gmap=new Map();
-  (sub.groups||[]).forEach(g=>{const c=Object.assign({},g,{id:guid++,x:Math.round((g.x||0)+dx),y:Math.round((g.y||0)+dy)});gmap.set(g.id,c);});
+  (inG!=null?[]:(sub.groups||[])).forEach(g=>{const c=Object.assign({},g,{id:guid++,x:Math.round((g.x||0)+dx),y:Math.round((g.y||0)+dy)});gmap.set(g.id,c);});
   (sub.nodes||[]).forEach(m=>{if(!NT[m.type]||m.type==='output'||(m.type==='start'&&startNode()))return;const c=addNode(m.type,(m.x||0)+dx,(m.y||0)+dy,JSON.parse(JSON.stringify(m.params||{})));c.collapsed=!!m.collapsed;if(m.bypass)c.bypass=true;if(m.pv)c.pv=m.pv;
     if(m.grp!=null&&gmap.has(m.grp))c.grp=gmap.get(m.grp).id;const im=imgs&&imgs.get(m.uid);if(im)images.set(c.uid,im);map.set(m.uid,c.uid);});
   (sub.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(f==null||t==null)return;const T=NT[byId(t).type];
@@ -3854,7 +3893,7 @@ window.addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='g'&&!$('#app').classList.contains('libmode')){e.preventDefault();e.shiftKey?ungroupSel():groupSel();}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&sel){e.preventDefault();const map=insertSub(extractSub([...selSet]),30,30,images);const fresh=new Set(map.values());if(fresh.size){selSet=fresh;sel=[...fresh].pop();pushHistory();buildGraphDOM();scheduleRender();}}
   else if(e.code==='KeyA'&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!$('#app').classList.contains('libmode')){e.preventDefault();alignSel();}
-  else if((e.key==='a'||e.key==='A')&&!e.altKey&&!e.shiftKey&&!$('#app').classList.contains('libmode')){e.preventDefault();selSet=new Set(G.nodes.map(n=>n.uid));sel=G.nodes.length?G.nodes[G.nodes.length-1].uid:null;selEdge=-1;markSelection();drawWires();}
+  else if((e.key==='a'||e.key==='A')&&!e.altKey&&!e.shiftKey&&!$('#app').classList.contains('libmode')){e.preventDefault();const vis=G.nodes.filter(n=>!hidN(n));selSet=new Set(vis.map(n=>n.uid));sel=vis.length?vis[vis.length-1].uid:null;selEdge=-1;markSelection();drawWires();}
   else if(e.key==='?'){e.preventDefault();toggleKeys();}
   else if(e.key==='f'||e.key==='F')frameAll();
   else if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const u=sel!=null?sel:(previewUid&&byId(previewUid)?previewUid:null);if(u!=null)togglePin(u);else toast('Elegí un nodo para pinearlo como capa');}
@@ -4468,7 +4507,7 @@ function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type=
     g.edges=g.edges.filter(e=>!e.drop&&e.to!==n.uid);g._hadPaint=1;});
   g.nodes=g.nodes.filter(n=>n.type!=='paint');
   return g;}
-function loadGraph(g,opts){g=migrateGraph(g);
+function loadGraph(g,opts){g=migrateGraph(g);inG=null;inGView=null;
   if(g&&g._hadPaint){delete g._hadPaint;setTimeout(()=>toast('Este proyecto tenía Pintura a mano, que ya no está en filterLab: se quitó y el resto quedó igual.'),0);}
   const keepImg=(()=>{const p=primaryImageNode();return p?images.get(p.uid):null;})();
   const map=new Map();G.nodes=[];G.edges=[];
