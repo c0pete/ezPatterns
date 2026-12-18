@@ -559,7 +559,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 .kgrid kbd{font:500 11.5px var(--f-mono);background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 7px;white-space:nowrap;justify-self:start}
 .minimap{position:absolute;right:10px;bottom:10px;width:200px;height:130px;border-radius:8px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);cursor:pointer;z-index:4;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .nothumbs .minimap{}@media (max-width:760px){.minimap,.mmgrip{display:none}}
-.mmgrip{position:absolute;z-index:5;width:16px;height:16px;cursor:nwse-resize;border-top-left-radius:8px;border-top:3px double var(--accent);border-left:3px double var(--accent);opacity:.75;transition:opacity .15s}.mmgrip:hover,.mmgrip.on{opacity:1}.dlg h2{font:600 17px var(--f-display);margin:0 0 14px}
+.mmgrip{position:absolute;z-index:5;width:16px;height:16px;cursor:nwse-resize}/* esquina invisible: solo cambia el puntero */.dlg h2{font:600 17px var(--f-display);margin:0 0 14px}
 .frow{display:grid;gap:5px;margin:0 0 12px}.frow>label{font:500 11px var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.frow[hidden],.fhelp[hidden]{display:none}
 .frow .sel{width:100%}.inl{display:flex;gap:8px;align-items:center}.inl .sel{width:auto}.inl input{width:90px}.muted{color:var(--muted);font:400 12px var(--f-mono)}
 .fhelp{color:var(--muted);font-size:12px;margin:-6px 0 12px;line-height:1.4}
@@ -5155,7 +5155,7 @@ const mm=$('#minimap');let mmBox=null;
 /* Tamaño del minimapa: se achica desde la esquina de arriba a la izquierda, hasta la mitad (se recuerda) */
 let mmW=Math.min(200,Math.max(100,+localStorage.getItem('filterlab.minimap.w')||200));
 const mmGrip=el('div','mmgrip');mmGrip.title='Arrastrá para achicar o agrandar el minimapa';mm.after(mmGrip);
-function mmSize(){const h=Math.round(mmW*.65);mm.style.width=mmW+'px';mm.style.height=h+'px';mmGrip.style.right=(10+mmW-19)+'px';mmGrip.style.bottom=(10+h-19)+'px';}
+function mmSize(){const h=Math.round(mmW*.65);mm.style.width=mmW+'px';mm.style.height=h+'px';mmGrip.style.right=(10+mmW-12)+'px';mmGrip.style.bottom=(10+h-12)+'px';}
 mmSize();
 mmGrip.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();mmGrip.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,w0=mmW;mmGrip.classList.add('on');
   mmGrip.onpointermove=ev=>{const dd=Math.max(sx-ev.clientX,(sy-ev.clientY)/.65);mmW=Math.round(Math.min(200,Math.max(100,w0+dd)));mmSize();drawMinimap();};
