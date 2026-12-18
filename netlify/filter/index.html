@@ -1719,9 +1719,10 @@ const NT={
   onParam(P,k,n){if(k==='base')palFromBase(P);palApply(P);syncLinks();if(typeof drawWires==='function')drawWires();
    if(k!=='base'&&n&&typeof world!=='undefined'){const i=world.querySelector(`.node[data-uid="${n.uid}"] .prm[data-k="base"] input[type=color]`);if(i)i.value=P.base;}return k==='base';},
   glsl:`vec4 node(vec2 uv){int i=min(int(uv.x*5.),4);vec3 c=i==0?p_c0:i==1?p_c1:i==2?p_c2:i==3?p_c3:p_c4;return vec4(c,1.);}`},
- expand:{name:'Expandir / Contraer',cat:'composicion',desc:'Agranda o achica zonas de la imagen: el contorno de un PNG transparente (alfa), lo claro sobre lo oscuro (luminancia), cada canal por separado o un color elegido. La cantidad es un % del lado corto de la imagen (así sirve igual en 1000 o en 4000 px): 0 al medio, hacia la izquierda (−) contrae y hacia la derecha (+) expande',inputs:[{k:'in',l:'Entrada'}],custom:'expand',
+ expand:{name:'Expandir / Contraer',cat:'composicion',desc:'Agranda o achica zonas de la imagen: el contorno de un PNG transparente (alfa), lo claro sobre lo oscuro (luminancia), cada canal por separado o un color elegido. La cantidad es un % del lado corto de la imagen (así sirve igual en 1000 o en 4000 px): 0 al medio, hacia la izquierda (−) contrae y hacia la derecha (+) expande. En Alfa, Puntas En punta estira cada esquina siguiendo sus dos lados (unión en ángulo, como Illustrator); el Límite de punta corta en bisel las puntas muy finas para que no se vayan lejos',inputs:[{k:'in',l:'Entrada'}],custom:'expand',
   params:[S('mode','Actúa sobre',['Alfa (contorno)','Luminancia','Por canal','Color elegido']),Object.assign(R('pct','Cantidad',-25,25,.75,.05,'%'),{bi:1,show:P=>+P.rel!==0}),Object.assign(R('amt','Cantidad',-300,300,8,.5,'px'),{bi:1,show:P=>+P.rel===0}),Object.assign(B('rel','Relativa al tamaño',1),{hid:1}),
    Object.assign(S('fill','Relleno',['Color','Colores del borde (sangrado)']),{show:P=>+P.mode===0}),Object.assign(C('color','Color','#ffffff'),{show:P=>+P.mode===0&&+P.fill===0}),
+   Object.assign(S('join','Puntas',['Redondeadas','En punta']),{show:P=>+P.mode===0}),Object.assign(R('miter','Límite de punta',1,20,6,.1),{show:P=>+P.mode===0&&+P.join===1}),
    Object.assign(S('ch','Canales',['RGB','R','G','B','RG','GB','BR']),{show:P=>+P.mode===2}),Object.assign(B('tog','Canales juntos',1),{show:P=>+P.mode===2&&+P.ch>=4}),Object.assign(S('shape','Forma',['Redonda','Cuadrada']),{show:P=>+P.mode>0}),
    Object.assign(C('key','Color que crece','#ffffff'),{show:P=>+P.mode===3}),Object.assign(R('tol','Tolerancia',0,1,.15,.01),{show:P=>+P.mode===3})],
   onParam(P,k){return k==='fill'||k==='mode'||k==='ch';}},
@@ -2250,6 +2251,7 @@ function expandNode(T,P,inT,out,W,H,scale){
   /* Cantidad relativa: % del lado corto de lo que se dibuja (los proyectos viejos, rel=0, siguen en px) */
   if(+P.rel!==0)P=Object.assign({},P,{amt:(+P.pct||0)/100*Math.min(W,H)/(scale||1)});
   if(+P.mode>0&&inT){morphNode(T,P,inT,out,W,H,scale);return;}
+  if(+P.mode===0&&+P.join===1&&inT){miterExpand(P,inT,out,W,H,scale);return;}
   if(!T._prog)T._prog=program(HEAD+decl(T.params)+'\n'+JFA_E+`
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texture(u_tex,v_uv);float e=p_amt*u_scale;
  if(e>=0.){vec2 s=dec(texelFetch(u_t1,q,0));float d=I.a>=.5?0.:jd(u_t1,q);float sm=e<.01?0.:1.-smoothstep(e-.5,e+.5,d);
@@ -2260,6 +2262,79 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texture(u_tex,v_uv);float e=p_
   const e=+P.amt*scale,R=Math.ceil(Math.abs(e))+3;const so=e>=0?jfa(inT,W,H,R,false):null,si=e<0?jfa(inT,W,H,R,true):null;
   const pr=T._prog;gl.useProgram(pr.p);gl.uniform2f(pr.U('u_res'),W,H);gl.uniform1f(pr.U('u_scale'),scale);setParams(pr,T.params,P);
   bindUnits([inT,so?so.tex:null,si?si.tex:null]);drawTo(out,W,H);release(so);release(si);}
+/* Expandir con puntas en punta (unión en ángulo, como Illustrator): se calca el contorno del alfa (marching squares a 0,5),
+   se simplifica a tramos rectos (Douglas-Peucker) y se dibuja con un trazo de ancho 2×cantidad, lineJoin miter y su límite.
+   Expandir = alfa ∪ trazo; Contraer = alfa − trazo. El trazo se arma en un canvas 2D con las filas en el orden de GL */
+let miterCv=null,miterTex=null,miterProg=null;
+function alphaLoops(a,W,H,pad){const PW=W+2,PH=H+2,v=new Float32Array(PW*PH).fill(pad);
+  for(let y=0;y<H;y++){const r=(y+1)*PW+1,s=y*W;for(let x=0;x<W;x++)v[r+x]=a[s+x];}
+  const pt=new Map(),adj=new Map(),T=.5;
+  const ept=k=>{let p=pt.get(k);if(p)return p;const c=k>>1,i=c%PW,j=(c-i)/PW;let A,B,x,y;
+    if(k&1){A=v[c];B=v[c+PW];const t=(T-A)/(B-A);x=i;y=j+t;}else{A=v[c];B=v[c+1];const t=(T-A)/(B-A);x=i+t;y=j;}
+    p=[x-.5,y-.5];pt.set(k,p);return p;};
+  const link=(p,q)=>{let l=adj.get(p);if(!l)adj.set(p,l=[]);l.push(q);l=adj.get(q);if(!l)adj.set(q,l=[]);l.push(p);};
+  for(let j=0;j<PH-1;j++)for(let i=0;i<PW-1;i++){const c=j*PW+i;const a0=v[c]>=T,a1=v[c+1]>=T,a2=v[c+PW+1]>=T,a3=v[c+PW]>=T;
+    const id=(a0?1:0)|(a1?2:0)|(a2?4:0)|(a3?8:0);if(id===0||id===15)continue;
+    const eB=c*2,eR=(c+1)*2+1,eT=(c+PW)*2,eL=c*2+1;/* abajo, derecha, arriba, izquierda */
+    switch(id){case 1:case 14:link(eL,eB);break;case 2:case 13:link(eB,eR);break;case 3:case 12:link(eL,eR);break;case 4:case 11:link(eR,eT);break;
+      case 6:case 9:link(eB,eT);break;case 7:case 8:link(eL,eT);break;
+      case 5:case 10:{const m=(v[c]+v[c+1]+v[c+PW+1]+v[c+PW])/4>=T;/* silla: el centro decide si las esquinas se unen */
+        if((id===5)===m){link(eL,eT);link(eB,eR);}else{link(eL,eB);link(eR,eT);}break;}}}
+  const seen=new Set(),loops=[];
+  for(const k0 of adj.keys()){if(seen.has(k0))continue;const L=[];let prev=-1,k=k0;
+    while(k!=null&&!seen.has(k)){seen.add(k);L.push(ept(k));const n=adj.get(k),nx=n[0]!==prev?n[0]:n[1];prev=k;k=nx;}
+    if(L.length>2)loops.push(L);}
+  return loops;}
+function simplifyLoop(L,tol){const n=L.length;let far=0,fd=-1;for(let i=1;i<n;i++){const dx=L[i][0]-L[0][0],dy=L[i][1]-L[0][1],d=dx*dx+dy*dy;if(d>fd){fd=d;far=i;}}
+  const keep=new Uint8Array(n+1);keep[0]=keep[far]=keep[n]=1;const P=i=>L[i%n],st=[[0,far],[far,n]],t2=tol*tol;
+  while(st.length){const [s,e]=st.pop();if(e-s<2)continue;const A=P(s),B=P(e),dx=B[0]-A[0],dy=B[1]-A[1],ll=dx*dx+dy*dy;let bi=-1,bd=t2;
+    for(let i=s+1;i<e;i++){const p=P(i);let d;if(ll<1e-9){const ex=p[0]-A[0],ey=p[1]-A[1];d=ex*ex+ey*ey;}else{const c=(p[0]-A[0])*dy-(p[1]-A[1])*dx;d=c*c/ll;}if(d>bd){bd=d;bi=i;}}
+    if(bi>=0){keep[bi]=1;st.push([s,bi],[bi,e]);}}
+  const o=[];for(let i=0;i<n;i++)if(keep[i])o.push(L[i]);return o;}
+/* Puntas dibujadas a mano o con trazo redondo terminan en un arquito de varios tramos cortos: cada racha de tramos cortos entre dos
+   tramos largos que doblan para el mismo lado se cambia por el cruce de los dos largos, así la punta vuelve a ser una sola esquina */
+function sharpenCorners(s,Lmin){const n=s.length;if(n<5)return s;const len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),cr=(a,b,c)=>(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+  const P=i=>s[((i%n)+n)%n],sh=i=>len(P(i),P(i+1))<Lmin;/* tramo i: de i a i+1 */
+  let st=-1;for(let i=0;i<n;i++)if(!sh(i)){st=i;break;}if(st<0)return s;
+  const out=[],drop=new Uint8Array(n),put=new Map();
+  for(let k=0;k<n;){const i=st+k;if(sh(i)){k++;continue;}/* i es largo: buscar la racha corta que sigue */
+    let j=i+1,run=0;while(j<st+n&&sh(j)){run+=len(P(j),P(j+1));j++;}
+    if(j>i+1&&run<Lmin*3){const A=P(i),B=P(i+1),C=P(j),D=P(j+1);let ok=true,sg=0;
+      for(let m=i;m<j;m++){const c=cr(P(m),P(m+1),P(m+2));if(Math.abs(c)<1e-6)continue;if(sg===0)sg=Math.sign(c);else if(Math.sign(c)!==sg){ok=false;break;}}
+      const d1=[B[0]-A[0],B[1]-A[1]],d2=[D[0]-C[0],D[1]-C[1]],den=d1[0]*d2[1]-d1[1]*d2[0];
+      if(ok&&Math.abs(den)>1e-9){const t=((C[0]-A[0])*d2[1]-(C[1]-A[1])*d2[0])/den,u=((C[0]-A[0])*d1[1]-(C[1]-A[1])*d1[0])/den;
+        const X=[A[0]+d1[0]*t,A[1]+d1[1]*t];
+        if(t>0&&u<1&&len(X,B)<Lmin*8&&len(X,C)<Lmin*8){for(let m=i+1;m<=j;m++)drop[((m%n)+n)%n]=1;put.set(((i+1)%n+n)%n,X);}}}
+    k=j-st;}
+  for(let i=0;i<n;i++){if(put.has(i))out.push(put.get(i));else if(!drop[i])out.push(s[i]);}
+  return out.length>=3?out:s;}
+function miterExpand(P,inT,out,W,H,scale){
+  const e=+P.amt*scale,r=Math.abs(e),lim=Math.max(1,+P.miter||1);
+  if(r<.01){bindUnits([inT]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
+  /* alfa de la entrada */
+  const tmp=acquire(W,H);gl.useProgram(copyProg.p);bindUnits([inT]);drawTo(tmp,W,H);const px=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);release(tmp);
+  const a=new Float32Array(W*H);for(let i=0;i<W*H;i++)a[i]=px[i*4+3]/255;
+  const loops=alphaLoops(a,W,H,e>=0?0:1);
+  if(!miterCv)miterCv=document.createElement('canvas');if(miterCv.width!==W||miterCv.height!==H){miterCv.width=W;miterCv.height=H;}
+  const x=miterCv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
+  x.strokeStyle='#fff';x.lineWidth=2*r;x.lineJoin='miter';x.miterLimit=lim;x.lineCap='butt';x.beginPath();
+  const Lmin=Math.max(8,.012*Math.min(W,H));
+  for(const L of loops){const s=sharpenCorners(simplifyLoop(L,1.2),Lmin);if(s.length<2)continue;x.moveTo(s[0][0]+.5,s[0][1]+.5);for(let i=1;i<s.length;i++)x.lineTo(s[i][0]+.5,s[i][1]+.5);x.closePath();}
+  x.stroke();
+  if(!miterTex){miterTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,miterTex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);}
+  gl.activeTexture(gl.TEXTURE0+3);gl.bindTexture(gl.TEXTURE_2D,miterTex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,miterCv);
+  if(!miterProg)miterProg=program(HEAD+`uniform float u_e;uniform int u_fill;uniform vec3 u_col;
+${JFA_E}
+void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texelFetch(u_tex,q,0);float s=texelFetch(u_t2,q,0).a;
+ if(u_e>=0.){vec3 f=u_col;if(u_fill==1){vec2 p=dec(texelFetch(u_t1,q,0));f=p.x>65000.?vec3(0.):texelFetch(u_tex,ivec2(p),0).rgb;}
+  float a=I.a+s*(1.-I.a);o=vec4(a>0.?(I.rgb*I.a+f*s*(1.-I.a))/a:vec3(0.),a);}
+ else o=vec4(I.rgb,I.a*(1.-s));}`);
+  const bleed=e>=0&&+P.fill===1,sd=bleed?jfa(inT,W,H,Math.min(Math.ceil(r*lim)+3,Math.max(W,H)),false):null;
+  const pr=miterProg;gl.useProgram(pr.p);gl.uniform1f(pr.U('u_e'),e);gl.uniform1i(pr.U('u_fill'),bleed?1:0);gl.uniform3fv(pr.U('u_col'),hex(P.color||'#ffffff'));
+  bindUnits([inT,sd?sd.tex:null,miterTex]);drawTo(out,W,H);release(sd);}
 /* Expandir / Contraer sin alfa: min/max morfológico con disco exacto (o cuadrado).
    Truco: niveles H_k = el "ganador" de cada tramo horizontal de 2^k píxeles; cada fila del disco (ancho 2w+1) se cubre con dos tramos de un nivel,
    así cualquier radio cuesta ~2 lecturas por fila. Las texturas de nivel llevan un margen de R a cada lado (borde estirado) para que sea exacto en los bordes.
@@ -4257,7 +4332,7 @@ graphEl.addEventListener('drop',e=>{const key=e.dataTransfer.getData('applicatio
 /* Archivos: las imágenes que ya cargaste, en las mismas carpetas que en tu Drive (ezSuite/filterLab).
    Solo imágenes del usuario, nunca resultados. Datos en lib/ezcloud.js (EzCloud.files). */
 const FX=()=>window.EzCloud&&EzCloud.files;
-const FV_KEY='filterlab.files.at',FV_W=150,FV_H=110;
+const FV_KEY='filterlab.files.at',FV_W=120,FV_H=88;
 let fvAt=(()=>{try{return localStorage.getItem(FV_KEY)||'';}catch(_){return '';}})(),fvSeq=0,fvDrag=null,fvRemote=[],fvSynced=0,fvSyncing=null;
 const fvThumbs=new Map();
 const FV_FOLDER='<path d="M1.8 4.2c0-.6.4-1 1-1h3.3l1.4 1.5h5.7c.6 0 1 .4 1 1v6.8c0 .6-.4 1-1 1H2.8c-.6 0-1-.4-1-1z"/>';
