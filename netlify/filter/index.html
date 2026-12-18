@@ -298,7 +298,7 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .gcrumb{position:absolute;left:10px;bottom:10px;z-index:5;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 6px;border-radius:10px;border:1px solid color-mix(in srgb,var(--grpc) 55%,var(--line));background:color-mix(in srgb,var(--panel) 88%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.35);font:500 12px var(--f-mono);white-space:nowrap}
 .gcrumb[hidden]{display:none}.gcrumb .gcb{display:flex;align-items:center;gap:4px;background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;padding:3px 6px;border-radius:6px}.gcrumb .gcb:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 8%,transparent)}.gcrumb .gcb svg{width:13px;height:13px}
 .gcrumb .gcs{color:var(--muted)}.gcrumb .gcg{display:flex;align-items:center;gap:6px;color:var(--grpc)}.gcrumb .gcg svg{width:15px;height:15px}.gcrumb .gcn{font-weight:600}.gcrumb .gcc{color:var(--muted);font-weight:400}.gcrumb .gck{color:var(--muted);font-weight:400;font-size:10.5px;padding-left:8px;border-left:1px solid var(--line)}
-.graph.ingrp{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--grpc) 45%,transparent)}.graph.ingrp .gframe:not(.gopen),.graph.ingrp .ghelp{display:none}
+.graph.ingrp::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--grpc) 45%,transparent),inset 0 0 var(--gis,60px) color-mix(in srgb,var(--grpc) 25%,transparent)}.graph.ingrp .gframe:not(.gopen),.graph.ingrp .ghelp{display:none}
 .gptag{position:absolute;z-index:1;display:flex;align-items:center;gap:5px;max-width:170px;padding:3px 9px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--grpc) 70%,var(--line));background:color-mix(in srgb,var(--grpc) 10%,var(--node));color:var(--grpc);font:500 10px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;pointer-events:auto;cursor:default;white-space:nowrap}
 .gptag .gpt{overflow:hidden;text-overflow:ellipsis}.gptag .gpa{font-size:11px;line-height:1}
 .wire.gpw{stroke:var(--grpc);stroke-dasharray:4 4;opacity:.75}
@@ -3691,7 +3691,7 @@ function enterGroup(g){if(!g)return;closeQA();if(inG==null)inGView={x:view.x,y:v
 function exitGroup(anim){if(inG==null)return;const g=grpById(inG),v=inGView;inG=null;inGView=null;closeQA();
   if(g){selSet=new Set(members(g).map(m=>m.uid));sel=grpMain(g);}else{sel=null;selSet=new Set();}selEdge=-1;buildGraphDOM();
   if(v){if(anim===false){view.x=v.x;view.y=v.y;view.z=v.z;applyView();}else animView(v.x,v.y,v.z);}else frameAll();}
-function updCrumb(){const c=$('#gcrumb');if(!c)return;const g=inG!=null?grpById(inG):null;graphEl.classList.toggle('ingrp',!!g);c.hidden=!g;if(!g)return;
+function updCrumb(){const c=$('#gcrumb');if(!c)return;const g=inG!=null?grpById(inG):null;graphEl.classList.toggle('ingrp',!!g);c.hidden=!g;if(!g)return;graphEl.style.setProperty('--gis',Math.round(graphEl.clientWidth*.1)+'px');
   c.querySelector('.gcn').textContent=g.name||'Grupo';const k=members(g).length;c.querySelector('.gcc').textContent=k+(k>1?' nodos':' nodo');}
 function extName(uid){const n=byId(uid);if(!n)return '';const g=closedGrp(uid);return g?(g.name||'Grupo'):nodeLabel(n);}
 function grpTags(){world.querySelectorAll('.gptag').forEach(x=>x.remove());if(inG==null)return;const g=grpById(inG);if(!g)return;
@@ -3705,6 +3705,8 @@ function grpTags(){world.querySelectorAll('.gptag').forEach(x=>x.remove());if(in
     const to=[...new Set(G.edges.filter(e=>e.from===p.uid&&e.slot==null&&!ids.has(e.to)).map(e=>extName(e.to)))];
     const txt=to.length?(to.length>2?to.slice(0,2).join(', ')+' +'+(to.length-2):to.join(', ')):'Salida';
     const b=tag(Math.max(a.x+60,bb.x1+50),a.y,txt,to.length?`Sale hacia afuera del grupo: ${to.join(', ')}`:'Salida del grupo (afuera no está conectada)','out');wire(a,b);});}
+/* sombra interior: 10% del ancho de la mesa */
+window.addEventListener('resize',()=>{if(inG!=null)graphEl.style.setProperty('--gis',Math.round(graphEl.clientWidth*.1)+'px');});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||inG==null||e.defaultPrevented)return;if(document.querySelector('dialog[open]')||isTyping(document.activeElement)||qa||pickTarget)return;
   if(typeof presetsOpen==='function'&&presetsOpen())return;if(typeof filesOpen==='function'&&filesOpen())return;if($('#app').classList.contains('libmode'))return;exitGroup();});
 function renameGroup(g,span){const inp=el('input','fti gti');inp.value=g.name||'';span.replaceWith(inp);inp.focus();inp.select();
