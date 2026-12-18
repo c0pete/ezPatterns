@@ -1574,7 +1574,7 @@ const NT={
   onParam(P,k,n){if(k!=='scale'&&k!=='sy'&&k!=='lock')return;if(k==='lock'||!+P.lock){P._ry=+P.scale?+P.sy/+P.scale:1;return;}const r=+P._ry||1;
     const o=k==='scale'?'sy':'scale',v=k==='scale'?+P.scale*r:+P.sy/r;const T=NT.transform.params.find(q=>q.k===o);P[o]=+Math.min(T.max,Math.max(T.min,v)).toFixed(3);
     const row=world.querySelector(`.node[data-uid="${n.uid}"] .prm[data-k="${o}"]`);if(row){const i=row.querySelector('input[type=range]');i.value=P[o];rangeP(i);row.querySelector('output').textContent=fmt(T,P[o]);}},
-  params:[R('scale','Escala horizontal',.1,4,1,.01),R('sy','Escala vertical',.1,4,1,.01),R('rot','Rotación',-180,180,0,1,'°'),R('tx','Mover X',-1,1,0,.005),R('ty','Mover Y',-1,1,0,.005),B('tile','Repetir'),B('flip','Espejar'),B('lock','Mantener proporción',1),Object.assign(R('_ry','',.001,1000,1,.001),{hid:1}),S('interp','Remuestreo',['Por aproximación','Bilineal','Alta calidad'],2)],
+  params:[R('scale','Escala horizontal',.1,4,1,.01),R('sy','Escala vertical',.1,4,1,.01),R('rot','Rotación',-180,180,0,1,'°'),R('tx','Mover X',-1,1,0,.005),R('ty','Mover Y',-1,1,0,.005),B('tile','Repetir'),Object.assign(B('flip','Espejar'),{show:P=>+P.flip===1}),B('lock','Mantener proporción',1),Object.assign(R('_ry','',.001,1000,1,.001),{hid:1}),S('interp','Remuestreo',['Por aproximación','Bilineal','Alta calidad'],2)],
   /* Si la entrada es directamente un nodo Imagen, se muestrea la foto original (un solo remuestreo, como rasterizar). */
   glsl:`uniform vec2 u_tsz;uniform int u_direct;uniform vec2 u_isz;
   vec2 mapP(vec2 uv){float asp=u_res.x/u_res.y;vec2 p=(uv-.5-vec2(p_tx,p_ty))*vec2(asp,1.);p=rot(p,-radians(p_rot))/vec2(p_scale,p_sy);p.x/=asp;p+=.5;if(p_flip>.5)p.x=1.-p.x;
@@ -1783,6 +1783,33 @@ const NT={
   glsl:`vec4 node(vec2 uv){vec4 B=texture(u_t0,uv),L=texture(u_t1,uv);float la=L.a*p_op*(uv.x<=p_s?1.:0.);float a=la+B.a*(1.-la);return vec4((L.rgb*la+B.rgb*B.a*(1.-la))/max(a,1e-5),a);}`},
  _cmp:{name:'Antes/después',cat:'composicion',desc:'',inputs:[{k:'a',l:'A'},{k:'b',l:'B'}],params:[R('split','División',0,1,.5,.01)],noLib:true,
   glsl:`vec4 node(vec2 uv){return vec4(uv.x<p_split?texture(u_t0,uv).rgb:texture(u_t1,uv).rgb,1.);}`},
+ symmetry:{name:'Simetría',cat:'distorsion',desc:'Da vuelta la imagen como en un espejo: Horizontal la refleja de izquierda a derecha y Vertical de arriba a abajo. Con Copia queda la original (la mitad izquierda o de arriba) y del otro lado su reflejo',inputs:[{k:'in',l:'Entrada'}],
+  params:[B('h','Horizontal',1),B('v','Vertical'),B('copy','Copia')],
+  glsl:`vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec2 q=uv;
+   if(p_copy>.5){if(p_h>.5&&q.x>.5)q.x=1.-q.x;if(p_v>.5&&q.y<.5)q.y=1.-q.y;return texture(u_t0,q);}
+   if(p_h>.5)q.x=1.-q.x;if(p_v>.5)q.y=1.-q.y;return texture(u_t0,q);}`},
+ array:{name:'Repetición',cat:'bucles',desc:'Repite lo que entra en fila, como el modificador Matriz (Array) de Blender. Espacio es el hueco entre copias en % del tamaño de lo visible (lo que no es transparente, o lo que no es fondo liso): 0 = se tocan, negativo = se pisan. Ambos lados agrega las copias a los dos lados del original',inputs:[{k:'in',l:'Entrada'}],
+  params:[R('n','Repeticiones',1,20,3,1),Object.assign(R('gap','Espacio',-100,100,10,1,'%'),{bi:1}),B('h','Horizontal',1),B('v','Vertical'),B('both','Ambos lados')],
+  /* Caja de lo visible (alfa > 0) de la entrada, en píxeles; se calcula en la CPU antes de dibujar */
+  pre(ins,W,H){const v=ins[0]?visibleBox(ins[0],W,H):{box:[0,0,W,H],opaque:false,bg:[0,0,0]},b=v.box;
+   return U=>{gl.uniform4f(U('u_bb'),b[0],b[1],b[2],b[3]);gl.uniform1i(U('u_opq'),v.opaque?1:0);gl.uniform3fv(U('u_bg'),v.bg);};},
+  glsl:`uniform vec4 u_bb;uniform int u_opq;uniform vec3 u_bg;
+  /* rango de copias k (en un eje) cuya caja cubre la posición x: x-k*st dentro de [b0,b1) */
+  void krange(float x,float st,float b0,float b1,float lo,float hi,out int a,out int z){
+   if(abs(st)<.5){a=int(lo);z=int(hi);return;}float k0=(x-b1)/st,k1=(x-b0)/st;if(k0>k1){float t=k0;k0=k1;k1=t;}
+   a=int(max(lo,floor(k0)));z=int(min(hi,ceil(k1)));}
+  vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec2 px=uv*u_res;float N=p_n;
+   vec2 sz=u_bb.zw-u_bb.xy;vec2 st=floor(sz*(1.+p_gap/100.)+.5);st.y=-st.y;/* las copias verticales van hacia abajo */
+   float lo=p_both>.5?-N:0.;vec2 on=vec2(p_h>.5?1.:0.,p_v>.5?1.:0.);
+   int ax,zx,ay,zy;if(on.x>.5)krange(px.x,st.x,u_bb.x,u_bb.z,lo,N,ax,zx);else{ax=0;zx=0;}
+   if(on.y>.5)krange(px.y,st.y,u_bb.y,u_bb.w,lo,N,ay,zy);else{ay=0;zy=0;}
+   /* opaca: fondo liso del color de la esquina y las copias se suman con Aclarar (fondo oscuro) u Oscurecer (fondo claro), así se pisan sin tapar */
+   bool dk=dot(u_bg,vec3(.2126,.7152,.0722))<.5;vec4 acc=u_opq==1?vec4(u_bg,1.):vec4(0.);/* se apilan en orden: cada copia encima de la anterior (premultiplicado) */
+   for(int j=0;j<41;j++){int ky=ay+j;if(ky>zy)break;for(int i=0;i<41;i++){int kx=ax+i;if(kx>zx)break;
+    vec2 q=px-vec2(float(kx),float(ky))*st;if(any(lessThan(q,u_bb.xy))||any(greaterThanEqual(q,u_bb.zw)))continue;
+    vec4 c=texture(u_t0,q/u_res);if(u_opq==1){acc.rgb=dk?max(acc.rgb,c.rgb):min(acc.rgb,c.rgb);continue;}c.rgb*=c.a;acc=c+acc*(1.-c.a);}}
+   if(u_opq==1)return vec4(acc.rgb,1.);
+   return acc.a>0.?vec4(acc.rgb/acc.a,acc.a):vec4(0.);}`},
  /* Funciones: bucles y valores */
  bucle:{name:'Bucle',cat:'bucles',desc:'Pone un Inicio y un Fin de bucle alrededor de los nodos elegidos (o un par vacío si no hay nada elegido)',inputs:[{k:'in',l:'Entrada'}],params:[],macro:true},
  loopin:{name:'Bucle —Inicio',cat:'bucles',desc:'Todo lo que conectes entre este Inicio y un Fin de bucle se repite las veces elegidas: lo que sale del Fin vuelve a entrar acá en la vuelta siguiente. Con una Progresión podés hacer que un parámetro cambie en cada vuelta',
@@ -1865,6 +1892,8 @@ const RECAT={exposure:'color',photofilter:'color',tunnel:'distorsion',lensdistor
  blend:'composicion',expand:'desenfoque',lumamask:'composicion',channel:'composicion',merge:'composicion',edges:'desenfoque',transform:'distorsion',
  invert:'color',gray:'color',levels:'color',oil:'artistico',hsl:'color',posterize:'color',threshold:'color',chmixer:'color',selective:'color',recolor:'color',adjust:'color',curves:'color',gradmap:'color'};
 Object.entries(NT).forEach(([k,T])=>{if(RECAT[k])T.cat=RECAT[k];else if(T.cat==='general')T.cat='desenfoque';});
+/* Espejo queda solo para recetas viejas: Simetría con Copia lo reemplaza */
+NT.mirror.noLib=true;
 NGROUPS[0][0]='Herramientas';NGROUPS.forEach(g=>g[1].forEach(c=>{if(!NCATS.some(x=>x[0]===c[0]))NCATS.push(c);CATNAME[c[0]]=c[1];}));
 
 /* ============================================================
@@ -2443,6 +2472,13 @@ function pbrGen(type,P,inp,out,W,H,scale){const G=pbrProgs(),wrap=+P.wrap===1;
   const sm=pbrBlur(g,W,H,+P.smooth*1.5*scale,wrap),lg=pbrBlur(sm,W,H,Math.max(1,+P.size*scale),wrap),hm=acquire(W,H,true);
   pbrRun(G.hmix,[sm,lg],hm,W,H,{k:[+P.large,+P.detail,0,0]});const st=texStats(hm),c=+P.con,hc=c>=0?1+c*3:1+c,gm=Math.log(.5)/Math.log(+P.mid);
   pbrRun(G.hfin,[hm],out,W,H,{k:[st.mn,st.mx,hc,gm]});[g,sm,lg,hm].forEach(release);}
+/* Caja de lo visible de una textura [x0,y0,x1,y1] en píxeles (y desde abajo, como uv) + fondo.
+   Con transparencia: lo que tiene alfa. Opaca (ej. formas blanco sobre negro): lo que difiere del color de la esquina, que pasa a ser el fondo. Nada = toda la imagen */
+function visibleBox(it,W,H){if(!readBuf||readBuf.length!==W*H*4)readBuf=new Uint8Array(W*H*4);const B=readBuf;readPx(it,0,0,W,H,B);
+  let tr=false;for(let i=3;i<W*H*4;i+=4)if(B[i]<255){tr=true;break;}
+  const r0=B[0],g0=B[1],b0=B[2];const vis=tr?(k=>B[k+3]>0):(k=>Math.abs(B[k]-r0)+Math.abs(B[k+1]-g0)+Math.abs(B[k+2]-b0)>6);
+  let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++){const r=y*W*4;for(let x=0;x<W;x++)if(vis(r+x*4)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y;}}
+  const box=x1<0?[0,0,W,H]:[x0,y0,x1+1,y1+1];return {box,opaque:!tr,bg:[r0/255,g0/255,b0/255]};}
 function runNode(n,T,ins,out,W,H,scale){
   const P=n.params;
   if(T.custom==='expand'){expandNode(T,P,ins[0]?ins[0].tex:null,out,W,H,scale);return;}
@@ -2491,6 +2527,7 @@ function runNode(n,T,ins,out,W,H,scale){
   if(n.type==='canvas'||n.type==='start')gl.uniform2f(U('u_tsz'),ins[0]?ins[0].w:W,ins[0]?ins[0].h:H);
   if(n.type==='transform'){gl.uniform1i(U('u_direct'),direct);gl.uniform2f(U('u_tsz'),direct?im.w:W,direct?im.h:H);if(!direct)gl.uniform1i(U('u_hasimg'),0);}
   for(const p of T.params){if(p.t==='x')continue;const v=P[p.k];if(p.t==='c')gl.uniform3fv(U('p_'+p.k),hex(v));else gl.uniform1f(U('p_'+p.k),+v);}
+  if(T.pre){const set=T.pre(ins,W,H,P);gl.useProgram(pr.p);bindUnits([ins[0]&&ins[0].tex,ins[1]&&ins[1].tex,ins[2]&&ins[2].tex,im&&im.tex]);set(U);}
   drawTo(out,W,H);
 }
 /* Texto: se dibuja en un canvas 2D al tamaño de la evaluación y se sube como textura */
@@ -2879,7 +2916,7 @@ invert:'<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M3.5 16.
 levels:'<path d="M3 16.5h14M4.5 16V12M7 16V8M9.5 16V5M12 16V9M14.5 16v-5M16.5 16v-2"/>',
 hsl:'<circle cx="10" cy="10" r="6.5"/><path d="M10 3.5V10l5.6 3.2"/>',exposure:'<circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/><path d="M13 8v4M11 10h4"/>',photofilter:'<rect x="2.5" y="6" width="10" height="8" rx="1.5"/><circle cx="7.5" cy="10" r="2.3"/><circle cx="14" cy="10" r="3.5" fill="currentColor" fill-opacity=".35"/>',
 edges:'<path d="M4 15c2-6 4-10 6-10s4 4 6 10" stroke-dasharray="2 1.6"/>',
-transform:'<path d="M10 2.5v15M2.5 10h15M8 4.5l2-2 2 2M8 15.5l2 2 2-2M4.5 8l-2 2 2 2M15.5 8l2 2-2 2"/>',
+symmetry:'<path d="M10 2.5v15" stroke-dasharray="1.6 1.6"/><path d="M7.5 5.5 3 14.5h4.5zM12.5 5.5l4.5 9h-4.5z"/>',array:'<rect x="2.5" y="7" width="4" height="6" rx=".8"/><rect x="8" y="7" width="4" height="6" rx=".8"/><rect x="13.5" y="7" width="4" height="6" rx=".8"/>',transform:'<path d="M10 2.5v15M2.5 10h15M8 4.5l2-2 2 2M8 15.5l2 2 2-2M4.5 8l-2 2 2 2M15.5 8l2 2-2 2"/>',
 output:'<rect x="9" y="4" width="8.5" height="12" rx="1.5"/><path d="M2.5 10H12M9 7l3 3-3 3"/>',
 posterize:'<path d="M3 16h3.5v-3H10V9.5h3.5V6H17"/>',
 threshold:'<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><rect x="3.5" y="3.5" width="6.5" height="13" fill="currentColor"/>',
