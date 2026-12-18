@@ -107,15 +107,22 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .pr-fam{grid-column:1/-1;display:flex;align-items:center;gap:7px;margin:8px 0 0;font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--cc)}.pr-fam::after{content:'';flex:1;height:1px;background:color-mix(in srgb,var(--cc) 30%,var(--line))}.pr-fam:first-child{margin-top:0}
 .k-fherr{--cc:#bdda1b}.k-fgen{--cc:#dab11b}.k-festi{--cc:#bd4370}.k-ffun{--cc:#5e87da}
 .fv-crumbs{display:flex;align-items:center;gap:2px;min-width:0;font:600 12.5px var(--f-display)}.fv-crumbs button{background:none;border:0;color:var(--muted);font:inherit;padding:3px 6px;border-radius:6px;cursor:pointer}.fv-crumbs button:hover{color:var(--fg);background:var(--node)}.fv-crumbs b{padding:3px 6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fv-crumbs i{color:var(--muted);font-style:normal;opacity:.6}
-.prd-head .fv-hb{width:auto!important;height:28px;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;padding:0 9px 0 7px;font:600 12px var(--f-display);color:var(--fg);white-space:nowrap}.fv-hb svg{flex:none}
+.prd-head .fv-hb{width:auto!important;height:28px;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;padding:0 9px 0 7px;font:600 12px var(--f-display);color:var(--fg);white-space:nowrap}.fv-hb svg{flex:none}.prd-head .fv-hb[hidden]{display:none!important}
 .fvdrawer{--cc:var(--accent)}.fvdrawer.fv-over{outline:2px dashed var(--accent);outline-offset:-4px}
-.fv-folder .pr-th{display:grid;place-items:center;background:color-mix(in srgb,var(--cc) 10%,var(--bg));color:var(--cc)}.fv-folder .pr-th svg{width:30px;height:30px}
-.fv-folder.k-proj{--cc:var(--muted)}.fv-folder.k-drive{--cc:var(--yel)}.fv-folder.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--node))}
-.fv-meta{font:500 10.5px var(--f-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv-crumbs .over{outline:1px dashed var(--accent);color:var(--fg)}.fv-sync{margin-left:10px;font:500 11px var(--f-body);color:var(--muted)}
+.fv-folders{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.fv-folder{position:relative;display:flex;align-items:center;gap:8px;height:38px;min-width:150px;max-width:240px;padding:0 52px 0 10px;box-sizing:border-box;background:var(--node);border:1px solid var(--line);border-radius:9px;cursor:pointer}
+.fv-folder b{font:600 12.5px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fv-fic{display:grid;color:var(--accent);flex:none}.fv-fic svg{width:18px;height:18px}
+.fv-fdr{position:absolute;right:8px;top:50%;margin-top:-6px;display:grid;color:var(--muted);transition:opacity .12s}.fv-fdr svg{width:12px;height:12px}.fv-folder:hover .fv-fdr{opacity:0}
+.fv-folder:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}.fv-folder.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--node))}.fv-folder:focus-visible,.fv-img:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fv-folder .fv-mv,.fv-folder .pr-del{top:8px}
+.fv-imgs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fv-img{position:relative;flex:none;border-radius:8px;overflow:hidden;cursor:pointer;background:repeating-conic-gradient(#1b1b19 0 25%,#151513 0 50%) 0 0/12px 12px;box-shadow:0 0 0 1px var(--line)}
+.fv-img img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.fv-img:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 70%,transparent)}.fv-img.remote img{opacity:.8}
 .fv-mv{position:absolute;top:3px;right:26px;width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);opacity:0;transition:opacity .12s;color:var(--fg)}.fv-mv svg{width:12px;height:12px}
-.pr-card:hover .fv-mv,.pr-card:focus-within .fv-mv{opacity:1}@media (hover:none){.fv-mv{opacity:1}}
-.fv-card .pr-del,.fv-folder .pr-del{right:3px}.fv-badge{position:absolute;left:6px;bottom:6px;font:600 8.5px var(--f-mono);letter-spacing:.06em;background:var(--yel);color:#151513;border-radius:3px;padding:0 3px}
-.fv-go{grid-column:1/-1;justify-self:start}.fvdrawer.ghost{opacity:.12;pointer-events:none}.app.libmode .fvdrawer{display:none}.node.fv-target{outline:2px solid var(--accent);outline-offset:3px}
+.fv-img:hover .fv-mv,.fv-img:focus-within .fv-mv,.fv-folder:hover .fv-mv,.fv-folder:focus-within .fv-mv,.fv-img:hover .pr-del,.fv-img:focus-within .pr-del,.fv-folder:hover .pr-del,.fv-folder:focus-within .pr-del{opacity:1}@media (hover:none){.fv-mv{opacity:1}}
+.fv-img .pr-del,.fv-folder .pr-del{right:3px}.fv-badge{position:absolute;left:4px;bottom:4px;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--fg)}.fv-badge svg{width:12px;height:12px}
+.fvdrawer.ghost{opacity:.12;pointer-events:none}.app.libmode .fvdrawer{display:none}.node.fv-target{outline:2px solid var(--accent);outline-offset:3px}
 .pr-empty{grid-column:1/-1;color:var(--muted);font-size:12.5px;padding:10px 2px;margin:0;max-width:560px}
 .libview.drag{outline:2px dashed var(--accent);outline-offset:-8px}
 .lv-bar{display:none;align-items:center;gap:3px}.lv-bar .muted{font:500 11.5px var(--f-mono);padding:0 6px}.app.libmode .lv-bar{display:flex}.ib.zipb{color:var(--accent);width:auto;display:inline-flex;align-items:center;gap:3px;padding:0 7px}.ib.zipb b{font:700 10.5px var(--f-mono);letter-spacing:.02em}.lv-bar h2{font:600 20px var(--f-display);margin:0}
@@ -621,11 +628,12 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
       <section class="prdrawer fvdrawer" id="fileview" aria-label="Archivos" hidden>
         <div class="prd-grip" id="fvGrip" title="Arrastrá para cambiar el alto"></div>
         <div class="prd-head"><nav class="fv-crumbs" id="fvCrumbs" aria-label="Carpeta"></nav><span class="sp"></span>
+          <button class="ib fv-hb" id="fvDrive" type="button" title="Dar permiso a Drive para ver tus carpetas de ezSuite/filterLab" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M5.6 2.5h4.8l4.1 7.1-2.4 4.1H3.9L1.5 9.6z"/><path d="M5.6 2.5 9.7 9.6M10.4 2.5 6.3 9.6h8.2M1.5 9.6l2.4 4.1"/></svg><span>Conectar Drive</span></button>
           <button class="ib fv-hb" id="fvNewF" type="button" title="Crear una carpeta"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M1.8 4.2c0-.6.4-1 1-1h3.3l1.4 1.5h5.7c.6 0 1 .4 1 1v6.8c0 .6-.4 1-1 1H2.8c-.6 0-1-.4-1-1z"/><path d="M8 7.3v4M6 9.3h4"/></svg><span>Carpeta</span></button>
           <button class="ib fv-hb" id="fvUp" type="button" title="Sumar imágenes de tu computadora (o soltalas acá)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 10.5V2.5M4.8 5.7 8 2.5l3.2 3.2M2.5 10.5v3h11v-3"/></svg><span>Subir</span></button>
           <input type="file" id="fvFileIn" accept="image/*" multiple hidden>
           <button class="ib" id="fvClose" type="button" title="Cerrar archivos (Esc)" aria-label="Cerrar archivos"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
-        <div class="prd-body"><div class="pr-grid" id="fileGrid"></div></div>
+        <div class="prd-body"><div class="fv-grid" id="fileGrid"></div></div>
       </section>
       <section class="libview" id="libview" aria-label="Mis proyectos">
         <div class="lv-bar" id="lvBar"><span id="lvReload"></span><span class="muted" id="cfgCount"></span><button class="ib zipb" id="cfgNewG" type="button" title="Crear un grupo (o soltá un proyecto acá para crear uno con él)" hidden><b>+ GRUPO</b></button><span class="lv-vw" id="cfgView" role="group" aria-label="Vista" hidden></span>
@@ -4246,48 +4254,52 @@ graphEl.addEventListener('dragleave',e=>{if(!graphEl.contains(e.relatedTarget))w
 graphEl.addEventListener('drop',e=>{const key=e.dataTransfer.getData('application/x-preset');if(!key)return;e.preventDefault();const p=findPreset(key)||prDragP;if(!p)return;
   const w=toWorld(e.clientX,e.clientY),i=wireAtPoint(w);wirePreviewOff();$('#presetview').classList.remove('ghost');setPresets(false);
   insertPreset(p,false,{at:{x:w.x-60,y:w.y-40},edge:i>=0?i:null});});
-/* Archivos: las imágenes que ya cargaste (en este navegador y, si lo activaste, en tu Drive), en carpetas.
+/* Archivos: las imágenes que ya cargaste, en las mismas carpetas que en tu Drive (ezSuite/filterLab).
    Solo imágenes del usuario, nunca resultados. Datos en lib/ezcloud.js (EzCloud.files). */
 const FX=()=>window.EzCloud&&EzCloud.files;
-const FV_KEY='filterlab.files.at';
-let fvAt=(()=>{try{return localStorage.getItem(FV_KEY)||'';}catch(_){return '';}})(),fvSeq=0,fvDrag=null,fvDriveCache=null;
+const FV_KEY='filterlab.files.at',FV_W=150,FV_H=110;
+let fvAt=(()=>{try{return localStorage.getItem(FV_KEY)||'';}catch(_){return '';}})(),fvSeq=0,fvDrag=null,fvRemote=[],fvSynced=0,fvSyncing=null;
 const fvThumbs=new Map();
 const FV_FOLDER='<path d="M1.8 4.2c0-.6.4-1 1-1h3.3l1.4 1.5h5.7c.6 0 1 .4 1 1v6.8c0 .6-.4 1-1 1H2.8c-.6 0-1-.4-1-1z"/>';
-const FV_PROJ='<path d="M1.8 4.2c0-.6.4-1 1-1h3.3l1.4 1.5h5.7c.6 0 1 .4 1 1v6.8c0 .6-.4 1-1 1H2.8c-.6 0-1-.4-1-1z"/><circle cx="6.3" cy="9.3" r="1.2"/><circle cx="10.2" cy="9.3" r="1.2"/><path d="M7.5 9.3h1.5"/>';
 const FV_DRIVE='<path d="M5.6 2.5h4.8l4.1 7.1-2.4 4.1H3.9L1.5 9.6z"/><path d="M5.6 2.5 9.7 9.6M10.4 2.5 6.3 9.6h8.2M1.5 9.6l2.4 4.1"/>';
 const FV_PEN='<path d="M10.5 2.5l3 3-7.8 7.8-3.7.7.7-3.7z"/>';
 function filesOpen(){return !$('#fileview').hidden;}
 function syncViewTabs(){const lib=$('#app').classList.contains('libmode'),po=presetsOpen(),fo=filesOpen();
   document.querySelectorAll('#viewTabs button').forEach(b=>{const v=b.dataset.v;b.setAttribute('aria-selected',String(v==='presets'?po:v==='files'?fo:v==='lib'?lib:!lib&&!po&&!fo));});}
 function setFiles(on){const d=$('#fileview');if(on&&presetsOpen()){$('#presetview').hidden=true;presetSeq++;}if(on&&$('#app').classList.contains('libmode'))showView('mesa');d.hidden=!on;syncViewTabs();
-  if(on){fvDriveCache=null;buildFiles();}else fvSeq++;}
+  if(on){buildFiles();fvSync(false);}else fvSeq++;}
+/* Con Drive: trae las carpetas y la ubicación de cada imagen tal cual están allá */
+function fvSync(interactive){const F=FX();if(!F||!F.driveOn||(!interactive&&!F.driveReady))return Promise.resolve();if(fvSyncing)return fvSyncing;
+  if(!interactive&&Date.now()-fvSynced<20000)return Promise.resolve();
+  fvSyncing=F.sync(interactive).then(r=>{if(r&&r.ok){fvRemote=r.files||[];fvSynced=Date.now();}}).catch(e=>{toast('Drive: '+(e&&e.message||e));}).finally(()=>{fvSyncing=null;if(filesOpen())buildFiles();});
+  if(filesOpen())buildFiles();return fvSyncing;}
 $('#fvClose').onclick=()=>setFiles(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&filesOpen()&&!document.querySelector('dialog[open]')&&!isTyping(document.activeElement))setFiles(false);});
 $('#fvGrip').addEventListener('pointerdown',e=>{e.preventDefault();const g=$('#fvGrip'),r=$('#gpane').getBoundingClientRect(),d=$('#fileview');g.setPointerCapture(e.pointerId);
   const top=d.getBoundingClientRect().top;const mv=ev=>{const h=Math.min(.85,Math.max(.2,(ev.clientY-top)/r.height));d.style.setProperty('--prh',(h*100).toFixed(1)+'%');};
   const up=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);};g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);});
 function fvGo(at){fvAt=at||'';try{localStorage.setItem(FV_KEY,fvAt);}catch(_){}buildFiles();}
-/* Miniatura cuadrada (recorte al centro), de a una */
+/* Miniatura con la forma de la imagen, dentro de un tamaño fijo */
 async function fvThumb(key,getBlob){if(fvThumbs.has(key))return fvThumbs.get(key);const b=await getBlob();if(!b)return null;
-  let bm;try{bm=await createImageBitmap(b);}catch(_){return null;}const S=104,c=document.createElement('canvas');c.width=c.height=S;const s=Math.max(S/bm.width,S/bm.height);
-  c.getContext('2d').drawImage(bm,(S-bm.width*s)/2,(S-bm.height*s)/2,bm.width*s,bm.height*s);if(bm.close)bm.close();
-  const u=await new Promise(r=>c.toBlob(x=>r(x?URL.createObjectURL(x):null),'image/webp',.85));if(u)fvThumbs.set(key,u);return u;}
+  let bm;try{bm=await createImageBitmap(b);}catch(_){return null;}const s=Math.min(2*FV_W/bm.width,2*FV_H/bm.height,1),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*s));c.height=Math.max(1,Math.round(bm.height*s));
+  c.getContext('2d').drawImage(bm,0,0,c.width,c.height);if(bm.close)bm.close();
+  const u=await new Promise(r=>c.toBlob(x=>r(x?URL.createObjectURL(x):null),'image/webp',.86));if(u)fvThumbs.set(key,u);return u;}
 function fvDlg(title,ok,val,fn){const d=$('#fvDlg');$('#fvDlgT').textContent=title;$('#fvOk').textContent=ok;const i=$('#fvName');i.value=val||'';
   $('#fvOk').onclick=()=>{const v=i.value.trim();if(!v){i.focus();return;}d.close();fn(v);};d.showModal();setTimeout(()=>{i.focus();i.select();},0);}
 $('#fvCancel').onclick=()=>$('#fvDlg').close();
 $('#fvName').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('#fvOk').click();}else if(e.key==='Escape')$('#fvDlg').close();};
-$('#fvNewF').onclick=()=>{const F=FX();if(!F)return;fvDlg('Nueva carpeta','Crear','',name=>{const f=F.addFolder(name);if(f)fvGo('u:'+f.id);});};
+$('#fvNewF').onclick=()=>{const F=FX();if(!F)return;fvDlg('Nueva carpeta','Crear','',async name=>{const f=await F.addFolder(name,fvAt||null);if(f)buildFiles();});};
 $('#fvUp').onclick=()=>$('#fvFileIn').click();
-async function fvAddFiles(list){const F=FX();if(!F)return;const fs=[...list].filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!fs.length){toast('Eso no es una imagen');return;}
-  const folder=fvAt.startsWith('u:')?fvAt.slice(2):null;let n=0;for(const f of fs){try{await F.keep(f,folder);n++;}catch(e){console.warn(e);}}
-  toast(n===1?'Imagen sumada a Archivos':n+' imágenes sumadas a Archivos');if(!folder&&fvAt)fvAt='';buildFiles();}
+async function fvAddFiles(list,folder){const F=FX();if(!F)return;const fs=[...list].filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!fs.length){toast('Eso no es una imagen');return;}
+  if(folder===undefined)folder=fvAt||null;let n=0;for(const f of fs){try{await F.keep(f,folder);n++;}catch(e){console.warn(e);}}
+  toast(n===1?'Imagen sumada a Archivos':n+' imágenes sumadas a Archivos');buildFiles();}
 $('#fvFileIn').onchange=e=>{const l=[...e.target.files];e.target.value='';fvAddFiles(l);};
 {const d=$('#fileview');d.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();d.classList.add('fv-over');}});
   d.addEventListener('dragleave',e=>{if(!d.contains(e.relatedTarget))d.classList.remove('fv-over');});
   d.addEventListener('drop',e=>{d.classList.remove('fv-over');if(!e.dataTransfer.files||!e.dataTransfer.files.length)return;e.preventDefault();e.stopPropagation();fvAddFiles(e.dataTransfer.files);});}
 /* Poner una imagen en la mesa: sobre un nodo Imagen la reemplaza; con clic, reemplaza la de ejemplo o suma un nodo Imagen */
 async function useFile(m,opt){opt=opt||{};const F=FX();if(!F)return;let file;
-  try{if(m.remote){toast('Trayendo “'+m.name+'” de Drive…');file=(await F.driveGet(m)).file;fvDriveCache=null;}else file=await F.blob(m.id);}
+  try{if(m.remote){toast('Trayendo la imagen de Drive…');file=(await F.driveGet(m)).file;fvRemote=fvRemote.filter(x=>x.drive!==m.drive);}else file=await F.blob(m.id);}
   catch(e){toast('No se pudo abrir la imagen: '+(e&&e.message||e));return;}
   if(!file){toast('Esa imagen ya no está en este navegador');buildFiles();return;}
   file._ezf=1;if($('#app').classList.contains('libmode'))showView('mesa');
@@ -4297,78 +4309,70 @@ async function useFile(m,opt){opt=opt||{};const F=FX();if(!F)return;let file;
     if(p&&(!r||r.name==='ejemplo'))uid=p.uid;
     else{const bx=visBoxes();const x=bx.length?Math.min(...bx.map(b=>b.x)):0,y=bx.length?Math.max(...bx.map(b=>b.y+b.h))+90:60;const n=addNode('image',x,y);pushHistory();buildGraphDOM();uid=n.uid;selSet=new Set([uid]);sel=uid;}}
   await setNodeImage(uid,file);}
+const fvPath=(id,fs)=>{const out=[];let f=fs.find(x=>x.id===id);while(f){out.unshift(f);f=f.parent?fs.find(x=>x.id===f.parent):null;}return out;};
 function fvMoveMenu(anchor,m){const F=FX();const fs=F.folders();
-  const ents=[{head:'Mover a'}].concat(fs.map(f=>({label:f.name,on:m.folder===f.id,fn:async()=>{await F.setFolder(m.id,f.id);buildFiles();}})));
-  ents.push({label:'Sin carpeta',on:!m.folder,fn:async()=>{await F.setFolder(m.id,null);buildFiles();}},'-',{label:'Nueva carpeta…',fn:()=>fvDlg('Nueva carpeta','Crear','',async name=>{const f=F.addFolder(name);if(f){await F.setFolder(m.id,f.id);buildFiles();}})});
+  const ents=[{head:'Mover a'},{label:'Archivos (raíz)',on:!m.folder,fn:async()=>{await F.setFolder(m.id,null);buildFiles();}}].concat(fs.map(f=>({label:fvPath(f.id,fs).map(x=>x.name).join(' / '),on:m.folder===f.id,fn:async()=>{await F.setFolder(m.id,f.id);buildFiles();}})));
+  ents.push('-',{label:'Nueva carpeta…',fn:()=>fvDlg('Nueva carpeta','Crear','',async name=>{const f=await F.addFolder(name,fvAt||null);if(f){await F.setFolder(m.id,f.id);buildFiles();}})});
   EzCloud.popMenu(anchor,ents);}
 function fvArmBtn(btn,msg,fn){let armed=false;btn.onclick=e=>{e.stopPropagation();if(!armed){armed=true;btn.classList.add('on');toast(msg);setTimeout(()=>{armed=false;btn.classList.remove('on');},2500);return;}fn();};}
-function fvFolderCard(o){const c=el('div','pr-card fv-folder k-'+o.k);c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Abrir la carpeta '+o.name);c.title=o.name+(o.tip?'\n'+o.tip:'');
-  const th=el('div','pr-th');th.innerHTML=ICO(o.icon,1.3);const tx=el('div','pr-tx');tx.appendChild(el('b',null,o.name));tx.appendChild(el('span','fv-meta',o.meta));c.append(th,tx);
-  c.onclick=()=>fvGo(o.at);c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)fvGo(o.at);};
-  if(o.drop){c.addEventListener('dragover',e=>{if(![...e.dataTransfer.types].includes('application/x-ezfile')&&![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();e.stopPropagation();c.classList.add('over');});
-    c.addEventListener('dragleave',()=>c.classList.remove('over'));
-    c.addEventListener('drop',async e=>{c.classList.remove('over');const F=FX(),id=e.dataTransfer.getData('application/x-ezfile');
-      if(id){e.preventDefault();e.stopPropagation();await F.setFolder(id,o.drop);buildFiles();return;}
-      if(e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault();e.stopPropagation();$('#fileview').classList.remove('fv-over');const prev=fvAt;fvAt='u:'+o.drop;await fvAddFiles(e.dataTransfer.files);fvAt=prev;buildFiles();}});}
-  if(o.edit){const rb=el('button','ib fv-mv');rb.innerHTML=ICO(FV_PEN);rb.title='Cambiar el nombre';rb.setAttribute('aria-label','Cambiar el nombre de '+o.name);
-    rb.onclick=e=>{e.stopPropagation();fvDlg('Cambiar nombre','Listo',o.name,v=>{FX().renameFolder(o.drop,v);buildFiles();});};
-    const db=el('button','ib pr-del');db.innerHTML=ICON.del;db.title='Borrar la carpeta (las imágenes quedan en Sin carpeta)';db.setAttribute('aria-label','Borrar la carpeta '+o.name);
-    fvArmBtn(db,'Tocá de nuevo para borrar la carpeta “'+o.name+'”. Las imágenes no se borran.',async()=>{await FX().removeFolder(o.drop);if(fvAt==='u:'+o.drop)fvAt='';buildFiles();});c.append(rb,db);}
+/* Destino para soltar: una carpeta (o una miga) recibe imágenes, carpetas o archivos de la computadora */
+function fvDropTarget(node,folderId){const ok=e=>{const t=[...e.dataTransfer.types];return t.includes('application/x-ezfile')||t.includes('application/x-ezfolder')||t.includes('Files');};
+  node.addEventListener('dragover',e=>{if(!ok(e))return;e.preventDefault();e.stopPropagation();node.classList.add('over');});
+  node.addEventListener('dragleave',()=>node.classList.remove('over'));
+  node.addEventListener('drop',async e=>{node.classList.remove('over');$('#fileview').classList.remove('fv-over');const F=FX();
+    const id=e.dataTransfer.getData('application/x-ezfile'),fd=e.dataTransfer.getData('application/x-ezfolder');
+    if(id){e.preventDefault();e.stopPropagation();fvDrag=null;await F.setFolder(id,folderId);buildFiles();return;}
+    if(fd){e.preventDefault();e.stopPropagation();if(fd!==folderId){await F.moveFolder(fd,folderId);buildFiles();}return;}
+    if(e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault();e.stopPropagation();await fvAddFiles(e.dataTransfer.files,folderId);}});}
+function fvFolderCard(f,count){const c=el('div','fv-folder');c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Abrir la carpeta '+f.name);
+  c.title=f.name+'\n'+count+(count===1?' elemento':' elementos')+(f.drive?' · en tu Drive':'')+'\nArrastrá imágenes acá para guardarlas en esta carpeta';
+  const ic=el('span','fv-fic');ic.innerHTML=ICO(FV_FOLDER,1.4);c.append(ic,el('b',null,f.name));
+  if(f.drive){const d=el('span','fv-fdr');d.innerHTML=ICO(FV_DRIVE,1.3);c.appendChild(d);}
+  c.onclick=()=>fvGo(f.id);c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)fvGo(f.id);};
+  c.draggable=true;c.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-ezfolder',f.id);e.dataTransfer.effectAllowed='move';});
+  fvDropTarget(c,f.id);
+  const rb=el('button','ib fv-mv');rb.innerHTML=ICO(FV_PEN);rb.title='Cambiar el nombre';rb.setAttribute('aria-label','Cambiar el nombre de '+f.name);
+  rb.onclick=e=>{e.stopPropagation();fvDlg('Cambiar nombre','Listo',f.name,async v=>{try{await FX().renameFolder(f.id,v);}catch(er){toast('Drive: '+(er&&er.message||er));}buildFiles();});};
+  const db=el('button','ib pr-del');db.innerHTML=ICON.del;db.title='Borrar la carpeta (lo de adentro pasa a la carpeta de arriba)';db.setAttribute('aria-label','Borrar la carpeta '+f.name);
+  fvArmBtn(db,'Tocá de nuevo para borrar la carpeta “'+f.name+'”. Las imágenes no se borran: pasan a la carpeta de arriba.',async()=>{await FX().removeFolder(f.id);buildFiles();});c.append(rb,db);
   return c;}
-function fvImgCard(m,todo,inProj){const F=FX();const c=el('div','pr-card fv-card k-mios');c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Poner '+m.name+' en la mesa');
-  const dims=m.w&&m.h?m.w+'×'+m.h:'';c.title=m.name+(dims?'  ·  '+dims+' px':'')+(inProj&&inProj.length?'\nEn: '+inProj.map(p=>p.name).join(', '):'')+'\nClic: a la mesa (reemplaza la imagen de ejemplo) · Arrastrar: a la mesa o sobre un nodo Imagen'+(m.remote?'':' · Arrastrar a una carpeta: mover');
-  const th=el('div','pr-th'),tx=el('div','pr-tx');tx.appendChild(el('b',null,m.name));tx.appendChild(el('span','fv-meta',m.remote?'En Drive'+(dims?' · '+dims:''):dims+(inProj&&inProj.length?' · '+inProj.length+(inProj.length===1?' proyecto':' proyectos'):'')));c.append(th,tx);
-  if(m.remote||m.drive){const bd=el('span','fv-badge','DRIVE');bd.title=m.remote?'Está en tu Drive, no en este navegador: se trae al usarla':'También está en tu Drive';th.style.position='relative';th.appendChild(bd);}
-  const key=m.remote?'d:'+m.drive:m.id,u=fvThumbs.get(key);if(u){const im=el('img');im.src=u;im.alt='';th.prepend(im);}else todo.push([key,th,m]);
+function fvImgCard(m,todo,inProj){const F=FX();
+  const sc=m.w&&m.h?Math.min(FV_W/m.w,FV_H/m.h):1,w=m.w&&m.h?Math.max(24,Math.round(m.w*sc)):FV_H,h=m.w&&m.h?Math.max(24,Math.round(m.h*sc)):FV_H;
+  const c=el('div','fv-img');c.style.width=w+'px';c.style.height=h+'px';c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Poner '+m.name+' en la mesa');
+  c.title=m.name+(m.w&&m.h?'  ·  '+m.w+'×'+m.h+' px':'')+(m.remote?'\nEstá en tu Drive: se trae al usarla':'')+(inProj&&inProj.length?'\nEn: '+inProj.map(p=>p.name).join(', '):'')+'\nClic: a la mesa · Arrastrar: a la mesa, sobre un nodo Imagen o a una carpeta';
+  if(m.remote){const bd=el('span','fv-badge');bd.innerHTML=ICO(FV_DRIVE,1.4);c.appendChild(bd);c.classList.add('remote');}
+  const key=m.remote?'d:'+m.drive:m.id,u=fvThumbs.get(key);if(u){const im=el('img');im.src=u;im.alt='';c.prepend(im);}else todo.push([key,c,m]);
   if(!m.remote){const mb=el('button','ib fv-mv');mb.innerHTML=ICO(FV_FOLDER);mb.title='Mover a una carpeta';mb.setAttribute('aria-label','Mover '+m.name+' a una carpeta');mb.onclick=e=>{e.stopPropagation();fvMoveMenu(mb,m);};
     const db=el('button','ib pr-del');db.innerHTML=ICON.del;db.title='Quitar de Archivos';db.setAttribute('aria-label','Quitar '+m.name+' de Archivos');
-    fvArmBtn(db,inProj&&inProj.length?'Tocá de nuevo para sacarla de Archivos (el proyecto la sigue usando)':'Tocá de nuevo para borrar “'+m.name+'” de este navegador',async()=>{const r=await F.remove(m.id);fvThumbs.delete(m.id);toast(r==='used'?'Sacada de Archivos. Sigue en sus proyectos.':'Imagen borrada de este navegador.');buildFiles();});c.append(mb,db);}
+    fvArmBtn(db,inProj&&inProj.length?'Tocá de nuevo para sacarla de Archivos (el proyecto la sigue usando)':'Tocá de nuevo para borrarla de este navegador'+(m.drive?' (en tu Drive queda)':''),async()=>{const r=await F.remove(m.id);fvThumbs.delete(m.id);toast(r==='used'?'Sacada de Archivos. Sigue en sus proyectos.':'Imagen borrada de este navegador.');buildFiles();});c.append(mb,db);}
   const go=()=>{setFiles(false);useFile(m);};c.onclick=go;c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)go();};
-  c.draggable=true;c.addEventListener('dragstart',e=>{fvDrag=m;e.dataTransfer.setData('application/x-ezfile',m.remote?'':m.id);e.dataTransfer.setData('application/x-ezfile-any','1');e.dataTransfer.effectAllowed='copyMove';
-    const im=th.querySelector('img');if(im)e.dataTransfer.setDragImage(im,26,26);
-    setTimeout(()=>{if(fvDrag)$('#fileview').classList.add('fv-dragging');},0);});
-  c.addEventListener('dragend',()=>{$('#fileview').classList.remove('fv-dragging','ghost');fvDrag=null;});
+  c.draggable=true;c.addEventListener('dragstart',e=>{fvDrag=m;if(!m.remote)e.dataTransfer.setData('application/x-ezfile',m.id);e.dataTransfer.setData('application/x-ezfile-any','1');e.dataTransfer.effectAllowed='copyMove';
+    const im=c.querySelector('img');if(im)e.dataTransfer.setDragImage(im,Math.min(30,w/2),Math.min(30,h/2));});
+  c.addEventListener('dragend',()=>{$('#fileview').classList.remove('ghost');fvDrag=null;});
   return c;}
 async function buildFiles(){const seq=++fvSeq,g=$('#fileGrid'),cr=$('#fvCrumbs'),F=FX();
   if(!F){g.innerHTML='';g.appendChild(el('p','pr-empty','Archivos no está disponible en esta página.'));return;}
   const [all,projs]=await Promise.all([F.list(),F.projects().catch(()=>({}))]);if(seq!==fvSeq)return;
   const folders=F.folders(),vis=all.filter(m=>m.lib||(projs[m.id]||[]).length).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-  const pmap=new Map();vis.forEach(m=>(projs[m.id]||[]).forEach(p=>{if(!pmap.has(p.id))pmap.set(p.id,{id:p.id,name:p.name,items:[]});pmap.get(p.id).items.push(m);}));
-  const driveOn=!!(EzCloud.drive&&EzCloud.user);
-  if(fvAt.startsWith('u:')&&!folders.some(f=>'u:'+f.id===fvAt))fvAt='';if(fvAt.startsWith('p:')&&!pmap.has(fvAt.slice(2)))fvAt='';if(fvAt==='drive'&&!driveOn)fvAt='';
-  /* Migas */
-  cr.innerHTML='';const home=el(fvAt?'button':'b',null,'Archivos');if(fvAt){home.type='button';home.onclick=()=>fvGo('');}cr.appendChild(home);
-  const here=fvAt.startsWith('u:')?(folders.find(f=>'u:'+f.id===fvAt)||{}).name:fvAt.startsWith('p:')?'Proyecto: '+pmap.get(fvAt.slice(2)).name:fvAt==='drive'?'Google Drive':'';
-  if(here){cr.appendChild(el('i',null,'/'));cr.appendChild(el('b',null,here));}
-  g.innerHTML='';const todo=[];const n=k=>k+(k===1?' imagen':' imágenes');
-  if(!fvAt){
-    const loose=vis.filter(m=>!m.folder&&!(projs[m.id]||[]).length);
-    if(folders.length||driveOn){g.appendChild(el('div','pr-fam k-mios','Mis carpetas'));
-      folders.forEach(f=>g.appendChild(fvFolderCard({k:'mios',name:f.name,meta:n(vis.filter(m=>m.folder===f.id).length),icon:FV_FOLDER,at:'u:'+f.id,drop:f.id,edit:1,tip:'Arrastrá imágenes acá para guardarlas en esta carpeta'})));
-      if(driveOn)g.appendChild(fvFolderCard({k:'drive',name:'Google Drive',meta:'ezSuite/filterLab',icon:FV_DRIVE,at:'drive',tip:'Las imágenes que guardaste en tu Drive desde otra computadora'}));}
-    if(pmap.size){g.appendChild(el('div','pr-fam k-proj','En tus proyectos'));
-      [...pmap.values()].forEach(p=>g.appendChild(fvFolderCard({k:'proj',name:p.name,meta:n(p.items.length),icon:FV_PROJ,at:'p:'+p.id,tip:'Las imágenes que usa este proyecto guardado'})));}
-    if(loose.length){g.appendChild(el('div','pr-fam k-mios','Sin carpeta'));loose.forEach(m=>g.appendChild(fvImgCard(m,todo,projs[m.id])));}
-    if(!vis.length&&!folders.length)g.appendChild(el('p','pr-empty','Todavía no hay imágenes. Las que cargues en un nodo Imagen quedan acá para volver a usarlas (solo tus imágenes, nunca los resultados). También podés tocar Subir o soltar imágenes en este panel.'));
-  }else if(fvAt==='drive'){
-    let res=fvDriveCache;
-    if(!res){if(!F.driveReady){const p=el('p','pr-empty','Para ver las imágenes de tu Drive, dale permiso a filterLab (solo ve lo que guardó ella, en ezSuite/filterLab).');g.appendChild(p);
-        const b=el('button','btn fv-go','Conectar Drive');b.type='button';b.onclick=async()=>{b.disabled=true;try{fvDriveCache=await F.driveList(true);}catch(e){toast('Drive: '+(e&&e.message||e));}buildFiles();};g.appendChild(b);return;}
-      g.appendChild(el('p','pr-empty','Buscando en tu Drive…'));
-      try{res=fvDriveCache=await F.driveList(false);}catch(e){if(seq!==fvSeq)return;g.innerHTML='';g.appendChild(el('p','pr-empty','No se pudo leer tu Drive: '+(e&&e.message||e)));return;}
-      if(seq!==fvSeq)return;g.innerHTML='';}
-    const fs=(res&&res.files)||[];
-    if(!fs.length)g.appendChild(el('p','pr-empty','Todas las imágenes de tu Drive ya están en este navegador: las vas a ver en sus carpetas.'));
-    fs.forEach(f=>g.appendChild(fvImgCard(Object.assign({remote:1},f),todo,null)));
-  }else{
-    const items=fvAt.startsWith('u:')?vis.filter(m=>'u:'+m.folder===fvAt):pmap.get(fvAt.slice(2)).items;
-    if(!items.length)g.appendChild(el('p','pr-empty','Esta carpeta está vacía. Arrastrá imágenes desde Archivos o desde tu computadora, o tocá Subir.'));
-    items.forEach(m=>g.appendChild(fvImgCard(m,todo,projs[m.id])));
-  }
-  const step=async()=>{if(seq!==fvSeq||!todo.length||!filesOpen())return;const[key,th,m]=todo.shift();
+  if(fvAt&&!folders.some(f=>f.id===fvAt))fvAt='';
+  /* Migas: Archivos / carpeta / subcarpeta (también reciben lo que se suelta) */
+  cr.innerHTML='';const path=fvAt?fvPath(fvAt,folders):[];
+  [{id:'',name:'Archivos'}].concat(path).forEach((f,i,a)=>{if(i)cr.appendChild(el('i',null,'/'));const last=i===a.length-1,b=el(last?'b':'button',null,f.name);
+    if(!last){b.type='button';b.onclick=()=>fvGo(f.id);fvDropTarget(b,f.id||null);}cr.appendChild(b);});
+  const hd=$('#fvDrive');hd.hidden=!(F.driveOn&&!F.driveReady);
+  if(fvSyncing){cr.appendChild(el('span','fv-sync','Sincronizando con Drive…'));}
+  g.innerHTML='';const todo=[];
+  const here=fvAt||null,subs=folders.filter(f=>(f.parent||null)===here).sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}));
+  const imgs=vis.filter(m=>(m.folder||null)===here).concat(fvRemote.filter(f=>(f.folder||null)===here).map(f=>Object.assign({remote:1},f)));
+  const cnt=id=>folders.filter(f=>f.parent===id).length+vis.filter(m=>m.folder===id).length+fvRemote.filter(f=>f.folder===id).length;
+  if(subs.length){const fw=el('div','fv-folders');subs.forEach(f=>fw.appendChild(fvFolderCard(f,cnt(f.id))));g.appendChild(fw);}
+  if(imgs.length){const iw=el('div','fv-imgs');imgs.forEach(m=>iw.appendChild(fvImgCard(m,todo,projs[m.id])));g.appendChild(iw);}
+  if(!subs.length&&!imgs.length)g.appendChild(el('p','pr-empty',here?'Esta carpeta está vacía. Arrastrá imágenes acá, desde Archivos o desde tu computadora, o tocá Subir.':'Todavía no hay imágenes. Las que cargues en un nodo Imagen quedan acá para volver a usarlas (solo tus imágenes, nunca los resultados). También podés tocar Subir o soltar imágenes en este panel.'));
+  const step=async()=>{if(seq!==fvSeq||!todo.length||!filesOpen())return;const[key,c,m]=todo.shift();
     const u=await fvThumb(key,()=>m.remote?F.driveThumb(m):F.blob(m.id)).catch(()=>null);if(seq!==fvSeq)return;
-    if(u){const im=el('img');im.src=u;im.alt='';th.prepend(im);}setTimeout(step,0);};
+    if(u){const im=el('img');im.src=u;im.alt='';c.prepend(im);}setTimeout(step,0);};
   setTimeout(step,20);}
+$('#fvDrive').onclick=()=>fvSync(true);
 /* Arrastrar una imagen de Archivos a la mesa: sobre un nodo Imagen la reemplaza; si no, nodo Imagen nuevo donde cae */
 const fvNodeAt=(x,y)=>{const e=document.elementFromPoint(x,y),nd=e&&e.closest&&e.closest('.node[data-uid]');const n=nd&&byId(+nd.dataset.uid);return n&&n.type==='image'?n:null;};
 graphEl.addEventListener('dragover',e=>{if(!fvDrag)return;e.preventDefault();e.dataTransfer.dropEffect='copy';$('#fileview').classList.add('ghost');
