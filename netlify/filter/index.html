@@ -1783,9 +1783,11 @@ const NT={
   glsl:`vec4 node(vec2 uv){vec4 B=texture(u_t0,uv),L=texture(u_t1,uv);float la=L.a*p_op*(uv.x<=p_s?1.:0.);float a=la+B.a*(1.-la);return vec4((L.rgb*la+B.rgb*B.a*(1.-la))/max(a,1e-5),a);}`},
  _cmp:{name:'Antes/después',cat:'composicion',desc:'',inputs:[{k:'a',l:'A'},{k:'b',l:'B'}],params:[R('split','División',0,1,.5,.01)],noLib:true,
   glsl:`vec4 node(vec2 uv){return vec4(uv.x<p_split?texture(u_t0,uv).rgb:texture(u_t1,uv).rgb,1.);}`},
- symmetry:{name:'Simetría',cat:'distorsion',desc:'Da vuelta la imagen como en un espejo: Horizontal la refleja de izquierda a derecha y Vertical de arriba a abajo. Para copiar una mitad sobre la otra usá Espejo',inputs:[{k:'in',l:'Entrada'}],
-  params:[B('h','Horizontal',1),B('v','Vertical')],
-  glsl:`vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec2 q=uv;if(p_h>.5)q.x=1.-q.x;if(p_v>.5)q.y=1.-q.y;return texture(u_t0,q);}`},
+ symmetry:{name:'Simetría',cat:'distorsion',desc:'Da vuelta la imagen como en un espejo: Horizontal la refleja de izquierda a derecha y Vertical de arriba a abajo. Con Copia queda la original (la mitad izquierda o de arriba) y del otro lado su reflejo',inputs:[{k:'in',l:'Entrada'}],
+  params:[B('h','Horizontal',1),B('v','Vertical'),B('copy','Copia')],
+  glsl:`vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec2 q=uv;
+   if(p_copy>.5){if(p_h>.5&&q.x>.5)q.x=1.-q.x;if(p_v>.5&&q.y<.5)q.y=1.-q.y;return texture(u_t0,q);}
+   if(p_h>.5)q.x=1.-q.x;if(p_v>.5)q.y=1.-q.y;return texture(u_t0,q);}`},
  array:{name:'Repetición',cat:'bucles',desc:'Repite lo que entra en fila, como el modificador Matriz (Array) de Blender. Espacio es el hueco entre copias en % del tamaño de lo visible (lo que no es transparente, o lo que no es fondo liso): 0 = se tocan, negativo = se pisan. Ambos lados agrega las copias a los dos lados del original',inputs:[{k:'in',l:'Entrada'}],
   params:[R('n','Repeticiones',1,20,3,1),Object.assign(R('gap','Espacio',-100,100,10,1,'%'),{bi:1}),B('h','Horizontal',1),B('v','Vertical'),B('both','Ambos lados')],
   /* Caja de lo visible (alfa > 0) de la entrada, en píxeles; se calcula en la CPU antes de dibujar */
@@ -1890,6 +1892,8 @@ const RECAT={exposure:'color',photofilter:'color',tunnel:'distorsion',lensdistor
  blend:'composicion',expand:'desenfoque',lumamask:'composicion',channel:'composicion',merge:'composicion',edges:'desenfoque',transform:'distorsion',
  invert:'color',gray:'color',levels:'color',oil:'artistico',hsl:'color',posterize:'color',threshold:'color',chmixer:'color',selective:'color',recolor:'color',adjust:'color',curves:'color',gradmap:'color'};
 Object.entries(NT).forEach(([k,T])=>{if(RECAT[k])T.cat=RECAT[k];else if(T.cat==='general')T.cat='desenfoque';});
+/* Espejo queda solo para recetas viejas: Simetría con Copia lo reemplaza */
+NT.mirror.noLib=true;
 NGROUPS[0][0]='Herramientas';NGROUPS.forEach(g=>g[1].forEach(c=>{if(!NCATS.some(x=>x[0]===c[0]))NCATS.push(c);CATNAME[c[0]]=c[1];}));
 
 /* ============================================================
