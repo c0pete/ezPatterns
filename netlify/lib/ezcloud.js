@@ -224,8 +224,88 @@
     try {
       const used = new Set();
       for (const r of await allRows()) if (!r.deleted_at) { const refs = refsOf(r.recipe, kindApp(r.kind)); if (refs) for (const k in refs) if (refs[k] && refs[k].id) used.add(refs[k].id); }
-      for (const id of await mediaKeys()) if (!used.has(id)) await delMedia(id);
+      for (const id of await mediaKeys()) if (!used.has(id)) { const m = await getMedia(id); if (!m || !m.lib) await delMedia(id); }   // las de Archivos (lib) se quedan
     } catch (e) {}
+  }
+
+  /* ---------- Archivos: las imágenes del usuario que ya están en este navegador, para reusarlas ----------
+     Solo imágenes que cargó el usuario (nunca resultados). lib: 1 = está en Archivos aunque ningún proyecto la use;
+     folder = id de una carpeta propia (localStorage, compartidas por las herramientas). */
+  const FKEY = 'ezcloud.files.folders';
+  function fileFolders() { try { const a = JSON.parse(localStorage.getItem(FKEY) || '[]'); return Array.isArray(a) ? a.filter(f => f && f.id && f.name) : []; } catch (e) { return []; } }
+  function writeFolders(a) { try { localStorage.setItem(FKEY, JSON.stringify(a)); } catch (e) {} }
+  function addFolder(name) { name = String(name || '').trim().slice(0, 60); if (!name) return null; const f = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name }; writeFolders(fileFolders().concat(f)); return f; }
+  function renameFolder(id, name) { name = String(name || '').trim().slice(0, 60); if (!name) return; writeFolders(fileFolders().map(f => f.id === id ? Object.assign({}, f, { name }) : f)); }
+  async function removeFolder(id) {   // las imágenes de la carpeta vuelven a "Sin carpeta"; no se borra ninguna
+    writeFolders(fileFolders().filter(f => f.id !== id));
+    for (const m of await fileList()) if (m.folder === id) await patchMedia(m.id, { folder: null });
+  }
+  async function patchMedia(id, patch) { const m = await getMedia(id); if (!m) return null; Object.assign(m, patch); await putMedia(id, m); return m; }
+  async function fileList() {
+    const d = await mdb().catch(() => null); if (!d) return [];
+    return new Promise(res => {
+      const out = [], t = d.transaction('media', 'readonly'), q = t.objectStore('media').openCursor();
+      q.onsuccess = () => { const c = q.result; if (!c) return; const m = c.value || {}; out.push({ id: c.key, name: m.name || 'imagen', type: m.type, w: m.w, h: m.h, bytes: m.bytes, at: m.at || '', lib: !!m.lib, folder: m.folder || null, drive: m.drive || null }); c.continue(); };
+      t.oncomplete = () => res(out); t.onerror = () => res(out);
+    });
+  }
+  async function fileBlob(id) { const m = await getMedia(id); return m && m.blob ? new File([m.blob], m.name || 'imagen', { type: m.type || m.blob.type }) : null; }
+  // Guarda una imagen que el usuario cargó (si ya estaba, solo la marca para Archivos). Devuelve su id.
+  async function keepFile(file, folder) {
+    if (!file || !isBlob(file)) return null;
+    const id = await hashOf(file); const m = await getMedia(id);
+    if (m) { if (!m.lib || (folder && !m.folder)) { m.lib = 1; if (folder && !m.folder) m.folder = folder; await putMedia(id, m); } return id; }
+    const wh = await sizeOf(file);
+    await putMedia(id, { blob: file, type: file.type || 'image/png', name: String(file.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 80), w: wh.w, h: wh.h, bytes: file.size, at: now(), lib: 1, folder: folder || null });
+    persist(); toDriveLater(id); return id;
+  }
+  // Con Drive activado y permiso vigente, la imagen también se sube a ezSuite/<App> (en segundo plano).
+  function toDriveLater(id) {
+    if (!(DRIVE_ON && user && driveWanted() && cachedToken())) return;
+    setTimeout(async () => { try { const m = await getMedia(id); if (m && !m.drive) { const fid = await driveUpload(id, m, O.app); await patchMedia(id, { drive: fid }); } } catch (e) { console.warn('ezcloud: Archivos a Drive', e); } }, 400);
+  }
+  const setFileFolder = (id, folder) => patchMedia(id, { folder: folder || null, lib: 1 });
+  const renameFile = (id, name) => { name = String(name || '').trim().slice(0, 80); return name ? patchMedia(id, { name }) : null; };
+  // Proyectos guardados que usan cada imagen: { id: [{ id, name, kind }] }
+  async function fileProjects() {
+    const map = {};
+    for (const r of await list()) { const refs = refsOf(r.recipe, kindApp(r.kind)); if (!refs) continue;
+      for (const k in refs) { const x = refs[k]; if (!x || !x.id) continue; (map[x.id] = map[x.id] || []); if (!map[x.id].some(p => p.id === r.id)) map[x.id].push({ id: r.id, name: r.name, kind: r.kind }); } }
+    return map;
+  }
+  // Quitar de Archivos: si un proyecto guardado la usa, solo deja de estar en Archivos/carpeta; si no, se borra de este navegador.
+  async function removeFile(id) {
+    const used = (await fileProjects())[id];
+    if (used && used.length) { await patchMedia(id, { lib: 0, folder: null }); return 'used'; }
+    await delMedia(id); return 'gone';
+  }
+  // Imágenes de ezSuite/<App> en el Drive que no están en este navegador (necesita permiso de Drive ya dado).
+  async function driveFiles(interactive) {
+    if (!DRIVE_ON || !user) return { ok: false, why: 'login', files: [] };
+    if (!cachedToken() && !interactive) return { ok: false, why: 'token', files: [] };
+    if (interactive) await driveToken(true);
+    const dir = await driveFolder(O.app);
+    const local = new Set((await mediaKeys()).map(k => String(k).replace(/^[a-z0-9]+:/, '')));
+    const out = []; let page = '';
+    do {
+      const j = await (await gfetch('files?spaces=drive&pageSize=200&fields=nextPageToken,files(id,name,mimeType,size,createdTime,appProperties,imageMediaMetadata(width,height),thumbnailLink)&q=' +
+        encodeURIComponent("'" + dir + "' in parents and trashed=false and mimeType contains 'image/'") + (page ? '&pageToken=' + encodeURIComponent(page) : ''))).json();
+      for (const f of j.files || []) { const hex = f.appProperties && f.appProperties.ezhash; if (hex && local.has(hex)) continue;
+        out.push({ drive: f.id, name: String(f.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, ''), type: f.mimeType, bytes: +f.size || 0, w: f.imageMediaMetadata && f.imageMediaMetadata.width, h: f.imageMediaMetadata && f.imageMediaMetadata.height, hex, thumb: f.thumbnailLink || null }); }
+      page = j.nextPageToken || '';
+    } while (page);
+    return { ok: true, files: out };
+  }
+  // Miniatura de Drive (el enlace de miniatura pide el mismo token).
+  async function driveFileThumb(f) { if (!f.thumb) return null; try { return await (await gfetch(f.thumb)).blob(); } catch (e) { return null; } }
+  // Trae una imagen del Drive y la deja en Archivos de este navegador.
+  async function driveFileGet(f, folder) {
+    const b = await (await gfetch('files/' + encodeURIComponent(f.drive) + '?alt=media')).blob();
+    const type = f.type || b.type || 'image/png', blob = b.type ? b : new Blob([b], { type });
+    const id = await hashOf(blob); const old = await getMedia(id);
+    if (old) { old.lib = 1; old.drive = old.drive || f.drive; await putMedia(id, old); }
+    else { const wh = await sizeOf(blob); await putMedia(id, { blob, type, name: f.name, w: wh.w, h: wh.h, bytes: blob.size, at: now(), drive: f.drive, lib: 1, folder: folder || null }); persist(); }
+    return { id, file: new File([blob], f.name || 'imagen', { type }) };
   }
 
   /* Google Drive: Google Identity Services pide un token con drive.file (dura 1 hora, sin servidor de por medio). */
@@ -1513,5 +1593,6 @@
     drive: DRIVE_ON, get user() { return user; }, strip, prepare,
     saveDialog: () => saveDialog().catch(e => toast(errMsg(e))), loginDialog, loginBlock, hasGoogle, list, thumb: thumbURL, add, currentRow,
     openRow: id => open(id), rename: (id, name) => update(id, { name: String(name).trim().slice(0, 120) }), duplicate, remove,
-    detach: () => { setCurrent(null); autoId = null; }, refreshImages, groups, addGroup, renameGroup, removeGroup, setGroup, groupEntries, popMenu, getView, setView, folded, setFolded, dragSource, dropTarget, rows: id => getRow(id), reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
+    detach: () => { setCurrent(null); autoId = null; }, refreshImages,
+    files: { list: fileList, blob: fileBlob, keep: keepFile, setFolder: setFileFolder, rename: renameFile, remove: removeFile, projects: fileProjects, folders: fileFolders, addFolder, renameFolder, removeFolder, driveList: driveFiles, driveThumb: driveFileThumb, driveGet: driveFileGet, get driveReady() { return !!(DRIVE_ON && user && cachedToken()); } }, groups, addGroup, renameGroup, removeGroup, setGroup, groupEntries, popMenu, getView, setView, folded, setFolded, dragSource, dropTarget, rows: id => getRow(id), reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
 })();
