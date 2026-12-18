@@ -298,7 +298,7 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .gcrumb{position:absolute;left:10px;bottom:10px;z-index:5;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 6px;border-radius:10px;border:1px solid color-mix(in srgb,var(--grpc) 55%,var(--line));background:color-mix(in srgb,var(--panel) 88%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.35);font:500 12px var(--f-mono);white-space:nowrap}
 .gcrumb[hidden]{display:none}.gcrumb .gcb{display:flex;align-items:center;gap:4px;background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;padding:3px 6px;border-radius:6px}.gcrumb .gcb:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 8%,transparent)}.gcrumb .gcb svg{width:13px;height:13px}
 .gcrumb .gcs{color:var(--muted)}.gcrumb .gcg{display:flex;align-items:center;gap:6px;color:var(--grpc)}.gcrumb .gcg svg{width:15px;height:15px}.gcrumb .gcn{font-weight:600}.gcrumb .gcc{color:var(--muted);font-weight:400}.gcrumb .gck{color:var(--muted);font-weight:400;font-size:10.5px;padding-left:8px;border-left:1px solid var(--line)}
-.graph.ingrp::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--grpc) 45%,transparent),inset 0 0 var(--gis,60px) color-mix(in srgb,var(--grpc) 25%,transparent)}.graph.ingrp .gframe:not(.gopen),.graph.ingrp .ghelp{display:none}
+.graph.ingrp::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--grpc) 45%,transparent),inset 0 0 var(--gis,60px) color-mix(in srgb,var(--grpc) 15%,transparent)}.graph.ingrp .gframe:not(.gopen),.graph.ingrp .ghelp{display:none}
 .gptag{position:absolute;z-index:1;display:flex;align-items:center;gap:5px;max-width:170px;padding:3px 9px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--grpc) 70%,var(--line));background:color-mix(in srgb,var(--grpc) 10%,var(--node));color:var(--grpc);font:500 10px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;pointer-events:auto;cursor:default;white-space:nowrap}
 .gptag .gpt{overflow:hidden;text-overflow:ellipsis}.gptag .gpa{font-size:11px;line-height:1}
 .wire.gpw{stroke:var(--grpc);stroke-dasharray:4 4;opacity:.75}
@@ -558,7 +558,8 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 .kgrid h4{grid-column:1/-1;margin:8px 0 0;font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .kgrid kbd{font:500 11.5px var(--f-mono);background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 7px;white-space:nowrap;justify-self:start}
 .minimap{position:absolute;right:10px;bottom:10px;width:200px;height:130px;border-radius:8px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);cursor:pointer;z-index:4;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-.nothumbs .minimap{}@media (max-width:760px){.minimap{display:none}}.dlg h2{font:600 17px var(--f-display);margin:0 0 14px}
+.nothumbs .minimap{}@media (max-width:760px){.minimap,.mmgrip{display:none}}
+.mmgrip{position:absolute;z-index:5;width:16px;height:16px;cursor:nwse-resize;border-top-left-radius:8px;border-top:3px double var(--accent);border-left:3px double var(--accent);opacity:.75;transition:opacity .15s}.mmgrip:hover,.mmgrip.on{opacity:1}.dlg h2{font:600 17px var(--f-display);margin:0 0 14px}
 .frow{display:grid;gap:5px;margin:0 0 12px}.frow>label{font:500 11px var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.frow[hidden],.fhelp[hidden]{display:none}
 .frow .sel{width:100%}.inl{display:flex;gap:8px;align-items:center}.inl .sel{width:auto}.inl input{width:90px}.muted{color:var(--muted);font:400 12px var(--f-mono)}
 .fhelp{color:var(--muted);font-size:12px;margin:-6px 0 12px;line-height:1.4}
@@ -691,8 +692,8 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   <h2 id="keysTitle">Atajos</h2>
   <div class="kgrid">
     <h4>Mesa</h4>
-    <kbd>Espacio</kbd><span>Buscar y agregar un nodo (con una ficha elegida, se conecta después)</span>
-    <kbd>Doble clic</kbd><span>En el fondo: agregar nodo · en un cable: desvío · en un nodo: pinearlo como capa en la vista previa · en Enviar o Recibir: saltar a su par</span>
+    <kbd>Espacio · Ctrl + A</kbd><span>Buscar y agregar un nodo (con una ficha elegida, se conecta después)</span>
+    <kbd>Doble clic</kbd><span>En el fondo, adentro de un grupo: volver al mapa · en un cable: desvío · en un nodo: pinearlo como capa en la vista previa · en Enviar o Recibir: saltar a su par</span>
     <kbd>Arrastrar</kbd><span>Un nodo suelto sobre un cable: se conecta en el medio</span>
     <kbd>Alt + arrastrar</kbd><span>Duplicar las fichas elegidas</span>
     <kbd>Ctrl + D</kbd><span>Duplicar (con los cables entre las fichas elegidas)</span>
@@ -3451,10 +3452,13 @@ let spaceT=0,spacePanned=false,gMouse={x:0,y:0,in:false};
 graphEl.addEventListener('pointermove',e=>{gMouse={x:e.clientX,y:e.clientY,in:true};if(spaceDown&&drag&&drag.kind==='pan')spacePanned=true;});
 graphEl.addEventListener('pointerleave',()=>{gMouse.in=false;});
 window.addEventListener('keyup',e=>{if(e.code==='Space'){const tap=spaceDown&&!spacePanned&&performance.now()-spaceT<300;spaceDown=false;graphEl.classList.remove('space');
-  if(tap&&gMouse.in&&!qa){const an=byId(sel);openQA(gMouse.x,gMouse.y,toWorld(gMouse.x,gMouse.y),an&&selSet.size<=1&&(an.type==='output'||!NT[an.type].noOut)?{after:an.uid}:null);}spacePanned=false;}});
+  if(tap&&gMouse.in&&!qa)openAddQA();spacePanned=false;}});
+/* Agregar nodo (Espacio o Ctrl+A): donde está el mouse, o en el medio de la mesa; con una ficha elegida se conecta después */
+function openAddQA(){if(qa)return;let x=gMouse.x,y=gMouse.y;if(!gMouse.in){const r=graphEl.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2;}
+  const an=byId(sel);openQA(x,y,toWorld(x,y),an&&selSet.size<=1&&(an.type==='output'||!NT[an.type].noOut)?{after:an.uid}:null);}
 window.addEventListener('blur',()=>{spaceDown=false;graphEl.classList.remove('space');});
 let lastWire={i:-1,t:0};
-graphEl.addEventListener('dblclick',e=>{const wh=e.target.closest('.whit');if(wh||(lastWire.i>=0&&performance.now()-lastWire.t<700)){const i=wh?+wh.dataset.i:lastWire.i;lastWire={i:-1,t:0};if(G.edges[i]&&G.edges[i].slot!=null)return;insertReroute(i,toWorld(e.clientX,e.clientY));return;}if(downOnNode||e.target.closest('.node,.gframe .fh'))return;openQA(e.clientX,e.clientY,toWorld(e.clientX,e.clientY),null);});
+graphEl.addEventListener('dblclick',e=>{const wh=e.target.closest('.whit');if(wh||(lastWire.i>=0&&performance.now()-lastWire.t<700)){const i=wh?+wh.dataset.i:lastWire.i;lastWire={i:-1,t:0};if(G.edges[i]&&G.edges[i].slot!=null)return;insertReroute(i,toWorld(e.clientX,e.clientY));return;}if(downOnNode||e.target.closest('.node,.gframe .fh,.gcrumb,.minimap,.mmgrip,.gptag'))return;/* en el fondo: adentro de un grupo vuelve al mapa; afuera no hace nada */if(inG!=null)exitGroup();});
 function portPos(uid,port,dir,slot){const cg=closedGrp(uid);
   if(cg){const gb=gboxEl(cg);if(!gb)return null;const g=graphEl.getBoundingClientRect();
     const dot=slot==null&&(dir==='out'?gb.querySelector(`.dot[data-dir="out"][data-uid="${uid}"]`):gb.querySelector(`.dot[data-dir="in"][data-uid="${uid}"][data-port="${port}"]`));
@@ -3895,7 +3899,8 @@ window.addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='g'&&!$('#app').classList.contains('libmode')){e.preventDefault();e.shiftKey?ungroupSel():groupSel();}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&sel){e.preventDefault();const map=insertSub(extractSub([...selSet]),30,30,images);const fresh=new Set(map.values());if(fresh.size){selSet=fresh;sel=[...fresh].pop();pushHistory();buildGraphDOM();scheduleRender();}}
   else if(e.code==='KeyA'&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!$('#app').classList.contains('libmode')){e.preventDefault();alignSel();}
-  else if((e.key==='a'||e.key==='A')&&!e.altKey&&!e.shiftKey&&!$('#app').classList.contains('libmode')){e.preventDefault();const vis=G.nodes.filter(n=>!hidN(n));selSet=new Set(vis.map(n=>n.uid));sel=vis.length?vis[vis.length-1].uid:null;selEdge=-1;markSelection();drawWires();}
+  else if((e.ctrlKey||e.metaKey)&&e.code==='KeyA'&&!e.altKey&&!e.shiftKey&&!$('#app').classList.contains('libmode')){e.preventDefault();openAddQA();}
+  else if((e.key==='a'||e.key==='A')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!$('#app').classList.contains('libmode')){e.preventDefault();const vis=G.nodes.filter(n=>!hidN(n));selSet=new Set(vis.map(n=>n.uid));sel=vis.length?vis[vis.length-1].uid:null;selEdge=-1;markSelection();drawWires();}
   else if(e.key==='?'){e.preventDefault();toggleKeys();}
   else if(e.key==='f'||e.key==='F')frameAll();
   else if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const u=sel!=null?sel:(previewUid&&byId(previewUid)?previewUid:null);if(u!=null)togglePin(u);else toast('Elegí un nodo para pinearlo como capa');}
@@ -5147,7 +5152,16 @@ function toggleKeys(){const d=$('#keysDlg');d.open?d.close():d.showModal();}
 $('#arrangeBtn').onclick=arrangeGraph;$('#keysClose').onclick=()=>$('#keysDlg').close();
 /* Minimapa de la mesa */
 const mm=$('#minimap');let mmBox=null;
-function drawMinimap(){if(!mm||mm.offsetParent===null)return;const d=window.devicePixelRatio||1,W=200,H=130;if(mm.width!==W*d){mm.width=W*d;mm.height=H*d;}
+/* Tamaño del minimapa: se achica desde la esquina de arriba a la izquierda, hasta la mitad (se recuerda) */
+let mmW=Math.min(200,Math.max(100,+localStorage.getItem('filterlab.minimap.w')||200));
+const mmGrip=el('div','mmgrip');mmGrip.title='Arrastrá para achicar o agrandar el minimapa';mm.after(mmGrip);
+function mmSize(){const h=Math.round(mmW*.65);mm.style.width=mmW+'px';mm.style.height=h+'px';mmGrip.style.right=(10+mmW-19)+'px';mmGrip.style.bottom=(10+h-19)+'px';}
+mmSize();
+mmGrip.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();mmGrip.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,w0=mmW;mmGrip.classList.add('on');
+  mmGrip.onpointermove=ev=>{const dd=Math.max(sx-ev.clientX,(sy-ev.clientY)/.65);mmW=Math.round(Math.min(200,Math.max(100,w0+dd)));mmSize();drawMinimap();};
+  mmGrip.onpointerup=mmGrip.onpointercancel=()=>{mmGrip.onpointermove=null;mmGrip.classList.remove('on');localStorage.setItem('filterlab.minimap.w',mmW);};});
+['dblclick','wheel'].forEach(t=>mmGrip.addEventListener(t,e=>e.stopPropagation()));
+function drawMinimap(){if(!mm||mm.offsetParent===null)return;const d=window.devicePixelRatio||1,W=mmW,H=Math.round(mmW*.65);if(mm.width!==W*d){mm.width=W*d;mm.height=H*d;}
   const x=mm.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);if(!G.nodes.length)return;
   const r=graphEl.getBoundingClientRect();const vx0=-view.x/view.z,vy0=-view.y/view.z,vw=r.width/view.z,vh=r.height/view.z;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const rects=visBoxes().map(b=>{x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h);return[b,b.w,b.h,b.el];});
