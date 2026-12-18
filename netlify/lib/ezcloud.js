@@ -224,8 +224,164 @@
     try {
       const used = new Set();
       for (const r of await allRows()) if (!r.deleted_at) { const refs = refsOf(r.recipe, kindApp(r.kind)); if (refs) for (const k in refs) if (refs[k] && refs[k].id) used.add(refs[k].id); }
-      for (const id of await mediaKeys()) if (!used.has(id)) await delMedia(id);
+      for (const id of await mediaKeys()) if (!used.has(id)) { const m = await getMedia(id); if (!m || !m.lib) await delMedia(id); }   // las de Archivos (lib) se quedan
     } catch (e) {}
+  }
+
+  /* ---------- Archivos: las imágenes del usuario que ya están en este navegador, para reusarlas ----------
+     Solo imágenes que cargó el usuario (nunca resultados). lib: 1 = está en Archivos aunque ningún proyecto la use.
+     Carpetas: con Drive, son las mismas que en ezSuite/<App> del Drive (se crean, renombran, mueven y borran allá);
+     sin Drive, quedan en este navegador y se suben a Drive cuando se conecta. folder = id local de la carpeta. */
+  const FKEY = () => 'ezcloud.files.folders.' + O.app;
+  function fileFolders() { try { const a = JSON.parse(localStorage.getItem(FKEY()) || '[]'); return Array.isArray(a) ? a.filter(f => f && f.id && f.name) : []; } catch (e) { return []; } }
+  function writeFolders(a) { try { localStorage.setItem(FKEY(), JSON.stringify(a)); } catch (e) {} }
+  const driveReadyNow = () => !!(DRIVE_ON && user && hasGoogle() && cachedToken());
+  const lid = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  async function folderDriveId(fid) { if (!fid) return driveFolder(O.app); const f = fileFolders().find(x => x.id === fid); return f && f.drive ? f.drive : null; }
+  async function makeDriveFolder(name, parentDrive) {
+    const r = await gfetch('files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: [parentDrive] }) });
+    return (await r.json()).id;
+  }
+  async function addFolder(name, parent) {
+    name = String(name || '').trim().slice(0, 60); if (!name) return null;
+    const f = { id: lid(), name, parent: parent || null };
+    if (driveReadyNow()) { try { const p = await folderDriveId(f.parent); if (p) f.drive = await makeDriveFolder(name, p); } catch (e) { console.warn('ezcloud: carpeta en Drive', e); } }
+    writeFolders(fileFolders().concat(f)); return f;
+  }
+  async function renameFolder(id, name) {
+    name = String(name || '').trim().slice(0, 60); if (!name) return;
+    const f = fileFolders().find(x => x.id === id);
+    if (f && f.drive && driveReadyNow()) await gfetch('files/' + encodeURIComponent(f.drive) + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    writeFolders(fileFolders().map(x => x.id === id ? Object.assign({}, x, { name }) : x));
+  }
+  // Borrar una carpeta: lo que tenía (imágenes y subcarpetas) sube a la carpeta de arriba; no se borra ninguna imagen.
+  async function removeFolder(id) {
+    const all = fileFolders(), f = all.find(x => x.id === id); if (!f) return;
+    const up = f.parent || null;
+    for (const m of await fileList()) if (m.folder === id) await setFileFolder(m.id, up);
+    for (const s of all.filter(x => x.parent === id)) await moveFolder(s.id, up);
+    if (f.drive && driveReadyNow()) { try { await gfetch('files/' + encodeURIComponent(f.drive) + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) }); } catch (e) { console.warn(e); } }
+    writeFolders(fileFolders().filter(x => x.id !== id));
+  }
+  async function moveDrive(fid, parentDrive) {
+    const j = await (await gfetch('files/' + encodeURIComponent(fid) + '?fields=parents')).json();
+    const old = (j.parents || []).filter(p => p !== parentDrive);
+    if (!old.length && (j.parents || []).includes(parentDrive)) return;
+    await gfetch('files/' + encodeURIComponent(fid) + '?fields=id&addParents=' + encodeURIComponent(parentDrive) + (old.length ? '&removeParents=' + encodeURIComponent(old.join(',')) : ''), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  }
+  async function moveFolder(id, parent) {
+    if (id === parent) return; const all = fileFolders(); let p = parent; while (p) { if (p === id) return; p = (all.find(x => x.id === p) || {}).parent; }   // no meter una carpeta adentro de sí misma
+    const f = all.find(x => x.id === id); if (!f) return;
+    if (f.drive && driveReadyNow()) { const pd = await folderDriveId(parent); if (pd) await moveDrive(f.drive, pd); }
+    writeFolders(fileFolders().map(x => x.id === id ? Object.assign({}, x, { parent: parent || null }) : x));
+  }
+  async function patchMedia(id, patch) { const m = await getMedia(id); if (!m) return null; Object.assign(m, patch); await putMedia(id, m); return m; }
+  async function fileList() {
+    const d = await mdb().catch(() => null); if (!d) return [];
+    return new Promise(res => {
+      const out = [], t = d.transaction('media', 'readonly'), q = t.objectStore('media').openCursor();
+      q.onsuccess = () => { const c = q.result; if (!c) return; const m = c.value || {}; out.push({ id: c.key, name: m.name || 'imagen', type: m.type, w: m.w, h: m.h, bytes: m.bytes, at: m.at || '', lib: !!m.lib, folder: m.folder || null, drive: m.drive || null }); c.continue(); };
+      t.oncomplete = () => res(out); t.onerror = () => res(out);
+    });
+  }
+  async function fileBlob(id) { const m = await getMedia(id); return m && m.blob ? new File([m.blob], m.name || 'imagen', { type: m.type || m.blob.type }) : null; }
+  // Sube a Drive (a su carpeta) una imagen de Archivos que todavía no esté.
+  async function fileToDrive(id) {
+    const m = await getMedia(id); if (!m) return;
+    const pd = await folderDriveId(m.folder); if (!pd) return;
+    if (!m.drive) { m.drive = await driveUpload(id, m, O.app, false, pd); await patchMedia(id, { drive: m.drive }); }
+    await moveDrive(m.drive, pd);
+  }
+  function toDriveLater(id) {
+    if (!(DRIVE_ON && user && driveWanted() && cachedToken())) return;
+    setTimeout(() => fileToDrive(id).catch(e => console.warn('ezcloud: Archivos a Drive', e)), 400);
+  }
+  // Guarda una imagen que el usuario cargó (si ya estaba, solo la marca para Archivos). Devuelve su id.
+  async function keepFile(file, folder) {
+    if (!file || !isBlob(file)) return null;
+    const id = await hashOf(file); const m = await getMedia(id);
+    if (m) { if (!m.lib || (folder && m.folder !== folder)) { m.lib = 1; if (folder) m.folder = folder; await putMedia(id, m); if (folder && m.drive) toDriveLater(id); } if (!m.drive) toDriveLater(id); return id; }
+    const wh = await sizeOf(file);
+    await putMedia(id, { blob: file, type: file.type || 'image/png', name: String(file.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 80), w: wh.w, h: wh.h, bytes: file.size, at: now(), lib: 1, folder: folder || null });
+    persist(); toDriveLater(id); return id;
+  }
+  async function setFileFolder(id, folder) {
+    const m = await patchMedia(id, { folder: folder || null, lib: 1 }); if (!m) return;
+    if (driveReadyNow() && (m.drive || driveWanted())) await fileToDrive(id).catch(e => console.warn('ezcloud: mover en Drive', e));
+  }
+  const renameFile = (id, name) => { name = String(name || '').trim().slice(0, 80); return name ? patchMedia(id, { name }) : null; };
+  // Proyectos guardados que usan cada imagen: { id: [{ id, name, kind }] }
+  async function fileProjects() {
+    const map = {};
+    for (const r of await list()) { const refs = refsOf(r.recipe, kindApp(r.kind)); if (!refs) continue;
+      for (const k in refs) { const x = refs[k]; if (!x || !x.id) continue; (map[x.id] = map[x.id] || []); if (!map[x.id].some(p => p.id === r.id)) map[x.id].push({ id: r.id, name: r.name, kind: r.kind }); } }
+    return map;
+  }
+  // Quitar de Archivos: si un proyecto guardado la usa, solo deja de estar en Archivos; si no, se borra de este navegador (en Drive queda).
+  async function removeFile(id) {
+    const used = (await fileProjects())[id];
+    if (used && used.length) { await patchMedia(id, { lib: 0, folder: null }); return 'used'; }
+    await delMedia(id); return 'gone';
+  }
+  /* Sincroniza con Drive: las carpetas de ezSuite/<App> (las que creó la app) pasan a ser las de Archivos, tal cual,
+     y cada imagen queda en la carpeta donde está en el Drive. Devuelve las imágenes del Drive que no están en este navegador. */
+  async function driveSync(interactive) {
+    if (!DRIVE_ON || !user || !hasGoogle()) return { ok: false, why: 'login', files: [] };
+    if (!cachedToken() && !interactive) return { ok: false, why: 'token', files: [] };
+    if (interactive) await driveToken(true);
+    const dir = await driveFolder(O.app);
+    const all = async (q, fields) => { const out = []; let page = '';
+      do { const j = await (await gfetch('files?spaces=drive&pageSize=500&fields=nextPageToken,files(' + fields + ')&q=' + encodeURIComponent(q) + (page ? '&pageToken=' + encodeURIComponent(page) : ''))).json();
+        out.push(...(j.files || [])); page = j.nextPageToken || ''; } while (page); return out; };
+    const dfs = await all("mimeType='application/vnd.google-apps.folder' and trashed=false", 'id,name,parents');
+    // Árbol debajo de ezSuite/<App>, sin la carpeta de miniaturas
+    const kids = new Map(); dfs.forEach(f => (f.parents || []).forEach(p => { if (!kids.has(p)) kids.set(p, []); kids.get(p).push(f); }));
+    const tree = []; (function walk(pid) { for (const f of kids.get(pid) || []) { if (pid === dir && f.name === 'thumbs') continue; tree.push({ drive: f.id, name: f.name, pdrive: pid === dir ? null : pid }); walk(f.id); } })(dir);
+    // Carpetas creadas sin Drive: se crean allá (de arriba hacia abajo)
+    let loc = fileFolders();
+    for (let pass = 0; pass < 8; pass++) { let any = false;
+      for (const f of loc) { if (f.drive) continue; const par = f.parent ? loc.find(x => x.id === f.parent) : null; if (f.parent && (!par || !par.drive)) continue;
+        f.drive = await makeDriveFolder(f.name, par ? par.drive : dir); tree.push({ drive: f.drive, name: f.name, pdrive: par ? par.drive : null }); any = true; }
+      if (!any) break; }
+    // Drive manda: nombres y lugares de allá; las que ya no están allá se van
+    const byDrive = new Map(loc.filter(f => f.drive).map(f => [f.drive, f]));
+    const next = tree.map(t => { const o = byDrive.get(t.drive); return { id: o ? o.id : lid(), name: t.name, drive: t.drive, _p: t.pdrive }; });
+    const idOf = new Map(next.map(f => [f.drive, f.id]));
+    next.forEach(f => { f.parent = f._p ? idOf.get(f._p) || null : null; delete f._p; });
+    const gone = new Set(loc.filter(f => f.drive && !idOf.has(f.drive)).map(f => f.id));
+    writeFolders(next);
+    // Imágenes: cada una en su carpeta del Drive
+    const imgs = await all("mimeType contains 'image/' and trashed=false", 'id,name,mimeType,size,parents,appProperties,imageMediaMetadata(width,height),thumbnailLink');
+    const inTree = p => p === dir || idOf.has(p);
+    const mine = imgs.filter(f => (f.parents || []).some(inTree));
+    const local = new Map(); for (const m of await fileList()) local.set(String(m.id).replace(/^[a-z0-9]+:/, ''), m);
+    const remote = [];
+    for (const f of mine) {
+      const hex = f.appProperties && f.appProperties.ezhash, p = (f.parents || []).find(inTree), folder = p === dir ? null : idOf.get(p);
+      const m = hex && local.get(hex);
+      if (m) { if (m.folder !== folder || m.drive !== f.id || !m.lib) await patchMedia(m.id, { folder, drive: f.id, lib: 1 }); continue; }
+      remote.push({ drive: f.id, folder, name: String(f.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, ''), type: f.mimeType, bytes: +f.size || 0, w: f.imageMediaMetadata && f.imageMediaMetadata.width, h: f.imageMediaMetadata && f.imageMediaMetadata.height, hex, thumb: f.thumbnailLink || null });
+    }
+    // Las de este navegador que estaban en una carpeta borrada en el Drive vuelven a la raíz
+    for (const m of local.values()) if (m.folder && (gone.has(m.folder) || !next.some(f => f.id === m.folder))) await patchMedia(m.id, { folder: null });
+    // Las de Archivos que todavía no subieron (con Drive activado)
+    if (driveWanted()) for (const m of local.values()) if (m.lib && !m.drive) await fileToDrive(m.id).catch(() => {});
+    return { ok: true, files: remote };
+  }
+  // Miniatura de Drive (el enlace de miniatura pide el mismo token).
+  async function driveFileThumb(f) {
+    if (f.thumb) { try { const b = await (await gfetch(f.thumb.replace(/=s\d+$/, '=s320'))).blob(); if (b && b.size) return b; } catch (e) {} }
+    if (f.bytes && f.bytes < 6e6) { try { return await (await gfetch('files/' + encodeURIComponent(f.drive) + '?alt=media')).blob(); } catch (e) {} }
+    return null;
+  }
+  // Trae una imagen del Drive y la deja en Archivos de este navegador, en su carpeta.
+  async function driveFileGet(f) {
+    const b = await (await gfetch('files/' + encodeURIComponent(f.drive) + '?alt=media')).blob();
+    const type = f.type || b.type || 'image/png', blob = b.type ? b : new Blob([b], { type });
+    const id = await hashOf(blob); const old = await getMedia(id);
+    if (old) { old.lib = 1; old.drive = old.drive || f.drive; old.folder = f.folder || null; await putMedia(id, old); }
+    else { const wh = await sizeOf(blob); await putMedia(id, { blob, type, name: f.name, w: wh.w, h: wh.h, bytes: blob.size, at: now(), drive: f.drive, lib: 1, folder: f.folder || null }); persist(); }
+    return { id, file: new File([blob], f.name || 'imagen', { type }) };
   }
 
   /* Google Drive: Google Identity Services pide un token con drive.file (dura 1 hora, sin servidor de por medio). */
@@ -310,12 +466,12 @@
   }
   const EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'image/avif': '.avif', 'image/bmp': '.bmp' };
   // Sube una imagen (si ya está en el Drive, por su huella, devuelve ese archivo) y devuelve su id de Drive.
-  async function driveUpload(id, m, app, thumbs) {
+  async function driveUpload(id, m, app, thumbs, parent) {
     const hex = id.replace(/^[a-z0-9]+:/, '');
     const j = await (await gfetch(dq("appProperties has { key='ezhash' and value='" + hex + "' } and trashed=false"))).json();
     if (j.files && j.files[0]) return j.files[0].id;
     const type = m.type || 'image/png';
-    const meta = { name: String(m.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, '') + (EXT[type] || ''), parents: [await driveFolder(app || O.app, thumbs)], mimeType: type, appProperties: { ezhash: hex } };
+    const meta = { name: String(m.name || 'imagen').replace(/\.[a-z0-9]{2,5}$/i, '') + (EXT[type] || ''), parents: [parent || await driveFolder(app || O.app, thumbs)], mimeType: type, appProperties: { ezhash: hex } };
     const UP = 'https://www.googleapis.com/upload/drive/v3/files';
     if (m.blob.size <= 4.5e6) {
       const bd = 'ezsuite' + Math.random().toString(36).slice(2);
@@ -1513,5 +1669,6 @@
     drive: DRIVE_ON, get user() { return user; }, strip, prepare,
     saveDialog: () => saveDialog().catch(e => toast(errMsg(e))), loginDialog, loginBlock, hasGoogle, list, thumb: thumbURL, add, currentRow,
     openRow: id => open(id), rename: (id, name) => update(id, { name: String(name).trim().slice(0, 120) }), duplicate, remove,
-    detach: () => { setCurrent(null); autoId = null; }, refreshImages, groups, addGroup, renameGroup, removeGroup, setGroup, groupEntries, popMenu, getView, setView, folded, setFolded, dragSource, dropTarget, rows: id => getRow(id), reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
+    detach: () => { setCurrent(null); autoId = null; }, refreshImages,
+    files: { list: fileList, blob: fileBlob, keep: keepFile, setFolder: setFileFolder, rename: renameFile, remove: removeFile, projects: fileProjects, folders: fileFolders, addFolder, renameFolder, removeFolder, moveFolder, sync: driveSync, driveThumb: driveFileThumb, driveGet: driveFileGet, get driveOn() { return !!(DRIVE_ON && user && hasGoogle()); }, get driveReady() { return driveReadyNow(); } }, groups, addGroup, renameGroup, removeGroup, setGroup, groupEntries, popMenu, getView, setView, folded, setFolded, dragSource, dropTarget, rows: id => getRow(id), reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
 })();

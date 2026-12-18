@@ -106,6 +106,23 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .prd-name{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:7px 10px;font:inherit;font-size:13.5px}#prSave{width:auto!important;display:inline-flex;align-items:center;gap:5px;padding:0 9px 0 7px;font:600 12px var(--f-display);color:var(--fg);white-space:nowrap}#prSave svg{color:var(--fg);flex:none}
 .pr-fam{grid-column:1/-1;display:flex;align-items:center;gap:7px;margin:8px 0 0;font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--cc)}.pr-fam::after{content:'';flex:1;height:1px;background:color-mix(in srgb,var(--cc) 30%,var(--line))}.pr-fam:first-child{margin-top:0}
 .k-fherr{--cc:#bdda1b}.k-fgen{--cc:#dab11b}.k-festi{--cc:#bd4370}.k-ffun{--cc:#5e87da}
+.fv-crumbs{display:flex;align-items:center;gap:2px;min-width:0;font:600 12.5px var(--f-display)}.fv-crumbs button{background:none;border:0;color:var(--muted);font:inherit;padding:3px 6px;border-radius:6px;cursor:pointer}.fv-crumbs button:hover{color:var(--fg);background:var(--node)}.fv-crumbs b{padding:3px 6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fv-crumbs i{color:var(--muted);font-style:normal;opacity:.6}
+.prd-head .fv-hb{width:auto!important;height:28px;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;padding:0 9px 0 7px;font:600 12px var(--f-display);color:var(--fg);white-space:nowrap}.fv-hb svg{flex:none}.prd-head .fv-hb[hidden]{display:none!important}
+.fvdrawer{--cc:var(--accent)}.fvdrawer.fv-over{outline:2px dashed var(--accent);outline-offset:-4px}
+.fv-crumbs .over{outline:1px dashed var(--accent);color:var(--fg)}.fv-sync{margin-left:10px;font:500 11px var(--f-body);color:var(--muted)}
+.fv-folders{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.fv-folder{position:relative;display:flex;align-items:center;gap:8px;height:38px;min-width:150px;max-width:240px;padding:0 52px 0 10px;box-sizing:border-box;background:var(--node);border:1px solid var(--line);border-radius:9px;cursor:pointer}
+.fv-folder b{font:600 12.5px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fv-fic{display:grid;color:var(--accent);flex:none}.fv-fic svg{width:18px;height:18px}
+.fv-fdr{position:absolute;right:8px;top:50%;margin-top:-6px;display:grid;color:var(--muted);transition:opacity .12s}.fv-fdr svg{width:12px;height:12px}.fv-folder:hover .fv-fdr{opacity:0}
+.fv-folder:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}.fv-folder.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--node))}.fv-folder:focus-visible,.fv-img:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fv-folder .fv-mv,.fv-folder .pr-del{top:8px}
+.fv-imgs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fv-img{position:relative;flex:none;border-radius:8px;overflow:hidden;cursor:pointer;background:repeating-conic-gradient(#1b1b19 0 25%,#151513 0 50%) 0 0/12px 12px;box-shadow:0 0 0 1px var(--line)}
+.fv-img img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.fv-img:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 70%,transparent)}.fv-img.remote img{opacity:.8}
+.fv-mv{position:absolute;top:3px;right:26px;width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);opacity:0;transition:opacity .12s;color:var(--fg)}.fv-mv svg{width:12px;height:12px}
+.fv-img:hover .fv-mv,.fv-img:focus-within .fv-mv,.fv-folder:hover .fv-mv,.fv-folder:focus-within .fv-mv,.fv-img:hover .pr-del,.fv-img:focus-within .pr-del,.fv-folder:hover .pr-del,.fv-folder:focus-within .pr-del{opacity:1}@media (hover:none){.fv-mv{opacity:1}}
+.fv-img .pr-del,.fv-folder .pr-del{right:3px}.fv-badge{position:absolute;left:4px;bottom:4px;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--fg)}.fv-badge svg{width:12px;height:12px}
+.fvdrawer.ghost{opacity:.12;pointer-events:none}.app.libmode .fvdrawer{display:none}.node.fv-target{outline:2px solid var(--accent);outline-offset:3px}
 .pr-empty{grid-column:1/-1;color:var(--muted);font-size:12.5px;padding:10px 2px;margin:0;max-width:560px}
 .libview.drag{outline:2px dashed var(--accent);outline-offset:-8px}
 .lv-bar{display:none;align-items:center;gap:3px}.lv-bar .muted{font:500 11.5px var(--f-mono);padding:0 6px}.app.libmode .lv-bar{display:flex}.ib.zipb{color:var(--accent);width:auto;display:inline-flex;align-items:center;gap:3px;padding:0 7px}.ib.zipb b{font:700 10.5px var(--f-mono);letter-spacing:.02em}.lv-bar h2{font:600 20px var(--f-display);margin:0}
@@ -581,7 +598,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   <div class="center h" id="center">
     <section class="pane" id="gpane" aria-label="Mapa de nodos">
       <div class="pbar">
-        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false" title="Mis proyectos">Proyectos</button><button role="tab" data-v="presets" aria-selected="false">Presets</button></div><span class="cfgname" id="cfgName" title=""></span><button class="ib" id="saveBtn" title="Guardar proyecto (Ctrl+S)" aria-label="Guardar proyecto"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button>
+        <div class="vtabs" id="viewTabs" role="tablist" aria-label="Vista"><button role="tab" data-v="mesa" aria-selected="true">Mapa de nodos</button><button role="tab" data-v="lib" aria-selected="false" title="Mis proyectos">Proyectos</button><button role="tab" data-v="presets" aria-selected="false">Presets</button><button role="tab" data-v="files" aria-selected="false" title="Las imágenes que ya cargaste, en carpetas">Archivos</button></div><span class="cfgname" id="cfgName" title=""></span><button class="ib" id="saveBtn" title="Guardar proyecto (Ctrl+S)" aria-label="Guardar proyecto"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button>
         <button class="ib" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3 2 6l3 3M2 6h7a4 4 0 0 1 0 8H7"/></svg></button>
         <button class="ib" id="redo" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 3l3 3-3 3M14 6H7a4 4 0 0 0 0 8h2"/></svg></button>
         <span class="sp"></span>
@@ -607,6 +624,16 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
           <button class="ib" id="prSave" type="button" title="Guardar los nodos elegidos (o toda la mesa) como preset · Shift+S"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg><span>Guardar preset</span></button>
           <button class="ib" id="prClose" type="button" title="Cerrar presets (Esc)" aria-label="Cerrar presets"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
         <div class="prd-body"><div class="pr-grid" id="presetGrid"></div></div>
+      </section>
+      <section class="prdrawer fvdrawer" id="fileview" aria-label="Archivos" hidden>
+        <div class="prd-grip" id="fvGrip" title="Arrastrá para cambiar el alto"></div>
+        <div class="prd-head"><nav class="fv-crumbs" id="fvCrumbs" aria-label="Carpeta"></nav><span class="sp"></span>
+          <button class="ib fv-hb" id="fvDrive" type="button" title="Dar permiso a Drive para ver tus carpetas de ezSuite/filterLab" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M5.6 2.5h4.8l4.1 7.1-2.4 4.1H3.9L1.5 9.6z"/><path d="M5.6 2.5 9.7 9.6M10.4 2.5 6.3 9.6h8.2M1.5 9.6l2.4 4.1"/></svg><span>Conectar Drive</span></button>
+          <button class="ib fv-hb" id="fvNewF" type="button" title="Crear una carpeta"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M1.8 4.2c0-.6.4-1 1-1h3.3l1.4 1.5h5.7c.6 0 1 .4 1 1v6.8c0 .6-.4 1-1 1H2.8c-.6 0-1-.4-1-1z"/><path d="M8 7.3v4M6 9.3h4"/></svg><span>Carpeta</span></button>
+          <button class="ib fv-hb" id="fvUp" type="button" title="Sumar imágenes de tu computadora (o soltalas acá)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 10.5V2.5M4.8 5.7 8 2.5l3.2 3.2M2.5 10.5v3h11v-3"/></svg><span>Subir</span></button>
+          <input type="file" id="fvFileIn" accept="image/*" multiple hidden>
+          <button class="ib" id="fvClose" type="button" title="Cerrar archivos (Esc)" aria-label="Cerrar archivos"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+        <div class="prd-body"><div class="fv-grid" id="fileGrid"></div></div>
       </section>
       <section class="libview" id="libview" aria-label="Mis proyectos">
         <div class="lv-bar" id="lvBar"><span id="lvReload"></span><span class="muted" id="cfgCount"></span><button class="ib zipb" id="cfgNewG" type="button" title="Crear un grupo (o soltá un proyecto acá para crear uno con él)" hidden><b>+ GRUPO</b></button><span class="lv-vw" id="cfgView" role="group" aria-label="Vista" hidden></span>
@@ -688,6 +715,11 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   <input id="prName" class="prd-name" placeholder="Nombre del preset" aria-label="Nombre del preset" autocomplete="off">
   <div class="dlg-b"><button class="btn ghost" id="prCancel" type="button">Cancelar</button><span class="sp"></span><button class="btn primary" id="prOk" type="button">Guardar</button></div>
 </dialog>
+<dialog class="dlg" id="fvDlg" aria-labelledby="fvDlgT">
+  <h2 id="fvDlgT">Nueva carpeta</h2>
+  <input id="fvName" class="prd-name" placeholder="Nombre de la carpeta" aria-label="Nombre" autocomplete="off" maxlength="60">
+  <div class="dlg-b"><button class="btn ghost" id="fvCancel" type="button">Cancelar</button><span class="sp"></span><button class="btn primary" id="fvOk" type="button">Crear</button></div>
+</dialog>
 <dialog class="dlg" id="expDlg" aria-labelledby="expTitle">
   <h2 id="expTitle">Exportar</h2>
   <div class="frow"><label for="exNode">Qué exportar</label><select class="sel" id="exNode"></select></div>
@@ -705,7 +737,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="/lib/ezlab.js?v=20261206d"></script>
 <script src="/lib/ezcolor.js"></script>
-<script src="/lib/ezcloud.js?v=20261213"></script>
+<script src="/lib/ezcloud.js?v=20261218"></script>
 <script>
 "use strict";
 const SOFTA=`float softA(vec2 c,float r){if(r<.5)return texture(u_t0,c).a;float s=0.,ws=0.;for(int i=0;i<64;i++){float fi=float(i)+.5;float rr=sqrt(fi/64.)*r*1.6;float an=fi*2.39996;vec2 o=vec2(cos(an),sin(an))*rr/u_res;float w=exp(-2.*rr*rr/(r*r));s+=texture(u_t0,c+o).a*w;ws+=w;}return s/ws;}
@@ -4170,8 +4202,8 @@ const presetCats=()=>[{id:'mios',name:'Mis presets',k:'mios',mine:true,items:myP
 const PR_FAMS=[['fherr','Herramientas',['color','efectos','transformar','composicion','3d']],['fgen','Generar',['generar']],['festi','Estilos',['estilos','mezclas']],['ffun','Funciones',['formas','matematicas','bucles']]];
 function findPreset(key){for(const c of presetCats())for(const p of c.items)if((c.mine?'mine:':'')+p.n===key)return p;return null;}
 function presetsOpen(){return !$('#presetview').hidden;}
-function setPresets(on){const d=$('#presetview');if(on&&$('#app').classList.contains('libmode'))showView('mesa');d.hidden=!on;
-  document.querySelectorAll('#viewTabs button').forEach(b=>{if(b.dataset.v==='presets')b.setAttribute('aria-selected',String(on));else if(b.dataset.v==='mesa')b.setAttribute('aria-selected',String(!on&&!$('#app').classList.contains('libmode')));});
+function setPresets(on){const d=$('#presetview');if(on&&filesOpen()){$('#fileview').hidden=true;fvSeq++;}if(on&&$('#app').classList.contains('libmode'))showView('mesa');d.hidden=!on;
+  syncViewTabs();
   if(on)buildPresetGrid();else presetSeq++;}
 $('#prClose').onclick=()=>setPresets(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&presetsOpen()&&!document.querySelector('dialog[open]')&&!isTyping(document.activeElement)){setPresets(false);}});
@@ -4222,6 +4254,131 @@ graphEl.addEventListener('dragleave',e=>{if(!graphEl.contains(e.relatedTarget))w
 graphEl.addEventListener('drop',e=>{const key=e.dataTransfer.getData('application/x-preset');if(!key)return;e.preventDefault();const p=findPreset(key)||prDragP;if(!p)return;
   const w=toWorld(e.clientX,e.clientY),i=wireAtPoint(w);wirePreviewOff();$('#presetview').classList.remove('ghost');setPresets(false);
   insertPreset(p,false,{at:{x:w.x-60,y:w.y-40},edge:i>=0?i:null});});
+/* Archivos: las imágenes que ya cargaste, en las mismas carpetas que en tu Drive (ezSuite/filterLab).
+   Solo imágenes del usuario, nunca resultados. Datos en lib/ezcloud.js (EzCloud.files). */
+const FX=()=>window.EzCloud&&EzCloud.files;
+const FV_KEY='filterlab.files.at',FV_W=150,FV_H=110;
+let fvAt=(()=>{try{return localStorage.getItem(FV_KEY)||'';}catch(_){return '';}})(),fvSeq=0,fvDrag=null,fvRemote=[],fvSynced=0,fvSyncing=null;
+const fvThumbs=new Map();
+const FV_FOLDER='<path d="M1.8 4.2c0-.6.4-1 1-1h3.3l1.4 1.5h5.7c.6 0 1 .4 1 1v6.8c0 .6-.4 1-1 1H2.8c-.6 0-1-.4-1-1z"/>';
+const FV_DRIVE='<path d="M5.6 2.5h4.8l4.1 7.1-2.4 4.1H3.9L1.5 9.6z"/><path d="M5.6 2.5 9.7 9.6M10.4 2.5 6.3 9.6h8.2M1.5 9.6l2.4 4.1"/>';
+const FV_PEN='<path d="M10.5 2.5l3 3-7.8 7.8-3.7.7.7-3.7z"/>';
+function filesOpen(){return !$('#fileview').hidden;}
+function syncViewTabs(){const lib=$('#app').classList.contains('libmode'),po=presetsOpen(),fo=filesOpen();
+  document.querySelectorAll('#viewTabs button').forEach(b=>{const v=b.dataset.v;b.setAttribute('aria-selected',String(v==='presets'?po:v==='files'?fo:v==='lib'?lib:!lib&&!po&&!fo));});}
+function setFiles(on){const d=$('#fileview');if(on&&presetsOpen()){$('#presetview').hidden=true;presetSeq++;}if(on&&$('#app').classList.contains('libmode'))showView('mesa');d.hidden=!on;syncViewTabs();
+  if(on){buildFiles();fvSync(false);}else fvSeq++;}
+/* Con Drive: trae las carpetas y la ubicación de cada imagen tal cual están allá */
+function fvSync(interactive){const F=FX();if(!F||!F.driveOn||(!interactive&&!F.driveReady))return Promise.resolve();if(fvSyncing)return fvSyncing;
+  if(!interactive&&Date.now()-fvSynced<20000)return Promise.resolve();
+  fvSyncing=F.sync(interactive).then(r=>{if(r&&r.ok){fvRemote=r.files||[];fvSynced=Date.now();}}).catch(e=>{toast('Drive: '+(e&&e.message||e));}).finally(()=>{fvSyncing=null;if(filesOpen())buildFiles();});
+  if(filesOpen())buildFiles();return fvSyncing;}
+$('#fvClose').onclick=()=>setFiles(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&filesOpen()&&!document.querySelector('dialog[open]')&&!isTyping(document.activeElement))setFiles(false);});
+$('#fvGrip').addEventListener('pointerdown',e=>{e.preventDefault();const g=$('#fvGrip'),r=$('#gpane').getBoundingClientRect(),d=$('#fileview');g.setPointerCapture(e.pointerId);
+  const top=d.getBoundingClientRect().top;const mv=ev=>{const h=Math.min(.85,Math.max(.2,(ev.clientY-top)/r.height));d.style.setProperty('--prh',(h*100).toFixed(1)+'%');};
+  const up=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);};g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);});
+function fvGo(at){fvAt=at||'';try{localStorage.setItem(FV_KEY,fvAt);}catch(_){}buildFiles();}
+/* Miniatura con la forma de la imagen, dentro de un tamaño fijo */
+async function fvThumb(key,getBlob){if(fvThumbs.has(key))return fvThumbs.get(key);const b=await getBlob();if(!b)return null;
+  let bm;try{bm=await createImageBitmap(b);}catch(_){return null;}const s=Math.min(2*FV_W/bm.width,2*FV_H/bm.height,1),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*s));c.height=Math.max(1,Math.round(bm.height*s));
+  c.getContext('2d').drawImage(bm,0,0,c.width,c.height);if(bm.close)bm.close();
+  const u=await new Promise(r=>c.toBlob(x=>r(x?URL.createObjectURL(x):null),'image/webp',.86));if(u)fvThumbs.set(key,u);return u;}
+function fvDlg(title,ok,val,fn){const d=$('#fvDlg');$('#fvDlgT').textContent=title;$('#fvOk').textContent=ok;const i=$('#fvName');i.value=val||'';
+  $('#fvOk').onclick=()=>{const v=i.value.trim();if(!v){i.focus();return;}d.close();fn(v);};d.showModal();setTimeout(()=>{i.focus();i.select();},0);}
+$('#fvCancel').onclick=()=>$('#fvDlg').close();
+$('#fvName').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('#fvOk').click();}else if(e.key==='Escape')$('#fvDlg').close();};
+$('#fvNewF').onclick=()=>{const F=FX();if(!F)return;fvDlg('Nueva carpeta','Crear','',async name=>{const f=await F.addFolder(name,fvAt||null);if(f)buildFiles();});};
+$('#fvUp').onclick=()=>$('#fvFileIn').click();
+async function fvAddFiles(list,folder){const F=FX();if(!F)return;const fs=[...list].filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!fs.length){toast('Eso no es una imagen');return;}
+  if(folder===undefined)folder=fvAt||null;let n=0;for(const f of fs){try{await F.keep(f,folder);n++;}catch(e){console.warn(e);}}
+  toast(n===1?'Imagen sumada a Archivos':n+' imágenes sumadas a Archivos');buildFiles();}
+$('#fvFileIn').onchange=e=>{const l=[...e.target.files];e.target.value='';fvAddFiles(l);};
+{const d=$('#fileview');d.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();d.classList.add('fv-over');}});
+  d.addEventListener('dragleave',e=>{if(!d.contains(e.relatedTarget))d.classList.remove('fv-over');});
+  d.addEventListener('drop',e=>{d.classList.remove('fv-over');if(!e.dataTransfer.files||!e.dataTransfer.files.length)return;e.preventDefault();e.stopPropagation();fvAddFiles(e.dataTransfer.files);});}
+/* Poner una imagen en la mesa: sobre un nodo Imagen la reemplaza; con clic, reemplaza la de ejemplo o suma un nodo Imagen */
+async function useFile(m,opt){opt=opt||{};const F=FX();if(!F)return;let file;
+  try{if(m.remote){toast('Trayendo la imagen de Drive…');file=(await F.driveGet(m)).file;fvRemote=fvRemote.filter(x=>x.drive!==m.drive);}else file=await F.blob(m.id);}
+  catch(e){toast('No se pudo abrir la imagen: '+(e&&e.message||e));return;}
+  if(!file){toast('Esa imagen ya no está en este navegador');buildFiles();return;}
+  file._ezf=1;if($('#app').classList.contains('libmode'))showView('mesa');
+  let uid=opt.uid;
+  if(uid==null&&opt.at){const n=addNode('image',opt.at.x-112,opt.at.y-20);pushHistory();buildGraphDOM();uid=n.uid;}
+  if(uid==null){const p=primaryImageNode(),r=p&&images.get(p.uid);
+    if(p&&(!r||r.name==='ejemplo'))uid=p.uid;
+    else{const bx=visBoxes();const x=bx.length?Math.min(...bx.map(b=>b.x)):0,y=bx.length?Math.max(...bx.map(b=>b.y+b.h))+90:60;const n=addNode('image',x,y);pushHistory();buildGraphDOM();uid=n.uid;selSet=new Set([uid]);sel=uid;}}
+  await setNodeImage(uid,file);}
+const fvPath=(id,fs)=>{const out=[];let f=fs.find(x=>x.id===id);while(f){out.unshift(f);f=f.parent?fs.find(x=>x.id===f.parent):null;}return out;};
+function fvMoveMenu(anchor,m){const F=FX();const fs=F.folders();
+  const ents=[{head:'Mover a'},{label:'Archivos (raíz)',on:!m.folder,fn:async()=>{await F.setFolder(m.id,null);buildFiles();}}].concat(fs.map(f=>({label:fvPath(f.id,fs).map(x=>x.name).join(' / '),on:m.folder===f.id,fn:async()=>{await F.setFolder(m.id,f.id);buildFiles();}})));
+  ents.push('-',{label:'Nueva carpeta…',fn:()=>fvDlg('Nueva carpeta','Crear','',async name=>{const f=await F.addFolder(name,fvAt||null);if(f){await F.setFolder(m.id,f.id);buildFiles();}})});
+  EzCloud.popMenu(anchor,ents);}
+function fvArmBtn(btn,msg,fn){let armed=false;btn.onclick=e=>{e.stopPropagation();if(!armed){armed=true;btn.classList.add('on');toast(msg);setTimeout(()=>{armed=false;btn.classList.remove('on');},2500);return;}fn();};}
+/* Destino para soltar: una carpeta (o una miga) recibe imágenes, carpetas o archivos de la computadora */
+function fvDropTarget(node,folderId){const ok=e=>{const t=[...e.dataTransfer.types];return t.includes('application/x-ezfile')||t.includes('application/x-ezfolder')||t.includes('Files');};
+  node.addEventListener('dragover',e=>{if(!ok(e))return;e.preventDefault();e.stopPropagation();node.classList.add('over');});
+  node.addEventListener('dragleave',()=>node.classList.remove('over'));
+  node.addEventListener('drop',async e=>{node.classList.remove('over');$('#fileview').classList.remove('fv-over');const F=FX();
+    const id=e.dataTransfer.getData('application/x-ezfile'),fd=e.dataTransfer.getData('application/x-ezfolder');
+    if(id){e.preventDefault();e.stopPropagation();fvDrag=null;await F.setFolder(id,folderId);buildFiles();return;}
+    if(fd){e.preventDefault();e.stopPropagation();if(fd!==folderId){await F.moveFolder(fd,folderId);buildFiles();}return;}
+    if(e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault();e.stopPropagation();await fvAddFiles(e.dataTransfer.files,folderId);}});}
+function fvFolderCard(f,count){const c=el('div','fv-folder');c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Abrir la carpeta '+f.name);
+  c.title=f.name+'\n'+count+(count===1?' elemento':' elementos')+(f.drive?' · en tu Drive':'')+'\nArrastrá imágenes acá para guardarlas en esta carpeta';
+  const ic=el('span','fv-fic');ic.innerHTML=ICO(FV_FOLDER,1.4);c.append(ic,el('b',null,f.name));
+  if(f.drive){const d=el('span','fv-fdr');d.innerHTML=ICO(FV_DRIVE,1.3);c.appendChild(d);}
+  c.onclick=()=>fvGo(f.id);c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)fvGo(f.id);};
+  c.draggable=true;c.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-ezfolder',f.id);e.dataTransfer.effectAllowed='move';});
+  fvDropTarget(c,f.id);
+  const rb=el('button','ib fv-mv');rb.innerHTML=ICO(FV_PEN);rb.title='Cambiar el nombre';rb.setAttribute('aria-label','Cambiar el nombre de '+f.name);
+  rb.onclick=e=>{e.stopPropagation();fvDlg('Cambiar nombre','Listo',f.name,async v=>{try{await FX().renameFolder(f.id,v);}catch(er){toast('Drive: '+(er&&er.message||er));}buildFiles();});};
+  const db=el('button','ib pr-del');db.innerHTML=ICON.del;db.title='Borrar la carpeta (lo de adentro pasa a la carpeta de arriba)';db.setAttribute('aria-label','Borrar la carpeta '+f.name);
+  fvArmBtn(db,'Tocá de nuevo para borrar la carpeta “'+f.name+'”. Las imágenes no se borran: pasan a la carpeta de arriba.',async()=>{await FX().removeFolder(f.id);buildFiles();});c.append(rb,db);
+  return c;}
+function fvImgCard(m,todo,inProj){const F=FX();
+  const sc=m.w&&m.h?Math.min(FV_W/m.w,FV_H/m.h):1,w=m.w&&m.h?Math.max(24,Math.round(m.w*sc)):FV_H,h=m.w&&m.h?Math.max(24,Math.round(m.h*sc)):FV_H;
+  const c=el('div','fv-img');c.style.width=w+'px';c.style.height=h+'px';c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Poner '+m.name+' en la mesa');
+  c.title=m.name+(m.w&&m.h?'  ·  '+m.w+'×'+m.h+' px':'')+(m.remote?'\nEstá en tu Drive: se trae al usarla':'')+(inProj&&inProj.length?'\nEn: '+inProj.map(p=>p.name).join(', '):'')+'\nClic: a la mesa · Arrastrar: a la mesa, sobre un nodo Imagen o a una carpeta';
+  if(m.remote){const bd=el('span','fv-badge');bd.innerHTML=ICO(FV_DRIVE,1.4);c.appendChild(bd);c.classList.add('remote');}
+  const key=m.remote?'d:'+m.drive:m.id,u=fvThumbs.get(key);if(u){const im=el('img');im.src=u;im.alt='';c.prepend(im);}else todo.push([key,c,m]);
+  if(!m.remote){const mb=el('button','ib fv-mv');mb.innerHTML=ICO(FV_FOLDER);mb.title='Mover a una carpeta';mb.setAttribute('aria-label','Mover '+m.name+' a una carpeta');mb.onclick=e=>{e.stopPropagation();fvMoveMenu(mb,m);};
+    const db=el('button','ib pr-del');db.innerHTML=ICON.del;db.title='Quitar de Archivos';db.setAttribute('aria-label','Quitar '+m.name+' de Archivos');
+    fvArmBtn(db,inProj&&inProj.length?'Tocá de nuevo para sacarla de Archivos (el proyecto la sigue usando)':'Tocá de nuevo para borrarla de este navegador'+(m.drive?' (en tu Drive queda)':''),async()=>{const r=await F.remove(m.id);fvThumbs.delete(m.id);toast(r==='used'?'Sacada de Archivos. Sigue en sus proyectos.':'Imagen borrada de este navegador.');buildFiles();});c.append(mb,db);}
+  const go=()=>{setFiles(false);useFile(m);};c.onclick=go;c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)go();};
+  c.draggable=true;c.addEventListener('dragstart',e=>{fvDrag=m;if(!m.remote)e.dataTransfer.setData('application/x-ezfile',m.id);e.dataTransfer.setData('application/x-ezfile-any','1');e.dataTransfer.effectAllowed='copyMove';
+    const im=c.querySelector('img');if(im)e.dataTransfer.setDragImage(im,Math.min(30,w/2),Math.min(30,h/2));});
+  c.addEventListener('dragend',()=>{$('#fileview').classList.remove('ghost');fvDrag=null;});
+  return c;}
+async function buildFiles(){const seq=++fvSeq,g=$('#fileGrid'),cr=$('#fvCrumbs'),F=FX();
+  if(!F){g.innerHTML='';g.appendChild(el('p','pr-empty','Archivos no está disponible en esta página.'));return;}
+  const [all,projs]=await Promise.all([F.list(),F.projects().catch(()=>({}))]);if(seq!==fvSeq)return;
+  const folders=F.folders(),vis=all.filter(m=>m.lib||(projs[m.id]||[]).length).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  if(fvAt&&!folders.some(f=>f.id===fvAt))fvAt='';
+  /* Migas: Archivos / carpeta / subcarpeta (también reciben lo que se suelta) */
+  cr.innerHTML='';const path=fvAt?fvPath(fvAt,folders):[];
+  [{id:'',name:'Archivos'}].concat(path).forEach((f,i,a)=>{if(i)cr.appendChild(el('i',null,'/'));const last=i===a.length-1,b=el(last?'b':'button',null,f.name);
+    if(!last){b.type='button';b.onclick=()=>fvGo(f.id);fvDropTarget(b,f.id||null);}cr.appendChild(b);});
+  const hd=$('#fvDrive');hd.hidden=!(F.driveOn&&!F.driveReady);
+  if(fvSyncing){cr.appendChild(el('span','fv-sync','Sincronizando con Drive…'));}
+  g.innerHTML='';const todo=[];
+  const here=fvAt||null,subs=folders.filter(f=>(f.parent||null)===here).sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}));
+  const imgs=vis.filter(m=>(m.folder||null)===here).concat(fvRemote.filter(f=>(f.folder||null)===here).map(f=>Object.assign({remote:1},f)));
+  const cnt=id=>folders.filter(f=>f.parent===id).length+vis.filter(m=>m.folder===id).length+fvRemote.filter(f=>f.folder===id).length;
+  if(subs.length){const fw=el('div','fv-folders');subs.forEach(f=>fw.appendChild(fvFolderCard(f,cnt(f.id))));g.appendChild(fw);}
+  if(imgs.length){const iw=el('div','fv-imgs');imgs.forEach(m=>iw.appendChild(fvImgCard(m,todo,projs[m.id])));g.appendChild(iw);}
+  if(!subs.length&&!imgs.length)g.appendChild(el('p','pr-empty',here?'Esta carpeta está vacía. Arrastrá imágenes acá, desde Archivos o desde tu computadora, o tocá Subir.':'Todavía no hay imágenes. Las que cargues en un nodo Imagen quedan acá para volver a usarlas (solo tus imágenes, nunca los resultados). También podés tocar Subir o soltar imágenes en este panel.'));
+  const step=async()=>{if(seq!==fvSeq||!todo.length||!filesOpen())return;const[key,c,m]=todo.shift();
+    const u=await fvThumb(key,()=>m.remote?F.driveThumb(m):F.blob(m.id)).catch(()=>null);if(seq!==fvSeq)return;
+    if(u){const im=el('img');im.src=u;im.alt='';c.prepend(im);}setTimeout(step,0);};
+  setTimeout(step,20);}
+$('#fvDrive').onclick=()=>fvSync(true);
+/* Arrastrar una imagen de Archivos a la mesa: sobre un nodo Imagen la reemplaza; si no, nodo Imagen nuevo donde cae */
+const fvNodeAt=(x,y)=>{const e=document.elementFromPoint(x,y),nd=e&&e.closest&&e.closest('.node[data-uid]');const n=nd&&byId(+nd.dataset.uid);return n&&n.type==='image'?n:null;};
+graphEl.addEventListener('dragover',e=>{if(!fvDrag)return;e.preventDefault();e.dataTransfer.dropEffect='copy';$('#fileview').classList.add('ghost');
+  const n=fvNodeAt(e.clientX,e.clientY);world.querySelectorAll('.node.fv-target').forEach(x=>{if(!n||+x.dataset.uid!==n.uid)x.classList.remove('fv-target');});if(n){const ne=nodeEl(n.uid);if(ne)ne.classList.add('fv-target');}});
+graphEl.addEventListener('drop',e=>{if(!fvDrag)return;e.preventDefault();e.stopPropagation();const m=fvDrag;fvDrag=null;world.querySelectorAll('.node.fv-target').forEach(x=>x.classList.remove('fv-target'));
+  const n=fvNodeAt(e.clientX,e.clientY);setFiles(false);useFile(m,n?{uid:n.uid}:{at:toWorld(e.clientX,e.clientY)});},true);
 /* Grafos viejos: Mezclar con escala/posición pasa a un Transformar antes del frente */
 function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type==='expand'&&n.params&&n.params.rel==null)n.params.rel=0;});/* Expandir viejo: sigue en px */g.nodes.forEach(n=>{if(n.type==='transform'&&n.params&&n.params.sy==null){n.params.sy=n.params.scale==null?1:n.params.scale;n.params.lock=1;}});let next=Math.max(0,...g.nodes.map(n=>n.uid))+1;g.edges=g.edges||[];
   g.nodes.slice().forEach(n=>{if(n.type!=='blend'||!n.params)return;const P=n.params,sc=P.scale==null?1:+P.scale,tx=+P.tx||0,ty=+P.ty||0;if(sc===1&&!tx&&!ty)return;
@@ -4283,6 +4440,7 @@ let CHAIN=null;
 async function setNodeImage(uid,file){CHAIN=null;if(typeof syncSend==='function')syncSend();
   if(!file||!file.type.startsWith('image/')){toast('Ese archivo no es una imagen');return;}
   try{const im=await loadImageFile(file);const rec=makeSourceTex(im);rec.name=file.name.replace(/\.[^.]+$/,'');rec.file=file;const old=images.get(uid);images.set(uid,rec);freeImageIfUnused(old);
+    if(!file._ezf&&window.EzCloud&&EzCloud.files)EzCloud.files.keep(file).then(()=>{if(filesOpen())buildFiles();}).catch(e=>console.warn('Archivos',e));
     pushHistory();buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast(`Imagen cargada: ${rec.w}×${rec.h} px`);}catch(e){toast(e.message);}
 }
 let nodeFileTarget=null;
@@ -4744,7 +4902,7 @@ function refreshCfgName(){if(window.EzCloud&&EzCloud.currentRow)EzCloud.currentR
 function initConfigs(){const g=serialize();defThumb=makeThumb(g,G.nodes.filter(n=>n.type==='image').map(n=>images.get(n.uid)||null)).url;refreshCfgName();}
 function legacyCfgs(){try{const a=JSON.parse(localStorage.getItem(CFG_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.graph&&Array.isArray(x.graph.nodes)):[];}catch(_){return[];}}
 /* Vistas */
-function showView(v){if(v==='presets'){setPresets(!presetsOpen());return;}if(presetsOpen()){$('#presetview').hidden=true;presetSeq++;}const lib=v==='lib';$('#app').classList.toggle('libmode',lib);document.querySelectorAll('#viewTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
+function showView(v){if(v==='presets'){setPresets(!presetsOpen());return;}if(v==='files'){setFiles(!filesOpen());return;}if(presetsOpen()){$('#presetview').hidden=true;presetSeq++;}if(filesOpen()){$('#fileview').hidden=true;fvSeq++;}const lib=v==='lib';$('#app').classList.toggle('libmode',lib);document.querySelectorAll('#viewTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
   if(lib)buildCfgGrid();else scheduleRender();}
 $('#viewTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showView(b.dataset.v);});
 function newProject(){if(window.EzCloud&&EzCloud.detach)EzCloud.detach();loadGraph(chainGraph([]));
