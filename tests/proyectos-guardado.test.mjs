@@ -137,6 +137,28 @@ await test('un guardado manual que termina después de abrir otro proyecto no ca
   eq([r.cur, r.a, r.b], ['B', 'a1', 'b1'], 'lo editado después va a B y A no se toca');
 });
 
+await test('abrir otro proyecto mientras se arma la miniatura del guardado manual no cambia el proyecto abierto', async page => {
+  await harness(page);
+  const [a, b] = await page.evaluate(async () => [await mk('A', 'a0'), await mk('B', 'b0')]);
+  await openAndArm(page, a);
+  const r = await page.evaluate(async ([a, b]) => {
+    // La miniatura tarda 3 s: el guardado ya escribió la receta y está esperando la miniatura cuando se abre B.
+    const P = HTMLCanvasElement.prototype, orig = P.toBlob; let slow = true;
+    P.toBlob = function (cb, ...x) { const d = slow ? 3000 : 0; slow = false; return orig.call(this, bl => setTimeout(() => cb(bl), d), ...x); };
+    T.view = { text: 'a1' };
+    const ps = EzCloud.save();
+    await until(async () => (await text(a)) === 'a1', 2500); // la receta ya está escrita; falta la miniatura
+    await EzCloud.openRow(b);
+    await ps; await sleep(8000);
+    const mid = { cur: (await EzCloud.currentRow() || {}).name, a: await text(a), b: await text(b) };
+    T.view = { text: 'b1' };
+    await until(async () => (await text(b)) === 'b1', 15000);
+    return { mid, a: await text(a), b: await text(b) };
+  }, [a, b]);
+  eq(r.mid, { cur: 'B', a: 'a1', b: 'b0' }, 'B sigue siendo el abierto y A guardó lo suyo');
+  eq([r.a, r.b], ['a1', 'b1'], 'lo editado después va a B');
+});
+
 await test('un guardado manual viejo no pisa un guardado automático más nuevo', async page => {
   await harness(page);
   const a = await page.evaluate(() => mk('A', 'a0'));

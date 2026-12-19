@@ -870,9 +870,10 @@
     if (!wrote && !newer) throw new Error(L('El proyecto se borró mientras se guardaba.', 'The project was deleted while saving.'));
     const row = wrote || newer;
     // Solo pasa a ser el proyecto abierto si mientras se guardaba no se abrió otro: un guardado viejo no cambia de proyecto.
-    const still = gen === autoGen && getCurrent() === startCur;
-    const th = still && thumbNow && await thumbBlob(thumbNow); if (th && wrote) await putThumb(rid, th);
-    if (still) { setCurrent(rid); bumpAuto(); autoId = rid; autoArm = 0; cloudDue = driveDue = false; autoSaved = autoSeen = sigNow; startAuto(); }
+    // Se mira antes de la miniatura y otra vez justo antes de cambiar de proyecto: la miniatura también tarda.
+    const same = () => gen === autoGen && getCurrent() === startCur;
+    const th = same() && thumbNow && await thumbBlob(thumbNow); if (th && wrote) await putThumb(rid, th);
+    if (same()) { setCurrent(rid); bumpAuto(); autoId = rid; autoArm = 0; cloudDue = driveDue = false; autoSaved = autoSeen = sigNow; startAuto(); }
     if (user) sync().catch(e => toast(errMsg(e)));
     const toDrive = !!(tokP && refs && Object.values(refs).some(r => !r.drive));
     toast((prev ? L('Guardado: ', 'Saved: ') : L('Guardado en Mis proyectos: ', 'Saved to My projects: ')) + name
