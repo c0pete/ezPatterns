@@ -749,7 +749,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="/lib/ezlab.js?v=20261206d"></script>
 <script src="/lib/ezcolor.js"></script>
-<script src="/lib/ezcloud.js?v=20261218"></script>
+<script src="/lib/ezcloud.js?v=20261219c"></script>
 <script>
 "use strict";
 const SOFTA=`float softA(vec2 c,float r){if(r<.5)return texture(u_t0,c).a;float s=0.,ws=0.;for(int i=0;i<64;i++){float fi=float(i)+.5;float rr=sqrt(fi/64.)*r*1.6;float an=fi*2.39996;vec2 o=vec2(cos(an),sin(an))*rr/u_res;float w=exp(-2.*rr*rr/(r*r));s+=texture(u_t0,c+o).a*w;ws+=w;}return s/ws;}
@@ -4704,16 +4704,20 @@ function loadGraph(g,opts){g=migrateGraph(g);inG=null;inGView=null;
     ins:(x.ins||[]).filter(p=>map.has(p.uid)).map(p=>({uid:map.get(p.uid),port:p.port})),outs:(x.outs||[]).filter(u=>map.has(u)).map(u=>map.get(u))}));
   if(!outputNode()){addNode('output',200,60);}
   if(typeof g.seed==='number'){state.seed=g.seed;$('#seed').value=g.seed;}
-  sel=null;selEdge=-1;previewUid=null;buildGraphDOM();pushHistory();scheduleRender();requestAnimationFrame(()=>requestAnimationFrame(frameAll));
+  sel=null;selEdge=-1;previewUid=null;buildGraphDOM();
+  // Abrir otro proyecto arranca un historial nuevo: si no, Ctrl+Z volvía al proyecto anterior y el guardado automático lo pisaba encima del abierto.
+  // keepHist: reemplazos dentro del mismo proyecto (grafos de ejemplo, PNG soltado) que sí se pueden deshacer.
+  if(!(opts&&opts.keepHist)){hist=[];hi=-1;}
+  pushHistory();scheduleRender();requestAnimationFrame(()=>requestAnimationFrame(frameAll));
 }
 const LS_KEY='taller-filtros.grafos.v1';
 function readUser(){try{return JSON.parse(localStorage.getItem(LS_KEY)||'[]')}catch(_){return[]}}
 function writeUser(a){try{localStorage.setItem(LS_KEY,JSON.stringify(a));return true}catch(_){toast('Este navegador no deja guardar acá. Usá “Guardar grafo”.');return false}}
 const serialize=()=>({app:'filterlab-nodos',v:1,nodes:G.nodes.map(n=>Object.assign({uid:n.uid,type:n.type,x:n.x,y:n.y,collapsed:n.collapsed,params:n.params},n.bypass?{bypass:true}:{},n.grp!=null?{grp:n.grp}:{},n.link!=null?{link:n.link}:{})),edges:G.edges,frames:G.frames||[],groups:G.groups||[],seed:state.seed});
-function buildPresets(){const b=$('#builtinPresets');b.innerHTML='';BUILTIN_G.forEach(p=>{const c=el('button','chip',p.n);c.onclick=()=>{loadGraph(p.g);toast('Grafo: '+p.n);};b.appendChild(c);});buildUser();}
+function buildPresets(){const b=$('#builtinPresets');b.innerHTML='';BUILTIN_G.forEach(p=>{const c=el('button','chip',p.n);c.onclick=()=>{loadGraph(p.g,{keepHist:true});toast('Grafo: '+p.n);};b.appendChild(c);});buildUser();}
 function buildUser(){const u=$('#userPresets');u.innerHTML='';const list=readUser();
   if(!list.length){u.appendChild(el('div','muted small','Tus grafos guardados aparecen acá.'));return;}
-  list.forEach((p,i)=>{const r=el('div','row');const c=el('button','chip',p.n);c.title=p.n;c.onclick=()=>{loadGraph(p);toast('Grafo: '+p.n);};
+  list.forEach((p,i)=>{const r=el('div','row');const c=el('button','chip',p.n);c.title=p.n;c.onclick=()=>{loadGraph(p,{keepHist:true});toast('Grafo: '+p.n);};
     const d=el('button','ib');d.innerHTML=ICON.del;d.title='Borrar';d.setAttribute('aria-label','Borrar grafo '+p.n);let armed=false;
     d.onclick=()=>{if(!armed){armed=true;d.style.color='var(--danger)';toast('Tocá de nuevo para borrar “'+p.n+'”');setTimeout(()=>{armed=false;d.style.color='';},2500);return;}const a=readUser();a.splice(i,1);writeUser(a);buildUser();};
     r.append(c,d);u.appendChild(r);});}
@@ -4764,7 +4768,7 @@ const ppane=$('#ppane');
 ['dragleave','drop'].forEach(t=>ppane.addEventListener(t,e=>{if(t==='dragleave'&&ppane.contains(e.relatedTarget))return;ppane.classList.remove('dragging');}));
 ppane.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)openIntoPrimary(f);});
 graphEl.addEventListener('drop',async e=>{const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(!f||!f.type.startsWith('image/'))return;e.preventDefault();
-  if(f.type==='image/png'){const g=await readGraphFromPNG(f);if(g){loadGraph(g);toast('Grafo recuperado del PNG');return;}}
+  if(f.type==='image/png'){const g=await readGraphFromPNG(f);if(g){loadGraph(g,{keepHist:true});toast('Grafo recuperado del PNG');return;}}
   const w=toWorld(e.clientX,e.clientY);const n=addNode('image',w.x-112,w.y-20);pushHistory();buildGraphDOM();setNodeImage(n.uid,f);});
 graphEl.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault();});
 window.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it)openIntoPrimary(it.getAsFile());});
