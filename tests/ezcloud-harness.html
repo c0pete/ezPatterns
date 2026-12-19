@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- App de mentira para las pruebas de guardado automático de lib/ezcloud.js (la usa proyectos-guardado.test.mjs). -->
+<html lang="es"><head><meta charset="utf-8"><title>ezcloud harness</title></head>
+<body><div id="place"></div>
+<script src="/lib/ezcloud.js"></script>
+<script>
+// Estado de la "app": lo que se ve en pantalla. T.delays[nombre] simula una app que tarda en abrir; T.inputsDelay, imágenes lentas; T.slowNext: lista de demoras, una por guardado (la primera para el próximo).
+// T.thumb: un lienzo chico como miniatura (las pruebas pueden demorar su toBlob).
+window.T = { thumb: Object.assign(document.createElement('canvas'), { width: 16, height: 16 }), view: { text: '' }, delays: {}, inputsDelay: 0, slowNext: [], opened: [] };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+EzCloud.init({ app: 'filter', toast: m => console.log('toast:', m), place: b => document.getElementById('place').appendChild(b),
+  current: () => ({ name: 'Prueba', kind: 'filter', thumb: T.thumb,
+    recipe: { format: 'ezlab.recipe', v: 1, filterlab: { graph: JSON.parse(JSON.stringify(T.view)) } },
+    inputs: () => { if (/autoSig/.test(new Error().stack)) return {}; // la huella de cada tic no consume demoras
+    const d = T.slowNext.length ? T.slowNext.shift() : T.inputsDelay; return d ? sleep(d).then(() => ({})) : ({}); } }),
+  open: async r => { const d = T.delays[r.name] || 0; T.opened.push(r.name); if (d) await sleep(d); T.view = JSON.parse(JSON.stringify(r.recipe.filterlab.graph)); } });
+</script></body></html>

@@ -473,7 +473,7 @@ button, input, select { font: inherit; color: inherit; }
 </style>
 <script src="/lib/ezlab.js?v=20261206d"></script>
 <script src="/lib/ezcolor.js"></script>
-<script src="/lib/ezcloud.js?v=20261218"></script>
+<script src="/lib/ezcloud.js?v=20261219c"></script>
 </head>
 <body>
 
@@ -4954,6 +4954,8 @@ function pushHistory() {
   if (hist.length > 11) hist.shift();
   hpos = hist.length - 1; updHist(); saveHist();
 }
+// Al abrir otro proyecto el historial arranca de cero: si no, Ctrl+Z volvía al proyecto anterior y el guardado automático lo pisaba.
+function resetHistory() { clearTimeout(histTimer); hist = []; hpos = -1; pushHistory(); }
 function recordHistory() { if (restoring) return; clearTimeout(histTimer); histTimer = setTimeout(pushHistory, 400); }
 function saveHist() { if (ENGINE_MODE) return; try { sessionStorage.setItem('tramas.hist', JSON.stringify({ hist, hpos })); } catch (e) {} }
 function updHist() { $('btnUndo').disabled = hpos <= 0; $('btnRedo').disabled = hpos >= hist.length - 1; }
@@ -6043,7 +6045,7 @@ if (window.EzLab) {
     current: () => { const code = designCode(); let name = 'ezPatterns';
       try { const c = parseCode(code); name = c.layers.filter((L, i) => c['layer' + (i + 1) + 'On'] !== false).map(L => L.style).join(' + ') || name; } catch (e) {}
       return { name, kind: 'pattern', recipe: EzLab.recipe({ ezpatterns: { code } }) }; },
-    open: r => openCode(r.recipe.ezpatterns && r.recipe.ezpatterns.code) });
+    open: async r => { await openCode(r.recipe.ezpatterns && r.recipe.ezpatterns.code); resetHistory(); } });
   // Splash con las tres herramientas: solo al entrar directo (no al volver de Materia o filterLab), una vez por sesión.
   if (!ENGINE_MODE && EzLab.splash) EzLab.splash({ lang: LANG, current: 'ezpatterns' });
   else { $('btnSendMateria').hidden = false; $('btnSendFilter').hidden = false; }
