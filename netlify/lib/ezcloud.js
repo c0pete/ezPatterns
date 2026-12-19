@@ -533,15 +533,18 @@
   }
 
   /* Volver a poner las imágenes de una receta en la herramienta (al abrir desde Mis proyectos). */
-  async function restoreInputs(recipe) {
+  // still(): sigue abierto el mismo proyecto. Si mientras se buscaban las imágenes se abrió otro, no se le ponen las de este.
+  async function restoreInputs(recipe, still = () => true) {
     const refs = refsOf(recipe, O.app); if (!refs || !O.inputs) return false;
     const { files, missing } = await resolveInputs(refs);
+    if (!still()) return false;
     if (Object.keys(files).length) await O.inputs(files, recipe);
     if (!missing.length) return true;
     const inDrive = missing.filter(s => refs[s].drive);
     if (DRIVE_ON && inDrive.length) {
       const fetchNow = async () => {
         const { files: f2, gone } = await downloadRefs(refs, inDrive);
+        if (!still()) return;
         if (Object.keys(f2).length) await O.inputs(f2, recipe);
         if (gone.length) toast(L('No encontré en tu Drive: ' + gone.join(', ') + '. Cargala de nuevo.', 'Not found in your Drive: ' + gone.join(', ') + '. Load it again.'));
         else toast(L('Imágenes traídas de tu Google Drive.', 'Images loaded from your Google Drive.'));
@@ -797,16 +800,21 @@
     const auto = !!opts.auto;
     // El permiso de Drive se pide ya, dentro del clic (después el navegador bloquearía la ventana de Google).
     const tokP = !auto && driveWanted() ? driveToken(true).catch(e => e) : null;
+    // Todo lo que se guarda se lee ya, antes del primer await: si mientras tanto se abre otro proyecto, esta receta, sus
+    // imágenes y el id siguen siendo del mismo proyecto. gen: la sesión de guardado automático a la que pertenece.
     const cur = O.current && O.current();
     const { recipe, needs_input } = prepare(cur);
     const kind = cur.kind || APP_KIND[O.app];
+    const gen = autoGen, inpNow = cur.inputs ? (typeof cur.inputs === 'function' ? cur.inputs() : cur.inputs) : null;
+    const thumbNow = auto ? null : cur.thumb;
+    let sigNow = null; if (!auto) try { sigNow = autoSig(); } catch (e) {} // lo que se cambie mientras se guarda queda pendiente // en el automático la miniatura se toma al final, solo si no se cambió de proyecto
     let id = auto ? autoId : opts.asNew ? null : getCurrent(), prev = id ? await getRow(id) : null;
     if (prev && (prev.deleted_at || prev.kind !== kind)) prev = null;
     if (auto && !prev) return null;
     // Imágenes del usuario: quedan en este navegador; la receta guarda solo la referencia.
     let refs = null;
     if (cur.inputs) {
-      const inp = await (typeof cur.inputs === 'function' ? cur.inputs() : cur.inputs);
+      const inp = await inpNow;
       refs = await keepInputs(inp, prev && refsOf(prev.recipe, kindApp(kind)), auto);
       const blk = BLOCK[kindApp(kind)];
       if (Object.keys(refs).length) { recipe[blk] = Object.assign({}, recipe[blk], { inputs: refs }); }
@@ -822,10 +830,18 @@
     const t = now();
     const row = { id: prev ? prev.id : uuid(), name, kind, recipe, needs_input, tags: prev && prev.tags || [], favorite: !!(prev && prev.favorite),
       created_at: prev ? prev.created_at : t, updated_at: t, deleted_at: null, owner: user ? user.id : null, dirty: !!user };
-    await putRow(row); setCurrent(row.id);
-    const th = cur.thumb && await thumbBlob(cur.thumb); if (th) await putThumb(row.id, th);
-    if (auto) { refreshPanel(); return row; }
-    autoId = row.id; autoArm = 0; cloudDue = driveDue = false; try { autoSaved = autoSeen = autoSig(); } catch (e) {} startAuto();
+    if (auto) {
+      // Guardado automático: escribe solo en su proyecto y no cambia cuál está abierto (puede haberse abierto otro).
+      const back = await getRow(row.id);
+      if (!back || back.deleted_at) return null;
+      await putRow(row);
+      const th = gen === autoGen && autoId === row.id && cur.thumb && await thumbBlob(cur.thumb).catch(() => null);
+      if (th) await putThumb(row.id, th);
+      refreshPanel(); return row;
+    }
+    await putRow(row); setCurrent(row.id); bumpAuto();
+    const th = thumbNow && await thumbBlob(thumbNow); if (th) await putThumb(row.id, th);
+    autoId = row.id; autoArm = 0; cloudDue = driveDue = false; autoSaved = autoSeen = sigNow; startAuto();
     if (user) sync().catch(e => toast(errMsg(e)));
     const toDrive = !!(tokP && refs && Object.values(refs).some(r => !r.drive));
     toast((prev ? L('Guardado: ', 'Saved: ') : L('Guardado en Mis proyectos: ', 'Saved to My projects: ')) + name
@@ -870,6 +886,10 @@
   // Solo el proyecto que se abrió o se guardó en esta página (ya tiene nombre): al recargar nunca se pisa con lo que haya.
   // En este navegador: unos segundos después de cada cambio. En la cuenta (y Drive): cada 2 minutos si hubo cambios, y al salir de la pestaña.
   const AUTO_TICK = 2500, AUTO_QUIET = 2000, AUTO_CLOUD = 12e4;
+  // autoGen cambia cada vez que cambia el proyecto del guardado automático: lo que termina tarde de un guardado anterior
+  // no toca el estado del nuevo. autoFail/autoRetry: tras un error se reintenta, esperando cada vez más (hasta 1 minuto).
+  let autoGen = 0, autoFail = 0, autoRetry = 0;
+  function bumpAuto() { autoGen++; autoFail = 0; autoRetry = 0; }
   let autoId = null, autoSeen = null, autoSaved = null, autoAt = 0, autoArm = 0, autoBusy = null, autoTimer = null,
     cloudDue = false, driveDue = false, cloudAt = 0, mainBtn = null, badgeEl = null, badgeT = 0;
   const objIds = new WeakMap(); let objN = 0;
@@ -884,14 +904,15 @@
     } catch (e) {}
     return s;
   }
-  function arm(id) { autoId = id; autoSeen = autoSaved = null; autoArm = Date.now() + 5000; cloudDue = driveDue = false; startAuto(); }
+  function arm(id) { bumpAuto(); autoId = id; autoSeen = autoSaved = null; autoArm = Date.now() + 5000; cloudDue = driveDue = false; startAuto(); }
   function startAuto() {
     if (autoTimer) return;
     autoTimer = setInterval(autoTick, AUTO_TICK);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoFlush(); });
     window.addEventListener('pagehide', autoFlush);
   }
-  function autoLive() { if (autoId && getCurrent() !== autoId) autoId = null; return !!autoId; }
+  function autoLive() { if (autoId && getCurrent() !== autoId) stopAuto(); return !!autoId; }
+  function stopAuto() { bumpAuto(); autoId = null; }
   function autoTick() {
     if (!autoLive() || autoBusy || document.visibilityState === 'hidden') return;
     let s; try { s = autoSig(); } catch (e) { return; } if (s == null) return;
@@ -899,16 +920,24 @@
     // Recién abierto: la app todavía está dibujando y poniendo las imágenes; eso no es un cambio.
     if (t < autoArm || autoSaved == null) { autoSaved = autoSeen = s; return; }
     if (s !== autoSeen) { autoSeen = s; autoAt = t; return; }
-    if (s !== autoSaved) { if (t - autoAt >= AUTO_QUIET) autoSave(s); }
+    if (s !== autoSaved) { if (t - autoAt >= AUTO_QUIET && t >= autoRetry) autoSave(s); }
     else if ((cloudDue || driveDue) && t - cloudAt >= AUTO_CLOUD) autoCloud();
   }
   function autoSave(s) {
     badge('saving');
+    const gen = autoGen;
     autoBusy = save({ auto: true }).then(r => {
-      autoSaved = s; if (r) { cloudDue = !!user; driveDue = DRIVE_ON && !!user && driveWanted(); }
+      if (gen !== autoGen) return; // mientras guardaba se abrió otro proyecto: su estado no se toca
+      autoSaved = s; autoFail = 0; autoRetry = 0;
+      if (r) { cloudDue = !!user; driveDue = DRIVE_ON && !!user && driveWanted(); }
       badge('saved');
-    }, e => { autoSaved = s; console.warn('ezcloud: guardado automático', e); badge('error', errMsg(e)); })
-      .finally(() => { autoBusy = null; });
+    }, e => {
+      // Un error (IndexedDB llena o bloqueada, etc.) NO cuenta como guardado: autoSaved queda como estaba y se reintenta.
+      console.warn('ezcloud: guardado automático', e);
+      if (gen !== autoGen) return;
+      autoFail++; autoRetry = Date.now() + Math.min(60000, 2500 * 2 ** (autoFail - 1));
+      badge('error', errMsg(e));
+    }).finally(() => { autoBusy = null; });
     return autoBusy;
   }
   function autoCloud(quick) {
@@ -987,7 +1016,7 @@
     if (r.owner && user && r.owner === user.id) await update(id, { deleted_at: now() });
     else { await delRow(id); refreshPanel(); }
     if (getCurrent() === id) setCurrent(null);
-    if (autoId === id) autoId = null;
+    if (autoId === id) stopAuto();
     gcMedia();
   }
   async function duplicate(id) {
@@ -996,7 +1025,11 @@
     await putRow(c); const th = await getThumb(id); if (th) await putThumb(c.id, th);
     if (user) sync().catch(e => toast(errMsg(e))); refreshPanel();
   }
-  async function open(id) {
+  // Los proyectos se abren de a uno y en el orden en que se pidieron: si uno tarda (Drive, servidor) y mientras tanto se abre
+  // otro, el lento no puede terminar de dibujarse encima del nuevo (y el guardado automático guardaría uno en el otro).
+  let openChain = Promise.resolve();
+  function open(id) { const p = openChain.then(() => openNow(id)); openChain = p.catch(() => {}); return p; }
+  async function openNow(id) {
     const r = await getRow(id); if (!r) return;
     const target = KINDS[r.kind];
     // Otra computadora: si faltan imágenes que están en tu Drive, el permiso se pide ya, dentro del clic que abre el
@@ -1005,9 +1038,9 @@
     if (pre && !cachedToken()) driveToken(true).catch(() => {});
     closePanel();
     if (target === O.app && O.open) {
-      setCurrent(r.id); autoId = null;
+      setCurrent(r.id); stopAuto();
       await O.open(r);
-      const had = await restoreInputs(r.recipe);
+      const had = await restoreInputs(r.recipe, () => getCurrent() === r.id);
       if (getCurrent() === r.id) arm(r.id);
       // Sin miniatura en este navegador: se arma con lo que se ve, cuando termina de dibujar.
       getThumb(r.id).then(b => { if (!b) setTimeout(async () => { try { const cur = O.current && O.current(); const t = cur && cur.thumb && await thumbBlob(cur.thumb);
@@ -1022,8 +1055,8 @@
   async function received(inc) {
     if (!inc || !inc.recipe || !inc.data || !inc.data.ezcloud) return false;
     const id = typeof inc.data.ezcloud === 'string' ? inc.data.ezcloud : null;
-    if (id) { setCurrent(id); autoId = null; }
-    const ok = await restoreInputs(inc.recipe).catch(e => { toast(errMsg(e)); return false; });
+    if (id) { setCurrent(id); stopAuto(); }
+    const ok = await restoreInputs(inc.recipe, () => !id || getCurrent() === id).catch(e => { toast(errMsg(e)); return false; });
     if (id && getCurrent() === id) arm(id);
     return ok;
   }
@@ -1669,6 +1702,6 @@
     drive: DRIVE_ON, get user() { return user; }, strip, prepare,
     saveDialog: () => saveDialog().catch(e => toast(errMsg(e))), loginDialog, loginBlock, hasGoogle, list, thumb: thumbURL, add, currentRow,
     openRow: id => open(id), rename: (id, name) => update(id, { name: String(name).trim().slice(0, 120) }), duplicate, remove,
-    detach: () => { setCurrent(null); autoId = null; }, refreshImages,
+    detach: () => { setCurrent(null); stopAuto(); }, refreshImages,
     files: { list: fileList, blob: fileBlob, keep: keepFile, setFolder: setFileFolder, rename: renameFile, remove: removeFile, projects: fileProjects, folders: fileFolders, addFolder, renameFolder, removeFolder, moveFolder, sync: driveSync, driveThumb: driveFileThumb, driveGet: driveFileGet, get driveOn() { return !!(DRIVE_ON && user && hasGoogle()); }, get driveReady() { return driveReadyNow(); } }, groups, addGroup, renameGroup, removeGroup, setGroup, groupEntries, popMenu, getView, setView, folded, setFolded, dragSource, dropTarget, rows: id => getRow(id), reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
 })();

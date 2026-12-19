@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!-- App de mentira para las pruebas de guardado automático de lib/ezcloud.js (la usa proyectos-guardado.test.mjs). -->
+<html lang="es"><head><meta charset="utf-8"><title>ezcloud harness</title></head>
+<body><div id="place"></div>
+<script src="/lib/ezcloud.js"></script>
+<script>
+// Estado de la "app": lo que se ve en pantalla. T.delays[nombre] simula una app que tarda en abrir; T.inputsDelay, imágenes lentas.
+window.T = { view: { text: '' }, delays: {}, inputsDelay: 0, opened: [] };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+EzCloud.init({ app: 'filter', toast: m => console.log('toast:', m), place: b => document.getElementById('place').appendChild(b),
+  current: () => ({ name: 'Prueba', kind: 'filter',
+    recipe: { format: 'ezlab.recipe', v: 1, filterlab: { graph: JSON.parse(JSON.stringify(T.view)) } },
+    inputs: () => T.inputsDelay ? sleep(T.inputsDelay).then(() => ({})) : ({}) }),
+  open: async r => { const d = T.delays[r.name] || 0; T.opened.push(r.name); if (d) await sleep(d); T.view = JSON.parse(JSON.stringify(r.recipe.filterlab.graph)); } });
+</script></body></html>
