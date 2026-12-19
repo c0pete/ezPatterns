@@ -119,6 +119,56 @@ await test('una escritura en curso de un proyecto borrado no lo resucita', async
   eq(r == null || !!r.deleted_at, true, 'el proyecto borrado sigue borrado');
 });
 
+await test('un guardado manual que termina después de abrir otro proyecto no cambia el proyecto abierto', async page => {
+  await harness(page);
+  const [a, b] = await page.evaluate(async () => [await mk('A', 'a0'), await mk('B', 'b0')]);
+  await openAndArm(page, a);
+  const r = await page.evaluate(async ([a, b]) => {
+    T.view = { text: 'a1' }; T.slowNext = [3000];
+    const ps = EzCloud.save();                 // Guardar en A (lento)
+    await sleep(300); await EzCloud.openRow(b); // mientras tanto se abre B
+    await ps; await sleep(8000);
+    const mid = { cur: (await EzCloud.currentRow() || {}).name, a: await text(a), b: await text(b) };
+    T.view = { text: 'b1' };
+    await until(async () => (await text(b)) === 'b1', 15000);
+    return { mid, a: await text(a), b: await text(b), cur: (await EzCloud.currentRow() || {}).name };
+  }, [a, b]);
+  eq(r.mid, { cur: 'B', a: 'a1', b: 'b0' }, 'A guarda lo suyo y B sigue siendo el abierto');
+  eq([r.cur, r.a, r.b], ['B', 'a1', 'b1'], 'lo editado después va a B y A no se toca');
+});
+
+await test('un guardado manual viejo no pisa un guardado automático más nuevo', async page => {
+  await harness(page);
+  const a = await page.evaluate(() => mk('A', 'a0'));
+  await openAndArm(page, a);
+  const r = await page.evaluate(async a => {
+    T.view = { text: 'm1' }; T.slowNext = [9000];
+    const ps = EzCloud.save();                 // Guardar toma "m1" y tarda
+    await sleep(200); T.view = { text: 'm2' };  // se sigue editando: el automático guarda "m2"
+    const auto = await until(async () => (await text(a)) === 'm2', 8500);
+    await ps; await sleep(500);
+    return { auto, final: await text(a) };
+  }, a);
+  eq(r.auto, true, 'el automático guardó la versión nueva mientras el manual tardaba');
+  eq(r.final, 'm2', 'el manual (tomado antes) no la pisa');
+});
+
+await test('un guardado automático viejo no pisa un guardado manual más nuevo ni un cambio de nombre', async page => {
+  await harness(page);
+  const a = await page.evaluate(() => mk('A', 'a0'));
+  await openAndArm(page, a);
+  const r = await page.evaluate(async a => {
+    T.slowNext = [5000]; T.view = { text: 'x1' };
+    await until(() => document.querySelector('.ezc-auto[data-st="saving"]'), 10000); // el automático tomó "x1" y tarda
+    T.view = { text: 'x2' }; await EzCloud.save(); // Guardar con "x2", rápido
+    await EzCloud.rename(a, 'A renombrado');
+    await sleep(6000);
+    const row = await EzCloud.rows(a);
+    return { text: row.recipe.filterlab.graph.text, name: row.name };
+  }, a);
+  eq(r, { text: 'x2', name: 'A renombrado' }, 'queda lo del manual y el nombre nuevo');
+});
+
 await test('filterLab: Ctrl+Z no vuelve al proyecto abierto antes', async page => {
   await page.goto(BASE + '/filter/');
   await page.waitForFunction(() => typeof loadGraph === 'function' && typeof undo === 'function', null, { timeout: 30000 });

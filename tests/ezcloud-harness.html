@@ -4,12 +4,13 @@
 <body><div id="place"></div>
 <script src="/lib/ezcloud.js"></script>
 <script>
-// Estado de la "app": lo que se ve en pantalla. T.delays[nombre] simula una app que tarda en abrir; T.inputsDelay, imágenes lentas.
-window.T = { view: { text: '' }, delays: {}, inputsDelay: 0, opened: [] };
+// Estado de la "app": lo que se ve en pantalla. T.delays[nombre] simula una app que tarda en abrir; T.inputsDelay, imágenes lentas; T.slowNext: lista de demoras, una por guardado (la primera para el próximo).
+window.T = { view: { text: '' }, delays: {}, inputsDelay: 0, slowNext: [], opened: [] };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 EzCloud.init({ app: 'filter', toast: m => console.log('toast:', m), place: b => document.getElementById('place').appendChild(b),
   current: () => ({ name: 'Prueba', kind: 'filter',
     recipe: { format: 'ezlab.recipe', v: 1, filterlab: { graph: JSON.parse(JSON.stringify(T.view)) } },
-    inputs: () => T.inputsDelay ? sleep(T.inputsDelay).then(() => ({})) : ({}) }),
+    inputs: () => { if (/autoSig/.test(new Error().stack)) return {}; // la huella de cada tic no consume demoras
+    const d = T.slowNext.length ? T.slowNext.shift() : T.inputsDelay; return d ? sleep(d).then(() => ({})) : ({}); } }),
   open: async r => { const d = T.delays[r.name] || 0; T.opened.push(r.name); if (d) await sleep(d); T.view = JSON.parse(JSON.stringify(r.recipe.filterlab.graph)); } });
 </script></body></html>

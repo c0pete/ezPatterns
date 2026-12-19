@@ -74,6 +74,22 @@
   const getRow = id => tx('rows', 'readonly', s => s.get(id));
   const putRow = r => tx('rows', 'readwrite', s => s.put(r));
   const delRow = id => tx('rows', 'readwrite', s => s.delete(id));
+  // Leer y escribir una receta en una sola transacción (IndexedDB las ejecuta de a una): nadie escribe en el medio.
+  // fn(fila actual, store) devuelve la fila nueva, o null para no tocar nada. Resuelve con lo que devolvió fn.
+  async function casRow(id, fn) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const t = d.transaction('rows', 'readwrite'), s = t.objectStore('rows'); let out = null;
+      const g = s.get(id);
+      g.onsuccess = () => { try { out = fn(g.result || null, s); if (out) s.put(out); } catch (e) { rej(e); try { t.abort(); } catch (_) {} } };
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('transacción cancelada'));
+    });
+  }
+  // Huella de cuándo se tomó lo que se guarda (no de cuándo se escribió): crece siempre en esta pestaña. Una receta tomada
+  // antes que la que ya está guardada nunca la pisa. Las que bajan del servidor usan su updated_at. No viaja al servidor.
+  let lastSnap = 0;
+  const nextSnap = () => (lastSnap = Math.max(Date.now(), lastSnap + 1));
+  const snapOf = r => r ? (r.snap || Date.parse(r.updated_at) || 0) : 0;
   const getThumb = id => tx('thumbs', 'readonly', s => s.get(id)).catch(() => null);
   const putThumb = (id, b) => tx('thumbs', 'readwrite', s => s.put(b, id)).catch(() => {});
 
@@ -514,7 +530,7 @@
     for (const r of await allRows()) {
       if (r.deleted_at || r.owner !== user.id) continue;
       const refs = refsOf(r.recipe, kindApp(r.kind)); if (!refs) continue;
-      const k = await uploadRefs(refs, kindApp(r.kind)); if (k) { n += k; await update(r.id, { recipe: r.recipe }); }
+      const k = await uploadRefs(refs, kindApp(r.kind)); if (k) { n += k; await mergeDrive(r.id, r.recipe, kindApp(r.kind)); }
     }
     return n;
   }
@@ -605,7 +621,7 @@
             const fid = await driveUpload(await hashOf(b), { blob: b, type: b.type || 'image/webp', name: r.name + ' (miniatura)' }, app, true);
             r.recipe[blk] = Object.assign({}, r.recipe[blk], { thumb: { drive: fid } }); ch++;
           }
-          if (ch) { up += ch; await update(r.id, { recipe: r.recipe }); }
+          if (ch) { up += ch; await mergeDrive(r.id, r.recipe, app); }
         } catch (e) { fail++; console.warn('ezcloud: recargar', r.name, e); if (e && e.auth) drive = false; }
       }
       changed(); refreshPanel();
@@ -735,23 +751,24 @@
       let q = c.from('recipes').select(COLS).order('updated_at', { ascending: true }).limit(1000);
       if (since) q = q.gt('updated_at', since);
       const { data, error } = await q; if (error) throw error;
-      const local = new Map((await allRows()).map(r => [r.id, r]));
       let seen = since || '';
       for (const s of data || []) {
         s.updated_at = new Date(s.updated_at).toISOString(); s.created_at = new Date(s.created_at).toISOString();
         if (s.deleted_at) s.deleted_at = new Date(s.deleted_at).toISOString();
         if (s.updated_at > seen) seen = s.updated_at;
-        const l = local.get(s.id);
-        if (!l || (!l.dirty && l.updated_at !== s.updated_at) || (l.dirty && s.updated_at > l.updated_at)) {
+        // Se decide con la fila de este momento (no con la leída al empezar): un guardado hecho mientras tanto no se pisa.
+        await casRow(s.id, (l, st) => {
+          if (!(!l || (!l.dirty && l.updated_at !== s.updated_at) || (l.dirty && s.updated_at > l.updated_at))) return null;
           // Las dos cambiaron: se guarda también la de acá como copia, porque una receta es barata.
-          if (l && l.dirty && s.updated_at > l.updated_at) await putRow(Object.assign({}, l, { id: uuid(), name: l.name + L(' (este navegador)', ' (this browser)') }));
-          await putRow(Object.assign({}, s, { owner: uid, dirty: false }));
-        }
+          if (l && l.dirty && s.updated_at > l.updated_at) st.put(Object.assign({}, l, { id: uuid(), name: l.name + L(' (este navegador)', ' (this browser)') }));
+          return Object.assign({}, s, { owner: uid, dirty: false, snap: Date.parse(s.updated_at) || 0 });
+        });
       }
       const dirty = (await allRows()).filter(r => r.owner === uid && r.dirty);
       if (dirty.length) {
         const { error: e2 } = await c.from('recipes').upsert(dirty.map(r => toServer(r, gids))); if (e2) throw e2;
-        for (const r of dirty) await putRow(Object.assign(r, { dirty: false }));
+        // Solo se marca como subida si no cambió mientras subía; si cambió, queda pendiente para la próxima.
+        for (const r of dirty) await casRow(r.id, l => l && l.dirty && l.updated_at === r.updated_at ? Object.assign({}, l, { dirty: false }) : null);
       }
       // Margen de 10 minutos por si los relojes de dos computadoras no coinciden.
       if (seen) try { localStorage.setItem(key, new Date(Date.parse(seen) - 6e5).toISOString()); } catch (e) {}
@@ -806,9 +823,11 @@
     const { recipe, needs_input } = prepare(cur);
     const kind = cur.kind || APP_KIND[O.app];
     const gen = autoGen, inpNow = cur.inputs ? (typeof cur.inputs === 'function' ? cur.inputs() : cur.inputs) : null;
-    const thumbNow = auto ? null : cur.thumb;
-    let sigNow = null; if (!auto) try { sigNow = autoSig(); } catch (e) {} // lo que se cambie mientras se guarda queda pendiente // en el automático la miniatura se toma al final, solo si no se cambió de proyecto
-    let id = auto ? autoId : opts.asNew ? null : getCurrent(), prev = id ? await getRow(id) : null;
+    const thumbNow = auto ? null : cur.thumb; // en el automático la miniatura se toma al final, solo si no se cambió de proyecto
+    let sigNow = null; if (!auto) try { sigNow = autoSig(); } catch (e) {} // lo que se cambie mientras se guarda queda pendiente
+    // snap: cuándo se tomó esta receta. startCur: qué proyecto estaba abierto al apretar Guardar.
+    const snap = nextSnap(), startCur = getCurrent();
+    let id = auto ? autoId : opts.asNew ? null : startCur, prev = id ? await getRow(id) : null;
     if (prev && (prev.deleted_at || prev.kind !== kind)) prev = null;
     if (auto && !prev) return null;
     // Imágenes del usuario: quedan en este navegador; la receta guarda solo la referencia.
@@ -828,20 +847,32 @@
     }
     const name = String(opts.name || (prev && prev.name) || cur.name || L('Sin nombre', 'Untitled')).trim().slice(0, 120) || L('Sin nombre', 'Untitled');
     const t = now();
-    const row = { id: prev ? prev.id : uuid(), name, kind, recipe, needs_input, tags: prev && prev.tags || [], favorite: !!(prev && prev.favorite),
-      created_at: prev ? prev.created_at : t, updated_at: t, deleted_at: null, owner: user ? user.id : null, dirty: !!user };
+    const rid = prev ? prev.id : uuid();
+    // Se escribe sobre la fila de ESTE momento, en una sola transacción: se conservan el grupo, el nombre o la estrella
+    // que se hayan cambiado mientras tanto, y si ya hay guardada una receta tomada después que esta, no se pisa.
+    let newer = null;
+    const wrote = await casRow(rid, old => {
+      if (old && old.deleted_at) return null;          // borrado mientras se guardaba: no se resucita
+      if (prev && !old) return null;
+      if (old && snapOf(old) > snap) { newer = old; return null; }
+      return Object.assign({ tags: [], favorite: false, created_at: t }, old || {}, {
+        id: rid, name: opts.name ? name : old ? old.name : name, kind, recipe, needs_input,
+        updated_at: t, deleted_at: null, owner: user ? user.id : null, dirty: !!user, snap });
+    });
     if (auto) {
-      // Guardado automático: escribe solo en su proyecto y no cambia cuál está abierto (puede haberse abierto otro).
-      const back = await getRow(row.id);
-      if (!back || back.deleted_at) return null;
-      await putRow(row);
-      const th = gen === autoGen && autoId === row.id && cur.thumb && await thumbBlob(cur.thumb).catch(() => null);
-      if (th) await putThumb(row.id, th);
-      refreshPanel(); return row;
+      // Guardado automático: escribe solo en su proyecto y nunca cambia cuál está abierto (puede haberse abierto otro).
+      // STALE: ya había una versión más nueva; no cuenta como guardado y el próximo tic vuelve a mirar.
+      if (!wrote) return newer ? STALE : null;
+      const th = gen === autoGen && autoId === rid && cur.thumb && await thumbBlob(cur.thumb).catch(() => null);
+      if (th) await putThumb(rid, th);
+      refreshPanel(); return wrote;
     }
-    await putRow(row); setCurrent(row.id); bumpAuto();
-    const th = thumbNow && await thumbBlob(thumbNow); if (th) await putThumb(row.id, th);
-    autoId = row.id; autoArm = 0; cloudDue = driveDue = false; autoSaved = autoSeen = sigNow; startAuto();
+    if (!wrote && !newer) throw new Error(L('El proyecto se borró mientras se guardaba.', 'The project was deleted while saving.'));
+    const row = wrote || newer;
+    // Solo pasa a ser el proyecto abierto si mientras se guardaba no se abrió otro: un guardado viejo no cambia de proyecto.
+    const still = gen === autoGen && getCurrent() === startCur;
+    const th = still && thumbNow && await thumbBlob(thumbNow); if (th && wrote) await putThumb(rid, th);
+    if (still) { setCurrent(rid); bumpAuto(); autoId = rid; autoArm = 0; cloudDue = driveDue = false; autoSaved = autoSeen = sigNow; startAuto(); }
     if (user) sync().catch(e => toast(errMsg(e)));
     const toDrive = !!(tokP && refs && Object.values(refs).some(r => !r.drive));
     toast((prev ? L('Guardado: ', 'Saved: ') : L('Guardado en Mis proyectos: ', 'Saved to My projects: ')) + name
@@ -867,7 +898,7 @@
       const old = row.recipe[blk] && row.recipe[blk].thumb && row.recipe[blk].thumb.drive;
       if (old !== fid) { row.recipe[blk] = Object.assign({}, row.recipe[blk], { thumb: { drive: fid } }); ch++; if (old) trashDrive(old, row.id); }
     }
-    if (ch) await update(row.id, { recipe: row.recipe });
+    if (ch) await mergeDrive(row.id, row.recipe, app);
     return ch;
   }
   async function trashDrive(fid, rowId) {
@@ -889,6 +920,7 @@
   // autoGen cambia cada vez que cambia el proyecto del guardado automático: lo que termina tarde de un guardado anterior
   // no toca el estado del nuevo. autoFail/autoRetry: tras un error se reintenta, esperando cada vez más (hasta 1 minuto).
   let autoGen = 0, autoFail = 0, autoRetry = 0;
+  const STALE = { stale: true };
   function bumpAuto() { autoGen++; autoFail = 0; autoRetry = 0; }
   let autoId = null, autoSeen = null, autoSaved = null, autoAt = 0, autoArm = 0, autoBusy = null, autoTimer = null,
     cloudDue = false, driveDue = false, cloudAt = 0, mainBtn = null, badgeEl = null, badgeT = 0;
@@ -928,6 +960,7 @@
     const gen = autoGen;
     autoBusy = save({ auto: true }).then(r => {
       if (gen !== autoGen) return; // mientras guardaba se abrió otro proyecto: su estado no se toca
+      if (r === STALE) { badge('saved'); return; } // ya hay guardada una versión más nueva: el próximo tic compara de nuevo
       autoSaved = s; autoFail = 0; autoRetry = 0;
       if (r) { cloudDue = !!user; driveDue = DRIVE_ON && !!user && driveWanted(); }
       badge('saved');
@@ -974,9 +1007,22 @@
     if (st !== 'saving') badgeT = setTimeout(() => badgeEl.classList.remove('ezc-on'), st === 'error' ? 6000 : 2500);
   }
   async function update(id, patch) {
-    const r = await getRow(id); if (!r) return;
-    Object.assign(r, patch, { updated_at: now(), dirty: !!user && r.owner === (user && user.id) });
-    await putRow(r); if (user) sync().catch(e => toast(errMsg(e))); refreshPanel();
+    const r = await casRow(id, r => r && Object.assign({}, r, typeof patch === 'function' ? patch(r) : patch, { updated_at: now(), dirty: !!user && r.owner === (user && user.id) }));
+    if (!r) return; if (user) sync().catch(e => toast(errMsg(e))); refreshPanel();
+  }
+  // Lo subido a Drive (ids de las imágenes y de la miniatura) se suma a la receta que esté guardada AHORA: si mientras se
+  // subía se guardó una versión más nueva, no se vuelve a la vieja. Solo se marca una imagen si sigue siendo la misma.
+  function mergeDrive(id, recipe, app) {
+    const blk = BLOCK[app], src = (recipe && recipe[blk]) || {};
+    return update(id, r => {
+      const rec = JSON.parse(JSON.stringify(r.recipe || {})), b = rec[blk] = rec[blk] || {};
+      if (src.thumb && src.thumb.drive) b.thumb = { drive: src.thumb.drive };
+      for (const [slot, ref] of Object.entries(src.inputs || {})) {
+        const cur = b.inputs && b.inputs[slot];
+        if (ref && ref.drive && cur && cur.id === ref.id && !cur.drive) cur.drive = ref.drive;
+      }
+      return { recipe: rec };
+    });
   }
   /* Grupos */
   const gName = n => String(n || '').trim().slice(0, 120) || L('Grupo sin nombre', 'Untitled group');
