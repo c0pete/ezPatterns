@@ -191,6 +191,23 @@ await test('un guardado automático viejo no pisa un guardado manual más nuevo 
   eq(r, { text: 'x2', name: 'A renombrado' }, 'queda lo del manual y el nombre nuevo');
 });
 
+await test('un proyecto que no se puede abrir deja abierto el anterior y no se guarda nada en él', async page => {
+  await harness(page);
+  const [a, c] = await page.evaluate(async () => [await mk('A', 'a0'), await mk('C', 'c0')]);
+  await openAndArm(page, a);
+  const r = await page.evaluate(async ([a, c]) => {
+    T.badOpen = ['C'];
+    await EzCloud.openRow(c);                 // la app rechaza la receta de C
+    const cur = (await EzCloud.currentRow() || {}).id;
+    T.view = { text: 'a1' };                  // se sigue editando la mesa (que es la de A)
+    const saved = await until(async () => (await text(a)) === 'a1', 20000);
+    return { cur, saved, c: await text(c) };
+  }, [a, c]);
+  eq(r.cur === a, true, 'el proyecto abierto sigue siendo A');
+  eq(r.saved, true, 'el guardado automático sigue guardando en A');
+  eq(r.c, 'c0', 'C no recibe la mesa de A');
+});
+
 await test('filterLab: Ctrl+Z no vuelve al proyecto abierto antes', async page => {
   await page.goto(BASE + '/filter/');
   await page.waitForFunction(() => typeof loadGraph === 'function' && typeof undo === 'function', null, { timeout: 30000 });

@@ -749,7 +749,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="/lib/ezlab.js?v=20261206d"></script>
 <script src="/lib/ezcolor.js"></script>
-<script src="/lib/ezcloud.js?v=20261219c"></script>
+<script src="/lib/ezcloud.js?v=20261219v"></script>
 <script>
 "use strict";
 const SOFTA=`float softA(vec2 c,float r){if(r<.5)return texture(u_t0,c).a;float s=0.,ws=0.;for(int i=0;i<64;i++){float fi=float(i)+.5;float rr=sqrt(fi/64.)*r*1.6;float an=fi*2.39996;vec2 o=vec2(cos(an),sin(an))*rr/u_res;float w=exp(-2.*rr*rr/(r*r));s+=texture(u_t0,c+o).a*w;ws+=w;}return s/ws;}
@@ -4697,11 +4697,100 @@ function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type=
     g.edges=g.edges.filter(e=>!e.drop&&e.to!==n.uid);g._hadPaint=1;});
   g.nodes=g.nodes.filter(n=>n.type!=='paint');
   return g;}
-function loadGraph(g,opts){g=migrateGraph(g);inG=null;inGView=null;
+/* G02/G03: la receta se revisa entera antes de tocar la mesa. Se trabaja sobre una copia (la receta original no cambia) y se
+   devuelve la copia limpia con lo que se arregló. Lo que no se puede abrir (no es un grafo, uids repetidos, demasiado grande,
+   ningún nodo conocido) tira un error y la mesa queda como estaba. Lo viejo o roto se repara como lo haría la mesa: los tipos que
+   ya no existen se saltean (como antes), los cables a entradas que no existen, repetidos en una entrada o que cierran un ciclo se
+   quitan, y los ajustes fuera de rango quedan en el rango de la interfaz. */
+const GRAPH_MAX={nodes:4000,edges:20000,text:20000,bytes:20e6};
+const BAD_KEYS=new Set(['__proto__','constructor','prototype']);
+const nodeType=t=>typeof t==='string'&&t[0]!=='_'&&Object.prototype.hasOwnProperty.call(NT,t)?NT[t]:null;
+const plainObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+function cleanJSON(o){if(Array.isArray(o))return o.map(cleanJSON);if(plainObj(o)){const r={};for(const k of Object.keys(o))if(!BAD_KEYS.has(k))r[k]=cleanJSON(o[k]);return r;}return o;}
+const HEX_RE=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+/* Rangos: los números enteros (tamaños, vueltas, cantidades: lo que pide memoria) y los libres van al rango exacto de la interfaz.
+   Los deslizadores, a una franja amplia alrededor (4 veces su recorrido a cada lado): los presets de fábrica ya pasan un poco
+   el tope (Interferencia usa escala 22 con tope 20) y las recetas viejas también pueden; lo que se corta es lo absurdo (1e300, NaN).
+   Las listas, a un índice entero de 0 a 255 (algunos presets usan índices más allá de la lista y el shader los acota) */
+function cleanParam(p,v){/* → [valor, cambió] */
+  const num=typeof v==='string'&&v.trim()!==''?+v:typeof v==='number'?v:NaN;
+  switch(p.t){
+    case 'r':case 'n':case 'f':{if(!isFinite(num))return[p.d,true];const lo=+p.min,hi=+p.max,band=p.t==='r'?4*(hi-lo):0;
+      let c=Math.min(hi+band,Math.max(lo-band,num));if(p.t==='n')c=Math.round(c);return c===num?[v,false]:[c,true];}
+    case 's':{if(!isFinite(num))return[p.d,true];const n=(p.opts||[]).length;let c=Math.max(0,Math.round(num));if(c>255)c=Math.max(0,n-1);return c===num?[v,false]:[c,true];}
+    case 'b':return v===0||v===1||v===true||v===false||v==='0'||v==='1'?[v,false]:[+!!v,true];
+    case 'c':return typeof v==='string'&&HEX_RE.test(v)?[v,false]:[p.d,true];
+    case 'x':case 't':{if(typeof v!=='string')return[v==null?p.d:String(v).slice(0,GRAPH_MAX.text),true];return v.length>GRAPH_MAX.text?[v.slice(0,GRAPH_MAX.text),true]:[v,false];}}
+  return[v,false];}
+function validateGraph(src){
+  if(!plainObj(src))throw new Error('no es un grafo de filterLab');
+  let g;try{const j=JSON.stringify(src);if(j.length>GRAPH_MAX.bytes)throw new Error('es demasiado grande');g=cleanJSON(JSON.parse(j));}catch(e){throw new Error(e&&e.message==='es demasiado grande'?e.message:'no se puede leer');}
+  if(!Array.isArray(g.nodes))throw new Error('no tiene nodos');
+  if(g.nodes.length>GRAPH_MAX.nodes)throw new Error(`tiene ${g.nodes.length} nodos (máximo ${GRAPH_MAX.nodes})`);
+  if(g.edges!=null&&!Array.isArray(g.edges))throw new Error('tiene los cables en un formato que no es una lista');
+  if((g.edges||[]).length>GRAPH_MAX.edges)throw new Error(`tiene ${g.edges.length} cables (máximo ${GRAPH_MAX.edges})`);
+  const rep={skipped:{},edges:0,cycles:0,params:0};
+  /* Nodos: objetos con tipo propio de filterLab y uid único */
+  const ids=new Set();let freeId=1;g.nodes.forEach(n=>{if(plainObj(n)&&typeof n.uid==='number'&&isFinite(n.uid))freeId=Math.max(freeId,n.uid+1);});
+  const nodes=[];for(const n of g.nodes){if(!plainObj(n)){rep.skipped['?']=(rep.skipped['?']||0)+1;continue;}
+    if(!nodeType(n.type)&&n.type!=='paint'){const k=typeof n.type==='string'?n.type.slice(0,40):'?';rep.skipped[k]=(rep.skipped[k]||0)+1;continue;}
+    if(n.uid==null)n.uid=freeId++;
+    if(typeof n.uid!=='number'||!isFinite(n.uid))throw new Error('tiene un nodo con un uid que no es un número');
+    if(ids.has(n.uid))throw new Error('tiene dos nodos con el mismo uid ('+n.uid+')');ids.add(n.uid);
+    if(!plainObj(n.params))n.params={};const fin=(v,d)=>{v=+v;return isFinite(v)?Math.max(-1e6,Math.min(1e6,v)):d;};n.x=fin(n.x,0);n.y=fin(n.y,0);
+    if(n.link!=null&&!isFinite(+n.link))delete n.link;nodes.push(n);}
+  if(!nodes.length&&g.nodes.length)throw new Error('no tiene ningún nodo que filterLab conozca');
+  g.nodes=nodes;g.edges=(g.edges||[]).filter(e=>plainObj(e));
+  migrateGraph(g);/* recetas viejas (Pintura, Expandir en px, Transformar…) antes de revisar */
+  g.nodes=g.nodes.filter(n=>nodeType(n.type));
+  const byU=new Map(g.nodes.map(n=>[n.uid,n]));
+  /* Ajustes: cada uno con su tipo y su rango de la interfaz; los que la receta no trae los pone addNode */
+  for(const n of g.nodes){const T=NT[n.type];for(const p of T.params){if(!(p.k in n.params))continue;const [v,ch]=cleanParam(p,n.params[p.k]);if(ch){n.params[p.k]=v;rep.params++;}}}
+  /* Cables: como connect(): entrada o parámetro que existe, del tipo que corresponde, uno por entrada y sin ciclos */
+  const isSw=n=>n.type==='eyedrop'||n.type==='palette'||!!NT[n.type].val;
+  const adj=new Map(),link=(a,b)=>{let s=adj.get(a);if(!s){s=new Set();adj.set(a,s);}s.add(b);};
+  const reach=(a,b)=>{const st=[a],seen=new Set();while(st.length){const u=st.pop();if(u===b)return true;if(seen.has(u))continue;seen.add(u);const s=adj.get(u);if(s)s.forEach(v=>st.push(v));}return false;};
+  /* Enviar → Recibir (cable invisible, el Enviar de menor uid con ese nombre) */
+  const nm=n=>String((n.params&&n.params.name)||'').trim();
+  g.nodes.forEach(r=>{if(r.type!=='tprecv'||!nm(r))return;let best=null;g.nodes.forEach(s=>{if(s.type==='tpsend'&&nm(s)===nm(r)&&(!best||s.uid<best.uid))best=s;});if(best&&best!==r)link(best.uid,r.uid);});
+  const used=new Set(),edges=[];
+  for(const e of g.edges){const f=byU.get(e.from),t=byU.get(e.to);const port=typeof e.port==='string'?e.port:'';
+    if(!f||!t||f===t||!port){rep.edges++;continue;}const TT=NT[t.type],isP=port.startsWith('p:');let ne;
+    if(!isP){/* a una entrada de imagen no va un color ni un valor (salvo una Operación, que con imágenes saca imagen) */
+      if(!TT.inputs.some(i=>i.k===port)||((f.type==='eyedrop'||f.type==='palette'||NT[f.type].val)&&!NT[f.type].dual)){rep.edges++;continue;}ne={from:f.uid,to:t.uid,port};
+      if(e.os!=null){const o=Math.round(+e.os);if(f.type==='eachout'&&o>=0&&o<EACH_L.length)ne.os=o;}}
+    else{const tp=TT.params.find(q=>'p:'+q.k===port),vk=NT[f.type].val;const wantC=!vk||vk==='c';
+      if(e.slot==null||!isSw(f)||!tp||(wantC?tp.t!=='c':!numParam(tp))){rep.edges++;continue;}
+      const sl=Math.round(+e.slot);ne={from:f.uid,to:t.uid,port,slot:isFinite(sl)&&sl>=0?sl:0};if(typeof e.prev==='string'||typeof e.prev==='number')ne.prev=e.prev;}
+    const key=t.uid+'|'+port;if(used.has(key)){rep.edges++;continue;}
+    if(reach(t.uid,f.uid)){rep.cycles++;continue;}
+    used.add(key);link(f.uid,t.uid);edges.push(ne);}
+  g.edges=edges;
+  /* Marcos, grupos y semilla */
+  const num=v=>typeof v==='number'&&isFinite(v);
+  g.frames=(Array.isArray(g.frames)?g.frames:[]).filter(f=>plainObj(f)&&num(f.x)&&num(f.y)&&num(f.w)&&num(f.h)).map(f=>({id:num(f.id)?f.id:0,x:f.x,y:f.y,w:Math.max(0,f.w),h:Math.max(0,f.h),title:String(f.title==null?'Marco':f.title).slice(0,200),c:num(f.c)?Math.max(0,Math.round(f.c)):0}));
+  g.groups=(Array.isArray(g.groups)?g.groups:[]).filter(x=>plainObj(x)&&x.id!=null&&(typeof x.id==='number'||typeof x.id==='string')).map(x=>Object.assign(x,{name:String(x.name||'Grupo').slice(0,200),ins:Array.isArray(x.ins)?x.ins.filter(plainObj):[],outs:Array.isArray(x.outs)?x.outs:[]}));
+  if(g.seed!=null&&!num(g.seed))delete g.seed;
+  const notes=[],sk=Object.keys(rep.skipped);
+  const pl=(n,one,many)=>n===1?one:many.replace('#',n);
+  if(sk.length)notes.push(`${pl(sk.length,'Se salteó un tipo de nodo','Se saltearon # tipos de nodo')} que filterLab no tiene (${sk.slice(0,4).join(', ')}${sk.length>4?'…':''}).`);
+  if(rep.cycles)notes.push(pl(rep.cycles,'Se quitó un cable que cerraba un ciclo.','Se quitaron # cables que cerraban ciclos.'));
+  if(rep.edges)notes.push(pl(rep.edges,'Se quitó un cable inválido.','Se quitaron # cables inválidos.'));
+  if(rep.params)notes.push(pl(rep.params,'Se acotó un ajuste fuera de rango.','Se acotaron # ajustes fuera de rango.'));
+  return{g,rep,notes};}
+function loadGraph(g,opts){let v;try{v=validateGraph(g);}catch(err){toast('No se pudo abrir: la receta '+(err&&err.message||'no es válida')+'. La mesa quedó como estaba.');return false;}
+  g=v.g;const prev={nodes:G.nodes,edges:G.edges,frames:G.frames,groups:G.groups,nuid,inG,inGView,seed:state.seed,sel,selEdge,previewUid};
+  try{loadValid(g,opts);}
+  catch(err){/* no debería pasar después de validar, pero si pasa la mesa vuelve a como estaba */console.error(err);
+    G.nodes=prev.nodes;G.edges=prev.edges;G.frames=prev.frames;G.groups=prev.groups;nuid=prev.nuid;inG=prev.inG;inGView=prev.inGView;state.seed=prev.seed;$('#seed').value=prev.seed;
+    sel=prev.sel;selEdge=prev.selEdge;previewUid=prev.previewUid;buildGraphDOM();scheduleRender();toast('No se pudo abrir la receta. La mesa quedó como estaba.');return false;}
+  if(v.notes.length)setTimeout(()=>toast('Receta abierta con arreglos: '+v.notes.join(' ')),0);
+  return true;}
+function loadValid(g,opts){inG=null;inGView=null;
   if(g&&g._hadPaint){delete g._hadPaint;setTimeout(()=>toast('Este proyecto tenía Pintura a mano, que ya no está en filterLab: se quitó y el resto quedó igual.'),0);}
   const keepImg=(()=>{const p=primaryImageNode();return p?images.get(p.uid):null;})();
   const map=new Map();G.nodes=[];G.edges=[];
-  (g.nodes||[]).forEach(src=>{if(!NT[src.type])return;const n=addNode(src.type,src.x||0,src.y||0,src.params);n.collapsed=!!src.collapsed;if(src.bypass)n.bypass=true;if(src.grp!=null)n.grp=src.grp;if(src.link!=null)n.link=src.link;map.set(src.uid,n.uid);
+  (g.nodes||[]).forEach(src=>{if(!nodeType(src.type))return;const n=addNode(src.type,src.x||0,src.y||0,src.params);n.collapsed=!!src.collapsed;if(src.bypass)n.bypass=true;if(src.grp!=null)n.grp=src.grp;if(src.link!=null)n.link=src.link;map.set(src.uid,n.uid);
     if(n.type==='image'&&keepImg)images.set(n.uid,keepImg);
     });
   (g.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(!f||!t)return;const TT=NT[byId(t).type];
@@ -4722,10 +4811,10 @@ const LS_KEY='taller-filtros.grafos.v1';
 function readUser(){try{return JSON.parse(localStorage.getItem(LS_KEY)||'[]')}catch(_){return[]}}
 function writeUser(a){try{localStorage.setItem(LS_KEY,JSON.stringify(a));return true}catch(_){toast('Este navegador no deja guardar acá. Usá “Guardar grafo”.');return false}}
 const serialize=()=>({app:'filterlab-nodos',v:1,nodes:G.nodes.map(n=>Object.assign({uid:n.uid,type:n.type,x:n.x,y:n.y,collapsed:n.collapsed,params:n.params},n.bypass?{bypass:true}:{},n.grp!=null?{grp:n.grp}:{},n.link!=null?{link:n.link}:{})),edges:G.edges,frames:G.frames||[],groups:G.groups||[],seed:state.seed});
-function buildPresets(){const b=$('#builtinPresets');b.innerHTML='';BUILTIN_G.forEach(p=>{const c=el('button','chip',p.n);c.onclick=()=>{loadGraph(p.g,{keepHist:true});toast('Grafo: '+p.n);};b.appendChild(c);});buildUser();}
+function buildPresets(){const b=$('#builtinPresets');b.innerHTML='';BUILTIN_G.forEach(p=>{const c=el('button','chip',p.n);c.onclick=()=>{if(loadGraph(p.g,{keepHist:true}))toast('Grafo: '+p.n);};b.appendChild(c);});buildUser();}
 function buildUser(){const u=$('#userPresets');u.innerHTML='';const list=readUser();
   if(!list.length){u.appendChild(el('div','muted small','Tus grafos guardados aparecen acá.'));return;}
-  list.forEach((p,i)=>{const r=el('div','row');const c=el('button','chip',p.n);c.title=p.n;c.onclick=()=>{loadGraph(p,{keepHist:true});toast('Grafo: '+p.n);};
+  list.forEach((p,i)=>{const r=el('div','row');const c=el('button','chip',p.n);c.title=p.n;c.onclick=()=>{if(loadGraph(p,{keepHist:true}))toast('Grafo: '+p.n);};
     const d=el('button','ib');d.innerHTML=ICON.del;d.title='Borrar';d.setAttribute('aria-label','Borrar grafo '+p.n);let armed=false;
     d.onclick=()=>{if(!armed){armed=true;d.style.color='var(--danger)';toast('Tocá de nuevo para borrar “'+p.n+'”');setTimeout(()=>{armed=false;d.style.color='';},2500);return;}const a=readUser();a.splice(i,1);writeUser(a);buildUser();};
     r.append(c,d);u.appendChild(r);});}
@@ -4776,7 +4865,7 @@ const ppane=$('#ppane');
 ['dragleave','drop'].forEach(t=>ppane.addEventListener(t,e=>{if(t==='dragleave'&&ppane.contains(e.relatedTarget))return;ppane.classList.remove('dragging');}));
 ppane.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)openIntoPrimary(f);});
 graphEl.addEventListener('drop',async e=>{const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(!f||!f.type.startsWith('image/'))return;e.preventDefault();
-  if(f.type==='image/png'){const g=await readGraphFromPNG(f);if(g){loadGraph(g,{keepHist:true});toast('Grafo recuperado del PNG');return;}}
+  if(f.type==='image/png'){const g=await readGraphFromPNG(f);if(g){if(loadGraph(g,{keepHist:true}))toast('Grafo recuperado del PNG');return;}}
   const w=toWorld(e.clientX,e.clientY);const n=addNode('image',w.x-112,w.y-20);pushHistory();buildGraphDOM();setNodeImage(n.uid,f);});
 graphEl.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault();});
 window.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it)openIntoPrimary(it.getAsFile());});
@@ -5082,7 +5171,7 @@ if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:'filter
     return{name:$('#cfgName').textContent.trim()||'filterLab',kind:'filter',thumb:cv,
       recipe:EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),inputs:cloudInputs,
       needsInput:G.nodes.some(n=>(n.type==='image'&&!n.bypass&&!ez&&!((images.get(n.uid)||{}).name==='ejemplo')))};}, // la imagen de ejemplo no cuenta: siempre está
-  open:async r=>{await receiveRecipe({recipe:r.recipe});setCfgName(r.name);showView('mesa');},inputs:cloudApply,saveDialog:true});
+  open:async r=>{if(await receiveRecipe({recipe:r.recipe})===false)throw new Error('la receta de “'+r.name+'” no es válida');setCfgName(r.name);showView('mesa');},inputs:cloudApply,saveDialog:true});
 if(window.EzCloud&&EzCloud.onChange)EzCloud.onChange(()=>{refreshCfgName();if($('#app').classList.contains('libmode'))buildCfgGrid();}); // orden: copiar · Enviar a ezPatterns · Enviar a Materia · Exportar (pegado al margen)
 /* Motor para las otras herramientas (lib/ezlab.js lo usa desde un iframe oculto en /filter/?engine):
    render(grafo, imagen) → PNG de la salida del grafo aplicado a esa imagen, a su tamaño. */
@@ -5090,13 +5179,13 @@ const ENGINE_MODE=/[?&]engine\b/.test(location.search);
 async function engineRender(graph,image){
   // La imagen puede venir de otra página (otro realm): se reconoce el Blob por su forma, no con instanceof
   const im=image&&typeof image.arrayBuffer==='function'?await loadImageFile(image):image;
-  loadGraph(graph);let p=G.nodes.find(n=>n.type==='image');if(!p)throw new Error('el grafo no tiene nodo Imagen');
+  if(!loadGraph(graph))throw new Error('la receta no es válida');let p=G.nodes.find(n=>n.type==='image');if(!p)throw new Error('el grafo no tiene nodo Imagen');
   const rec=makeSourceTex(im);const old=images.get(p.uid);images.set(p.uid,rec);freeImageIfUnused(old);
   const o=outputNode();if(!o||!edgeInto(o.uid,'in'))throw new Error('el grafo no tiene nada conectado a la Salida');
   const {blob}=await renderFull(1,o.uid);if(!blob)throw new Error('sin memoria de GPU');return blob;}
 /* Lo que llega de ezPatterns u otra herramienta: el diseño de ezPatterns se vuelve a generar con su motor. */
 async function receiveRecipe(inc){if(!window.EzLab)return;inc=inc||await EzLab.receive();if(!inc||!inc.recipe)return;const r=inc.recipe;
-  try{if(r.filterlab&&r.filterlab.graph)loadGraph(r.filterlab.graph);
+  try{if(r.filterlab&&r.filterlab.graph&&!loadGraph(r.filterlab.graph))return false;
     let file=null,label='';
     if(r.ezpatterns){busy(true,'Generando con ezPatterns…');const E=await EzLab.ezpatterns();const cv=await E.render(r.ezpatterns,1024);label=E.describe(r.ezpatterns);file=await EzLab.toFile(cv,'ezpatterns_'+label+'.png');}
     else if(inc.image)file=await EzLab.toFile(inc.image,(inc.reply&&inc.reply.file||'imagen')+'.png');
@@ -5210,7 +5299,7 @@ function makeThumb(graph,imgs){
   const saveG={nodes:G.nodes,edges:G.edges},saveImgs=new Map(images),OFF=1e6;const fallback=(()=>{const p=primaryImageNode();return p?images.get(p.uid):null;})();
   let url=null,dims={w:1600,h:1066};const tmpIds=[];
   try{let k=0;
-    migrateGraph(graph);G.nodes=(graph.nodes||[]).filter(n=>NT[n.type]).map(n=>{const c={uid:n.uid+OFF,type:n.type,x:0,y:0,params:Object.assign(defaults(NT[n.type].params),n.params||{})};if(n.bypass)c.bypass=true;tmpIds.push(c.uid);
+    graph=validateGraph(graph).g;G.nodes=(graph.nodes||[]).filter(n=>nodeType(n.type)).map(n=>{const c={uid:n.uid+OFF,type:n.type,x:0,y:0,params:Object.assign(defaults(NT[n.type].params),n.params||{})};if(n.bypass)c.bypass=true;tmpIds.push(c.uid);
       if(n.type==='image'){const r=(imgs&&imgs[k++])||fallback;if(r)images.set(c.uid,r);}return c;});
     G.edges=(graph.edges||[]).map(e=>Object.assign({},e,{from:e.from+OFF,to:e.to+OFF}));
     const out=G.nodes.find(n=>n.type==='output');dims=docSize();
@@ -5313,8 +5402,9 @@ async function importFiles(files){let g=null,nm='';
       if(f.type==='image/png'||/\.png$/i.test(f.name)){g=await readGraphFromPNG(f);if(!g)throw 0;}
       else{const d=JSON.parse(await f.text());const gr=d&&d.recipe&&d.recipe.filterlab?d.recipe.filterlab.graph:d&&d.filterlab?d.filterlab.graph:d;if(!gr||!Array.isArray(gr.nodes))throw 0;g=gr;}
       nm=g.name||f.name.replace(/\.[^.]+$/,'');}catch(_){toast('“'+f.name+'” no es una config válida');}}
-  if(!g)return;const cur=G.nodes.filter(n=>n.type==='image').map(n=>images.get(n.uid)).filter(Boolean);
-  if(window.EzCloud&&EzCloud.detach)EzCloud.detach();loadGraph(g);G.nodes.filter(n=>n.type==='image').forEach((n,i)=>{const r=cur[i]||cur[0];if(r)images.set(n.uid,r);});
+  if(!g)return;try{validateGraph(g);}catch(err){toast('“'+nm+'” no se pudo abrir: la receta '+err.message+'. La mesa quedó como estaba.');return;}/* antes de soltar el proyecto abierto */
+  const cur=G.nodes.filter(n=>n.type==='image').map(n=>images.get(n.uid)).filter(Boolean);
+  if(window.EzCloud&&EzCloud.detach)EzCloud.detach();if(!loadGraph(g))return;G.nodes.filter(n=>n.type==='image').forEach((n,i)=>{const r=cur[i]||cur[0];if(r)images.set(n.uid,r);});
   hist=[];hi=-1;pushHistory();buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();setCfgName(nm);showView('mesa');toast('Config abierta: '+nm+'. Guardala para tenerla en tu biblioteca.');}
 function saveProject(){if(window.EzCloud)EzCloud.saveDialog();}
 $('#cfgSave').onclick=saveProject;$('#saveBtn').onclick=saveProject;

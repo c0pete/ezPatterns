@@ -1085,8 +1085,18 @@
     if (pre && !cachedToken()) driveToken(true).catch(() => {});
     closePanel();
     if (target === O.app && O.open) {
+      // Si la receta no se puede abrir, la app deja su mesa como estaba: el proyecto abierto sigue siendo el anterior, con su
+      // guardado automático tal cual (si no, el próximo guardado escribiría la mesa vieja dentro del proyecto que falló).
+      const prevId = getCurrent(), prevAuto = { autoId, autoSeen, autoSaved, autoArm, autoAt, cloudDue, driveDue };
       setCurrent(r.id); stopAuto();
-      await O.open(r);
+      try { await O.open(r); }
+      catch (e) {
+        if (getCurrent() === r.id) {
+          setCurrent(prevId);
+          if (prevId && prevAuto.autoId === prevId) { bumpAuto(); ({ autoId, autoSeen, autoSaved, autoArm, autoAt, cloudDue, driveDue } = prevAuto); startAuto(); }
+        }
+        toast(errMsg(e)); return;
+      }
       const had = await restoreInputs(r.recipe, () => getCurrent() === r.id);
       if (getCurrent() === r.id) arm(r.id);
       // Sin miniatura en este navegador: se arma con lo que se ve, cuando termina de dibujar.
