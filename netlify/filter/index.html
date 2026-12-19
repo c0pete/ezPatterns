@@ -1979,10 +1979,11 @@ const decl=ps=>ps.filter(p=>p.k[0]!=='_'&&p.t!=='x').map(p=>p.t==='c'?`uniform v
 function filterProg(f){if(!f._prog)f._prog=program(HEAD.replace('\n','\n'+(f.ownAlpha?'#define OWN_A\n':'')+(f.ownMix||/\b(sampE|WQ)\(/.test(f.glsl)?'#define WARP_MIX\n':''))+decl(f.params)+'\n'+(f.uniforms||'')+'\n'+f.glsl+FMAIN);return f._prog;}
 let placeProg=null;
 /* Copia una textura centrada a escala 1:1 en otra de distinto tamaño (lo que sobra queda transparente) */
-function placeInto(src,dst){if(!placeProg)placeProg=program(`#version 300 es
+/* f (opcional): la fuente se mide como si fuera f veces más grande (M01: resultado calculado a menos resolución por el límite de la GPU) */
+function placeInto(src,dst,f){f=f||1;if(!placeProg)placeProg=program(`#version 300 es
 precision highp float;in vec2 v_uv;out vec4 o;uniform sampler2D u_t0;uniform vec2 u_r;
 void main(){vec2 q=(v_uv-.5)*u_r+.5;o=(q.x<0.||q.y<0.||q.x>1.||q.y>1.)?vec4(0.):texture(u_t0,q);}`);
-  gl.useProgram(placeProg.p);bindUnits([src.tex]);gl.uniform1i(placeProg.U('u_t0'),0);gl.uniform2f(placeProg.U('u_r'),dst.w/src.w,dst.h/src.h);drawTo(dst,dst.w,dst.h);}
+  gl.useProgram(placeProg.p);bindUnits([src.tex]);gl.uniform1i(placeProg.U('u_t0'),0);gl.uniform2f(placeProg.U('u_r'),dst.w/(src.w*f),dst.h/(src.h*f));drawTo(dst,dst.w,dst.h);}
 function nodeProg(T){if(!T._prog)T._prog=program(HEAD+decl(T.params)+'\n'+T.glsl+(T.f16?NMAIN_F:NMAIN));return T._prog;}
 let copyProg,mixProg,dummyTex;
 function mkTex(w,h,data,f16){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -2212,6 +2213,20 @@ function loopEnds(start){const ft=start.type==='eachin'?'eachout':'loopout';retu
 /* Para cada: qué letras tiene conectadas el inicio (y las salidas del fin: esas letras más las que ya tengan cables) */
 function eachSlots(start){return start?EACH_L.map((l,i)=>i).filter(i=>edgeInto(start.uid,'e'+i)):[];}
 function eachOutSlots(fin){const s=new Set(eachSlots(loopStart(fin)));G.edges.forEach(e=>{if(e.from===fin.uid&&e.os!=null)s.add(+e.os);});return[...s].sort((a,b)=>a-b);}
+/* M01: límite de tamaño de textura. Cada nodo se calcula a su propio tamaño (nodeDom × escala), así que lo que se pasa del máximo
+   de la GPU puede ser un intermedio y no el resultado (entrada 4096² → Recortar 1024² → exportar a 4× pedía 16384² en la entrada).
+   texPeak da el lado más grande, en px del documento, de todo lo que se calcula para llegar a los nodos pedidos, contando el
+   temporal con margen de Expandir por forma (W + 2·radio). La escala que entra en la GPU es texLimit()/peak. */
+let texMaxV=0,evalClamps=0,lastClamp=null;
+function texLimit(){if(!texMaxV)texMaxV=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),8192);return texMaxV;}
+function nodePeak(u,d){const n=byId(u);if(!n||valKind(n))return 0;let s=Math.max(d.w,d.h);
+  if(NT[n.type].custom==='expand'&&!n.bypass){const P=withVals(n).params;if(+P.mode>0){const r=+P.rel!==0?(+P.pct||0)/100*Math.min(d.w,d.h):Math.abs(+P.amt||0);s=Math.max(s,d.w+2*r+2);}}
+  return s;}
+function texPeak(targets){const DE=depEdges(),need=new Set(),st=targets.filter(u=>u!=null&&byId(u));
+  while(st.length){const u=st.pop();if(need.has(u))continue;need.add(u);for(const e of DE)if(e.to===u)st.push(e.from);}
+  let p=0;need.forEach(u=>{p=Math.max(p,nodePeak(u,nodeDom(u)));});return p;}
+/* Factor (≤1) para que una escala s entre en la GPU con todos sus intermedios */
+function texFit(s,targets){const p=texPeak(targets);return p>0?Math.min(1,(texLimit()-2)/(p*s)):1;}
 /* Evalúa el subgrafo que llega a `target`. keepAll conserva todas las salidas (miniaturas). */
 let readBuf=null;
 function evaluate(target,W,H,keepAll,kFix){syncLinks();
@@ -2221,8 +2236,13 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
   const keepL=keepAll instanceof Set?[...keepAll]:keepAll?G.nodes.map(n=>n.uid):null;
   if(keepL){const s2=[...keepL];while(s2.length){const u=s2.pop();if(need.has(u))continue;need.add(u);for(const e of DE)if(e.to===u)s2.push(e.from);}}
   const refs=new Map();for(const e of DE)if(need.has(e.to)&&byId(e.to))refs.set(e.from,(refs.get(e.from)||0)+1);
-  const memo=new Map();const scale=kFix||W/nodeDom(target).w;const dims=new Map();
-  const sizeOf=uid=>{if(uid===target&&!kFix)return[W,H];if(!dims.has(uid)){const d=nodeDom(uid);dims.set(uid,[Math.max(1,Math.round(d.w*scale)),Math.max(1,Math.round(d.h*scale))]);}return dims.get(uid);};
+  const memo=new Map();const domC=new Map(),domOf=u=>{let d=domC.get(u);if(!d){d=nodeDom(u);domC.set(u,d);}return d;};
+  /* M01: si algún intermedio se pasa del máximo de la GPU, todo el subgrafo baja a la misma escala (los px de los ajustes también)
+     y el resultado se estira al tamaño pedido. Sin pasarse no cambia nada */
+  const scale0=kFix||W/domOf(target).w;let scale=scale0,clampEv=false;
+  {let pk=0;need.forEach(u=>{pk=Math.max(pk,nodePeak(u,domOf(u)));});const lim=texLimit();if(pk*scale>lim){scale=(lim-2)/pk;clampEv=true;evalClamps++;lastClamp={peak:Math.round(pk*scale0),lim,k:scale/scale0};}}
+  const dims=new Map();
+  const sizeOf=uid=>{if(uid===target&&!kFix&&!clampEv)return[W,H];if(!dims.has(uid)){const d=domOf(uid);dims.set(uid,[Math.max(1,Math.round(d.w*scale)),Math.max(1,Math.round(d.h*scale))]);}return dims.get(uid);};
   const adapted=[];const fit=(it,w,h)=>{if(!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h,it.f);placeInto(it,t);adapted.push(t);return t;};
   /* Bucles: lo de afuera que usan los nodos del bucle se retiene (una referencia extra) hasta terminar las vueltas */
   const loops=new Map();G.nodes.forEach(f=>{if(f.type!=='loopout'||f.bypass||!need.has(f.uid))return;const {start,body}=loopBody(f);if(!start||start.bypass)return;
@@ -2284,7 +2304,7 @@ function evaluate(target,W,H,keepAll,kFix){syncLinks();
   let res=ev(target);
   if(keepL)keepL.forEach(u=>ev(u));
   slotTex.forEach(m=>m.forEach(release));
-  if(kFix&&res&&(res.w!==W||res.h!==H)){const t=acquire(W,H,res.f);placeInto(res,t);release(res);memo.set(target,t);res=t;}
+  if((kFix||clampEv)&&res&&(res.w!==W||res.h!==H)){const t=acquire(W,H,res.f);placeInto(res,t,clampEv?scale0/scale:1);release(res);memo.set(target,t);res=t;}
   return{res,memo};
 }
 /* Distancia al contorno con jump flooding: cada píxel guarda la coordenada del píxel opaco (o transparente) más cercano */
@@ -4032,7 +4052,7 @@ function placePins(){
 /* Deshacer / rehacer */
 let hist=[],hi=-1;
 const snapshot=()=>JSON.stringify({nodes:G.nodes,edges:G.edges,frames:G.frames||[],groups:G.groups||[]});
-function pushHistory(){linkSync();const s=snapshot();if(hist[hi]===s)return;hist=hist.slice(0,hi+1);hist.push(s);if(hist.length>120)hist.shift();hi=hist.length-1;updUndo();}
+function pushHistory(){linkSync();const s=snapshot();if(hist[hi]===s)return;hist=hist.slice(0,hi+1);hist.push(s);if(hist.length>120)hist.shift();hi=hist.length-1;updUndo();scheduleAssetGC();}
 function restore(s){const d=JSON.parse(s);linkCache.clear();G.nodes=d.nodes;G.edges=d.edges;G.frames=d.frames||[];G.groups=d.groups||[];nuid=Math.max(nuid,...G.nodes.map(n=>n.uid+1));
   if(previewUid&&!byId(previewUid))previewUid=null;if(sel&&!byId(sel))sel=null;selEdge=-1;buildGraphDOM();scheduleRender();updUndo();}
 function undo(){if(hi>0){hi--;restore(hist[hi]);}}
@@ -4710,7 +4730,23 @@ async function saveFile(name,blob){const dl=await dlPromise;
   if(dl){try{await dl.save({filename:name,data:blob});toast('Guardado: '+name);}catch(e){const c=e&&e.code;toast(c==='declined'?'Descarga cancelada':'No se pudo guardar ('+(c||'error')+')');}return;}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);toast('Descargado: '+name);}
 function loadImageFile(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(url),1000);};im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('No se pudo leer la imagen'));};im.src=url;});}
-function freeImageIfUnused(rec){if(!rec)return;for(const v of images.values())if(v===rec)return;if(typeof configs!=='undefined'&&configs.some(c=>(c.imgs||[]).includes(rec)))return;gl.deleteTexture(rec.tex);}
+function freeImageIfUnused(rec){if(!rec)return false;for(const v of images.values())if(v===rec)return false;if(typeof configs!=='undefined'&&configs.some(c=>(c.imgs||[]).includes(rec)))return false;
+  if(clipImgs)for(const v of clipImgs.values())if(v===rec)return false;gl.deleteTexture(rec.tex);return true;}
+/* M02: `images` y `textRecs` van por uid de nodo, y abrir un grafo crea uids nuevos: las entradas viejas quedaban para siempre.
+   Se borran las de uids que ya no están ni en la mesa ni en ninguna foto del historial (así deshacer sigue trayendo su imagen).
+   La textura se libera solo si nadie más la usa (otra entrada, configs, el portapapeles). Corre un rato después de cada cambio del historial. */
+const histUidC=new Map();let gcT=0;const assetGC={runs:0,images:0,textures:0,texts:0};
+function histUids(s){let a=histUidC.get(s);if(!a){a=new Set();try{for(const n of JSON.parse(s).nodes||[])a.add(n.uid);}catch(_){}histUidC.set(s,a);}return a;}
+function scheduleAssetGC(){clearTimeout(gcT);gcT=setTimeout(gcAssets,1500);}
+function gcAssets(){clearTimeout(gcT);gcT=0;const live=new Set(G.nodes.map(n=>n.uid)),cand=[],tcand=[];
+  images.forEach((r,u)=>{if(!live.has(u))cand.push(u);});textRecs.forEach((r,u)=>{if(!live.has(u))tcand.push(u);});
+  const inHist=new Set(),hs=new Set(hist);histUidC.forEach((_,s)=>{if(!hs.has(s))histUidC.delete(s);});
+  if(!cand.length&&!tcand.length)return 0;
+  hist.forEach(s=>histUids(s).forEach(u=>inHist.add(u)));assetGC.runs++;
+  const gone=[];cand.forEach(u=>{if(inHist.has(u))return;gone.push(images.get(u));images.delete(u);errs.delete(u);assetGC.images++;});
+  new Set(gone).forEach(r=>{if(r&&freeImageIfUnused(r))assetGC.textures++;});
+  tcand.forEach(u=>{if(inHist.has(u))return;textRecs.get(u).forEach(r=>gl.deleteTexture(r.tex));textRecs.delete(u);errs.delete(u);assetGC.texts++;});
+  return gone.length;}
 /* Receta común (lib/ezlab.js): de dónde vino la imagen. Si se carga otra imagen deja de valer. */
 let CHAIN=null;
 async function setNodeImage(uid,file){CHAIN=null;if(typeof syncSend==='function')syncSend();
@@ -4734,8 +4770,8 @@ graphEl.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('F
 window.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it)openIntoPrimary(it.getAsFile());});
 
 function exportTarget(){return outputNode();}
-function exportSize(s,uid){const doc=uid!=null&&byId(uid)?nodeDom(uid):docSize();const max=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),8192);
-  let W=Math.round(doc.w*s),H=Math.round(doc.h*s);const k=Math.min(1,max/Math.max(W,H));return{W:Math.round(W*k),H:Math.round(H*k),clamped:k<1};}
+function exportSize(s,uid){const t=uid!=null&&byId(uid)?uid:(exportTarget()||{}).uid,doc=t!=null?nodeDom(t):docSize();const max=texLimit();
+  let W=Math.round(doc.w*s),H=Math.round(doc.h*s);const k=Math.min(1,max/Math.max(W,H),t!=null?texFit(s,[t]):1);return{W:Math.round(W*k),H:Math.round(H*k),clamped:k<1};}
 async function renderFull(s,uid){const o=uid!=null&&byId(uid)?byId(uid):exportTarget();const {W,H,clamped}=exportSize(s,o.uid);const {res,memo}=evaluate(o.uid,W,H,false);present(res,W,H);releaseAll(memo);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));trimPool(true);return{blob,W,H,clamped};}
 function busy(on,txt){const b=$('#busy');b.hidden=!on;if(txt)b.textContent=txt;}
@@ -4765,9 +4801,10 @@ function nodeLabel(n){const T=NT[n.type];const same=G.nodes.filter(m=>m.type===n
 /* Píxeles RGBA de arriba hacia abajo de un nodo, a W×H */
 function nodePixels(uid,W,H){const {res,memo}=evaluate(uid,W,H,false,W/docSize().w);const buf=new Uint8Array(W*H*4);readPx(res,0,0,W,H,buf);releaseAll(memo);
   const out=new Uint8ClampedArray(W*H*4);const row=W*4;for(let y=0;y<H;y++)out.set(buf.subarray((H-1-y)*row,(H-y)*row),y*row);return out;}
-function expDims(){const doc=docSize();const max=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),8192);
+function expDims(){const doc=docSize();const max=texLimit();
   let W,H;if(expState.width>0){W=Math.round(expState.width);H=Math.round(doc.h*W/doc.w);}else{W=Math.round(doc.w*expState.scale);H=Math.round(doc.h*expState.scale);}
-  const k=Math.min(1,max/Math.max(W,H));return{W:Math.max(1,Math.round(W*k)),H:Math.max(1,Math.round(H*k)),clamped:k<1};}
+  const tg=[(byId(+expState.node)||outputNode()||{}).uid,expState.alpha?+expState.alpha:null];
+  const k=Math.min(1,max/Math.max(W,H),texFit(W/doc.w,tg));return{W:Math.max(1,Math.round(W*k)),H:Math.max(1,Math.round(H*k)),clamped:k<1};}
 function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function pixelsToCanvas(px,W,H){const c=mkCanvas(W,H);c.getContext('2d').putImageData(new ImageData(px,W,H),0,0);return c;}
 function applyAlpha(px,W,H){if(!expState.alpha)return;const a=byId(+expState.alpha);if(!a)return;const m=nodePixels(a.uid,W,H);for(let i=0;i<W*H*4;i+=4)px[i+3]=Math.round(m[i]*.2126+m[i+1]*.7152+m[i+2]*.0722);}
