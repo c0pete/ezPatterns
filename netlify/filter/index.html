@@ -717,6 +717,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
     <kbd>Tab</kbd><span>Pantalla completa con vista previa flotante</span>
     <kbd>O</kbd><span>Mantener apretada: ver la imagen original</span>
     <kbd>?</kbd><span>Mostrar u ocultar esta ayuda</span>
+    <kbd>Ctrl + Shift + D</kbd><span>Diagnóstico de rendimiento: tiempos por nodo, GPU, memoria y frames (apagado por defecto)</span>
   </div>
   <div class="dlg-b"><span class="sp"></span><button class="btn primary" id="keysClose">Cerrar</button></div>
 </dialog>
@@ -1791,24 +1792,31 @@ const NT={
  array:{name:'Repetición',cat:'bucles',desc:'Repite lo que entra en fila, como el modificador Matriz (Array) de Blender. Espacio es el hueco entre copias en % del tamaño de lo visible (lo que no es transparente, o lo que no es fondo liso): 0 = se tocan, negativo = se pisan. Ambos lados agrega las copias a los dos lados del original',inputs:[{k:'in',l:'Entrada'}],
   params:[R('n','Repeticiones',1,20,3,1),Object.assign(R('gap','Espacio',-100,100,10,1,'%'),{bi:1}),B('h','Horizontal',1),B('v','Vertical'),B('both','Ambos lados')],
   /* Caja de lo visible (alfa > 0) de la entrada, en píxeles; se calcula en la CPU antes de dibujar */
-  pre(ins,W,H){const v=ins[0]?visibleBox(ins[0],W,H):{box:[0,0,W,H],opaque:false,bg:[0,0,0]},b=v.box;
-   return U=>{gl.uniform4f(U('u_bb'),b[0],b[1],b[2],b[3]);gl.uniform1i(U('u_opq'),v.opaque?1:0);gl.uniform3fv(U('u_bg'),v.bg);};},
-  glsl:`uniform vec4 u_bb;uniform int u_opq;uniform vec3 u_bg;
+  pre(ins,W,H){const gb=ins[0]?visibleBoxGPU(ins[0],W,H):null;
+   if(gb)return U=>{gl.uniform1i(U('u_gb'),1);gb.bind(U);};
+   const v=ins[0]?visibleBox(ins[0],W,H):{box:[0,0,W,H],opaque:false,bg:[0,0,0]},b=v.box;
+   return U=>{gl.uniform1i(U('u_gb'),0);gl.uniform4f(U('u_bb'),b[0],b[1],b[2],b[3]);gl.uniform1i(U('u_opq'),v.opaque?1:0);gl.uniform3fv(U('u_bg'),v.bg);};},
+  glsl:`uniform vec4 u_bb;uniform int u_opq;uniform vec3 u_bg;uniform int u_gb;uniform sampler2D u_bbA;uniform sampler2D u_bbC;
+  /* Caja de lo visible: calculada en la GPU (u_gb=1, visibleBoxGPU) o en la CPU (uniforms) */
+  vec4 BB;int OPQ;vec3 BG;
+  void boxGet(){if(u_gb==0){BB=u_bb;OPQ=u_opq;BG=u_bg;return;}
+   vec4 A=texelFetch(u_bbA,ivec2(0),0),C=texelFetch(u_bbC,ivec2(0),0);bool tr=C.x<-.5;vec4 r=tr?A:C;
+   BB=r.z<0.?vec4(0.,0.,u_res):vec4(r.xy,r.zw+1.);OPQ=tr?0:1;BG=floor(clamp(texelFetch(u_t0,ivec2(0),0).rgb,0.,1.)*255.+.5)/255.;}
   /* rango de copias k (en un eje) cuya caja cubre la posición x: x-k*st dentro de [b0,b1) */
   void krange(float x,float st,float b0,float b1,float lo,float hi,out int a,out int z){
    if(abs(st)<.5){a=int(lo);z=int(hi);return;}float k0=(x-b1)/st,k1=(x-b0)/st;if(k0>k1){float t=k0;k0=k1;k1=t;}
    a=int(max(lo,floor(k0)));z=int(min(hi,ceil(k1)));}
-  vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec2 px=uv*u_res;float N=p_n;
-   vec2 sz=u_bb.zw-u_bb.xy;vec2 st=floor(sz*(1.+p_gap/100.)+.5);st.y=-st.y;/* las copias verticales van hacia abajo */
+  vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec2 px=uv*u_res;float N=p_n;boxGet();
+   vec2 sz=BB.zw-BB.xy;vec2 st=floor(sz*(1.+p_gap/100.)+.5);st.y=-st.y;/* las copias verticales van hacia abajo */
    float lo=p_both>.5?-N:0.;vec2 on=vec2(p_h>.5?1.:0.,p_v>.5?1.:0.);
-   int ax,zx,ay,zy;if(on.x>.5)krange(px.x,st.x,u_bb.x,u_bb.z,lo,N,ax,zx);else{ax=0;zx=0;}
-   if(on.y>.5)krange(px.y,st.y,u_bb.y,u_bb.w,lo,N,ay,zy);else{ay=0;zy=0;}
+   int ax,zx,ay,zy;if(on.x>.5)krange(px.x,st.x,BB.x,BB.z,lo,N,ax,zx);else{ax=0;zx=0;}
+   if(on.y>.5)krange(px.y,st.y,BB.y,BB.w,lo,N,ay,zy);else{ay=0;zy=0;}
    /* opaca: fondo liso del color de la esquina y las copias se suman con Aclarar (fondo oscuro) u Oscurecer (fondo claro), así se pisan sin tapar */
-   bool dk=dot(u_bg,vec3(.2126,.7152,.0722))<.5;vec4 acc=u_opq==1?vec4(u_bg,1.):vec4(0.);/* se apilan en orden: cada copia encima de la anterior (premultiplicado) */
+   bool dk=dot(BG,vec3(.2126,.7152,.0722))<.5;vec4 acc=OPQ==1?vec4(BG,1.):vec4(0.);/* se apilan en orden: cada copia encima de la anterior (premultiplicado) */
    for(int j=0;j<41;j++){int ky=ay+j;if(ky>zy)break;for(int i=0;i<41;i++){int kx=ax+i;if(kx>zx)break;
-    vec2 q=px-vec2(float(kx),float(ky))*st;if(any(lessThan(q,u_bb.xy))||any(greaterThanEqual(q,u_bb.zw)))continue;
-    vec4 c=texture(u_t0,q/u_res);if(u_opq==1){acc.rgb=dk?max(acc.rgb,c.rgb):min(acc.rgb,c.rgb);continue;}c.rgb*=c.a;acc=c+acc*(1.-c.a);}}
-   if(u_opq==1)return vec4(acc.rgb,1.);
+    vec2 q=px-vec2(float(kx),float(ky))*st;if(any(lessThan(q,BB.xy))||any(greaterThanEqual(q,BB.zw)))continue;
+    vec4 c=texture(u_t0,q/u_res);if(OPQ==1){acc.rgb=dk?max(acc.rgb,c.rgb):min(acc.rgb,c.rgb);continue;}c.rgb*=c.a;acc=c+acc*(1.-c.a);}}
+   if(OPQ==1)return vec4(acc.rgb,1.);
    return acc.a>0.?vec4(acc.rgb/acc.a,acc.a):vec4(0.);}`},
  /* Funciones: bucles y valores */
  bucle:{name:'Bucle',cat:'bucles',desc:'Pone un Inicio y un Fin de bucle alrededor de los nodos elegidos (o un par vacío si no hay nada elegido)',inputs:[{k:'in',l:'Entrada'}],params:[],macro:true},
@@ -2479,6 +2487,31 @@ function visibleBox(it,W,H){if(!readBuf||readBuf.length!==W*H*4)readBuf=new Uint
   const r0=B[0],g0=B[1],b0=B[2];const vis=tr?(k=>B[k+3]>0):(k=>Math.abs(B[k]-r0)+Math.abs(B[k+1]-g0)+Math.abs(B[k+2]-b0)>6);
   let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++){const r=y*W*4;for(let x=0;x<W;x++)if(vis(r+x*4)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y;}}
   const box=x1<0?[0,0,W,H]:[x0,y0,x1+1,y1+1];return {box,opaque:!tr,bg:[r0/255,g0/255,b0/255]};}
+/* Lo mismo que visibleBox pero en la GPU, sin leer píxeles: reduce la imagen de a bloques de 16×16 hasta 1×1.
+   Cadena A: caja de lo que tiene alfa > 0. Cadena C: caja de lo que difiere del color de la esquina; si hay algún píxel
+   no opaco, C.x queda en -1 (entonces se usa A, igual que en la CPU). Valores en 8 bits como los lee readPx.
+   Necesita texturas de 32 bits renderizables; si no hay, se usa visibleBox. */
+let boxGPU=true,boxProg=null;
+function visibleBoxGPU(it,W,H){if(!boxGPU||!f16ok()||!canF32)return null;
+  if(!boxProg)boxProg=program(`#version 300 es
+precision highp float;precision highp int;uniform sampler2D u_tex;uniform ivec2 u_sz;uniform int u_mode;out vec4 o;
+vec4 q8(vec4 c){return floor(clamp(c,0.,1.)*255.+.5);}
+void main(){ivec2 b=ivec2(gl_FragCoord.xy)*16;vec4 r=vec4(1e9,1e9,-1.,-1.);vec3 bg=q8(texelFetch(u_tex,ivec2(0),0)).rgb;
+ for(int j=0;j<16;j++)for(int i=0;i<16;i++){ivec2 p=b+ivec2(i,j);if(p.x>=u_sz.x||p.y>=u_sz.y)continue;vec4 t=texelFetch(u_tex,p,0);
+  if(u_mode==2){r.xy=min(r.xy,t.xy);r.zw=max(r.zw,t.zw);continue;}
+  vec4 c=q8(t);bool v;if(u_mode==0)v=c.a>0.;else{v=dot(abs(c.rgb-bg),vec3(1.))>6.;if(c.a<255.)r.x=-1.;}
+  if(v){r.xy=min(r.xy,vec2(p));r.zw=max(r.zw,vec2(p));}}
+ o=r;}`);
+  const chain=mode=>{let src=it,w=W,h=H,first=true,prev=null;
+    do{const nw=Math.ceil(w/16),nh=Math.ceil(h/16),t=acquire(nw,nh,true);gl.useProgram(boxProg.p);bindUnits([src.tex]);
+      gl.uniform2i(boxProg.U('u_sz'),w,h);gl.uniform1i(boxProg.U('u_mode'),first?mode:2);drawTo(t,nw,nh);
+      if(prev)release(prev);prev=t;src=t;w=nw;h=nh;first=false;}while(w>1||h>1);
+    return prev;};
+  const A=chain(0),C=chain(1);
+  return{bind(U){gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,A.tex);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,C.tex);gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(U('u_bbA'),6);gl.uniform1i(U('u_bbC'),7);
+    /* se devuelven al pool ya: nadie las pisa antes del dibujo, que viene enseguida */
+    release(A);release(C);}};}
 function runNode(n,T,ins,out,W,H,scale){
   const P=n.params;
   if(T.custom==='expand'){expandNode(T,P,ins[0]?ins[0].tex:null,out,W,H,scale);return;}
@@ -5251,6 +5284,8 @@ function boot(){
 }
 (document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(boot);
 </script>
+<!-- Diagnóstico de rendimiento: apagado por defecto (botón del medidor, Ctrl+Shift+D o ?diag) -->
+<script src="/filter/diag.js?v=20261219"></script>
 
 </body>
 </html>
