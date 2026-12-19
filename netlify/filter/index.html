@@ -2342,7 +2342,7 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texture(u_tex,v_uv);float e=p_
 /* Expandir con puntas en punta (unión en ángulo, como Illustrator): se calca el contorno del alfa (marching squares a 0,5),
    se simplifica a tramos rectos (Douglas-Peucker) y se dibuja con un trazo de ancho 2×cantidad, lineJoin miter y su límite.
    Expandir = alfa ∪ trazo; Contraer = alfa − trazo. El trazo se arma en un canvas 2D con las filas en el orden de GL */
-let miterCv=null,miterTex=null,miterProg=null;
+let miterCv=null,miterProg=null;
 function alphaLoops(a,W,H,pad){const PW=W+2,PH=H+2,v=new Float32Array(PW*PH).fill(pad);
   for(let y=0;y<H;y++){const r=(y+1)*PW+1,s=y*W;for(let x=0;x<W;x++)v[r+x]=a[s+x];}
   const pt=new Map(),adj=new Map(),T=.5;
@@ -2385,9 +2385,40 @@ function sharpenCorners(s,Lmin){const n=s.length;if(n<5)return s;const len=(a,b)
     k=j-st;}
   for(let i=0;i<n;i++){if(put.has(i))out.push(put.get(i));else if(!drop[i])out.push(s[i]);}
   return out.length>=3?out:s;}
+/* Caché del trazo: el contorno se calcula en la CPU (lento: hay que bajar la imagen de la GPU), pero solo depende del alfa
+   de la entrada, del tamaño, de la cantidad y del límite. Una huella de 128 bits del alfa se calcula en la GPU (reducción de
+   16×16 en texturas de enteros) y se lee sola (16 bytes); si ya hay un trazo para esa huella se reusa sin recalcular nada. */
+const miterCache=new Map();let miterCacheBytes=0;const MITER_BUDGET=192*1048576;
+let alphaHashProg=null;const alphaHashTex=new Map();
+function alphaHashTarget(w,h){const k=w+'x'+h;let t=alphaHashTex.get(k);if(t)return t;
+  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32UI,w,h,0,gl.RGBA_INTEGER,gl.UNSIGNED_INT,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  t={tex,fb,w,h};alphaHashTex.set(k,t);return t;}
+function alphaHash(inT,W,H){
+  if(!alphaHashProg)alphaHashProg=program(`#version 300 es
+precision highp float;precision highp int;precision highp usampler2D;
+uniform sampler2D u_tex;uniform usampler2D u_t1;uniform ivec2 u_sz;uniform int u_first;out uvec4 o;
+uvec4 mixv(uvec4 h,uint v){h^=uvec4(v,v*0x9e3779b9u,v^0x85ebca6bu,v+0x27d4eb2fu);h*=uvec4(0x01000193u,0xcc9e2d51u,0x1b873593u,0xc2b2ae35u);return h^(h>>15);}
+void main(){ivec2 b=ivec2(gl_FragCoord.xy)*16;uvec4 h=uvec4(0x811c9dc5u,0x3243f6a8u,0x13198a2eu,0x03707344u);
+ for(int j=0;j<16;j++)for(int i=0;i<16;i++){ivec2 p=b+ivec2(i,j);if(p.x>=u_sz.x||p.y>=u_sz.y)continue;
+  if(u_first==1)h=mixv(h,floatBitsToUint(texelFetch(u_tex,p,0).a));
+  else{uvec4 c=texelFetch(u_t1,p,0);h=mixv(h,c.x);h=mixv(h,c.y);h=mixv(h,c.z);h=mixv(h,c.w);}}
+ o=h;}`);
+  const pr=alphaHashProg;let w=W,h=H,src=null;
+  do{const nw=Math.ceil(w/16),nh=Math.ceil(h/16),t=alphaHashTarget(nw,nh);gl.useProgram(pr.p);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src?dummyTex:inT);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src?src.tex:null);gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(pr.U('u_t1'),1);gl.uniform2i(pr.U('u_sz'),w,h);gl.uniform1i(pr.U('u_first'),src?0:1);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);gl.viewport(0,0,nw,nh);gl.drawArrays(gl.TRIANGLES,0,3);src=t;w=nw;h=nh;}while(w>1||h>1);
+  gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);
+  const u=new Uint32Array(4);gl.bindFramebuffer(gl.FRAMEBUFFER,src.fb);gl.readPixels(0,0,1,1,gl.RGBA_INTEGER,gl.UNSIGNED_INT,u);return u.join('.');}
 function miterExpand(P,inT,out,W,H,scale){
   const e=+P.amt*scale,r=Math.abs(e),lim=Math.max(1,+P.miter||1);
   if(r<.01){bindUnits([inT]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
+  const key=alphaHash(inT,W,H)+'|'+W+'x'+H+'|'+e+'|'+lim;let ent=miterCache.get(key);
+  if(ent){miterCache.delete(key);miterCache.set(key,ent);}/* al final: el más usado hace poco */
+  else{
   /* alfa de la entrada */
   const tmp=acquire(W,H);gl.useProgram(copyProg.p);bindUnits([inT]);drawTo(tmp,W,H);const px=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);release(tmp);
   const a=new Float32Array(W*H);for(let i=0;i<W*H;i++)a[i]=px[i*4+3]/255;
@@ -2398,11 +2429,15 @@ function miterExpand(P,inT,out,W,H,scale){
   const Lmin=Math.max(8,.012*Math.min(W,H));
   for(const L of loops){const s=sharpenCorners(simplifyLoop(L,1.2),Lmin);if(s.length<2)continue;x.moveTo(s[0][0]+.5,s[0][1]+.5);for(let i=1;i<s.length;i++)x.lineTo(s[i][0]+.5,s[i][1]+.5);x.closePath();}
   x.stroke();
-  if(!miterTex){miterTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,miterTex);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);}
-  gl.activeTexture(gl.TEXTURE0+3);gl.bindTexture(gl.TEXTURE_2D,miterTex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,miterCv);
+  const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+3);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,miterCv);
+  ent={tex,bytes:W*H*4};miterCache.set(key,ent);miterCacheBytes+=ent.bytes;
+  /* se borran los más viejos si se pasa del presupuesto (nunca el recién hecho) */
+  for(const [k,v] of miterCache){if(miterCacheBytes<=MITER_BUDGET&&miterCache.size<=24)break;if(v===ent)break;gl.deleteTexture(v.tex);miterCacheBytes-=v.bytes;miterCache.delete(k);}
+  }
+  const miterTex=ent.tex;
   if(!miterProg)miterProg=program(HEAD+`uniform float u_e;uniform int u_fill;uniform vec3 u_col;
 ${JFA_E}
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texelFetch(u_tex,q,0);float s=texelFetch(u_t2,q,0).a;

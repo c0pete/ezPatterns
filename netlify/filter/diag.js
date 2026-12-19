@@ -83,7 +83,7 @@ function install(){
   wrapGL('drawArrays',f=>function(){S.gl.draws++;S.gl.drawsBy[phase]++;if(curNode)curNode.draws++;return f.apply(null,arguments);});
   wrapGL('drawElements',f=>function(){S.gl.draws++;S.gl.drawsBy[phase]++;if(curNode)curNode.draws++;return f.apply(null,arguments);});
   wrapGL('readPixels',f=>function(x,y,w,h,fmt,type){
-    const b=w*h*4*(type===gl.FLOAT?4:type===gl.HALF_FLOAT?2:1);
+    const b=w*h*4*(type===gl.FLOAT||type===gl.UNSIGNED_INT||type===gl.INT?4:type===gl.HALF_FLOAT?2:1);
     const t=now();const r=f.apply(null,arguments);const dt=now()-t;   /* readPixels ya es un punto de sincronización: solo se mide lo que tarda */
     S.gl.reads++;S.gl.readBytes+=b;S.gl.readsBy[phase]++;add(S.gl.readCpu,dt);if(curNode){curNode.reads++;curNode.readBytes+=b;}return r;});
   wrapGL('activeTexture',f=>function(u){boundUnit=u-gl.TEXTURE0;return f(u);});
