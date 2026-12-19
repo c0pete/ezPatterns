@@ -2418,12 +2418,16 @@ void main(){ivec2 b=ivec2(gl_FragCoord.xy)*16;uvec4 h=uvec4(0x811c9dc5u,0x3243f6
  o=h;}`);
   const tg=alphaHashTargets(Math.ceil(W/16),Math.ceil(H/16));if(!tg)return null;
   const pr=alphaHashProg;let w=W,h=H,src=null,k=0;
+  /* errores de WebGL que quedaron de antes: se vacían para no confundirlos con los de la huella */
+  for(let i=0;i<8&&gl.getError()!==gl.NO_ERROR;i++);
   try{
     do{const nw=Math.ceil(w/16),nh=Math.ceil(h/16),t=tg[k++&1];gl.useProgram(pr.p);
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src?dummyTex:inT);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src?src.tex:null);gl.activeTexture(gl.TEXTURE0);
       gl.uniform1i(pr.U('u_t1'),1);gl.uniform2i(pr.U('u_sz'),w,h);gl.uniform1i(pr.U('u_first'),src?0:1);
       gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);gl.viewport(0,0,nw,nh);gl.drawArrays(gl.TRIANGLES,0,3);src=t;w=nw;h=nh;}while(w>1||h>1);
-    const u=new Uint32Array(4);gl.bindFramebuffer(gl.FRAMEBUFFER,src.fb);gl.readPixels(0,0,1,1,gl.RGBA_INTEGER,gl.UNSIGNED_INT,u);return u.join('.');}
+    /* si drawArrays o readPixels fallan sin excepción, getError lo dice; y si readPixels no escribió, queda la marca */
+    const u=new Uint32Array([0xdeadbeef,0x0badf00d,0xfeedface,0x8badf00d]),mark=u.join('.');gl.bindFramebuffer(gl.FRAMEBUFFER,src.fb);gl.readPixels(0,0,1,1,gl.RGBA_INTEGER,gl.UNSIGNED_INT,u);
+    if(gl.getError()!==gl.NO_ERROR)return null;const r=u.join('.');return r===mark?null:r;}
   finally{gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);}}
 function miterExpand(P,inT,out,W,H,scale){
   const e=+P.amt*scale,r=Math.abs(e),lim=Math.max(1,+P.miter||1);

@@ -82,6 +82,24 @@ function suite(){
     alphaHashFree();const oc=gl.checkFramebufferStatus;gl.checkFramebufferStatus=()=>0;const w2=run(base,t,W,H);delete gl.checkFramebufferStatus;
     ok('si el framebuffer no está completo: mismo resultado, nada guardado y sin huella',same(w2,ref)&&miterCache.size===0&&alphaHashBroken===true&&alphaHashBytes()===0);
     alphaHashBroken=false;const w3=run(base,t,W,H);ok('al volver a andar, guarda de nuevo',same(w3,ref)&&miterCache.size===1);
+    /* fallos sin excepción: readPixels que no escribe nada, o un error de WebGL que solo se ve con getError */
+    clear();const orp=gl.readPixels;gl.readPixels=function(x,y,w,h,f){if(f===gl.RGBA_INTEGER)return;return orp.apply(gl,arguments);};
+    const h1=alphaHash(t,W,H);const w4=run(base,t,W,H);delete gl.readPixels;
+    ok('readPixels que falla en silencio: huella null, mismo resultado y nada guardado',h1===null&&same(w4,ref)&&miterCache.size===0);
+    clear();const oda=gl.drawArrays,oge=gl.getError;let bad=false;
+    gl.drawArrays=function(){if(gl.getParameter(gl.CURRENT_PROGRAM)===alphaHashProg.p){bad=true;return;}return oda.apply(gl,arguments);};
+    gl.getError=function(){if(bad){bad=false;return gl.INVALID_OPERATION;}return oge.call(gl);};
+    const h2=alphaHash(t,W,H);const w5=run(base,t,W,H);delete gl.drawArrays;delete gl.getError;
+    ok('drawArrays que falla en silencio (error de WebGL): huella null, mismo resultado y nada guardado',h2===null&&same(w5,ref)&&miterCache.size===0);
+    const prev=oge.call(gl);/* un error viejo que quedó de otra cosa no anula la huella */
+    gl.getError=(()=>{let once=true;return function(){if(once){once=false;return gl.INVALID_ENUM;}return oge.call(gl);};})();
+    const h3=alphaHash(t,W,H);delete gl.getError;ok('un error viejo de otra parte no anula la huella',h3&&h3===alphaHash(t,W,H),prev);
+    /* costo de la validación: getError real contra uno que no hace nada */
+    {const N=30,tb=tex(1024,1024,shape(1024,1024));alphaHash(tb,1024,1024);
+      const bench=()=>{const s=performance.now();for(let i=0;i<N;i++)alphaHash(tb,1024,1024);return (performance.now()-s)/N;};
+      const A=[],B=[];for(let r=0;r<9;r++){A.push(bench());gl.getError=()=>gl.NO_ERROR;B.push(bench());delete gl.getError;}
+      const med=x=>x.sort((p,q)=>p-q)[x.length>>1],a=med(A),b=med(B);
+      ok('la validación no pesa (menos de 1 ms por huella a 1024 px; leer la imagen entera costaba ~25 ms)',a-b<1,`mediana con validación ${a.toFixed(3)} ms, sin ${b.toFixed(3)} ms`);gl.deleteTexture(tb);}
     gl.deleteTexture(t);clear();}
   return out;}
 
