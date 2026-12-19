@@ -738,6 +738,8 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   <div class="frow"><label for="exFmt">Formato</label><select class="sel" id="exFmt"><option value="png">PNG</option><option value="jpg">JPG</option><option value="webp">WebP</option><option value="psd">PSD con capas</option><option value="svg">SVG vectorial (solo Semitono)</option></select></div>
   <div class="frow" id="exQRow"><label for="exQ">Calidad <output id="exQV">92</output></label><input type="range" id="exQ" min="40" max="100" value="92"></div>
   <div class="frow"><label for="exScale">Tamaño</label><div class="inl"><select class="sel" id="exScale"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option><option value="px">Ancho en px…</option></select><input class="sel" type="number" id="exW" min="16" max="8192" step="1" hidden aria-label="Ancho en píxeles"><span class="muted" id="exDims"></span></div></div>
+  <div class="frow" id="exFrameRow"><label for="exFrame">Marco</label><select class="sel" id="exFrame"><option value="node">Tamaño del nodo</option><option value="doc">Documento</option></select></div>
+  <p class="fhelp" id="exSvgNote" hidden></p>
   <div class="frow" id="exAlphaRow"><label for="exAlpha">Transparencia</label><select class="sel" id="exAlpha"></select></div>
   <p class="fhelp" id="exAlphaHelp">La transparencia toma la luz de otro nodo: blanco opaco, negro transparente. Sirve con Máscara de luminancia, Degradado, Texto o cualquier nodo.</p>
   <div class="frow" id="exEmbedRow"><label class="chk"><input type="checkbox" id="exEmbed" checked> Guardar el grafo dentro del PNG</label></div>
@@ -4905,19 +4907,23 @@ $('#batchIn').onchange=async e=>{const files=[...e.target.files].filter(f=>f.typ
 /* ============================================================
    Exportación: cualquier nodo, formatos, alfa, PSD con capas, SVG de semitono, grafo dentro del PNG
    ============================================================ */
-const expState={node:null,fmt:'png',q:.92,scale:1,width:0,alpha:'',embed:true,layers:null};
+const expState={node:null,fmt:'png',q:.92,scale:1,width:0,alpha:'',embed:true,layers:null,frame:'node'};
 function nodeLabel(n){const T=NT[n.type];const same=G.nodes.filter(m=>m.type===n.type);return T.name+(same.length>1?' '+(same.indexOf(n)+1):'');}
 /* Píxeles RGBA de arriba hacia abajo de un nodo, a W×H */
-function nodePixels(uid,W,H){const {res,memo}=evaluate(uid,W,H,false,W/docSize().w);const buf=new Uint8Array(W*H*4);readPx(res,0,0,W,H,buf);releaseAll(memo);
+/* ref: el marco de W×H (por defecto el documento). Con el tamaño propio del nodo como marco, el nodo sale entero a su tamaño */
+function nodePixels(uid,W,H,ref){const {res,memo}=evaluate(uid,W,H,false,W/(ref||docSize()).w);const buf=new Uint8Array(W*H*4);readPx(res,0,0,W,H,buf);releaseAll(memo);
   const out=new Uint8ClampedArray(W*H*4);const row=W*4;for(let y=0;y<H;y++)out.set(buf.subarray((H-1-y)*row,(H-y)*row),y*row);return out;}
-function expDims(){const doc=docSize();const max=texLimit();
+/* E01: marco de la exportación. Un nodo solo sale a su tamaño propio (nodeDom: p. ej. la imagen de 4096² antes de un Recortar a 1024²);
+   'doc' lo pone en el marco del documento (la Salida). El PSD con capas usa siempre el documento: todas las capas en el mismo lienzo */
+function expFrame(n,frame){frame=frame||(expState.fmt==='psd'?'doc':expState.frame);return frame==='doc'||!n?docSize():nodeDom(n.uid);}
+function expDims(uid,frame){const n=byId(uid)||byId(+expState.node)||outputNode();const doc=expFrame(n,frame);const max=texLimit();
   let W,H;if(expState.width>0){W=Math.round(expState.width);H=Math.round(doc.h*W/doc.w);}else{W=Math.round(doc.w*expState.scale);H=Math.round(doc.h*expState.scale);}
   /* PSD: cada capa elegida se calcula a esta misma escala, así que todas entran en el preflight */
-  const tg=[(byId(+expState.node)||outputNode()||{}).uid,expState.alpha?+expState.alpha:null].concat(expState.fmt==='psd'?(expState.layers||[]).map(Number):[]);
-  const k=Math.min(1,max/Math.max(W,H),texFit(W/doc.w,tg));return{W:Math.max(1,Math.round(W*k)),H:Math.max(1,Math.round(H*k)),clamped:k<1};}
+  const tg=[(n||{}).uid,expState.alpha?+expState.alpha:null].concat(expState.fmt==='psd'?(expState.layers||[]).map(Number):[]);
+  const k=Math.min(1,max/Math.max(W,H),texFit(W/doc.w,tg));return{W:Math.max(1,Math.round(W*k)),H:Math.max(1,Math.round(H*k)),clamped:k<1,ref:doc};}
 function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function pixelsToCanvas(px,W,H){const c=mkCanvas(W,H);c.getContext('2d').putImageData(new ImageData(px,W,H),0,0);return c;}
-function applyAlpha(px,W,H){if(!expState.alpha)return;const a=byId(+expState.alpha);if(!a)return;const m=nodePixels(a.uid,W,H);for(let i=0;i<W*H*4;i+=4)px[i+3]=Math.round(m[i]*.2126+m[i+1]*.7152+m[i+2]*.0722);}
+function applyAlpha(px,W,H,ref){if(!expState.alpha)return;const a=byId(+expState.alpha);if(!a)return;const m=nodePixels(a.uid,W,H,ref);for(let i=0;i<W*H*4;i+=4)px[i+3]=Math.round(m[i]*.2126+m[i+1]*.7152+m[i+2]*.0722);}
 /* PNG: chunk tEXt "filterlab" con el grafo */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 function crc32(b){let c=0xffffffff;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xffffffff)>>>0;}
@@ -5029,35 +5035,55 @@ function buildPSD(W,H,layers,merged){const enc=s=>{const a=[];for(const ch of s)
   layers.forEach(({px})=>{[3,0,1,2].forEach(c=>{u16(0);for(let i=0;i<plane;i++)out[o++]=px[i*4+c];});});
   if((2+recLen+chanBytes)%2)o++;u32(0);
   u16(0);[0,1,2].forEach(c=>{for(let i=0;i<plane;i++)out[o++]=merged[i*4+c];});return new Blob([out],{type:'image/vnd.adobe.photoshop'});}
-/* SVG del semitono: círculos o cuadrados vectoriales */
+/* SVG del semitono (E02): las 5 formas del shader, cada una en el marco girado de su celda.
+   Punto: círculo de htR(d); Línea: franja de alto d·s a lo ancho de la celda; Cruz: dos franjas de (1−√(1−d))·s;
+   Cuadrado: lado √d·s; Elipse: radios r/0,72 y r/1,39 con r=√(d/π)·(1+0,388·d²). Con d casi 1 la celda se llena (como en el shader).
+   Las franjas se estiran medio píxel para que no queden rayitas entre celdas vecinas. El borde suave del shader no existe en un vector. */
 function htRjs(d){if(d<=Math.PI/4)return Math.sqrt(d/Math.PI);let lo=.5,hi=.70711;for(let i=0;i<20;i++){const r=(lo+hi)/2,c=Math.PI*r*r-4*(r*r*Math.acos(.5/r)-.5*Math.sqrt(r*r-.25));if(c<d)lo=r;else hi=r;}return d>.98?.7072+.01:(lo+hi)/2;}
-function halftoneSVG(n,W,H){const P=n.params;const e=edgeInto(n.uid,'in');if(!e)throw new Error('El semitono no tiene entrada');const doc=nodeDom(n.uid);const sc=W/doc.w;
-  const src=nodePixels(e.from,W,H);const s=Math.max(+P.size*sc,1.5),a=+P.angle*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);const sh=Math.round(+P.shape);
+/* Lo que el SVG no puede llevar del nodo tal como está: se avisa en el diálogo y al guardar */
+function svgWarnings(n){if(!n||n.type!=='halftone')return null;const w=[];const P=withVals(n).params;
+  if(n.bypass)w.push('el Semitono está apagado (el SVG lo dibuja igual)');
+  if(NT.halftone.inputs.some(i=>i.k==='mask')&&edgeInto(n.uid,'mask'))w.push('la máscara');
+  if(P._mix!=null&&+P._mix<.999)w.push('la intensidad menor a 100 %');
+  if(!+P.transp){const e=edgeInto(n.uid,'in');if(e&&nodeHasAlpha(e.from))w.push('la transparencia de la entrada (el papel cubre todo)');}
+  return w.length?w.join(', '):null;}
+function nodeHasAlpha(uid){try{const d=nodeDom(uid),W=48,H=Math.max(1,Math.round(48*d.h/d.w));const {res,memo}=evaluate(uid,W,H,false);/* a su proporción: sin bandas vacías */const r=texHasAlpha(res.tex);releaseAll(memo);return r;}catch(_){return false;}}
+function halftoneSVG(n,W,H,ref){const P=withVals(n).params;const e=edgeInto(n.uid,'in');if(!e)throw new Error('El semitono no tiene entrada');const doc=nodeDom(n.uid);const sc=W/doc.w;
+  /* la entrada, en el mismo marco que el nodo exportado */
+  const src=nodePixels(e.from,W,H,ref||doc);const s=Math.max(+P.size*sc,1.5),a=+P.angle*Math.PI/180;const sh=Math.round(+P.shape);
   const rotf=(x,y,t)=>[Math.cos(t)*x-Math.sin(t)*y,Math.sin(t)*x+Math.cos(t)*y];
   let qx0=1e9,qy0=1e9,qx1=-1e9,qy1=-1e9;[[0,0],[W,0],[0,H],[W,H]].forEach(([x,y])=>{const q=rotf(x,y,a);qx0=Math.min(qx0,q[0]/s);qx1=Math.max(qx1,q[0]/s);qy0=Math.min(qy0,q[1]/s);qy1=Math.max(qy1,q[1]/s);});
-  const parts=[];const f=v=>+v.toFixed(2);
+  const parts=[];const f=v=>+v.toFixed(2);const ov=.5;/* solape de las franjas, en px */
+  /* El eje x de la celda (en el shader, con y hacia arriba) apunta a (cos a, −sen a): en el SVG (y hacia abajo) es rotate(+a) */
+  const rotA=f(+P.angle);
   for(let j=Math.floor(qy0)-1;j<=Math.ceil(qy1);j++)for(let i=Math.floor(qx0)-1;i<=Math.ceil(qx1);i++){const c=rotf((i+.5)*s,(j+.5)*s,-a);const x=c[0],yg=c[1];if(x<-s||yg<-s||x>W+s||yg>H+s)continue;
     const px=Math.min(W-1,Math.max(0,Math.round(x))),py=Math.min(H-1,Math.max(0,Math.round(H-1-yg)));const k=(py*W+px)*4;let d=1-(src[k]*.2126+src[k+1]*.7152+src[k+2]*.0722)/255;
     if(+P.invert)d=1-d;d=Math.min(1,Math.max(0,d+ +P.gain));if(d<.004||src[k+3]<1)continue;const y=H-yg;
     const fc=+P.cmode?` fill="#${[0,1,2].map(o=>src[k+o].toString(16).padStart(2,'0')).join('')}"`:'';const op=+P.transp&&src[k+3]<255?` fill-opacity="${f(src[k+3]/255)}"`:'';
-    if(sh===3){const side=Math.sqrt(d)*s+(d>.98?.6:0);parts.push(`<rect x="${f(-side/2)}" y="${f(-side/2)}" width="${f(side)}" height="${f(side)}" transform="translate(${f(x)} ${f(y)}) rotate(${f(-+P.angle)})"${fc}${op}/>`);}
-    else{const r=htRjs(d)*s;parts.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"${fc}${op}/>`);}}
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${+P.transp?'':`<rect width="100%" height="100%" fill="${P.paper}"/>`}<g fill="${P.ink}">${parts.join('')}</g></svg>`;
+    const tr=` transform="translate(${f(x)} ${f(y)}) rotate(${rotA})"`;
+    const rect=(w,h)=>`M${f(-w/2)} ${f(-h/2)}h${f(w)}v${f(h)}h${f(-w)}z`;
+    if(d>.99&&sh!==0){parts.push(`<path d="${rect(s+ov,s+ov)}"${tr}${fc}${op}/>`);continue;}
+    if(sh===0){const r=htRjs(d)*s;parts.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"${fc}${op}/>`);}
+    else if(sh===1){parts.push(`<path d="${rect(s+ov,d*s)}"${tr}${fc}${op}/>`);}
+    else if(sh===2){const w=(1-Math.sqrt(1-d))*s;parts.push(`<path d="${rect(s+ov,w)}${rect(w,s+ov)}"${tr}${fc}${op}/>`);}
+    else if(sh===3){const side=Math.sqrt(d)*s+(d>.98?.6:0);parts.push(`<path d="${rect(side,side)}"${tr}${fc}${op}/>`);}
+    else{const r=Math.sqrt(d/Math.PI)*(1+.388*d*d)*s;parts.push(`<ellipse rx="${f(r/.72)}" ry="${f(r/1.39)}"${tr}${fc}${op}/>`);}}
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${+P.transp?'':`<rect width="100%" height="100%" fill="${P.paper}"/>`}<g fill="${P.ink}" fill-rule="nonzero">${parts.join('')}</g></svg>`;
   return new Blob([svg],{type:'image/svg+xml'});}
 function baseName(){const p=primaryImageNode();return (p&&images.get(p.uid)&&images.get(p.uid).name)||'imagen';}
 async function encodeCanvas(c,type,q){return await new Promise(r=>c.toBlob(r,type,q));}
-async function renderExport(){const n=byId(+expState.node)||outputNode();const {W,H,clamped}=expDims();const fmt=expState.fmt;let blob,ext=fmt;
-  if(fmt==='svg'){blob=halftoneSVG(n,W,H);}
+async function renderExport(){const n=byId(+expState.node)||outputNode();const {W,H,clamped,ref}=expDims(n.uid);const fmt=expState.fmt;let blob,ext=fmt,warn=null;
+  if(fmt==='svg'){blob=halftoneSVG(n,W,H,ref);warn=svgWarnings(n);}
   else if(fmt==='psd'){const ids=(expState.layers||[]).map(Number).filter(u=>byId(u));if(!ids.includes(n.uid))ids.unshift(n.uid);
     const order=G.nodes.filter(m=>ids.includes(m.uid));const top=order.filter(m=>m.uid===n.uid),rest=order.filter(m=>m.uid!==n.uid);
-    const layers=[...rest,...top].map(m=>({name:nodeLabel(m),px:nodePixels(m.uid,W,H),hidden:false}));
-    const merged=layers[layers.length-1].px;if(expState.alpha){applyAlpha(merged,W,H);}else layers.forEach(L=>{for(let i=3;i<L.px.length;i+=4)L.px[i]=255;});
+    const layers=[...rest,...top].map(m=>({name:nodeLabel(m),px:nodePixels(m.uid,W,H,ref),hidden:false}));
+    const merged=layers[layers.length-1].px;if(expState.alpha){applyAlpha(merged,W,H,ref);}else layers.forEach(L=>{for(let i=3;i<L.px.length;i+=4)L.px[i]=255;});
     blob=buildPSD(W,H,layers,merged);}
-  else{const px=nodePixels(n.uid,W,H);if(fmt!=='jpg')applyAlpha(px,W,H);const c=pixelsToCanvas(px,W,H);
+  else{const px=nodePixels(n.uid,W,H,ref);if(fmt!=='jpg')applyAlpha(px,W,H,ref);const c=pixelsToCanvas(px,W,H);
     blob=await encodeCanvas(c,fmt==='jpg'?'image/jpeg':fmt==='webp'?'image/webp':'image/png',expState.q);if(fmt==='webp'&&blob&&blob.type!=='image/webp'){ext='png';}
     if(blob&&ext==='png'&&expState.embed)blob=await embedGraph(blob);}
-  trimPool(true);return{blob,W,H,clamped,ext,n};}
-async function copyNode(uid,visible){const n=byId(uid)||outputNode();const {W,H}=expDims();try{busy(true,'Copiando…');await nextFrame();const px=visible?visiblePixels(W,H):nodePixels(n.uid,W,H);const c=pixelsToCanvas(px,W,H);const blob=await encodeCanvas(c,'image/png');busy(false);renderPreview();
+  trimPool(true);return{blob,W,H,clamped,ext,n,warn};}
+async function copyNode(uid,visible){const n=byId(uid)||outputNode();const {W,H,ref}=expDims(n.uid,visible?'doc':null);try{busy(true,'Copiando…');await nextFrame();const px=visible?visiblePixels(W,H):nodePixels(n.uid,W,H,ref);const c=pixelsToCanvas(px,W,H);const blob=await encodeCanvas(c,'image/png');busy(false);renderPreview();
     await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast(`Copiado (${W}×${H}). En Photoshop: Ctrl+V`);}
   catch(e){busy(false);renderPreview();toast('El navegador no dejó copiar al portapapeles. Usá Exportar.');}}
 /* Diálogo */
@@ -5071,14 +5097,18 @@ function fillExpDlg(){const sel=$('#exNode'),al=$('#exAlpha');const cur=expState
   G.nodes.forEach(m=>{if(m.uid===cur)return;const lab=el('label','chk');const cb=el('input');cb.type='checkbox';cb.value=m.uid;cb.checked=expState.layers.includes(String(m.uid));
     cb.onchange=()=>{expState.layers=[...ly.querySelectorAll('input:checked')].map(x=>x.value);syncExp();};lab.append(cb,document.createTextNode(nodeLabel(m)));ly.appendChild(lab);});
   syncExp();}
-function syncExp(){const f=expState.fmt;$('#exQRow').hidden=!(f==='jpg'||f==='webp');$('#exAlphaRow').hidden=$('#exAlphaHelp').hidden=f==='jpg'||f==='svg';$('#exEmbedRow').hidden=f!=='png';$('#exLayersRow').hidden=f!=='psd';
+function syncExp(){const f=expState.fmt;{const n=byId(+expState.node)||outputNode(),nd=nodeDom(n.uid),dd=docSize(),fr=$('#exFrame');
+    $('#exFrameRow').hidden=f==='psd'||(nd.w===dd.w&&nd.h===dd.h);fr.options[0].textContent=`Tamaño del nodo (${nd.w}×${nd.h})`;fr.options[1].textContent=`Documento (${dd.w}×${dd.h})`;fr.value=expState.frame;
+    const sw=f==='svg'?svgWarnings(n):null,note=$('#exSvgNote');note.hidden=!sw;if(sw)note.textContent='El SVG no puede representar: '+sw+'.';}
+  $('#exQRow').hidden=!(f==='jpg'||f==='webp');$('#exAlphaRow').hidden=$('#exAlphaHelp').hidden=f==='jpg'||f==='svg';$('#exEmbedRow').hidden=f!=='png';$('#exLayersRow').hidden=f!=='psd';
   $('#exQV').textContent=Math.round(expState.q*100);const {W,H,clamped}=expDims();$('#exDims').textContent=`${W}×${H} px`+(clamped?' (límite de la GPU)':'');
   $('#exScale').value=expState.width>0?'px':String(expState.scale);$('#exW').hidden=!(expState.width>0);}
 function openExport(uid){if(uid!=null)expState.node=uid;expState.scale=state.exportScale;fillExpDlg();dlg.showModal();}
 $('#exNode').onchange=e=>{expState.node=+e.target.value;fillExpDlg();};
 $('#exFmt').onchange=e=>{expState.fmt=e.target.value;syncExp();};
+$('#exFrame').onchange=e=>{expState.frame=e.target.value;syncExp();};
 $('#exQ').oninput=e=>{expState.q=+e.target.value/100;syncExp();};
-$('#exScale').onchange=e=>{if(e.target.value==='px'){expState.width=+$('#exW').value||docSize().w;$('#exW').value=expState.width;}else{expState.width=0;expState.scale=+e.target.value;}syncExp();};
+$('#exScale').onchange=e=>{if(e.target.value==='px'){expState.width=+$('#exW').value||expFrame(byId(+expState.node)||outputNode()).w;$('#exW').value=expState.width;}else{expState.width=0;expState.scale=+e.target.value;}syncExp();};
 $('#exW').oninput=e=>{expState.width=Math.max(16,+e.target.value||0);syncExp();};
 $('#exAlpha').onchange=e=>{expState.alpha=e.target.value;};
 $('#exEmbed').onchange=e=>{expState.embed=e.target.checked;};
@@ -5087,9 +5117,9 @@ $('#exCopy').onclick=()=>{dlg.close();copyNode(+expState.node);};
 $('#exGo').onclick=async()=>{dlg.close();const n=byId(+expState.node)||outputNode();
   if(n.type==='output'&&!edgeInto(n.uid,'in')){toast('Conectá algo al nodo Salida para exportar');return;}
   busy(true,'Exportando…');await nextFrame();
-  try{const {blob,W,H,clamped,ext}=await renderExport();busy(false);renderPreview();if(!blob){toast('No se pudo generar el archivo (memoria de la GPU)');return;}
+  try{const {blob,W,H,clamped,ext,warn}=await renderExport();busy(false);renderPreview();if(!blob){toast('No se pudo generar el archivo (memoria de la GPU)');return;}
     if(clamped)toast(`Se limitó a ${W}×${H} px por la GPU`);const tag=n.type==='output'?'filtros':nodeLabel(n).toLowerCase().replace(/[^a-z0-9áéíóúñ]+/g,'-');
-    await saveFile(`${baseName()}-${tag}-${W}x${H}.${ext}`,blob);}
+    await saveFile(`${baseName()}-${tag}-${W}x${H}.${ext}`,blob);if(warn)toast('SVG guardado. No incluye: '+warn+'.');}
   catch(err){busy(false);renderPreview();toast('Error al exportar: '+err.message);}};
 {const quickPNG=$('#exportBtn').onclick;$('#exportBtn').onclick=e=>(e&&(e.shiftKey||e.altKey))?openExport(previewUid&&byId(previewUid)?previewUid:null):quickPNG();}
 $('#copyBtn').onclick=()=>copyNode(previewTarget(),true);
@@ -5128,14 +5158,14 @@ async function exportOutput(){const o=outputNode();if(!o)return;const u=(edgeInt
     if(!blob){toast('No se pudo generar el archivo (memoria de la GPU)');return;}await saveFile(name,blob);}
   catch(err){busy(false);renderPreview();toast('Error al exportar: '+(err&&err.message||err));console.error(err);}}
 /* Material PBR → Materia: todos los mapas conectados juntos (desde la Salida o desde el botón del nodo) */
-async function sendPbrToMateria(pb){if(!window.EzLab){toast('Materia no está disponible acá');return;}const {W,H}=expDims();
+async function sendPbrToMateria(pb){if(!window.EzLab){toast('Materia no está disponible acá');return;}const {W,H}=expDims(outputNode().uid,'doc');
   try{busy(true,'Preparando los mapas para Materia…');await nextFrame();const maps=await pbrMaps(pb,W,H);busy(false);renderPreview();if(!maps.length){toast('Conectá al menos un mapa al Material PBR');return;}
     const pbr={};maps.forEach(m=>pbr[m.mid]=m.blob);const col=maps.find(m=>m.k==='color')||maps[0];
     toast('Abriendo Materia con '+maps.length+(maps.length>1?' mapas':' mapa')+'…');await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:col.blob,from:'filterlab',data:{pbr}});}
     catch(err){busy(false);renderPreview();toast('No se pudo enviar: '+err.message);}}
 /* Enviar a Materia: la salida en resolución del documento + la receta (código de ezPatterns si lo hay + este grafo). */
 if(window.EzLab){$('#sendMateriaBtn').hidden=!!EzLab.sendMenu;$('#sendMateriaBtn').onclick=async()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para enviar');return;}
-  const {W,H}=expDims();const pb=pbrNode();
+  const {W,H}=expDims(o.uid,'doc');const pb=pbrNode();
   if(pb){await sendPbrToMateria(pb);return;}
   try{busy(true,'Preparando para Materia…');await nextFrame();const c=pixelsToCanvas(nodePixels(o.uid,W,H),W,H);const blob=await encodeCanvas(c,'image/png');busy(false);renderPreview();
     toast('Abriendo Materia…');await EzLab.send('materia',EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),{image:blob,from:'filterlab'});}
