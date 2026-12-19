@@ -53,11 +53,36 @@ async function suite(){
     try{await importFiles([new File([JSON.stringify({nodes:[{uid:1,type:'gblur'},{uid:1,type:'gray'}]})],'malo.json',{type:'application/json'})]);}finally{if(C)C.detach=od;}
     ok('importar un .json inválido: no suelta el proyecto abierto y la mesa queda igual',det===0&&mesa()===m0,lastToast());
     const good=JSON.stringify({nodes:[{uid:1,type:'image'},{uid:2,type:'gray'},{uid:3,type:'output'}],edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'}]});
-    if(C)C.detach=()=>{det++;};try{await importFiles([new File([good],'bueno.json',{type:'application/json'})]);}finally{if(C)C.detach=od;}
-    ok('importar uno bueno sí lo abre',count('gray')===1&&(!C||det===1));}
+    let loadedAtDetach=null;if(C)C.detach=()=>{det++;loadedAtDetach=count('gray')===1;};try{await importFiles([new File([good],'bueno.json',{type:'application/json'})]);}finally{if(C)C.detach=od;}
+    ok('importar uno bueno sí lo abre',count('gray')===1&&(!C||det===1));
+    ok('…y suelta el proyecto abierto recién después de que loadGraph terminó bien',!C||loadedAtDetach===true);
+    /* loadGraph que falla aunque la receta pase la lectura del archivo: tampoco suelta el proyecto */
+    fresh();const m1=mesa();det=0;const ol=window.loadGraph;window.loadGraph=()=>false;if(C)C.detach=()=>{det++;};
+    try{await importFiles([new File([good],'bueno.json',{type:'application/json'})]);}finally{if(C)C.detach=od;window.loadGraph=ol;}
+    ok('si loadGraph falla, no se llama a EzCloud.detach',det===0&&mesa()===m1);}
   /* Lo que llega de otra herramienta o de Mis proyectos */
   {fresh();const m0=mesa();const r=await receiveRecipe({recipe:{filterlab:{graph:{nodes:'x'}}}});
     ok('receta de otra herramienta inválida: receiveRecipe da false y la mesa queda igual',r===false&&mesa()===m0);}
+  /* ===== Mis proyectos: abrir un proyecto de filterLab exige un grafo válido ===== */
+  if(window.EzCloud&&EzCloud.add&&EzCloud.openRow){
+    const rec=g=>EzLab.recipe({filterlab:{graph:g}});
+    const good={nodes:[{uid:1,type:'image'},{uid:2,type:'gray'},{uid:3,type:'output'}],edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'}]};
+    const A=await EzCloud.add({name:'A',kind:'filter',recipe:rec(good)});await EzCloud.openRow(A.id);await flush();
+    ok('Mis proyectos: abrir uno bueno funciona',(await EzCloud.currentRow()||{}).id===A.id&&count('gray')===1);
+    const cases=[['sin grafo (null)',{format:'ezlab.recipe',v:1,filterlab:{graph:null}}],['sin filterlab',{format:'ezlab.recipe',v:1}],['grafo que no es objeto',{format:'ezlab.recipe',v:1,filterlab:{graph:'x'}}],
+      ['grafo inválido (uid repetido)',rec({nodes:[{uid:1,type:'gray'},{uid:1,type:'gray'}],edges:[]})],['ningún nodo conocido',rec({nodes:[{uid:1,type:'noexiste'}],edges:[]})]];
+    /* Mis proyectos avisa con el toast de la página (no con el reemplazo de esta prueba): se lee del cartel */
+    const shown=()=>document.querySelector('#toast').textContent;
+    for(const [nm,r] of cases){const row=await EzCloud.add({name:'B '+nm,kind:'filter',recipe:r});const m0=JSON.stringify(T.serialize());let err=null;
+      document.querySelector('#toast').textContent='';try{await EzCloud.openRow(row.id);}catch(e){err=e;}await flush();
+      ok(`Mis proyectos, ${nm}: avisa, sigue abierto el proyecto anterior y la mesa igual`,/B .*(no tiene un grafo|no se pudo abrir)/.test(shown())&&(await EzCloud.currentRow()||{}).id===A.id&&JSON.stringify(T.serialize())===m0,err||shown());}
+    /* Falla después de cargar el grafo (p. ej. el diseño de ezPatterns no se puede generar): la mesa vuelve atrás */
+    {const row=await EzCloud.add({name:'C con ezPatterns',kind:'filter',recipe:Object.assign(rec({nodes:[{uid:1,type:'image'},{uid:2,type:'invert'},{uid:3,type:'output'}],edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'}]}),{ezpatterns:{x:1}})});
+      const m0=JSON.stringify(T.serialize()),h0=hist.length;const oe=EzLab.ezpatterns;EzLab.ezpatterns=async()=>{throw new Error('falla simulada');};
+      try{await EzCloud.openRow(row.id);}finally{EzLab.ezpatterns=oe;}await flush();
+      ok('Mis proyectos, falla a mitad de abrir: la mesa y el historial vuelven a como estaban y sigue abierto el anterior',(await EzCloud.currentRow()||{}).id===A.id&&JSON.stringify(T.serialize())===m0&&hist.length===h0&&/no se pudo abrir/.test(document.querySelector('#toast').textContent),document.querySelector('#toast').textContent);}
+    EzCloud.detach();}
+  else ok('Mis proyectos disponible en la página de prueba',false);
   /* ===== Ciclos ===== */
   {const g={nodes:[{uid:1,type:'image'},{uid:2,type:'gblur'},{uid:3,type:'gray'},{uid:4,type:'output'}],edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'},{from:3,to:2,port:'in'},{from:3,to:4,port:'in'}]};
     ok('ciclo entre dos filtros: se abre',T.loadGraph(g)===true);await flush();
@@ -105,6 +130,11 @@ async function suite(){
     ok('Recortar 100000² importado queda en el máximo de la interfaz',c.params.w===pW.max&&c.params.h===NT.canvas.params.find(p=>p.k==='h').min,`${c.params.w}×${c.params.h}`);
     ok('color inválido → el de siempre del ajuste',c.params.bg===NT.canvas.params.find(p=>p.k==='bg').d&&t.params.color===NT.text.params.find(p=>p.k==='color').d);
     ok('opción fuera de la lista → la última / la primera',c.params.fit===NT.canvas.params.find(p=>p.k==='fit').opts.length-1&&t.params.align===0);
+    {const pf=NT.canvas.params.find(p=>p.k==='fit'),pa=NT.canvas.params.find(p=>p.k==='anchor'),pn=NT.gradmap.params.find(p=>p.k==='n');
+      T.loadGraph({nodes:[{uid:1,type:'canvas',params:{fit:pf.opts.length,anchor:pa.opts.length+3}},{uid:2,type:'gradmap',params:{n:5}},{uid:3,type:'gradmap',params:{n:6}},{uid:4,type:'output'}],edges:[]});
+      const cv=G.nodes.find(n=>n.type==='canvas'),gm=G.nodes.filter(n=>n.type==='gradmap');
+      ok('listas: un índice apenas pasado de la lista va a la última opción real',cv.params.fit===pf.opts.length-1&&cv.params.anchor===pa.opts.length-1,`${cv.params.fit} / ${cv.params.anchor}`);
+      ok('excepción de presets viejos: Mapa de degradado › Colores acepta hasta 5 (Plasma, Curvas de nivel) y no más',pn.opts.length===4&&gm[0].params.n===5&&gm[1].params.n===5,`${gm[0].params.n} / ${gm[1].params.n}`);}
     ok('número que no es número → el valor por defecto',t.params.size===NT.text.params.find(p=>p.k==='size').d&&t.params.x===NT.text.params.find(p=>p.k==='x').d);
     ok('casilla con otro valor → 0 / 1',t.params.italic===1);
     ok('texto larguísimo → recortado',t.params.text.length===GRAPH_MAX.text);

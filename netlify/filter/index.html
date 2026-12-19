@@ -4711,13 +4711,16 @@ const HEX_RE=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 /* Rangos: los números enteros (tamaños, vueltas, cantidades: lo que pide memoria) y los libres van al rango exacto de la interfaz.
    Los deslizadores, a una franja amplia alrededor (4 veces su recorrido a cada lado): los presets de fábrica ya pasan un poco
    el tope (Interferencia usa escala 22 con tope 20) y las recetas viejas también pueden; lo que se corta es lo absurdo (1e300, NaN).
-   Las listas, a un índice entero de 0 a 255 (algunos presets usan índices más allá de la lista y el shader los acota) */
-function cleanParam(p,v){/* → [valor, cambió] */
+   Las listas, a sus opciones reales (índice entero de 0 a la última). Excepción identificada: Mapa de degradado › Colores (gradmap.n),
+   que en los presets de fábrica Plasma (n = 4) y Curvas de nivel (n = 5) va más allá de sus 4 opciones; se aceptan hasta 5 para que
+   se sigan viendo igual. */
+const SELECT_LEGACY_MAX={'gradmap.n':5};
+function cleanParam(p,v,type){/* → [valor, cambió]; type: tipo del nodo (para las excepciones de listas) */
   const num=typeof v==='string'&&v.trim()!==''?+v:typeof v==='number'?v:NaN;
   switch(p.t){
     case 'r':case 'n':case 'f':{if(!isFinite(num))return[p.d,true];const lo=+p.min,hi=+p.max,band=p.t==='r'?4*(hi-lo):0;
       let c=Math.min(hi+band,Math.max(lo-band,num));if(p.t==='n')c=Math.round(c);return c===num?[v,false]:[c,true];}
-    case 's':{if(!isFinite(num))return[p.d,true];const n=(p.opts||[]).length;let c=Math.max(0,Math.round(num));if(c>255)c=Math.max(0,n-1);return c===num?[v,false]:[c,true];}
+    case 's':{if(!isFinite(num))return[p.d,true];const top=Math.max((p.opts||[]).length-1,SELECT_LEGACY_MAX[type+'.'+p.k]||0,0);const c=Math.min(top,Math.max(0,Math.round(num)));return c===num?[v,false]:[c,true];}
     case 'b':return v===0||v===1||v===true||v===false||v==='0'||v==='1'?[v,false]:[+!!v,true];
     case 'c':return typeof v==='string'&&HEX_RE.test(v)?[v,false]:[p.d,true];
     case 'x':case 't':{if(typeof v!=='string')return[v==null?p.d:String(v).slice(0,GRAPH_MAX.text),true];return v.length>GRAPH_MAX.text?[v.slice(0,GRAPH_MAX.text),true]:[v,false];}}
@@ -4745,7 +4748,7 @@ function validateGraph(src){
   g.nodes=g.nodes.filter(n=>nodeType(n.type));
   const byU=new Map(g.nodes.map(n=>[n.uid,n]));
   /* Ajustes: cada uno con su tipo y su rango de la interfaz; los que la receta no trae los pone addNode */
-  for(const n of g.nodes){const T=NT[n.type];for(const p of T.params){if(!(p.k in n.params))continue;const [v,ch]=cleanParam(p,n.params[p.k]);if(ch){n.params[p.k]=v;rep.params++;}}}
+  for(const n of g.nodes){const T=NT[n.type];for(const p of T.params){if(!(p.k in n.params))continue;const [v,ch]=cleanParam(p,n.params[p.k],n.type);if(ch){n.params[p.k]=v;rep.params++;}}}
   /* Cables: como connect(): entrada o parámetro que existe, del tipo que corresponde, uno por entrada y sin ciclos */
   const isSw=n=>n.type==='eyedrop'||n.type==='palette'||!!NT[n.type].val;
   const adj=new Map(),link=(a,b)=>{let s=adj.get(a);if(!s){s=new Set();adj.set(a,s);}s.add(b);};
@@ -5171,7 +5174,7 @@ if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:'filter
     return{name:$('#cfgName').textContent.trim()||'filterLab',kind:'filter',thumb:cv,
       recipe:EzLab.extend(CHAIN,{filterlab:{graph:serialize()}}),inputs:cloudInputs,
       needsInput:G.nodes.some(n=>(n.type==='image'&&!n.bypass&&!ez&&!((images.get(n.uid)||{}).name==='ejemplo')))};}, // la imagen de ejemplo no cuenta: siempre está
-  open:async r=>{if(await receiveRecipe({recipe:r.recipe})===false)throw new Error('la receta de “'+r.name+'” no es válida');setCfgName(r.name);showView('mesa');},inputs:cloudApply,saveDialog:true});
+  open:openCloudProject,inputs:cloudApply,saveDialog:true});
 if(window.EzCloud&&EzCloud.onChange)EzCloud.onChange(()=>{refreshCfgName();if($('#app').classList.contains('libmode'))buildCfgGrid();}); // orden: copiar · Enviar a ezPatterns · Enviar a Materia · Exportar (pegado al margen)
 /* Motor para las otras herramientas (lib/ezlab.js lo usa desde un iframe oculto en /filter/?engine):
    render(grafo, imagen) → PNG de la salida del grafo aplicado a esa imagen, a su tamaño. */
@@ -5184,7 +5187,7 @@ async function engineRender(graph,image){
   const o=outputNode();if(!o||!edgeInto(o.uid,'in'))throw new Error('el grafo no tiene nada conectado a la Salida');
   const {blob}=await renderFull(1,o.uid);if(!blob)throw new Error('sin memoria de GPU');return blob;}
 /* Lo que llega de ezPatterns u otra herramienta: el diseño de ezPatterns se vuelve a generar con su motor. */
-async function receiveRecipe(inc){if(!window.EzLab)return;inc=inc||await EzLab.receive();if(!inc||!inc.recipe)return;const r=inc.recipe;
+async function receiveRecipe(inc){/* true si abrió todo; false si algo falló */if(!window.EzLab)return false;inc=inc||await EzLab.receive();if(!inc||!inc.recipe)return false;const r=inc.recipe;
   try{if(r.filterlab&&r.filterlab.graph&&!loadGraph(r.filterlab.graph))return false;
     let file=null,label='';
     if(r.ezpatterns){busy(true,'Generando con ezPatterns…');const E=await EzLab.ezpatterns();const cv=await E.render(r.ezpatterns,1024);label=E.describe(r.ezpatterns);file=await EzLab.toFile(cv,'ezpatterns_'+label+'.png');}
@@ -5194,8 +5197,19 @@ async function receiveRecipe(inc){if(!window.EzLab)return;inc=inc||await EzLab.r
     if(window.EzCloud&&EzCloud.received)EzCloud.received(inc);
     if(inc.reply){RETURN=inc.reply;const b=$('#returnBtn');b.textContent='Volver a Materia · '+(inc.reply.label||'mapa');b.hidden=!!SENDM;
       toast((inc.reply.label||'El mapa')+' de Materia en el nodo Imagen. Editalo y volvé con Enviar a Materia.');}
-    else toast(r.ezpatterns?'Diseño de ezPatterns ('+label+') en el nodo Imagen':'Receta abierta');}
-  catch(e){busy(false);toast('No se pudo abrir lo que llegó: '+(e&&e.message||e));}}
+    else toast(r.ezpatterns?'Diseño de ezPatterns ('+label+') en el nodo Imagen':'Receta abierta');return true;}
+  catch(e){busy(false);toast('No se pudo abrir lo que llegó: '+(e&&e.message||e));return false;}}
+/* Mis proyectos: un proyecto de filterLab tiene que traer un grafo válido (aunque falte o sea null). Si cualquier paso falla, la mesa
+   vuelve a como estaba y se tira un error: lib/ezcloud.js deja abierto el proyecto anterior */
+function mesaSnap(){return{nodes:G.nodes,edges:G.edges,frames:G.frames,groups:G.groups,nuid,hist,hi,imgs:new Map(images),seed:state.seed,sel,selEdge,previewUid,inG,inGView,CHAIN};}
+function mesaRestore(m){G.nodes=m.nodes;G.edges=m.edges;G.frames=m.frames;G.groups=m.groups;nuid=m.nuid;hist=m.hist;hi=m.hi;images.clear();m.imgs.forEach((v,k)=>images.set(k,v));
+  state.seed=m.seed;$('#seed').value=m.seed;sel=m.sel;selEdge=m.selEdge;previewUid=m.previewUid;inG=m.inG;inGView=m.inGView;CHAIN=m.CHAIN;buildGraphDOM();updUndo();scheduleRender();}
+async function openCloudProject(r){const nm=r&&r.name||'proyecto',g=r&&r.recipe&&r.recipe.filterlab?r.recipe.filterlab.graph:null;
+  if(!plainObj(g))throw new Error('“'+nm+'” no tiene un grafo de filterLab');
+  try{validateGraph(g);}catch(e){throw new Error('“'+nm+'” no se pudo abrir: la receta '+e.message);}
+  const m=mesaSnap();let ok=false;try{ok=await receiveRecipe({recipe:r.recipe})===true;}catch(_){ok=false;}
+  if(!ok){mesaRestore(m);throw new Error('“'+nm+'” no se pudo abrir. La mesa quedó como estaba.');}
+  setCfgName(nm);showView('mesa');}
 $('#psdAllBtn').onclick=()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para exportar');return;}
   const keep={node:expState.node,fmt:expState.fmt,layers:expState.layers};expState.node=o.uid;expState.fmt='psd';
   expState.layers=G.nodes.filter(m=>m.type!=='output'&&!NT[m.type].tiny&&!NT[m.type].tp&&!NT[m.type].loop&&!isVal(m)).map(m=>String(m.uid));
@@ -5402,9 +5416,9 @@ async function importFiles(files){let g=null,nm='';
       if(f.type==='image/png'||/\.png$/i.test(f.name)){g=await readGraphFromPNG(f);if(!g)throw 0;}
       else{const d=JSON.parse(await f.text());const gr=d&&d.recipe&&d.recipe.filterlab?d.recipe.filterlab.graph:d&&d.filterlab?d.filterlab.graph:d;if(!gr||!Array.isArray(gr.nodes))throw 0;g=gr;}
       nm=g.name||f.name.replace(/\.[^.]+$/,'');}catch(_){toast('“'+f.name+'” no es una config válida');}}
-  if(!g)return;try{validateGraph(g);}catch(err){toast('“'+nm+'” no se pudo abrir: la receta '+err.message+'. La mesa quedó como estaba.');return;}/* antes de soltar el proyecto abierto */
-  const cur=G.nodes.filter(n=>n.type==='image').map(n=>images.get(n.uid)).filter(Boolean);
-  if(window.EzCloud&&EzCloud.detach)EzCloud.detach();if(!loadGraph(g))return;G.nodes.filter(n=>n.type==='image').forEach((n,i)=>{const r=cur[i]||cur[0];if(r)images.set(n.uid,r);});
+  if(!g)return;const cur=G.nodes.filter(n=>n.type==='image').map(n=>images.get(n.uid)).filter(Boolean);
+  if(!loadGraph(g))return;/* si falla, el proyecto abierto sigue abierto y la mesa igual */
+  if(window.EzCloud&&EzCloud.detach)EzCloud.detach();G.nodes.filter(n=>n.type==='image').forEach((n,i)=>{const r=cur[i]||cur[0];if(r)images.set(n.uid,r);});
   hist=[];hi=-1;pushHistory();buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();setCfgName(nm);showView('mesa');toast('Config abierta: '+nm+'. Guardala para tenerla en tu biblioteca.');}
 function saveProject(){if(window.EzCloud)EzCloud.saveDialog();}
 $('#cfgSave').onclick=saveProject;$('#saveBtn').onclick=saveProject;
