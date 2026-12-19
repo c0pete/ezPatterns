@@ -79,23 +79,54 @@ function suite(){
   try{texMaxV=512;const S2=exportSize(1,o2.uid);ok('Expandir por forma: el margen del temporal entra en el preflight',S2.clamped&&S2.W<400,`${S2.W}×${S2.H} (400 + 2·80 = 560 > 512)`);
     const w=watch(()=>read(o2.uid,400,400));ok('Expandir por forma: el temporal con margen no pasa del límite',w.max()<=512,`lado ${w.max()}`);
   }finally{texMaxV=0;}
+  /* Contraer (cantidad negativa) también ensancha el temporal: el radio es el valor absoluto */
+  const g3={nodes:[{uid:1,type:'image',x:0,y:0,params:{}},{uid:2,type:'expand',x:200,y:0,params:{mode:1,rel:1,pct:-20}},{uid:3,type:'output',x:400,y:0,params:{}}],edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'}]};
+  T.loadGraph(g3);setImg(G.nodes.find(n=>n.type==='image').uid,400,400);
+  try{texMaxV=512;const o=G.nodes.find(n=>n.type==='output');const S3=exportSize(1,o.uid);ok('Contraer (−20 %): el preflight usa |cantidad|',S3.clamped&&S3.W<400,`${S3.W}×${S3.H}`);
+    const w=watch(()=>read(o.uid,400,400));ok('Contraer (−20 %): el temporal no pasa del límite',w.max()<=512,`lado ${w.max()}`);
+    texMaxV=8192;const S4=exportSize(1,o.uid);ok('Contraer con límite de sobra: no avisa',!S4.clamped&&S4.W===400);
+  }finally{texMaxV=0;}
+  /* Radio que cambia en cada vuelta: Progresión 0 → 20 % conectada a la cantidad. La primera vuelta no ensancha, la última sí */
+  const loopG=(kind)=>{const nodes=[{uid:1,type:'image',x:0,y:0,params:{}}],edges=[];
+    if(kind==='bucle'){nodes.push({uid:2,type:'loopin',x:200,y:0,params:{n:4,src:0}},{uid:4,type:'loopout',x:600,y:0,params:{acc:0}});edges.push({from:1,to:2,port:'in'},{from:2,to:3,port:'in'},{from:3,to:4,port:'in'});}
+    else{nodes.push({uid:6,type:'image',x:0,y:200,params:{}},{uid:2,type:'eachin',x:200,y:0,params:{}},{uid:4,type:'eachout',x:600,y:0,params:{}});edges.push({from:1,to:2,port:'e0'},{from:6,to:2,port:'e1'},{from:2,to:3,port:'in'},{from:3,to:4,port:'in'});}
+    nodes.push({uid:3,type:'expand',x:400,y:0,params:{mode:1,rel:1,pct:0}},{uid:5,type:'prog',x:400,y:300,params:{curve:1,a:0,b:20}},{uid:7,type:'output',x:800,y:0,params:{}});
+    edges.push({from:5,to:3,port:'p:pct',slot:0},{from:4,to:7,port:'in'});return{nodes,edges};};
+  for(const kind of ['bucle','para cada']){T.loadGraph(loopG(kind));G.nodes.filter(n=>n.type==='image').forEach(n=>setImg(n.uid,400,400));
+    const ex=G.nodes.find(n=>n.type==='expand'),o=G.nodes.find(n=>n.type==='output');
+    ok(`${kind}: el grafo de prueba está bien armado`,valEdges(ex.uid).length===1&&paramVariants(ex).length>2,`variantes ${paramVariants(ex).length}`);
+    const pk=paramVariants(ex).map(P=>+P.pct);ok(`${kind}: se ven los radios de todas las vueltas`,Math.max(...pk)===20&&Math.min(...pk)===0,pk.join(', '));
+    try{texMaxV=512;const S=exportSize(1,o.uid);ok(`${kind}: el preflight toma el radio más grande de las vueltas`,S.clamped&&S.W<400,`${S.W}×${S.H}`);
+      const w=watch(()=>read(o.uid,400,400));ok(`${kind}: ninguna vuelta pasa del límite`,w.max()<=512,`lado ${w.max()}`);
+    }finally{texMaxV=0;}}
+  /* PSD: todas las capas elegidas entran en el preflight, aunque no lleguen a la Salida */
+  {const gp={nodes:[{uid:1,type:'image',x:0,y:0,params:{}},{uid:2,type:'canvas',x:200,y:0,params:{w:256,h:256}},{uid:3,type:'output',x:400,y:0,params:{}},{uid:4,type:'image',x:0,y:300,params:{}}],
+      edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'}]};T.loadGraph(gp);const ims=G.nodes.filter(n=>n.type==='image');setImg(ims[0].uid,300,300);setImg(ims[1].uid,1024,1024);
+    const o=G.nodes.find(n=>n.type==='output');const keep={node:expState.node,fmt:expState.fmt,layers:expState.layers,width:expState.width,scale:expState.scale};
+    try{texMaxV=512;Object.assign(expState,{node:o.uid,width:0,scale:1,fmt:'png',layers:[String(ims[1].uid)]});const P=expDims();
+      expState.fmt='psd';const Q=expDims();
+      ok('PNG: la capa suelta no cuenta (no se exporta)',!P.clamped&&P.W===256,`${P.W}×${P.H}`);
+      ok('PSD: la capa elegida de 1024² limita la exportación',Q.clamped&&Q.W*4<=512,`${Q.W}×${Q.H}`);
+      const w=watch(()=>{const r=[];for(const u of [o.uid,ims[1].uid]){const {res,memo}=evaluate(u,Q.W,Q.H,false,Q.W/docSize().w);r.push(res.w);releaseAll(memo);}return r;});
+      ok('PSD: cada capa a ese tamaño queda dentro del límite',w.max()<=512,`lado ${w.max()}`);
+    }finally{texMaxV=0;Object.assign(expState,keep);}}
   /* Con el límite real no cambia nada para tamaños normales */
   ok('límite real de esta GPU leído una vez',realMax>=2048&&texLimit()===realMax,realMax);
 
   /* ===== M02 ===== */
   const live=()=>G.nodes.filter(n=>n.type==='image').length;
   const delCount=fn=>{let n=0;const od=gl.deleteTexture;gl.deleteTexture=function(t){n++;return od.call(gl,t);};try{fn();}finally{delete gl.deleteTexture;}return n;};
-  /* 1. Abrir 5 proyectos con una imagen cada uno (como al abrir desde Mis proyectos) */
+  /* 1. Reemplazar el grafo 5 veces dentro del mismo proyecto (grafo de ejemplo, PNG soltado: keepHist, se puede deshacer), con una imagen nueva cada vez */
   const one={nodes:[{uid:1,type:'image',x:0,y:0,params:{}},{uid:2,type:'output',x:300,y:0,params:{}}],edges:[{from:1,to:2,port:'in'}]};
   T.loadGraph(one);hist=[];hi=-1;pushHistory();gcAssets();const base=images.size;
-  const recs=[];for(let i=0;i<5;i++){T.loadGraph(one);const u=G.nodes.find(n=>n.type==='image').uid;const old=images.get(u);recs.push(setImg(u,64+i,64));if(old&&old!==recs[recs.length-1])freeImageIfUnused(old);pushHistory();}
+  const recs=[];for(let i=0;i<5;i++){T.loadGraph(one,{keepHist:true});const u=G.nodes.find(n=>n.type==='image').uid;const old=images.get(u);recs.push(setImg(u,64+i,64));if(old&&old!==recs[recs.length-1])freeImageIfUnused(old);pushHistory();}
   ok('antes de limpiar: quedan entradas de los proyectos anteriores',images.size>live(),`${images.size} entradas, ${live()} nodo Imagen`);
   const kept=images.size;gcAssets();
   ok('con el historial que todavía los incluye, no se borra nada (deshacer sigue andando)',images.size===kept,`${images.size} de ${kept}`);
-  hist=[];hi=-1;pushHistory();/* abrir otro proyecto: historial nuevo (como en el PR 98) */
+  T.loadGraph(one);/* abrir otro proyecto: historial nuevo (PR 98) */
   const nd=delCount(()=>gcAssets());
   ok('historial nuevo: queda una sola entrada por nodo Imagen',images.size===live(),`${images.size} entradas, ${live()} nodo Imagen`);
-  ok('…y se liberan las texturas de los proyectos anteriores',nd>=4&&recs.slice(0,4).every(r=>!gl.isTexture(r.tex))&&gl.isTexture(recs[4].tex),`texturas borradas ${nd}`);
+  ok('…y se liberan las texturas de los proyectos anteriores (las 4 anteriores y la del primer grafo; la última pasó al nodo nuevo)',nd===5&&recs.slice(0,4).every(r=>!gl.isTexture(r.tex))&&gl.isTexture(recs[4].tex)&&images.get(G.nodes.find(n=>n.type==='image').uid)===recs[4],`texturas borradas ${nd}`);
   G.nodes[0].x+=1;pushHistory();ok('la limpieza queda programada después de pushHistory',gcT!==0);gcAssets();
   /* 2. Deshacer: borrar un nodo Imagen y volver a traerlo con su imagen */
   {T.loadGraph(one);hist=[];hi=-1;pushHistory();gcAssets();const u=G.nodes.find(n=>n.type==='image').uid;const rec=setImg(u,80,60);pushHistory();

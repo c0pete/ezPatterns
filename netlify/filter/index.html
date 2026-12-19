@@ -2219,8 +2219,16 @@ function eachOutSlots(fin){const s=new Set(eachSlots(loopStart(fin)));G.edges.fo
    temporal con margen de Expandir por forma (W + 2·radio). La escala que entra en la GPU es texLimit()/peak. */
 let texMaxV=0,evalClamps=0,lastClamp=null;
 function texLimit(){if(!texMaxV)texMaxV=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),8192);return texMaxV;}
+/* Ajustes de un nodo como se dibuja: dentro de un Bucle o Para cada, uno por vuelta (una Progresión o un Aleatorio por vuelta
+   puede cambiar el radio en cada una). Afuera de bucles o sin valores conectados, uno solo */
+function paramVariants(n){const vs=[withVals(n).params];if(!valEdges(n.uid).length)return vs;
+  for(const f of G.nodes){if((f.type!=='loopout'&&f.type!=='eachout')||f.bypass)continue;const {start,body}=loopBody(f);if(!start||start.bypass||!body.includes(n.uid))continue;
+    const N=f.type==='eachout'?eachSlots(start).length:Math.max(1,Math.min(REP_MAX,Math.round(+start.params.n)||1));
+    const pi=loopIter,pn=loopN;try{loopN=N;for(let i=0;i<N;i++){loopIter=i;vs.push(valParams(n,0));}}finally{loopIter=pi;loopN=pn;}}
+  return vs;}
+/* Expandir / Contraer por forma: el radio es |cantidad| (contraer también ensancha el temporal) */
 function nodePeak(u,d){const n=byId(u);if(!n||valKind(n))return 0;let s=Math.max(d.w,d.h);
-  if(NT[n.type].custom==='expand'&&!n.bypass){const P=withVals(n).params;if(+P.mode>0){const r=+P.rel!==0?(+P.pct||0)/100*Math.min(d.w,d.h):Math.abs(+P.amt||0);s=Math.max(s,d.w+2*r+2);}}
+  if(NT[n.type].custom==='expand'&&!n.bypass)for(const P of paramVariants(n)){if(+P.mode>0){const r=+P.rel!==0?Math.abs(+P.pct||0)/100*Math.min(d.w,d.h):Math.abs(+P.amt||0);s=Math.max(s,d.w+2*r+2);}}
   return s;}
 function texPeak(targets){const DE=depEdges(),need=new Set(),st=targets.filter(u=>u!=null&&byId(u));
   while(st.length){const u=st.pop();if(need.has(u))continue;need.add(u);for(const e of DE)if(e.to===u)st.push(e.from);}
@@ -4807,7 +4815,8 @@ function nodePixels(uid,W,H){const {res,memo}=evaluate(uid,W,H,false,W/docSize()
   const out=new Uint8ClampedArray(W*H*4);const row=W*4;for(let y=0;y<H;y++)out.set(buf.subarray((H-1-y)*row,(H-y)*row),y*row);return out;}
 function expDims(){const doc=docSize();const max=texLimit();
   let W,H;if(expState.width>0){W=Math.round(expState.width);H=Math.round(doc.h*W/doc.w);}else{W=Math.round(doc.w*expState.scale);H=Math.round(doc.h*expState.scale);}
-  const tg=[(byId(+expState.node)||outputNode()||{}).uid,expState.alpha?+expState.alpha:null];
+  /* PSD: cada capa elegida se calcula a esta misma escala, así que todas entran en el preflight */
+  const tg=[(byId(+expState.node)||outputNode()||{}).uid,expState.alpha?+expState.alpha:null].concat(expState.fmt==='psd'?(expState.layers||[]).map(Number):[]);
   const k=Math.min(1,max/Math.max(W,H),texFit(W/doc.w,tg));return{W:Math.max(1,Math.round(W*k)),H:Math.max(1,Math.round(H*k)),clamped:k<1};}
 function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function pixelsToCanvas(px,W,H){const c=mkCanvas(W,H);c.getContext('2d').putImageData(new ImageData(px,W,H),0,0);return c;}
@@ -4963,7 +4972,7 @@ function fillExpDlg(){const sel=$('#exNode'),al=$('#exAlpha');const cur=expState
   $('#exFmt').querySelector('option[value=svg]').disabled=!ht;if(expState.fmt==='svg'&&!ht)expState.fmt='png';$('#exFmt').value=expState.fmt;
   const ly=$('#exLayers');ly.innerHTML='';if(!expState.layers)expState.layers=G.nodes.filter(m=>m.type==='image').map(m=>String(m.uid));
   G.nodes.forEach(m=>{if(m.uid===cur)return;const lab=el('label','chk');const cb=el('input');cb.type='checkbox';cb.value=m.uid;cb.checked=expState.layers.includes(String(m.uid));
-    cb.onchange=()=>{expState.layers=[...ly.querySelectorAll('input:checked')].map(x=>x.value);};lab.append(cb,document.createTextNode(nodeLabel(m)));ly.appendChild(lab);});
+    cb.onchange=()=>{expState.layers=[...ly.querySelectorAll('input:checked')].map(x=>x.value);syncExp();};lab.append(cb,document.createTextNode(nodeLabel(m)));ly.appendChild(lab);});
   syncExp();}
 function syncExp(){const f=expState.fmt;$('#exQRow').hidden=!(f==='jpg'||f==='webp');$('#exAlphaRow').hidden=$('#exAlphaHelp').hidden=f==='jpg'||f==='svg';$('#exEmbedRow').hidden=f!=='png';$('#exLayersRow').hidden=f!=='psd';
   $('#exQV').textContent=Math.round(expState.q*100);const {W,H,clamped}=expDims();$('#exDims').textContent=`${W}×${H} px`+(clamped?' (límite de la GPU)':'');
