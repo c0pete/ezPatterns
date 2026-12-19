@@ -142,13 +142,15 @@ function startObservers(){try{if(W.PerformanceObserver&&PerformanceObserver.supp
   lto=new PerformanceObserver(l=>{for(const e of l.getEntries()){S.longTasks.n++;S.longTasks.total+=e.duration;if(e.duration>S.longTasks.max)S.longTasks.max=e.duration;}});lto.observe({type:'longtask',buffered:false});}}catch(_){lto=null;}}
 
 /* ---------- Memoria estimada (a partir de las estructuras de la app; no es la del driver) ---------- */
-function memSnapshot(){const out={pool:{items:0,busy:0,free:0,bytes:0,busyBytes:0,freeBytes:0,f16:0},images:{n:0,bytes:0},text:{n:0,bytes:0},canvas:{bytes:0},thumbs2d:{n:0,bytes:0}};
+function memSnapshot(){const out={pool:{items:0,busy:0,free:0,bytes:0,busyBytes:0,freeBytes:0,f16:0},images:{n:0,bytes:0},text:{n:0,bytes:0},canvas:{bytes:0},thumbs2d:{n:0,bytes:0},miter:{n:0,bytes:0},alphaHash:{bytes:0}};
   try{const fb=(typeof canF32!=='undefined'&&canF32)?16:8;pool.items.forEach(i=>{const b=i.w*i.h*(i.f?fb:4);out.pool.items++;out.pool.bytes+=b;if(i.f)out.pool.f16++;if(i.busy){out.pool.busy++;out.pool.busyBytes+=b;}else{out.pool.free++;out.pool.freeBytes+=b;}});}catch(_){}
   try{images.forEach(r=>{if(r&&r.w){out.images.n++;out.images.bytes+=Math.round(r.w*r.h*4*4/3);}});}catch(_){}
   try{textRecs.forEach(a=>a.forEach(r=>{out.text.n++;out.text.bytes+=(r.W||r.w||0)*(r.H||r.h||0)*4;}));}catch(_){}
   try{out.canvas.bytes=cv.width*cv.height*4*2;}catch(_){}   /* preserveDrawingBuffer: buffer visible + el que se dibuja */
   try{thumbCache.forEach(e=>{if(e&&e.cv){out.thumbs2d.n++;out.thumbs2d.bytes+=e.cv.width*e.cv.height*4;}});}catch(_){}
-  out.gpuTotal=out.pool.bytes+out.images.bytes+out.text.bytes+out.canvas.bytes;
+  try{out.miter.n=miterCache.size;out.miter.bytes=miterCacheBytes;}catch(_){}   /* trazos guardados de Expandir en punta */
+  try{out.alphaHash.bytes=alphaHashBytes();}catch(_){}                         /* texturas de la huella del alfa */
+  out.gpuTotal=out.pool.bytes+out.images.bytes+out.text.bytes+out.canvas.bytes+out.miter.bytes+out.alphaHash.bytes;
   if(performance.memory)out.jsHeap={used:performance.memory.usedJSHeapSize,total:performance.memory.totalJSHeapSize,limit:performance.memory.jsHeapSizeLimit};
   return out;}
 
@@ -291,7 +293,7 @@ function renderGPU(f){const m=memSnapshot();
     ['Presentar en pantalla',tq?ms(S.preview.gpuPresent):'—']]));
   f.append(el('h5',null,'Memoria estimada (no es la del driver)'),kv([
     ['Pool de intermedios',`${m.pool.items} · ${fmtB(m.pool.bytes)}`],['  activas',`${m.pool.busy} · ${fmtB(m.pool.busyBytes)}`],['  libres (reutilizables)',`${m.pool.free} · ${fmtB(m.pool.freeBytes)}`],
-    ['  de 16/32 bits',String(m.pool.f16)],['Imágenes fuente (con mipmaps)',`${m.images.n} · ${fmtB(m.images.bytes)}`],['Texto',`${m.text.n} · ${fmtB(m.text.bytes)}`],
+    ['  de 16/32 bits',String(m.pool.f16)],['Imágenes fuente (con mipmaps)',`${m.images.n} · ${fmtB(m.images.bytes)}`],['Texto',`${m.text.n} · ${fmtB(m.text.bytes)}`],['Expandir en punta (trazos)',`${m.miter.n} · ${fmtB(m.miter.bytes)}`],['Huella del alfa',fmtB(m.alphaHash.bytes)],
     ['Lienzo de la vista previa',fmtB(m.canvas.bytes)],['Total GPU estimado',fmtB(m.gpuTotal)],['Miniaturas (canvas 2D)',`${m.thumbs2d.n} · ${fmtB(m.thumbs2d.bytes)}`],
     ...(m.jsHeap?[['Heap de JavaScript',`${fmtB(m.jsHeap.used)} de ${fmtB(m.jsHeap.limit)}`]]:[])]));
   f.append(el('h5',null,'Desde que se encendió'),kv([['Texturas creadas / borradas',`${S.gl.texCreated} / ${S.gl.texDeleted}`],['Bytes subidos a texturas',fmtB(S.gl.texUploadBytes)],

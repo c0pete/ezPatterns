@@ -2388,15 +2388,25 @@ function sharpenCorners(s,Lmin){const n=s.length;if(n<5)return s;const len=(a,b)
 /* Caché del trazo: el contorno se calcula en la CPU (lento: hay que bajar la imagen de la GPU), pero solo depende del alfa
    de la entrada, del tamaño, de la cantidad y del límite. Una huella de 128 bits del alfa se calcula en la GPU (reducción de
    16×16 en texturas de enteros) y se lee sola (16 bytes); si ya hay un trazo para esa huella se reusa sin recalcular nada. */
-const miterCache=new Map();let miterCacheBytes=0;const MITER_BUDGET=192*1048576;
-let alphaHashProg=null;const alphaHashTex=new Map();
-function alphaHashTarget(w,h){const k=w+'x'+h;let t=alphaHashTex.get(k);if(t)return t;
-  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32UI,w,h,0,gl.RGBA_INTEGER,gl.UNSIGNED_INT,null);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
-  t={tex,fb,w,h};alphaHashTex.set(k,t);return t;}
-function alphaHash(inT,W,H){
+const miterCache=new Map();let miterCacheBytes=0;let miterBudget=192*1048576;const MITER_MAX=24;
+/* Huella: dos texturas de enteros que se turnan en cada nivel de la reducción (se dibuja en la esquina de abajo a la izquierda).
+   Se agrandan si hace falta y nunca pasan de ceil(W/16)×ceil(H/16) del cálculo más grande (8 MiB las dos a 8192 px). */
+let alphaHashProg=null,alphaHashPair=null,alphaHashBroken=false;
+function alphaHashFree(){if(!alphaHashPair)return;alphaHashPair.forEach(t=>{gl.deleteFramebuffer(t.fb);gl.deleteTexture(t.tex);});alphaHashPair=null;}
+const alphaHashBytes=()=>alphaHashPair?alphaHashPair.reduce((s,t)=>s+t.w*t.h*16,0):0;
+function alphaHashTargets(w,h){if(alphaHashPair&&alphaHashPair[0].w>=w&&alphaHashPair[0].h>=h)return alphaHashPair;
+  const W2=Math.max(w,alphaHashPair?alphaHashPair[0].w:0),H2=Math.max(h,alphaHashPair?alphaHashPair[0].h:0);alphaHashFree();
+  const mk=()=>{const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32UI,W2,H2,0,gl.RGBA_INTEGER,gl.UNSIGNED_INT,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+    return{tex,fb,w:W2,h:H2,ok:gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE};};
+  alphaHashPair=[mk(),mk()];gl.bindTexture(gl.TEXTURE_2D,null);
+  /* si la placa no puede dibujar en enteros de 32 bits, no se vuelve a intentar: Expandir calcula siempre como antes */
+  if(!alphaHashPair[0].ok||!alphaHashPair[1].ok){alphaHashFree();alphaHashBroken=true;return null;}
+  return alphaHashPair;}
+/* Devuelve la huella del alfa (texto) o null si no se pudo calcular */
+function alphaHash(inT,W,H){if(alphaHashBroken)return null;
   if(!alphaHashProg)alphaHashProg=program(`#version 300 es
 precision highp float;precision highp int;precision highp usampler2D;
 uniform sampler2D u_tex;uniform usampler2D u_t1;uniform ivec2 u_sz;uniform int u_first;out uvec4 o;
@@ -2406,17 +2416,22 @@ void main(){ivec2 b=ivec2(gl_FragCoord.xy)*16;uvec4 h=uvec4(0x811c9dc5u,0x3243f6
   if(u_first==1)h=mixv(h,floatBitsToUint(texelFetch(u_tex,p,0).a));
   else{uvec4 c=texelFetch(u_t1,p,0);h=mixv(h,c.x);h=mixv(h,c.y);h=mixv(h,c.z);h=mixv(h,c.w);}}
  o=h;}`);
-  const pr=alphaHashProg;let w=W,h=H,src=null;
-  do{const nw=Math.ceil(w/16),nh=Math.ceil(h/16),t=alphaHashTarget(nw,nh);gl.useProgram(pr.p);
-    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src?dummyTex:inT);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src?src.tex:null);gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1i(pr.U('u_t1'),1);gl.uniform2i(pr.U('u_sz'),w,h);gl.uniform1i(pr.U('u_first'),src?0:1);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);gl.viewport(0,0,nw,nh);gl.drawArrays(gl.TRIANGLES,0,3);src=t;w=nw;h=nh;}while(w>1||h>1);
-  gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);
-  const u=new Uint32Array(4);gl.bindFramebuffer(gl.FRAMEBUFFER,src.fb);gl.readPixels(0,0,1,1,gl.RGBA_INTEGER,gl.UNSIGNED_INT,u);return u.join('.');}
+  const tg=alphaHashTargets(Math.ceil(W/16),Math.ceil(H/16));if(!tg)return null;
+  const pr=alphaHashProg;let w=W,h=H,src=null,k=0;
+  try{
+    do{const nw=Math.ceil(w/16),nh=Math.ceil(h/16),t=tg[k++&1];gl.useProgram(pr.p);
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src?dummyTex:inT);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src?src.tex:null);gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1i(pr.U('u_t1'),1);gl.uniform2i(pr.U('u_sz'),w,h);gl.uniform1i(pr.U('u_first'),src?0:1);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);gl.viewport(0,0,nw,nh);gl.drawArrays(gl.TRIANGLES,0,3);src=t;w=nw;h=nh;}while(w>1||h>1);
+    const u=new Uint32Array(4);gl.bindFramebuffer(gl.FRAMEBUFFER,src.fb);gl.readPixels(0,0,1,1,gl.RGBA_INTEGER,gl.UNSIGNED_INT,u);return u.join('.');}
+  finally{gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);}}
 function miterExpand(P,inT,out,W,H,scale){
   const e=+P.amt*scale,r=Math.abs(e),lim=Math.max(1,+P.miter||1);
   if(r<.01){bindUnits([inT]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
-  const key=alphaHash(inT,W,H)+'|'+W+'x'+H+'|'+e+'|'+lim;let ent=miterCache.get(key);
+  /* si la huella falla (y el contexto sigue vivo) se calcula como antes, sin caché */
+  let hsh=null;try{hsh=alphaHash(inT,W,H);}catch(err){hsh=null;console.warn('Expandir: sin caché de contorno',err);}
+  if(gl.isContextLost())return;
+  const key=hsh&&(hsh+'|'+W+'x'+H+'|'+e+'|'+lim);let ent=key?miterCache.get(key):null;
   if(ent){miterCache.delete(key);miterCache.set(key,ent);}/* al final: el más usado hace poco */
   else{
   /* alfa de la entrada */
@@ -2433,9 +2448,10 @@ function miterExpand(P,inT,out,W,H,scale){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,miterCv);
-  ent={tex,bytes:W*H*4};miterCache.set(key,ent);miterCacheBytes+=ent.bytes;
-  /* se borran los más viejos si se pasa del presupuesto (nunca el recién hecho) */
-  for(const [k,v] of miterCache){if(miterCacheBytes<=MITER_BUDGET&&miterCache.size<=24)break;if(v===ent)break;gl.deleteTexture(v.tex);miterCacheBytes-=v.bytes;miterCache.delete(k);}
+  ent={tex,bytes:W*H*4,temp:!key||W*H*4>miterBudget};
+  /* un trazo más grande que todo el presupuesto (o sin huella) se usa esta vez y se borra; si no, se guarda y se borran los más viejos */
+  if(!ent.temp){miterCache.set(key,ent);miterCacheBytes+=ent.bytes;
+    for(const [k,v] of miterCache){if(miterCacheBytes<=miterBudget&&miterCache.size<=MITER_MAX)break;if(v===ent)continue;gl.deleteTexture(v.tex);miterCacheBytes-=v.bytes;miterCache.delete(k);}}
   }
   const miterTex=ent.tex;
   if(!miterProg)miterProg=program(HEAD+`uniform float u_e;uniform int u_fill;uniform vec3 u_col;
@@ -2446,7 +2462,7 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texelFetch(u_tex,q,0);float s=
  else o=vec4(I.rgb,I.a*(1.-s));}`);
   const bleed=e>=0&&+P.fill===1,sd=bleed?jfa(inT,W,H,Math.min(Math.ceil(r*lim)+3,Math.max(W,H)),false):null;
   const pr=miterProg;gl.useProgram(pr.p);gl.uniform1f(pr.U('u_e'),e);gl.uniform1i(pr.U('u_fill'),bleed?1:0);gl.uniform3fv(pr.U('u_col'),hex(P.color||'#ffffff'));
-  bindUnits([inT,sd?sd.tex:null,miterTex]);drawTo(out,W,H);release(sd);}
+  bindUnits([inT,sd?sd.tex:null,miterTex]);drawTo(out,W,H);release(sd);if(ent.temp)gl.deleteTexture(ent.tex);}
 /* Expandir / Contraer sin alfa: min/max morfológico con disco exacto (o cuadrado).
    Truco: niveles H_k = el "ganador" de cada tramo horizontal de 2^k píxeles; cada fila del disco (ancho 2w+1) se cubre con dos tramos de un nivel,
    así cualquier radio cuesta ~2 lecturas por fila. Las texturas de nivel llevan un margen de R a cada lado (borde estirado) para que sea exacto en los bordes.
