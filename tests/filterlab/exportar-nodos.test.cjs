@@ -105,6 +105,20 @@ async function suite(){
     setImg(G.nodes.find(n=>n.type==='image').uid,grad(400,300));const n=G.nodes.find(q=>q.type==='halftone');Object.assign(expState,{node:n.uid,fmt:'svg',frame:'node',scale:1,width:0});
     const r=await renderExport();const t=await r.blob.text();expState.fmt='png';const v=await raster(r.blob,400,300),px=nodePixels(n.uid,400,300,expFrame(n,'node'));
     ok('SVG de un Semitono de 400×300 con la Salida en 128²: sale de 400×300 y coincide',/width="400" height="300"/.test(t)&&blockMAD(v,px,400,300,10)<6,blockMAD(v,px,400,300,10).toFixed(2));}
+  /* SVG en el marco del Documento: misma escala, centrado y recorte que placeInto, con documentos mayores y menores que el nodo */
+  {const cases=[['mayor que el nodo',640,480,1],['menor que el nodo',128,128,1],['menor y de otra proporción',300,120,1],['mayor, al doble',500,420,2],['menor, ancho de 90 px',200,160,0,90]];
+    for(const [lab,cw,ch,sc,wpx] of cases){T.loadGraph({nodes:[{uid:1,type:'image'},{uid:2,type:'halftone',params:{size:9,angle:20,shape:1,ink:'#000000',paper:'#ffffff'}},{uid:3,type:'canvas',params:{w:cw,h:ch}},{uid:4,type:'output'}],edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'},{from:3,to:4,port:'in'}]});
+      setImg(G.nodes.find(n=>n.type==='image').uid,grad(400,300));const n=G.nodes.find(q=>q.type==='halftone');Object.assign(expState,{node:n.uid,fmt:'svg',frame:'doc',scale:sc||1,width:wpx||0,alpha:''});
+      const D=expDims(n.uid);const r=await renderExport();const t=await r.blob.text();const v=await raster(r.blob,D.W,D.H),px=nodePixels(n.uid,D.W,D.H,D.ref);const B=Math.max(4,Math.round(9*D.W/D.ref.w));
+      /* tope 4 (7 con celdas de menos de 6 px, donde el borde suave pesa más); el código anterior daba 5,6 a 16 */
+      const bm=blockMAD(v,px,D.W,D.H,B);ok(`SVG en el marco del documento ${lab} (${D.W}×${D.H}): coincide con el raster`,new RegExp(`width="${D.W}" height="${D.H}"`).test(t)&&bm<(B<6?7:4),`por bloque de ${B} px: ${bm.toFixed(2)}`);}
+    Object.assign(expState,{fmt:'png',frame:'node',scale:1,width:0});}
+  /* Copiar nodo: a su tamaño aunque el último formato elegido sea PSD */
+  {T.loadGraph({nodes:[{uid:1,type:'image'},{uid:3,type:'canvas',params:{w:256,h:256}},{uid:4,type:'output'}],edges:[{from:1,to:3,port:'in'},{from:3,to:4,port:'in'}]});const im=G.nodes.find(n=>n.type==='image');setImg(im.uid,grad(1024,768));
+    Object.assign(expState,{fmt:'psd',frame:'node',scale:1,width:0,layers:[String(im.uid)]});let got=null;const oc=navigator.clipboard;Object.defineProperty(navigator,'clipboard',{value:{write:async items=>{got=await items[0].getType('image/png');}},configurable:true});
+    try{await copyNode(im.uid,false);const d=await decode(got);ok('Copiar un nodo con PSD como último formato: igual a su tamaño',d.W===1024&&d.H===768,`${d.W}×${d.H}`);
+      expState.frame='doc';got=null;await copyNode(im.uid,false);const d2=await decode(got);ok('…y aunque el último marco elegido haya sido Documento',d2.W===1024&&d2.H===768,`${d2.W}×${d2.H}`);}
+    finally{Object.defineProperty(navigator,'clipboard',{value:oc,configurable:true});Object.assign(expState,{fmt:'png',frame:'node'});}}
   }finally{window.toast=ot;}
   return out;}
 

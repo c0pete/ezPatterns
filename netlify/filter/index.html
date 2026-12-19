@@ -4919,7 +4919,7 @@ function expFrame(n,frame){frame=frame||(expState.fmt==='psd'?'doc':expState.fra
 function expDims(uid,frame){const n=byId(uid)||byId(+expState.node)||outputNode();const doc=expFrame(n,frame);const max=texLimit();
   let W,H;if(expState.width>0){W=Math.round(expState.width);H=Math.round(doc.h*W/doc.w);}else{W=Math.round(doc.w*expState.scale);H=Math.round(doc.h*expState.scale);}
   /* PSD: cada capa elegida se calcula a esta misma escala, así que todas entran en el preflight */
-  const tg=[(n||{}).uid,expState.alpha?+expState.alpha:null].concat(expState.fmt==='psd'?(expState.layers||[]).map(Number):[]);
+  const tg=[(n||{}).uid,expState.alpha?+expState.alpha:null].concat(!frame&&expState.fmt==='psd'?(expState.layers||[]).map(Number):[]);
   const k=Math.min(1,max/Math.max(W,H),texFit(W/doc.w,tg));return{W:Math.max(1,Math.round(W*k)),H:Math.max(1,Math.round(H*k)),clamped:k<1,ref:doc};}
 function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function pixelsToCanvas(px,W,H){const c=mkCanvas(W,H);c.getContext('2d').putImageData(new ImageData(px,W,H),0,0);return c;}
@@ -5048,27 +5048,29 @@ function svgWarnings(n){if(!n||n.type!=='halftone')return null;const w=[];const 
   if(!+P.transp){const e=edgeInto(n.uid,'in');if(e&&nodeHasAlpha(e.from))w.push('la transparencia de la entrada (el papel cubre todo)');}
   return w.length?w.join(', '):null;}
 function nodeHasAlpha(uid){try{const d=nodeDom(uid),W=48,H=Math.max(1,Math.round(48*d.h/d.w));const {res,memo}=evaluate(uid,W,H,false);/* a su proporción: sin bandas vacías */const r=texHasAlpha(res.tex);releaseAll(memo);return r;}catch(_){return false;}}
-function halftoneSVG(n,W,H,ref){const P=withVals(n).params;const e=edgeInto(n.uid,'in');if(!e)throw new Error('El semitono no tiene entrada');const doc=nodeDom(n.uid);const sc=W/doc.w;
-  /* la entrada, en el mismo marco que el nodo exportado */
-  const src=nodePixels(e.from,W,H,ref||doc);const s=Math.max(+P.size*sc,1.5),a=+P.angle*Math.PI/180;const sh=Math.round(+P.shape);
+function halftoneSVG(n,W,H,ref){const P=withVals(n).params;const e=edgeInto(n.uid,'in');if(!e)throw new Error('El semitono no tiene entrada');
+  /* Igual que evaluate + placeInto: el nodo se calcula a su tamaño propio por la escala del marco (k) y se centra en W×H (recortado o con bordes vacíos) */
+  const nd=nodeDom(n.uid),k=W/(ref||nd).w,Wn=Math.max(1,Math.round(nd.w*k)),Hn=Math.max(1,Math.round(nd.h*k)),ox=(W-Wn)/2,oy=(H-Hn)/2;
+  /* la entrada, en el marco del nodo (como la recibe el shader) */
+  const src=nodePixels(e.from,Wn,Hn,{w:Wn/k,h:Hn/k});const s=Math.max(+P.size*k,1.5),a=+P.angle*Math.PI/180;const sh=Math.round(+P.shape);
   const rotf=(x,y,t)=>[Math.cos(t)*x-Math.sin(t)*y,Math.sin(t)*x+Math.cos(t)*y];
-  let qx0=1e9,qy0=1e9,qx1=-1e9,qy1=-1e9;[[0,0],[W,0],[0,H],[W,H]].forEach(([x,y])=>{const q=rotf(x,y,a);qx0=Math.min(qx0,q[0]/s);qx1=Math.max(qx1,q[0]/s);qy0=Math.min(qy0,q[1]/s);qy1=Math.max(qy1,q[1]/s);});
+  let qx0=1e9,qy0=1e9,qx1=-1e9,qy1=-1e9;[[0,0],[Wn,0],[0,Hn],[Wn,Hn]].forEach(([x,y])=>{const q=rotf(x,y,a);qx0=Math.min(qx0,q[0]/s);qx1=Math.max(qx1,q[0]/s);qy0=Math.min(qy0,q[1]/s);qy1=Math.max(qy1,q[1]/s);});
   const parts=[];const f=v=>+v.toFixed(2);const ov=.5;/* solape de las franjas, en px */
   /* El eje x de la celda (en el shader, con y hacia arriba) apunta a (cos a, −sen a): en el SVG (y hacia abajo) es rotate(+a) */
   const rotA=f(+P.angle);
-  for(let j=Math.floor(qy0)-1;j<=Math.ceil(qy1);j++)for(let i=Math.floor(qx0)-1;i<=Math.ceil(qx1);i++){const c=rotf((i+.5)*s,(j+.5)*s,-a);const x=c[0],yg=c[1];if(x<-s||yg<-s||x>W+s||yg>H+s)continue;
-    const px=Math.min(W-1,Math.max(0,Math.round(x))),py=Math.min(H-1,Math.max(0,Math.round(H-1-yg)));const k=(py*W+px)*4;let d=1-(src[k]*.2126+src[k+1]*.7152+src[k+2]*.0722)/255;
-    if(+P.invert)d=1-d;d=Math.min(1,Math.max(0,d+ +P.gain));if(d<.004||src[k+3]<1)continue;const y=H-yg;
+  for(let j=Math.floor(qy0)-1;j<=Math.ceil(qy1);j++)for(let i=Math.floor(qx0)-1;i<=Math.ceil(qx1);i++){const c=rotf((i+.5)*s,(j+.5)*s,-a);const x=c[0],yg=c[1];if(x<-s||yg<-s||x>Wn+s||yg>Hn+s)continue;const X=x+ox,y=Hn-yg+oy;if(X<-s||y<-s||X>W+s||y>H+s)continue;/* fuera del marco: recortado */
+    const px=Math.min(Wn-1,Math.max(0,Math.round(x))),py=Math.min(Hn-1,Math.max(0,Math.round(Hn-1-yg)));const k=(py*Wn+px)*4;let d=1-(src[k]*.2126+src[k+1]*.7152+src[k+2]*.0722)/255;
+    if(+P.invert)d=1-d;d=Math.min(1,Math.max(0,d+ +P.gain));if(d<.004||src[k+3]<1)continue;
     const fc=+P.cmode?` fill="#${[0,1,2].map(o=>src[k+o].toString(16).padStart(2,'0')).join('')}"`:'';const op=+P.transp&&src[k+3]<255?` fill-opacity="${f(src[k+3]/255)}"`:'';
-    const tr=` transform="translate(${f(x)} ${f(y)}) rotate(${rotA})"`;
+    const tr=` transform="translate(${f(X)} ${f(y)}) rotate(${rotA})"`;
     const rect=(w,h)=>`M${f(-w/2)} ${f(-h/2)}h${f(w)}v${f(h)}h${f(-w)}z`;
     if(d>.99&&sh!==0){parts.push(`<path d="${rect(s+ov,s+ov)}"${tr}${fc}${op}/>`);continue;}
-    if(sh===0){const r=htRjs(d)*s;parts.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"${fc}${op}/>`);}
+    if(sh===0){const r=htRjs(d)*s;parts.push(`<circle cx="${f(X)}" cy="${f(y)}" r="${f(r)}"${fc}${op}/>`);}
     else if(sh===1){parts.push(`<path d="${rect(s+ov,d*s)}"${tr}${fc}${op}/>`);}
     else if(sh===2){const w=(1-Math.sqrt(1-d))*s;parts.push(`<path d="${rect(s+ov,w)}${rect(w,s+ov)}"${tr}${fc}${op}/>`);}
     else if(sh===3){const side=Math.sqrt(d)*s+(d>.98?.6:0);parts.push(`<path d="${rect(side,side)}"${tr}${fc}${op}/>`);}
     else{const r=Math.sqrt(d/Math.PI)*(1+.388*d*d)*s;parts.push(`<ellipse rx="${f(r/.72)}" ry="${f(r/1.39)}"${tr}${fc}${op}/>`);}}
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${+P.transp?'':`<rect width="100%" height="100%" fill="${P.paper}"/>`}<g fill="${P.ink}" fill-rule="nonzero">${parts.join('')}</g></svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><clipPath id="nodo"><rect x="${f(ox)}" y="${f(oy)}" width="${Wn}" height="${Hn}"/></clipPath></defs><g clip-path="url(#nodo)">${+P.transp?'':`<rect x="${f(ox)}" y="${f(oy)}" width="${Wn}" height="${Hn}" fill="${P.paper}"/>`}<g fill="${P.ink}" fill-rule="nonzero">${parts.join('')}</g></g></svg>`;
   return new Blob([svg],{type:'image/svg+xml'});}
 function baseName(){const p=primaryImageNode();return (p&&images.get(p.uid)&&images.get(p.uid).name)||'imagen';}
 async function encodeCanvas(c,type,q){return await new Promise(r=>c.toBlob(r,type,q));}
@@ -5083,7 +5085,7 @@ async function renderExport(){const n=byId(+expState.node)||outputNode();const {
     blob=await encodeCanvas(c,fmt==='jpg'?'image/jpeg':fmt==='webp'?'image/webp':'image/png',expState.q);if(fmt==='webp'&&blob&&blob.type!=='image/webp'){ext='png';}
     if(blob&&ext==='png'&&expState.embed)blob=await embedGraph(blob);}
   trimPool(true);return{blob,W,H,clamped,ext,n,warn};}
-async function copyNode(uid,visible){const n=byId(uid)||outputNode();const {W,H,ref}=expDims(n.uid,visible?'doc':null);try{busy(true,'Copiando…');await nextFrame();const px=visible?visiblePixels(W,H):nodePixels(n.uid,W,H,ref);const c=pixelsToCanvas(px,W,H);const blob=await encodeCanvas(c,'image/png');busy(false);renderPreview();
+async function copyNode(uid,visible){const n=byId(uid)||outputNode();const {W,H,ref}=expDims(n.uid,visible?'doc':'node');try{busy(true,'Copiando…');await nextFrame();const px=visible?visiblePixels(W,H):nodePixels(n.uid,W,H,ref);const c=pixelsToCanvas(px,W,H);const blob=await encodeCanvas(c,'image/png');busy(false);renderPreview();
     await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast(`Copiado (${W}×${H}). En Photoshop: Ctrl+V`);}
   catch(e){busy(false);renderPreview();toast('El navegador no dejó copiar al portapapeles. Usá Exportar.');}}
 /* Diálogo */
