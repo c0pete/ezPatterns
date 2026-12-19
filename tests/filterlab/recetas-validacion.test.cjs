@@ -81,6 +81,28 @@ async function suite(){
       const m0=JSON.stringify(T.serialize()),h0=hist.length;const oe=EzLab.ezpatterns;EzLab.ezpatterns=async()=>{throw new Error('falla simulada');};
       try{await EzCloud.openRow(row.id);}finally{EzLab.ezpatterns=oe;}await flush();
       ok('Mis proyectos, falla a mitad de abrir: la mesa y el historial vuelven a como estaban y sigue abierto el anterior',(await EzCloud.currentRow()||{}).id===A.id&&JSON.stringify(T.serialize())===m0&&hist.length===h0&&/no se pudo abrir/.test(document.querySelector('#toast').textContent),document.querySelector('#toast').textContent);}
+    /* Apertura que falla después de 2 s (más que la espera de la limpieza de memoria, 1,5 s): las imágenes originales siguen andando */
+    {const sm=document.createElement('canvas');sm.width=sm.height=64;const x=sm.getContext('2d');const gr=x.createLinearGradient(0,0,64,64);gr.addColorStop(0,'#e04020');gr.addColorStop(1,'#2040e0');x.fillStyle=gr;x.fillRect(0,0,64,64);
+      const im=G.nodes.find(n=>n.type==='image');const orig=makeSourceTex(sm);orig.name='original';const old=images.get(im.uid);images.set(im.uid,orig);freeImageIfUnused(old);
+      const px0=render();const m0=JSON.stringify(T.serialize()),runs0=assetGC.runs;
+      /* sin nodo Imagen: así la imagen original no pasa al grafo nuevo y solo la retiene la mesa guardada */
+      const row=await EzCloud.add({name:'D lenta',kind:'filter',recipe:Object.assign(rec({nodes:[{uid:1,type:'canvas',params:{w:64,h:64}},{uid:2,type:'output'}],edges:[{from:1,to:2,port:'in'}]}),{ezpatterns:{x:1}})});
+      let during=null;const oe=EzLab.ezpatterns;EzLab.ezpatterns=async()=>{await new Promise(r=>setTimeout(r,2600));during={held:assetHolds.length,runs:assetGC.runs,tex:gl.isTexture(orig.tex)};throw new Error('falla simulada lenta');};
+      try{await EzCloud.openRow(row.id);}finally{EzLab.ezpatterns=oe;}
+      ok('apertura lenta que falla: mientras dura, la limpieza no corre y la textura original sigue viva',during&&during.held===1&&during.runs===runs0&&during.tex,JSON.stringify(during));
+      const px1=render();let same=px0.length===px1.length;for(let i=0;same&&i<px0.length;i++)if(px0[i]!==px1[i])same=false;
+      ok('…al fallar, la mesa vuelve y la imagen original se dibuja igual que antes',JSON.stringify(T.serialize())===m0&&images.get(im.uid)===orig&&gl.isTexture(orig.tex)&&same);
+      ok('…y no queda nada retenido',assetHolds.length===0);
+      await new Promise(r=>setTimeout(r,2000));const live=new Set(G.nodes.map(n=>n.uid)),inH=new Set();hist.forEach(h=>histUids(h).forEach(u=>inH.add(u)));
+      ok('…la limpieza vuelve a correr y saca lo que dejó la apertura fallida',assetGC.runs>runs0&&[...images.keys()].every(u=>live.has(u)||inH.has(u))&&gl.isTexture(orig.tex),`corridas ${runs0}→${assetGC.runs}`);
+      /* Apertura lenta que sale bien: al terminar, se libera lo del proyecto anterior que ya nadie usa */
+      const ok2=await EzCloud.add({name:'E lenta buena',kind:'filter',recipe:rec({nodes:[{uid:1,type:'image'},{uid:2,type:'invert'},{uid:3,type:'output'}],edges:[{from:1,to:2,port:'in'},{from:2,to:3,port:'in'}]})});
+      const or=window.receiveRecipe;window.receiveRecipe=async inc=>{const r=await or(inc);await new Promise(q=>setTimeout(q,2600));return r;};
+      let mid=null;setTimeout(()=>{mid={held:assetHolds.length,tex:gl.isTexture(orig.tex)};},2000);
+      try{await EzCloud.openRow(ok2.id);}finally{window.receiveRecipe=or;}
+      ok('apertura lenta que sale bien: retenido durante la operación y suelto al terminar',mid&&mid.held===1&&mid.tex&&assetHolds.length===0&&(await EzCloud.currentRow()||{}).id===ok2.id,JSON.stringify(mid));
+      await new Promise(r=>setTimeout(r,2000));
+      ok('…después se limpian las entradas del proyecto anterior',[...images.keys()].every(u=>G.nodes.some(n=>n.uid===u)||hist.some(h=>histUids(h).has(u))));}
     EzCloud.detach();}
   else ok('Mis proyectos disponible en la página de prueba',false);
   /* ===== Ciclos ===== */

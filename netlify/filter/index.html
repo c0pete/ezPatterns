@@ -4834,7 +4834,12 @@ async function saveFile(name,blob){const dl=await dlPromise;
   if(dl){try{await dl.save({filename:name,data:blob});toast('Guardado: '+name);}catch(e){const c=e&&e.code;toast(c==='declined'?'Descarga cancelada':'No se pudo guardar ('+(c||'error')+')');}return;}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);toast('Descargado: '+name);}
 function loadImageFile(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(url),1000);};im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('No se pudo leer la imagen'));};im.src=url;});}
-function freeImageIfUnused(rec){if(!rec)return false;for(const v of images.values())if(v===rec)return false;if(typeof configs!=='undefined'&&configs.some(c=>(c.imgs||[]).includes(rec)))return false;
+/* Texturas retenidas mientras dura una operación que puede volver atrás (abrir desde Mis proyectos guarda la mesa en mesaSnap):
+   no se borran y la limpieza espera. Al soltar, se libera lo retenido que ya nadie usa y la limpieza vuelve a correr */
+const assetHolds=[];
+function holdAssets(recs){const h=new Set([...recs].filter(Boolean));assetHolds.push(h);let done=false;
+  return()=>{if(done)return;done=true;const i=assetHolds.indexOf(h);if(i>=0)assetHolds.splice(i,1);h.forEach(r=>freeImageIfUnused(r));scheduleAssetGC();};}
+function freeImageIfUnused(rec){if(!rec)return false;for(const v of images.values())if(v===rec)return false;if(assetHolds.some(h=>h.has(rec)))return false;if(typeof configs!=='undefined'&&configs.some(c=>(c.imgs||[]).includes(rec)))return false;
   if(clipImgs)for(const v of clipImgs.values())if(v===rec)return false;gl.deleteTexture(rec.tex);return true;}
 /* M02: `images` y `textRecs` van por uid de nodo, y abrir un grafo crea uids nuevos: las entradas viejas quedaban para siempre.
    Se borran las de uids que ya no están ni en la mesa ni en ninguna foto del historial (así deshacer sigue trayendo su imagen).
@@ -4842,7 +4847,7 @@ function freeImageIfUnused(rec){if(!rec)return false;for(const v of images.value
 const histUidC=new Map();let gcT=0;const assetGC={runs:0,images:0,textures:0,texts:0};
 function histUids(s){let a=histUidC.get(s);if(!a){a=new Set();try{for(const n of JSON.parse(s).nodes||[])a.add(n.uid);}catch(_){}histUidC.set(s,a);}return a;}
 function scheduleAssetGC(){clearTimeout(gcT);gcT=setTimeout(gcAssets,1500);}
-function gcAssets(){clearTimeout(gcT);gcT=0;const live=new Set(G.nodes.map(n=>n.uid)),cand=[],tcand=[];
+function gcAssets(){clearTimeout(gcT);gcT=0;if(assetHolds.length)return 0;/* se vuelve a programar al soltar */const live=new Set(G.nodes.map(n=>n.uid)),cand=[],tcand=[];
   images.forEach((r,u)=>{if(!live.has(u))cand.push(u);});textRecs.forEach((r,u)=>{if(!live.has(u))tcand.push(u);});
   const inHist=new Set(),hs=new Set(hist);histUidC.forEach((_,s)=>{if(!hs.has(s))histUidC.delete(s);});
   if(!cand.length&&!tcand.length)return 0;
@@ -5207,8 +5212,10 @@ function mesaRestore(m){G.nodes=m.nodes;G.edges=m.edges;G.frames=m.frames;G.grou
 async function openCloudProject(r){const nm=r&&r.name||'proyecto',g=r&&r.recipe&&r.recipe.filterlab?r.recipe.filterlab.graph:null;
   if(!plainObj(g))throw new Error('“'+nm+'” no tiene un grafo de filterLab');
   try{validateGraph(g);}catch(e){throw new Error('“'+nm+'” no se pudo abrir: la receta '+e.message);}
-  const m=mesaSnap();let ok=false;try{ok=await receiveRecipe({recipe:r.recipe})===true;}catch(_){ok=false;}
-  if(!ok){mesaRestore(m);throw new Error('“'+nm+'” no se pudo abrir. La mesa quedó como estaba.');}
+  const m=mesaSnap(),release=holdAssets(m.imgs.values());let ok=false;
+  try{try{ok=await receiveRecipe({recipe:r.recipe})===true;}catch(_){ok=false;}
+    if(!ok){mesaRestore(m);throw new Error('“'+nm+'” no se pudo abrir. La mesa quedó como estaba.');}}
+  finally{release();}
   setCfgName(nm);showView('mesa');}
 $('#psdAllBtn').onclick=()=>{const o=outputNode();if(!o||!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para exportar');return;}
   const keep={node:expState.node,fmt:expState.fmt,layers:expState.layers};expState.node=o.uid;expState.fmt='psd';
