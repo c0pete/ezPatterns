@@ -717,6 +717,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
     <kbd>Tab</kbd><span>Pantalla completa con vista previa flotante</span>
     <kbd>O</kbd><span>Mantener apretada: ver la imagen original</span>
     <kbd>?</kbd><span>Mostrar u ocultar esta ayuda</span>
+    <kbd>Ctrl + Shift + D</kbd><span>Diagnóstico de rendimiento: tiempos por nodo, GPU, memoria y frames (apagado por defecto)</span>
   </div>
   <div class="dlg-b"><span class="sp"></span><button class="btn primary" id="keysClose">Cerrar</button></div>
 </dialog>
@@ -5251,6 +5252,8 @@ function boot(){
 }
 (document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(boot);
 </script>
+<!-- Diagnóstico de rendimiento: apagado por defecto (botón del medidor, Ctrl+Shift+D o ?diag) -->
+<script src="/filter/diag.js?v=20261219"></script>
 
 </body>
 </html>
