@@ -1851,6 +1851,11 @@ const NT={
   inputs:[{k:'in',l:'Entrada'}],f16:true,custom:'pbrgen',params:[S('ch','Canal',['Luminancia','Rojo','Verde','Azul']),B('inv','Invertir (lo oscuro queda alto)'),
    R('smooth','Suavizado',0,8,1,.1,'px'),R('size','Tamaño de formas',4,160,48,1,'px'),R('large','Formas grandes',0,1,.45,.01),R('detail','Detalle',0,2,1,.01),
    R('con','Contraste',-1,1,0,.01),R('mid','Nivel medio',.1,.9,.5,.01),B('wrap','Sin costuras (los bordes se repiten)',1)]},
+ bevel:{name:'Bisel',cat:'tresd',desc:'Convierte una silueta (blanco = forma sobre negro, o el alfa de un PNG) en un mapa de altura con bisel: sube desde el contorno hacia adentro con el perfil elegido. Con Inflar todo, cada forma se infla hasta su centro como un globo. Pasalo por Normales para el relieve. El ancho es un % del lado corto de la imagen. Sale en 16 bits',
+  inputs:[{k:'in',l:'Entrada'}],f16:true,custom:'bevel',params:[S('src','Forma',['Luminancia (blanco = forma)','Alfa (PNG transparente)']),B('inv','Invertir (lo oscuro es la forma)'),
+   S('prof','Perfil',['Redondeado (inflado)','Recto (chaflán)','Suave','Cóncavo']),B('full','Inflar todo (hasta el centro)',0),
+   Object.assign(R('pct','Ancho',.1,25,4,.05,'%'),{pw:2,show:P=>+P.full!==1}),R('soft','Suavizar aristas',0,1,.3,.01),
+   S('edge','Bordes de la imagen',['Cuentan como afuera','Siguen la forma'])]},
  normals:{name:'Normales',cat:'tresd',desc:'Mapas de normales: sacar la normal de una altura (blanco = alto), normalizar un mapa de normales, iluminarlo con una luz (producto punto con la dirección de la luz) o el producto punto entre dos mapas',
   inputs:[{k:'a',l:'Entrada'},{k:'b',l:'B'}],f16:true,params:[S('mode','Modo',['Normal desde altura o color','Normalizar','Iluminar (producto punto con la luz)','Producto punto A · B']),
    Object.assign(R('str','Intensidad',0,200,4,.1),{pw:2,show:P=>+P.mode===0}),Object.assign(R('fine','Detalle fino',0,2,0,.01),{show:P=>+P.mode===0}),
@@ -2565,6 +2570,41 @@ function pbrGen(type,P,inp,out,W,H,scale){const G=pbrProgs(),wrap=+P.wrap===1;
   const sm=pbrBlur(g,W,H,+P.smooth*1.5*scale,wrap),lg=pbrBlur(sm,W,H,Math.max(1,+P.size*scale),wrap),hm=acquire(W,H,true);
   pbrRun(G.hmix,[sm,lg],hm,W,H,{k:[+P.large,+P.detail,0,0]});const st=texStats(hm),c=+P.con,hc=c>=0?1+c*3:1+c,gm=Math.log(.5)/Math.log(+P.mid);
   pbrRun(G.hfin,[hm],out,W,H,{k:[st.mn,st.mx,hc,gm]});[g,sm,lg,hm].forEach(release);}
+/* Bisel: distancia de cada píxel de la forma al contorno (jump flooding desde lo de afuera), con medio píxel de suavizado
+   tomado del gris del borde. Esa distancia, partida por el ancho (o por la distancia máxima con Inflar todo), pasa por el perfil.
+   Suavizar aristas: mínimo entre la distancia y su desenfoque, así se redondean las crestas del medio sin mover el contorno */
+let bevelP=null;
+function bevelProgs(){if(bevelP)return bevelP;const H0=HEAD+`uniform vec4 u_k;uniform int u_m;`;
+ bevelP={
+  seed:program(H0+`void main(){vec4 c=texture(u_t0,v_uv);float v=u_m==1?c.a:luma(c.rgb)*c.a;if(u_k.x>.5)v=1.-v;o=vec4(vec3(v),v>=.5?1.:0.);}`),
+  /* u_k = norma, tope, bordes afuera */
+  dist:program(H0+JFA_E+`void main(){ivec2 q=ivec2(gl_FragCoord.xy);float v=texelFetch(u_t0,q,0).r;float d;
+   if(v>=.5){d=jd(u_t1,q)+v-1.;if(u_k.z>.5){vec2 p=vec2(q)+.5;d=min(d,min(min(p.x,p.y),min(u_res.x-p.x,u_res.y-p.y))-.5+v-1.);}}else d=v-.5;
+   o=vec4(vec3(min(d,u_k.y)/u_k.x),1.);}`),
+  /* máximo de bloques de 8×8 */
+  mx:program(H0+`void main(){ivec2 b=ivec2(gl_FragCoord.xy)*8,s=textureSize(u_t0,0);float m=-1e9;for(int j=0;j<8;j++)for(int i=0;i<8;i++){ivec2 p=b+ivec2(i,j);if(p.x<s.x&&p.y<s.y)m=max(m,texelFetch(u_t0,p,0).r);}o=vec4(m);}`),
+  /* u_k.x = 1 / distancia de la cima; u_m = perfil; u_t1 = desenfoque (si hay) */
+  fin:program(H0+`void main(){float d=texture(u_t0,v_uv).r;if(u_has1==1)d=min(d,texture(u_t1,v_uv).r);float t=clamp(d*u_k.x,0.,1.),h;
+   if(u_m==0)h=sqrt(1.-(1.-t)*(1.-t));else if(u_m==1)h=t;else if(u_m==2)h=t*t*(3.-2.*t);else h=1.-sqrt(1.-t*t);o=vec4(vec3(h),1.);}`)};return bevelP;}
+function bevelRun(pr,srcs,dst,W,H,k,m){gl.useProgram(pr.p);gl.uniform2f(pr.U('u_res'),W,H);gl.uniform4fv(pr.U('u_k'),k||[0,0,0,0]);gl.uniform1i(pr.U('u_m'),m|0);
+  gl.uniform1i(pr.U('u_has1'),srcs[1]?1:0);bindUnits(srcs.map(t=>t&&t.tex));drawTo(dst,W,H);}
+function texMax(it){const G=bevelProgs();let src=it,w=it.w,h=it.h,prev=null;
+  while(w>32||h>32){const nw=Math.ceil(w/8),nh=Math.ceil(h/8),t=acquire(nw,nh,true);bevelRun(G.mx,[src],t,nw,nh);if(prev)release(prev);prev=t;src=t;w=nw;h=nh;}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,src.fb);const b=new Float32Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.FLOAT,b);if(prev)release(prev);
+  let m=0;for(let i=0;i<w*h;i++)m=Math.max(m,b[i*4]);return m;}
+function bevelNode(P,inp,out,W,H){const G=bevelProgs();
+  if(!inp){gl.bindFramebuffer(gl.FRAMEBUFFER,out.fb);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return;}
+  const full=+P.full===1,fl=f16ok()&&canF32,edge=+P.edge!==1;
+  /* Ancho en píxeles de lo que se dibuja: % del lado corto (así la vista previa y la exportación dan lo mismo) */
+  let wpx=full?Math.min(W,H)/2:Math.max(.5,(+P.pct||0)/100*Math.min(W,H));
+  const mk=acquire(W,H);bevelRun(G.seed,[inp],mk,W,H,[+P.inv===1?1:0,0,0,0],+P.src===1?1:0);
+  const R=full?Math.max(W,H):Math.min(Math.ceil(wpx*1.5)+3,Math.max(W,H)),sd=jfa(mk.tex,W,H,R,true);
+  /* Inflar todo con 16 bits: distancia en px y después la máxima real. Sin 16 bits: normalizada a medio lado corto */
+  const raw=full&&fl,d=acquire(W,H,true);bevelRun(G.dist,[mk,sd],d,W,H,[raw?1:wpx,raw?1e5:wpx*1.5,edge?1:0,0]);release(sd);release(mk);
+  let inv=1;if(raw){wpx=Math.max(.5,texMax(d));inv=1/wpx;}
+  /* un desenfoque chico (1 a 2,5 px) quita los escalones de la distancia de jump flooding (se ven como rayas en las normales) */
+  const d1=pbrBlur(d,W,H,Math.min(2.5,Math.max(1,wpx*.1)),false);release(d);const sig=(+P.soft||0)*wpx*.35,bl=sig>=1.?pbrBlur(d1,W,H,sig,false):null;
+  bevelRun(G.fin,[d1,bl],out,W,H,[inv,0,0,0],+P.prof|0);release(bl);release(d1);}
 /* Caja de lo visible de una textura [x0,y0,x1,y1] en píxeles (y desde abajo, como uv) + fondo.
    Con transparencia: lo que tiene alfa. Opaca (ej. formas blanco sobre negro): lo que difiere del color de la esquina, que pasa a ser el fondo. Nada = toda la imagen */
 function visibleBox(it,W,H){if(!readBuf||readBuf.length!==W*H*4)readBuf=new Uint8Array(W*H*4);const B=readBuf;readPx(it,0,0,W,H,B);
@@ -2601,6 +2641,7 @@ function runNode(n,T,ins,out,W,H,scale){
   const P=n.params;
   if(T.custom==='expand'){expandNode(T,P,ins[0]?ins[0].tex:null,out,W,H,scale);return;}
   if(T.custom==='pbrgen'){pbrGen(n.type,P,ins[0],out,W,H,scale);return;}
+  if(T.custom==='bevel'){bevelNode(P,ins[0],out,W,H);return;}
   if(T.custom==='pbr'){const v=+P.view|0,it=ins[v];bindUnits([it?it.tex:null]);
     /* Altura, Rugosidad, Metálico y Oclusión se leen en gris (luminancia): cualquier imagen sirve sin pasarla antes a escala de grises */
     if(v>=2){const G=pbrProgs();pbrRun(G.gray,[it],out,W,H,{});}else{gl.useProgram(copyProg.p);drawTo(out,W,H);}return;}
@@ -2956,6 +2997,7 @@ const ICONS={
 c_range:'<path d="M3 10h14"/><path d="M6 6.5v7M14 6.5v7"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/>',c_trig:'<path d="M2.5 10c1.9-6 3.6-6 5.5 0s3.6 6 5.5 0 2.5-4 4-3"/>',c_logic:'<circle cx="7.5" cy="10" r="4.5"/><circle cx="12.5" cy="10" r="4.5"/><path d="M10 6.6v6.8"/>',
 pbr:'<path d="M10 2.8 16.5 6.4v7.2L10 17.2 3.5 13.6V6.4z"/><path d="M3.5 6.4 10 10l6.5-3.6M10 10v7.2"/>',
 pbr_height:'<path d="M2.5 16.5 7 8l3 4.5 2.5-3.5 5 7.5z"/><path d="M7 8 8.6 11"/>',
+bevel:'<path d="M2.5 16h15"/><path d="M3.5 16c.3-5 2.5-7.5 6.5-7.5s6.2 2.5 6.5 7.5"/><path d="M6.8 10.5c.8-.6 1.9-1 3.2-1"/>',
 pbr_rough:'<circle cx="10" cy="10" r="6.5"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="8" r=".9"/><circle cx="11.5" cy="7" r=".9"/><circle cx="12.5" cy="11.5" r=".9"/><circle cx="8.5" cy="12.5" r=".9"/><circle cx="10" cy="10" r=".7"/></g>',
 pbr_metal:'<circle cx="10" cy="10" r="6.5"/><path d="M6.5 8.5a4 4 0 0 1 3-3" stroke-width="2"/><path d="M13.5 12.5a4 4 0 0 1-2 1.6"/>',
 pbr_ao:'<path d="M3 14.5c2.5 0 3-6 7-6s4.5 6 7 6"/><path d="M8.2 12.5h3.6M9 10.8h2" stroke-dasharray="1.3 1.3"/>',
@@ -3212,7 +3254,7 @@ function hlWires(){if(foldReady)updFoldBtn();requestAnimationFrame(()=>drawMinim
     if(h){if(!selSet.has(e.from))nb.add(e.from);if(!selSet.has(e.to))nb.add(e.to);}});
   world.querySelectorAll('.node[data-uid]').forEach(e=>e.classList.toggle('wnb',nb.has(+e.dataset.uid)));}
 /* Aviso de nodo pesado: puntito tenue en la esquina (medido: muchas muestras por píxel) y en bucles largos o con nodos pesados adentro */
-var HEAVY=new Set(['bokeh','pbr_height','pbr_ao','smudge','oil','bloom','zblur']);
+var HEAVY=new Set(['bokeh','pbr_height','bevel','pbr_ao','smudge','oil','bloom','zblur']);
 function markHeavy(){const hv=new Set();G.nodes.forEach(n=>{if(!n.bypass&&HEAVY.has(n.type))hv.add(n.uid);});
   G.nodes.forEach(f=>{if(f.type!=='loopout'||f.bypass)return;const {start,body}=loopBody(f);if(!start||start.bypass)return;const N=Math.round(+start.params.n)||1;
     if(N*Math.max(1,body.length)>=40||(N>=4&&body.some(u=>hv.has(u)))){hv.add(f.uid);hv.add(start.uid);}});
