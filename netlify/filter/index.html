@@ -4103,9 +4103,23 @@ function placePins(){
 
 /* Deshacer / rehacer */
 let hist=[],hi=-1;
-const snapshot=()=>JSON.stringify({nodes:G.nodes,edges:G.edges,frames:G.frames||[],groups:G.groups||[]});
+/* Cada foto del historial también dice qué imagen tenía cada nodo Imagen (uid → id) y de dónde venía (CHAIN): sin eso, pegar una imagen
+   encima de otra no contaba como cambio y Ctrl+Z no la traía de vuelta. histRecs tiene las imágenes que nombra el historial. Si ya no está
+   en la mesa se borra su textura de la GPU, y al deshacer se vuelve a subir desde su src. */
+const histRecs=new Map();
+const histImgId=r=>{const id=imgId(r);histRecs.set(id,r);return id;};
+const snapshot=()=>{const imgs={};G.nodes.forEach(n=>{const r=n.type==='image'&&images.get(n.uid);if(r)imgs[n.uid]=histImgId(r);});
+  return JSON.stringify({nodes:G.nodes,edges:G.edges,frames:G.frames||[],groups:G.groups||[],imgs,chain:CHAIN||null});};
+function restoreImgs(d){CHAIN=d.chain||null;syncSend();const im=d.imgs||{},old=[];
+  d.nodes.forEach(n=>{if(n.type!=='image')return;const cur=images.get(n.uid),r=histRecs.get(im[n.uid]);if(cur===r)return;
+    if(r){if(!gl.isTexture(r.tex))r.tex=makeSourceTex(r.src).tex;images.set(n.uid,r);}else images.delete(n.uid);errs.delete(n.uid);old.push(cur);});
+  old.forEach(freeImageIfUnused);}
+/* La imagen es parte de un paso ya registrado (abrir un proyecto, sumar un nodo con su imagen): se anota en esas fotos en vez de sumar otra */
+function histAmend(fn){hist=hist.map((s,i)=>{const d=JSON.parse(s);return fn(d,i)===false?s:JSON.stringify(d);});}
+function histAmendImg(uid,old,rec){const o=old?imgId(old):undefined,id=histImgId(rec);
+  histAmend(d=>{if(!d.nodes.some(n=>n.uid===uid)||d.imgs[uid]!==o)return false;d.imgs[uid]=id;d.chain=CHAIN||null;});}
 function pushHistory(){linkSync();const s=snapshot();if(hist[hi]===s)return;hist=hist.slice(0,hi+1);hist.push(s);if(hist.length>120)hist.shift();hi=hist.length-1;updUndo();scheduleAssetGC();}
-function restore(s){const d=JSON.parse(s);linkCache.clear();G.nodes=d.nodes;G.edges=d.edges;G.frames=d.frames||[];G.groups=d.groups||[];nuid=Math.max(nuid,...G.nodes.map(n=>n.uid+1));
+function restore(s){const d=JSON.parse(s);linkCache.clear();G.nodes=d.nodes;G.edges=d.edges;G.frames=d.frames||[];G.groups=d.groups||[];nuid=Math.max(nuid,...G.nodes.map(n=>n.uid+1));restoreImgs(d);
   if(previewUid&&!byId(previewUid))previewUid=null;if(sel&&!byId(sel))sel=null;selEdge=-1;buildGraphDOM();scheduleRender();updUndo();}
 function undo(){if(hi>0){hi--;restore(hist[hi]);}}
 function redo(){if(hi<hist.length-1){hi++;restore(hist[hi]);}}
@@ -4651,12 +4665,12 @@ async function useFile(m,opt){opt=opt||{};const F=FX();if(!F)return;let file;
   catch(e){toast('No se pudo abrir la imagen: '+(e&&e.message||e));return;}
   if(!file){toast('Esa imagen ya no está en este navegador');buildFiles();return;}
   file._ezf=1;if($('#app').classList.contains('libmode'))showView('mesa');
-  let uid=opt.uid;
-  if(uid==null&&opt.at){const n=addNode('image',opt.at.x-112,opt.at.y-20);pushHistory();buildGraphDOM();uid=n.uid;}
+  let uid=opt.uid,added=false;
+  if(uid==null&&opt.at){const n=addNode('image',opt.at.x-112,opt.at.y-20);pushHistory();buildGraphDOM();uid=n.uid;added=true;}
   if(uid==null){const p=primaryImageNode(),r=p&&images.get(p.uid);
     if(p&&(!r||r.name==='ejemplo'))uid=p.uid;
-    else{const bx=visBoxes();const x=bx.length?Math.min(...bx.map(b=>b.x)):0,y=bx.length?Math.max(...bx.map(b=>b.y+b.h))+90:60;const n=addNode('image',x,y);pushHistory();buildGraphDOM();uid=n.uid;selSet=new Set([uid]);sel=uid;}}
-  await setNodeImage(uid,file);}
+    else{const bx=visBoxes();const x=bx.length?Math.min(...bx.map(b=>b.x)):0,y=bx.length?Math.max(...bx.map(b=>b.y+b.h))+90:60;const n=addNode('image',x,y);pushHistory();buildGraphDOM();uid=n.uid;added=true;selSet=new Set([uid]);sel=uid;}}
+  await setNodeImage(uid,file,added);}
 const fvPath=(id,fs)=>{const out=[];let f=fs.find(x=>x.id===id);while(f){out.unshift(f);f=f.parent?fs.find(x=>x.id===f.parent):null;}return out;};
 function fvMoveMenu(anchor,m){const F=FX();const fs=F.folders();
   const ents=[{head:'Mover a'},{label:'Archivos (raíz)',on:!m.folder,fn:async()=>{await F.setFolder(m.id,null);buildFiles();}}].concat(fs.map(f=>({label:fvPath(f.id,fs).map(x=>x.name).join(' / '),on:m.folder===f.id,fn:async()=>{await F.setFolder(m.id,f.id);buildFiles();}})));
@@ -4889,9 +4903,12 @@ function freeImageIfUnused(rec){if(!rec)return false;for(const v of images.value
    Se borran las de uids que ya no están ni en la mesa ni en ninguna foto del historial (así deshacer sigue trayendo su imagen).
    La textura se libera solo si nadie más la usa (otra entrada, configs, el portapapeles). Corre un rato después de cada cambio del historial. */
 const histUidC=new Map();let gcT=0;const assetGC={runs:0,images:0,textures:0,texts:0};
+/* Imágenes que ya no nombra ninguna foto del historial. Si todas las anotadas están en la mesa no hay nada que buscar */
+function gcHistRecs(){const cur=new Set(images.values());let extra=false;histRecs.forEach(r=>{if(!cur.has(r))extra=true;});if(!extra)return;
+  const used=new Set();hist.forEach(s=>Object.values(JSON.parse(s).imgs||{}).forEach(id=>used.add(id)));histRecs.forEach((r,id)=>{if(!used.has(id))histRecs.delete(id);});}
 function histUids(s){let a=histUidC.get(s);if(!a){a=new Set();try{for(const n of JSON.parse(s).nodes||[])a.add(n.uid);}catch(_){}histUidC.set(s,a);}return a;}
 function scheduleAssetGC(){clearTimeout(gcT);gcT=setTimeout(gcAssets,1500);}
-function gcAssets(){clearTimeout(gcT);gcT=0;if(assetHolds.length)return 0;/* se vuelve a programar al soltar */const live=new Set(G.nodes.map(n=>n.uid)),cand=[],tcand=[];
+function gcAssets(){clearTimeout(gcT);gcT=0;if(assetHolds.length)return 0;/* se vuelve a programar al soltar */gcHistRecs();const live=new Set(G.nodes.map(n=>n.uid)),cand=[],tcand=[];
   images.forEach((r,u)=>{if(!live.has(u))cand.push(u);});textRecs.forEach((r,u)=>{if(!live.has(u))tcand.push(u);});
   const inHist=new Set(),hs=new Set(hist);histUidC.forEach((_,s)=>{if(!hs.has(s))histUidC.delete(s);});
   if(!cand.length&&!tcand.length)return 0;
@@ -4902,15 +4919,16 @@ function gcAssets(){clearTimeout(gcT);gcT=0;if(assetHolds.length)return 0;/* se 
   return gone.length;}
 /* Receta común (lib/ezlab.js): de dónde vino la imagen. Si se carga otra imagen deja de valer. */
 let CHAIN=null;
-async function setNodeImage(uid,file){CHAIN=null;if(typeof syncSend==='function')syncSend();
+/* samestep: la imagen no es un paso nuevo del historial, completa el anterior (ver histAmendImg) */
+async function setNodeImage(uid,file,samestep){CHAIN=null;if(typeof syncSend==='function')syncSend();
   if(!file||!file.type.startsWith('image/')){toast('Ese archivo no es una imagen');return;}
-  try{const im=await loadImageFile(file);const rec=makeSourceTex(im);rec.name=file.name.replace(/\.[^.]+$/,'');rec.file=file;const old=images.get(uid);images.set(uid,rec);freeImageIfUnused(old);
+  try{const im=await loadImageFile(file);const rec=makeSourceTex(im);rec.name=file.name.replace(/\.[^.]+$/,'');rec.file=file;const old=images.get(uid);images.set(uid,rec);if(samestep)histAmendImg(uid,old,rec);
     if(!file._ezf&&window.EzCloud&&EzCloud.files)EzCloud.files.keep(file).then(()=>{if(filesOpen())buildFiles();}).catch(e=>console.warn('Archivos',e));
-    pushHistory();buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast(`Imagen cargada: ${rec.w}×${rec.h} px`);}catch(e){toast(e.message);}
+    pushHistory();freeImageIfUnused(old);buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast(`Imagen cargada: ${rec.w}×${rec.h} px`);}catch(e){toast(e.message);}
 }
 let nodeFileTarget=null;
 $('#nodeFileIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&nodeFileTarget)setNodeImage(nodeFileTarget,f);};
-function openIntoPrimary(file){let n=primaryImageNode();if(!n){n=addFromLibrary('image');}setNodeImage(n.uid,file);}
+function openIntoPrimary(file){const p=primaryImageNode(),n=p||addFromLibrary('image');setNodeImage(n.uid,file,!p);}
 $('#fileIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openIntoPrimary(f);};
 const ppane=$('#ppane');
 ['dragenter','dragover'].forEach(t=>ppane.addEventListener(t,e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();ppane.classList.add('dragging');}}));
@@ -4918,7 +4936,7 @@ const ppane=$('#ppane');
 ppane.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)openIntoPrimary(f);});
 graphEl.addEventListener('drop',async e=>{const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(!f||!f.type.startsWith('image/'))return;e.preventDefault();
   if(f.type==='image/png'){const g=await readGraphFromPNG(f);if(g){if(loadGraph(g,{keepHist:true}))toast('Grafo recuperado del PNG');return;}}
-  const w=toWorld(e.clientX,e.clientY);const n=addNode('image',w.x-112,w.y-20);pushHistory();buildGraphDOM();setNodeImage(n.uid,f);});
+  const w=toWorld(e.clientX,e.clientY);const n=addNode('image',w.x-112,w.y-20);pushHistory();buildGraphDOM();setNodeImage(n.uid,f,true);});
 graphEl.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault();});
 window.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it)openIntoPrimary(it.getAsFile());});
 
@@ -5245,7 +5263,7 @@ function cloudInputs(){const o={},ns=G.nodes.filter(n=>n.type==='image');
 async function cloudApply(f){const ns=G.nodes.filter(n=>n.type==='image');
   for(const k of Object.keys(f)){const n=ns[+k.slice(4)];if(!n)continue;
     try{const im=await loadImageFile(f[k]);const rec=makeSourceTex(im);rec.name=f[k].name.replace(/\.[^.]+$/,'');rec.file=f[k];
-      const old=images.get(n.uid);images.set(n.uid,rec);freeImageIfUnused(old);}catch(e){toast(e.message);}}
+      const old=images.get(n.uid);images.set(n.uid,rec);histAmendImg(n.uid,old,rec);freeImageIfUnused(old);}catch(e){toast(e.message);}}
   buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast('Proyecto abierto con tus imágenes');}
 if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:'filter',toast,
   place:b=>$('.lib-brand').appendChild(b), // usuario en la línea del logo, a la derecha
@@ -5267,12 +5285,12 @@ async function engineRender(graph,image){
   const {blob}=await renderFull(1,o.uid);if(!blob)throw new Error('sin memoria de GPU');return blob;}
 /* Lo que llega de ezPatterns u otra herramienta: el diseño de ezPatterns se vuelve a generar con su motor. */
 async function receiveRecipe(inc){/* true si abrió todo; false si algo falló */if(!window.EzLab)return false;inc=inc||await EzLab.receive();if(!inc||!inc.recipe)return false;const r=inc.recipe;
-  try{if(r.filterlab&&r.filterlab.graph&&!loadGraph(r.filterlab.graph))return false;
+  try{const opened=!!(r.filterlab&&r.filterlab.graph);if(opened&&!loadGraph(r.filterlab.graph))return false;
     let file=null,label='';
     if(r.ezpatterns){busy(true,'Generando con ezPatterns…');const E=await EzLab.ezpatterns();const cv=await E.render(r.ezpatterns,1024);label=E.describe(r.ezpatterns);file=await EzLab.toFile(cv,'ezpatterns_'+label+'.png');}
     else if(inc.image)file=await EzLab.toFile(inc.image,(inc.reply&&inc.reply.file||'imagen')+'.png');
-    busy(false);if(file){let n=primaryImageNode();if(!n)n=addFromLibrary('image');await setNodeImage(n.uid,file);}
-    CHAIN=EzLab.recipe(r);if(inc.reply)RETURN=inc.reply;syncSend();
+    busy(false);if(file){const p=primaryImageNode(),n=p||addFromLibrary('image');await setNodeImage(n.uid,file,opened||!p);}
+    CHAIN=EzLab.recipe(r);histAmend((d,i)=>{if(!opened&&i!==hi)return false;d.chain=CHAIN;});if(inc.reply)RETURN=inc.reply;syncSend();
     if(window.EzCloud&&EzCloud.received)EzCloud.received(inc);
     if(inc.reply){RETURN=inc.reply;const b=$('#returnBtn');b.textContent='Volver a Materia · '+(inc.reply.label||'mapa');b.hidden=!!SENDM;
       toast((inc.reply.label||'El mapa')+' de Materia en el nodo Imagen. Editalo y volvé con Enviar a Materia.');}
