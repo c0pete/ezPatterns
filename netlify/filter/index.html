@@ -773,7 +773,7 @@ const F=(k,l,d,min=-1e6,max=1e6)=>({k,l,t:'f',d,min,max});/* número libre (con 
 const EACH_L='ABCDEFGHIJKL'.split('');/* entradas de Para cada */
 const ID_MAX=32,ID_BG=4,ID_N=ID_MAX+ID_BG;/* colores de fondo que se guardan aparte, sin salida *//* salidas máximas de Separar ID */
 const REP_MAX=64;/* vueltas máximas de un bucle */
-const LOOP_ACC=[-1,0,6,7,1,2,8,9];/* Fin de bucle › Juntar vueltas → modo de Mezclar */
+const LOOP_ACC=[-1,0,6,7,1,2,8,9];/* Fin de bucle › Juntar vueltas y Para cada —Fin › Juntar → modo de Mezclar (el 0 no es un modo: Última vuelta / Automático) */
 const X=(k,l,d,ph)=>({k,l,t:'x',d,ph:ph||''});
 
 const CATS=[['impreso','Impreso'],['pantalla','Pantalla'],['textil','Textil'],['analogico','Fotografía'],['general','General'],['distorsion','Distorsionar']];
@@ -1876,8 +1876,8 @@ const NT={
  paracada:{name:'Para cada',cat:'bucles',desc:'Pone un Para cada —Inicio y un Para cada —Fin alrededor de los nodos elegidos (o un par vacío si no hay nada elegido)',inputs:[{k:'in',l:'Entrada'}],params:[],macro:'each'},
  eachin:{name:'Para cada —Inicio',cat:'bucles',desc:'Conectá acá varios elementos (A, B, C…): lo que pongas entre este nodo y un Para cada —Fin se aplica a cada uno por separado, con los mismos ajustes. Se agrega una entrada nueva cada vez que conectás una',
   inputs:EACH_L.map((l,i)=>({k:'e'+i,l})),params:[],loop:'in',each:true,custom:'out',noThumb:true},
- eachout:{name:'Para cada —Fin',cat:'bucles',desc:'Cierra un Para cada: tiene una salida por cada elemento que entró (A, B, C…), ya procesado, y una salida Unidas con todos juntos, cada uno encima del anterior',
-  inputs:[{k:'in',l:'Entrada'}],params:[],loop:'out',each:true,custom:'out',noThumb:true},
+ eachout:{name:'Para cada —Fin',cat:'bucles',desc:'Cierra un Para cada: tiene una salida por cada elemento que entró (A, B, C…), ya procesado, y una salida Unidas con todos juntos. Juntar en Automático pone cada uno encima del anterior si tienen transparencia; si son opacos sobre fondo negro (máscaras, Bisel) usa Aclarar y sobre fondo blanco, Oscurecer, para que el fondo de uno no tape a los demás',
+  inputs:[{k:'in',l:'Entrada'}],params:[S('acc','Juntar',['Automático','Normal','Aclarar','Oscurecer','Multiplicar','Pantalla','Diferencia','Sumar'],0)],loop:'out',each:true,custom:'out',noThumb:true},
  rand:{name:'Aleatorio',cat:'valores',desc:'Un número al azar entre Mínimo y Máximo que se repite igual con la misma semilla. En un bucle puede dar uno distinto en cada vuelta',inputs:[],noOut:true,val:'n',
   params:[F('lo','Mínimo',0),F('hi','Máximo',1),N('seed','Semilla',1,0,99999),S('per','Cambia',['Nunca (fijo)','En cada vuelta del bucle'],1),B('int','Solo enteros')]},
  num:{name:'Número',cat:'valores',desc:'Un valor fijo para conectar a parámetros o a una Operación',inputs:[],noOut:true,val:'n',params:[F('v','Valor',1)]},
@@ -2309,6 +2309,16 @@ function texPeak(targets){const DE=depEdges(),need=new Set(),st=targets.filter(u
   let p=0;need.forEach(u=>{p=Math.max(p,nodePeak(u,nodeDom(u)));});return p;}
 /* Factor (≤1) para que una escala s entre en la GPU con todos sus intermedios */
 function texFit(s,targets){const p=texPeak(targets);return p>0?Math.min(1,(texLimit()-2)/(p*s)):1;}
+/* Para cada —Fin › Juntar en Automático: modo de Mezclar para Unidas. Con algo transparente, Normal (uno encima del otro). Si todos son
+   opacos, el fondo del último taparía al resto: se mira el borde de la imagen, promediado entre todos los elementos (así uno solo puede
+   tocarlo o cubrirlo entero), y si es negro va Aclarar y si es blanco, Oscurecer. Otra cosa opaca (fotos) queda en Normal */
+function eachJoin(ts){const NORMAL=0,ACLARAR=6,OSCURECER=7;if(ts.length<2)return NORMAL;
+  const S=64,px=new Uint8Array(S*S*4),t=acquire(S,S);let black=0,white=0,tot=0;
+  try{for(const it of ts){gl.useProgram(copyProg.p);bindUnits([it.tex]);drawTo(t,S,S);gl.readPixels(0,0,S,S,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=(y*S+x)*4;if(px[i+3]<250)return NORMAL;
+      if(x&&y&&x<S-1&&y<S-1)continue;tot++;if(Math.max(px[i],px[i+1],px[i+2])<=3)black++;else if(Math.min(px[i],px[i+1],px[i+2])>=252)white++;}}}
+  finally{release(t);}
+  return black>=tot*.45?ACLARAR:white>=tot*.45?OSCURECER:NORMAL;}
 /* Evalúa el subgrafo que llega a `target`. keepAll conserva todas las salidas (miniaturas). */
 let readBuf=null;
 /* tos: qué salida de `target` devolver, si tiene varias (Para cada —Fin, Separar ID) */
@@ -2368,13 +2378,14 @@ function evaluate(target,W,H,keepAll,kFix,tos){syncLinks();
     const [w,h]=sizeOf(uid);const ins=raw.map(it=>T.noFit?it:fit(it,w,h));
     const out=acquire(w,h,outF(n,T,ins));
     const LP=loops.get(uid);
-    if(LP&&LP.each){/* Para cada: una pasada por letra (lo que vuelve es del cuerpo: se copia a una textura propia); Unidas = todas, cada una encima de la anterior */
-      const m=new Map();slotTex.set(uid,m);let acc=null;const K=LP.slots.length;
+    if(LP&&LP.each){/* Para cada: una pasada por letra (lo que vuelve es del cuerpo: se copia a una textura propia); Unidas = todas juntas según Juntar */
+      const m=new Map();slotTex.set(uid,m);const K=LP.slots.length;
       LP.slots.forEach((s,j)=>{const src=pickOs(LP.srcE[j],memo.get(LP.srcs[j]))||null;const r=bodyPass(LP,src,j,K);const t=acquire(w,h,out.f);
         if(r&&(r.w!==w||r.h!==h))placeInto(r,t);else{bindUnits([r&&r.tex]);gl.useProgram(copyProg.p);drawTo(t,w,h);}
-        if(r&&r!==src&&LP.ids.has(LP.last))release(r);m.set(s,t);
-        if(!acc){acc=acquire(w,h,out.f);bindUnits([t.tex]);gl.useProgram(copyProg.p);drawTo(acc,w,h);}
-        else{const a2=acquire(w,h,out.f);runNode({uid:-1,type:'blend',params:{mode:0,opacity:1,clip:0}},NT.blend,[acc,t,null],a2,w,h,scale);release(acc);acc=a2;}});
+        if(r&&r!==src&&LP.ids.has(LP.last))release(r);m.set(s,t);});
+      const ts=[...m.values()],am=LOOP_ACC[+n.params.acc|0]??-1,mode=am>=0?am:eachJoin(ts);let acc=null;
+      ts.forEach(t=>{const a2=acquire(w,h,out.f);if(!acc){bindUnits([t.tex]);gl.useProgram(copyProg.p);drawTo(a2,w,h);}
+        else runNode({uid:-1,type:'blend',params:{mode,opacity:1,clip:0}},NT.blend,[acc,t,null],a2,w,h,scale);release(acc);acc=a2;});
       bindUnits([acc&&acc.tex]);gl.useProgram(copyProg.p);drawTo(out,w,h);release(acc);unhold(LP);errs.delete(uid);}
     else if(LP){/* Juntar vueltas: cada resultado se mezcla sobre lo acumulado (la vuelta siguiente sigue partiendo del resultado sin juntar) */
       const am=LOOP_ACC[+n.params.acc|0]??-1;let acc=null;
@@ -3365,7 +3376,7 @@ function makeNode(n){
   if(T.image){const im=images.get(n.uid);if(im){const w=el('div','imgdim');w.title='Tamaño de la imagen';w.appendChild(el('span','ptx',`${im.w}×${im.h} px`));pins.appendChild(w);}}
   ports.appendChild(pins);
   if(T.each&&T.loop==='out'){const pouts=el('div','pouts');const mk=(i,lb,tt)=>{const po=el('div','pout');po.title=tt;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';if(i!=null)dot.dataset.os=i;po.append(el('span','ptx',lb),dot);pouts.appendChild(po);};
-    eachOutSlots(n).forEach(i=>mk(i,EACH_L[i],'Elemento '+EACH_L[i]+' ya procesado'));mk(null,'Unidas','Todos los elementos juntos, cada uno encima del anterior');ports.appendChild(pouts);}
+    eachOutSlots(n).forEach(i=>mk(i,EACH_L[i],'Elemento '+EACH_L[i]+' ya procesado'));mk(null,'Unidas','Todos los elementos juntos (cómo se juntan: ajuste Juntar)');ports.appendChild(pouts);}
   else if(n.type==='idsplit')ports.appendChild(idOuts(n));
   else if(!T.noOut||(T.dual&&!VK)){const po=el('div','pout');po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
   d.appendChild(ports);
