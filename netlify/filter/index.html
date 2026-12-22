@@ -769,7 +769,7 @@ const B=(k,l,d=0)=>({k,l,t:'b',d});
 const N=(k,l,d,min,max,u)=>({k,l,t:'n',d,min,max,u:u||''});
 const F=(k,l,d,min=-1e6,max=1e6)=>({k,l,t:'f',d,min,max});/* número libre (con decimales) */
 const EACH_L='ABCDEFGHIJKL'.split('');/* entradas de Para cada */
-const ID_MAX=32;/* salidas máximas de Separar ID */
+const ID_MAX=32,ID_BG=4,ID_N=ID_MAX+ID_BG;/* colores de fondo que se guardan aparte, sin salida *//* salidas máximas de Separar ID */
 const REP_MAX=64;/* vueltas máximas de un bucle */
 const LOOP_ACC=[-1,0,6,7,1,2,8,9];/* Fin de bucle › Juntar vueltas → modo de Mezclar */
 const X=(k,l,d,ph)=>({k,l,t:'x',d,ph:ph||''});
@@ -1718,28 +1718,39 @@ const NT={
  alpha:{name:'Alfa',cat:'composicion',desc:'Recorta la imagen con una máscara: blanco queda, negro se vuelve transparente y los grises quedan semitransparentes. Cualquier nodo sirve de máscara (se usa su luz). Exportá en PNG para conservar la transparencia',inputs:[{k:'in',l:'Imagen'},{k:'mask',l:'Máscara',mask:1}],
   params:[B('inv','Invertir')],
   glsl:`vec4 node(vec2 uv){if(u_has0==0)return vec4(0.);vec4 c=texture(u_t0,uv);if(u_has1==0)return c;float k=mluma(texture(u_t1,uv));if(p_inv>.5)k=1.-k;float oa=c.a*clamp(k,0.,1.);return oa<=0.?vec4(0.):vec4(c.rgb,oa);}`},
- idsplit:{name:'Separar ID',cat:'composicion',desc:'Separa un mapa de ID: cada color plano del mapa aparece como una salida con la máscara de ese elemento. Si además conectás una imagen, cada salida da el elemento recortado. Tolerancia junta los colores parecidos',
+ idsplit:{name:'Separar ID',cat:'composicion',desc:'Separa un mapa de ID: encuentra solo los objetos del mapa y cada uno aparece como una salida con su máscara. Si además conectás una imagen, cada salida da el objeto recortado. El fondo no cuenta como objeto. Con menos Tolerancia separa tonos más parecidos; con más, los junta',
   inputs:[{k:'in',l:'Mapa ID'},{k:'img',l:'Imagen'}],multi:true,
-  params:[R('tol','Tolerancia',0,.3,.04,.01),N('max','Máximo',16,2,ID_MAX),{k:'ids',l:'Colores',t:'x',d:'',ph:'',hid:1}],
+  params:[R('sep','Tolerancia',0,1,.5,.01),N('max','Máximo',16,2,ID_MAX),{k:'ids',l:'Colores',t:'x',d:'',ph:'',hid:1},{k:'bg',l:'Fondo',t:'x',d:'',ph:'',hid:1}],
   /* u_sel: qué color sale (-1 = el mapa limpio, para la miniatura). Un píxel de borde suavizado se reparte entre los dos colores que mezcla,
      buscados en su vecindad: las máscaras vecinas suman 1 y no aparece un tercer color en el borde */
-  pre:(ins,W,H,P)=>{const a=new Float32Array(ID_MAX*3).fill(-9);idPal(P).forEach((c,i)=>{if(c)a.set(hex(c),i*3);});
+  pre:(ins,W,H,P)=>{const a=new Float32Array(ID_N*3).fill(-9);idPal(P).forEach((c,i)=>{if(c)a.set(hex(c),i*3);});idPal({ids:P.bg}).slice(0,ID_BG).forEach((c,i)=>{if(c)a.set(hex(c),(ID_MAX+i)*3);});
     return U=>{gl.uniform3fv(U('u_pal'),a);gl.uniform1i(U('u_sel'),P._sel==null?-1:+P._sel);};},
-  glsl:`uniform vec3 u_pal[${ID_MAX}];uniform int u_sel;
+  glsl:`uniform vec3 u_pal[${ID_N}];uniform int u_sel;
   float idD(vec3 a,vec3 b){return length(a-b)*.57735;}
-  int idNear(vec3 c,out float d){int k=-1;d=9.;for(int i=0;i<${ID_MAX};i++){float e=idD(c,u_pal[i]);if(e<d){d=e;k=i;}}return d>2.?-1:k;}
-  void idPix(vec3 c,out int a,out int b,out float w){float t=p_tol+.003,d;a=b=idNear(c,d);w=1.;if(a<0||d<=t)return;
-   ivec2 q=ivec2(gl_FragCoord.xy),sz=textureSize(u_t0,0);int r=clamp(int(ceil(u_scale))+1,2,5),same=0;bool on[${ID_MAX}];for(int i=0;i<${ID_MAX};i++)on[i]=false;
-   for(int y=-r;y<=r;y++)for(int x=-r;x<=r;x++){ivec2 s=q+ivec2(x,y);if((x==0&&y==0)||s.x<0||s.y<0||s.x>=sz.x||s.y>=sz.y)continue;vec4 v=texelFetch(u_t0,s,0);if(v.a<.5)continue;
-    if(idD(v.rgb,c)<.008)same++;int k=idNear(v.rgb,d);if(k>=0&&d<=t)on[k]=true;}
-   float bd=9.;a=b=-1;
-   /* un color plano sin salida (pasó el Máximo) no va a ninguna */
-   if(same>2*(2*r+1))return;
-   /* mezcla de dos colores que están cerca; si no, de uno cercano con cualquiera (un trazo fino agrandado no llega a su color pleno) */
-   for(int n=0;n<2&&bd>t*1.5+.02;n++)for(int i=0;i<${ID_MAX};i++){if(!on[i])continue;for(int j=0;j<${ID_MAX};j++){if(j==i||u_pal[j].r<0.||(n==0&&(j<i||!on[j])))continue;vec3 g=u_pal[j]-u_pal[i];float k=clamp(dot(c-u_pal[i],g)/max(dot(g,g),1e-6),0.,1.),e=idD(c,u_pal[i]+g*k);if(e<bd){bd=e;a=i;b=j;w=1.-k;}}}
-   if(bd<=t*1.5+.02)return;
-   /* esquina donde se juntan varios: va al más parecido */
-   a=b=-1;w=1.;bd=9.;for(int i=0;i<${ID_MAX};i++)if(on[i]){float e=idD(c,u_pal[i]);if(e<bd){bd=e;a=b=i;}}}
+  int idNear(vec3 c,out float d){int k=-1;d=9.;for(int i=0;i<${ID_N};i++){float e=idD(c,u_pal[i]);if(e<d){d=e;k=i;}}return d>2.?-1:k;}
+  void idPix(vec3 c,out int a,out int b,out float w){float d0,d;int k0=idNear(c,d0);a=b=k0;w=1.;if(k0<0)return;
+   ivec2 q=ivec2(gl_FragCoord.xy),sz=textureSize(u_t0,0);
+   /* color de la lista y con vecinos iguales: es el interior de un objeto */
+   if(d0<=.04){int n=0;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 s=q+ivec2(x,y);if((x==0&&y==0)||s.x<0||s.y<0||s.x>=sz.x||s.y>=sz.y)continue;vec4 v=texelFetch(u_t0,s,0);if(v.a>=.5&&idD(v.rgb,c)<.06)n++;}if(n>=7)return;}
+   int r=clamp(int(ceil(u_scale))+1,3,5),same=0,nOn=0;int on[${ID_N}];for(int i=0;i<${ID_N};i++)on[i]=0;
+   /* muestras a 0, 1, 3, 5… píxeles: llegan a los dos lados de un borde ancho sin leer toda la zona */
+   for(int y=-r;y<=r;y++)for(int x=-r;x<=r;x++){ivec2 s=q+ivec2(sign(x)*max(abs(x),2*abs(x)-1),sign(y)*max(abs(y),2*abs(y)-1));if((x==0&&y==0)||s.x<0||s.y<0||s.x>=sz.x||s.y>=sz.y)continue;vec4 v=texelFetch(u_t0,s,0);if(v.a<.5)continue;
+    if(idD(v.rgb,c)<.008)same++;int k=idNear(v.rgb,d);if(k>=0&&d<=.08){if(on[k]==0)nOn++;on[k]++;}}
+   /* zona plana de un color que quedó sin salida: no va a ninguna */
+   if(d0>.15&&same>2*(2*r+1)){a=b=-1;return;}
+   float bd=9.;
+   /* Un borde ancho entre dos objetos puede pasar por el color de un tercero (de magenta a rojo hay rosa): si ese tercero casi no está alrededor, no cuenta */
+   bool gh=false;for(int m=0;m<${ID_N};m++){if(on[m]==0)continue;bool z=false;
+    for(int i=0;i<${ID_N}&&!z;i++){if(i==m||on[i]<2||on[i]*2<on[m])continue;for(int j=i+1;j<${ID_N};j++){if(j==m||on[j]<2||on[j]*2<on[m])continue;vec3 g=u_pal[j]-u_pal[i];float k=dot(u_pal[m]-u_pal[i],g)/max(dot(g,g),1e-6);if(k>.1&&k<.9&&idD(u_pal[m],u_pal[i]+g*k)<=.07){z=true;break;}}}
+    if(z){on[m]=-on[m];if(m==k0)gh=true;}}
+   /* mezcla de dos colores que están cerca */
+   for(int i=0;i<${ID_N};i++){if(on[i]<2||(i==k0&&d0<=.04))continue;for(int j=i+1;j<${ID_N};j++){if(on[j]<2||(j==k0&&d0<=.04))continue;vec3 g=u_pal[j]-u_pal[i];float k=clamp(dot(c-u_pal[i],g)/max(dot(g,g),1e-6),0.,1.),e=idD(c,u_pal[i]+g*k);if(e<bd){bd=e;a=i;b=j;w=1.-k;}}}
+   if(bd<=.07&&(d0>.04||gh))return;a=b=k0;w=1.;if(!gh&&(d0<=.04||(nOn<2&&d0<=.15)))return;
+   /* un trazo fino agrandado no llega a su color pleno: mezcla de uno cercano con cualquiera de la lista */
+   bd=9.;if(nOn<2)for(int i=0;i<${ID_N};i++){if(on[i]<=0)continue;for(int j=0;j<${ID_N};j++){if(j==i||u_pal[j].r<0.)continue;vec3 g=u_pal[j]-u_pal[i];float k=clamp(dot(c-u_pal[i],g)/max(dot(g,g),1e-6),0.,1.),e=idD(c,u_pal[i]+g*k);if(e<bd){bd=e;a=i;b=j;w=1.-k;}}}
+   if(bd<=.07)return;
+   /* esquina donde se juntan varios, o ruido: va al más parecido de los que tiene cerca */
+   a=b=d0<=.15?k0:-1;w=1.;bd=9.;int mx=0;for(int i=0;i<${ID_N};i++)mx=max(mx,on[i]);for(int i=0;i<${ID_N};i++)if(on[i]>0&&on[i]*4>=mx){float e=idD(c,u_pal[i]);if(e<bd){bd=e;a=b=i;}}}
   vec4 node(vec2 uv){if(u_has0==0)return u_sel<0||u_has1==1?vec4(0.):vec4(0.,0.,0.,1.);
    vec4 c=texture(u_t0,uv);int a,b;float w;idPix(c.rgb,a,b,w);
    if(u_sel<0)return a<0?c:vec4(mix(u_pal[b],u_pal[a],w),c.a);
@@ -2869,25 +2880,58 @@ $('#viewingTag').onclick=()=>{previewUid=null;markViewing();scheduleRender();};
 /* Separar ID: busca los colores del mapa cuando cambia lo que le llega (o sus ajustes) y actualiza las salidas de la ficha */
 let idT=0;const idSeen=new Map(),idInfo=new Map();/* uid → firma ya revisada · uid → {found: salidas que están en el mapa, extra: colores que no entraron} */
 function scheduleIds(){if(!G.nodes.some(n=>n.type==='idsplit'))return;clearTimeout(idT);idT=setTimeout(scanIds,120);}
-/* Colores planos de una imagen, del que más ocupa al que menos: [[r,g,b,píxeles]]. Los del borde suavizado no cuentan: o no son planos
-   (los vecinos difieren) o son una mezcla de otros dos. Los trazos finos no tienen zona plana, así que se aceptan si no son mezcla */
-function idColors(px,W,H,tol){const T3=Math.max(tol,.002)*255*Math.sqrt(3),T2=T3*T3,fl=Math.max(2,tol*127),flat=new Map(),thin=new Map();
-  const far=(i,j)=>px[j+3]<128||Math.abs(px[i]-px[j])>fl||Math.abs(px[i+1]-px[j+1])>fl||Math.abs(px[i+2]-px[j+2])>fl;let area=0;
-  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i+=4){if(px[i+3]<128)continue;area++;const k=px[i]<<16|px[i+1]<<8|px[i+2];
-    const m=(x>0&&far(i,i-4))||(x<W-1&&far(i,i+4))||(y>0&&far(i,i-W*4))||(y<H-1&&far(i,i+W*4))?thin:flat;m.set(k,(m.get(k)||0)+1);}
-  const rgb=k=>[k>>16,k>>8&255,k&255],d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2,top=(m,n)=>[...m].sort((a,b)=>b[1]-a[1]||a[0]-b[0]).slice(0,n);
-  let cl=[];for(const [k,n] of top(flat,8192)){const c=rgb(k),o=cl.find(q=>d2(q,c)<=T2);if(o)o[3]+=n;else if(cl.length<512)cl.push([...c,n]);}
-  cl=cl.filter(c=>c[3]>=Math.max(4,area*2e-5));
-  const M2=Math.max(T2,(.03*255)**2*3);
-  const mixed=c=>cl.some((a,i)=>cl.some((b,j)=>{if(j<=i)return false;const g=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=g[0]*g[0]+g[1]*g[1]+g[2]*g[2]||1;const t=Math.min(1,Math.max(0,((c[0]-a[0])*g[0]+(c[1]-a[1])*g[1]+(c[2]-a[2])*g[2])/l));return d2(c,[a[0]+g[0]*t,a[1]+g[1]*t,a[2]+g[2]*t])<=M2;}));
-  if(cl.length<=64)for(const [k,n] of top(thin,64)){if(n<Math.max(12,area*3e-4))break;const c=rgb(k);if(!cl.some(q=>d2(q,c)<=T2)&&!mixed(c))cl.push([...c,n]);}
-  return cl.sort((a,b)=>b[3]-a[3]);}
+/* Objetos de un mapa de ID: {cl: [[r,g,b,píxeles]] del más grande al más chico, bg: colores del fondo}.
+   Un mapa real trae ruido de compresión y bordes suavizados, así que no se cuentan tonos: se juntan los parecidos (sep = Tolerancia, 0 a 1) y queda
+   lo que forma una zona sólida. Lo fino solo cuenta si no es la mezcla de otros dos (un borde) */
+/* Distancia a la que dos tonos son el mismo objeto, según Tolerancia: 0 → 0,02 · al medio → 0,08 · 1 → 0,16 */
+const idRad=sep=>sep<.5?.02+.12*sep:.08+.16*(sep-.5);
+function idColors(px,W,H,sep){const N=W*H,S3=255*Math.sqrt(3),R=idRad(sep)*S3,at=i=>[px[i*4],px[i*4+1],px[i*4+2]],d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+  const near=(L,c)=>{let k=-1,d=1e9;for(let i=0;i<L.length;i++){const e=d2(L[i],c);if(e<d){d=e;k=i;}}return[k,d];};
+  const mix=(a,b,c)=>{const g=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],t=Math.min(1,Math.max(0,((c[0]-a[0])*g[0]+(c[1]-a[1])*g[1]+(c[2]-a[2])*g[2])/(g[0]*g[0]+g[1]*g[1]+g[2]*g[2]||1)));return d2(c,[a[0]+g[0]*t,a[1]+g[1]*t,a[2]+g[2]*t]);};
+  /* Grupos de colores: se parte de los más repetidos y se promedia lo que cae en cada uno. n: píxeles por color exacto */
+  const group=(n,rad)=>{const cs=[...n].sort((a,b)=>b[1]-a[1]||a[0]-b[0]).slice(0,6000).map(([k,v])=>[k>>16,k>>8&255,k&255,v]);let L=[];
+    /* cada semilla vale por lo que tiene alrededor, así el ruido no reparte un objeto en varios */
+    for(const c of cs){const [k,d]=near(L,c);if(k<0||d>rad*rad){if(L.length<256)L.push([c[0],c[1],c[2],0]);}}
+    for(let it=0;it<4;it++){const A=L.map(()=>[0,0,0,0,0,null]);for(const c of cs){const [k,d]=near(L,c);if(d>4*rad*rad)continue;const a=A[k];for(let j=0;j<3;j++)a[j]+=c[j]*c[3];a[3]+=c[3];if(c[3]>a[4]){a[4]=c[3];a[5]=c;}}
+      /* si un color exacto es más de la mitad, es ese y no el promedio */
+      L=A.filter(a=>a[3]).map(a=>a[4]*2>a[3]?[a[5][0],a[5][1],a[5][2],a[3]]:[a[0]/a[3],a[1]/a[3],a[2]/a[3],a[3]]).sort((a,b)=>b[3]-a[3]);
+      const M=[];for(const c of L){const [k,d]=near(M,c);if(k>=0&&d<=rad*rad)M[k][3]+=c[3];else M.push(c);}L=M;}
+    return L;};
+  const count=(m,i)=>{const k=px[i*4]<<16|px[i*4+1]<<8|px[i*4+2];m.set(k,(m.get(k)||0)+1);},neutral=c=>Math.max(c[0],c[1],c[2])-Math.min(c[0],c[1],c[2])<=26;
+  /* Fondo: grises, blanco o negro que ocupan el borde de la imagen (con un damero son dos) */
+  const fr=new Map();let frN=0,frG=0,area=0;const m=2;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(px[i*4+3]<128)continue;area++;if(x>=m&&x<W-m&&y>=m&&y<H-m)continue;frN++;if(neutral(at(i))){frG++;count(fr,i);}}
+  let bg=frG>frN*.4&&frN>(W+H)*m*.5?group(fr,.05*S3).filter(c=>c[3]>=frN*.08).slice(0,ID_BG):[];
+  const isBg=c=>bg.some((a,i)=>d2(a,c)<=(.06*S3)**2||bg.some((b,j)=>j>i&&mix(a,b,c)<=(.06*S3)**2));
+  /* Interior: píxeles parecidos a sus ocho vecinos */
+  const flat=new Uint8Array(N),hF=new Map(),hT=new Map(),far=(i,j)=>px[j*4+3]<128||Math.abs(px[i*4]-px[j*4])>18||Math.abs(px[i*4+1]-px[j*4+1])>18||Math.abs(px[i*4+2]-px[j*4+2])>18;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(px[i*4+3]<128)continue;let f=1;
+    for(let v=-1;v<=1&&f;v++)for(let u=-1;u<=1;u++){if((!u&&!v)||x+u<0||x+u>=W||y+v<0||y+v>=H)continue;if(far(i,i+v*W+u)){f=0;break;}}
+    flat[i]=f;count(f?hF:hT,i);}
+  let cl=group(hF,R);if(!cl.length)return{cl:[],bg:[]};
+  /* La zona sólida más grande de cada color, y qué cuerpo tiene: cuántas veces se le puede sacar una capa (hasta 4) */
+  const lab=new Int16Array(N).fill(-1),memo=new Map();for(let i=0;i<N;i++)if(flat[i]){const k=px[i*4]<<16|px[i*4+1]<<8|px[i*4+2];let l=memo.get(k);if(l==null){l=near(cl,at(i))[0];memo.set(k,l);}lab[i]=l;}
+  const big=cl.map(()=>0),body=cl.map(()=>0),seen=new Uint8Array(N),st=new Int32Array(N);
+  for(let i=0;i<N;i++){const l=lab[i];if(l<0||seen[i])continue;let n=0,sp=0;st[sp++]=i;seen[i]=1;
+    while(sp){const j=st[--sp],x=j%W;n++;for(const q of [x>0?j-1:-1,x<W-1?j+1:-1,j-W,j+W])if(q>=0&&q<N&&!seen[q]&&lab[q]===l){seen[q]=1;st[sp++]=q;}}
+    if(n>big[l])big[l]=n;}
+  for(let e=1,A=lab;e<=4;e++){const B=new Int16Array(N).fill(-1);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,l=A[i];if(l>=0&&A[i-1]===l&&A[i+1]===l&&A[i-W]===l&&A[i+W]===l){B[i]=l;body[l]=e;}}A=B;}
+  const minA=Math.max(6,area*.0004*Math.min(1,.1+1.8*sep)),TH=(.08*S3)**2;
+  const col=cl.map((c,i)=>({c,/* un tono parecido a otro más grande tiene que ser una zona ancha: si no, es el halo del borde o ruido */
+    ok:big[i]>=minA&&body[i]>=(cl.some((o,j)=>j<i&&d2(o,c)<=(.12*S3)**2)?4:1)}));let keep=col.filter(q=>q.ok).map(q=>q.c);
+  const mixed=c=>keep.concat(bg).some((a,i,L)=>L.some((b,j)=>j>i&&mix(a,b,c)<=TH));
+  /* Trazos finos: un color exacto que se repite, lejos de todos los demás y que no es una mezcla */
+  if(keep.length<=64)for(const [k,n] of [...hT].sort((a,b)=>b[1]-a[1]).slice(0,48)){if(n<Math.max(12,area*.001))break;const c=[k>>16,k>>8&255,k&255];if(near(keep.concat(bg),c)[1]>(.12*S3)**2&&!mixed(c))keep.push([...c,n]);}
+  /* Un mapa hecho solo de grises no tiene fondo: ahí cada gris es un objeto */
+  const obj=keep.filter(c=>!isBg(c));if(obj.some(c=>!neutral(c)))keep=obj;else bg=[];
+  return{cl:keep.sort((a,b)=>b[3]-a[3]),bg,back:col.filter(q=>q.ok&&isBg(q.c)).map(q=>q.c)};}
 /* Reparte los colores en las salidas: cada una sigue con su color; las que tienen cable no se pierden aunque su color ya no esté */
-function idAssign(pal,wired,cl,max,tol){const lim=(Math.max(tol,.02)*255)**2*3,pairs=[],at=new Map(),used=new Set();
+const idHex=q=>'#'+(1<<24|Math.round(q[0])<<16|Math.round(q[1])<<8|Math.round(q[2])).toString(16).slice(1);
+function idAssign(pal,wired,cl,max,tol){const lim=(Math.max(idRad(tol),.04)*255)**2*3,pairs=[],at=new Map(),used=new Set();
   pal.forEach((c,i)=>{if(!c)return;const v=hex(c).map(x=>x*255);cl.forEach((q,j)=>{const d=(q[0]-v[0])**2+(q[1]-v[1])**2+(q[2]-v[2])**2;if(d<=lim)pairs.push([d,i,j]);});});
   pairs.sort((a,b)=>a[0]-b[0]).forEach(([,i,j])=>{if(at.has(i)||used.has(j))return;at.set(i,j);used.add(j);});
-  const out=[],found=new Set(),hx=q=>'#'+(1<<24|q[0]<<16|q[1]<<8|q[2]).toString(16).slice(1),slotOf=new Map([...at].map(([i,j])=>[j,i]));
-  const put=(i,j)=>{out[i]=hx(cl[j]);found.add(i);};
+  const out=[],found=new Set(),slotOf=new Map([...at].map(([i,j])=>[j,i]));
+  const put=(i,j)=>{out[i]=idHex(cl[j]);found.add(i);};
   wired.forEach(i=>{if(i<0||i>=ID_MAX)return;if(at.has(i))put(i,at.get(i));else out[i]=pal[i]||'';});
   let left=max-found.size;const add=[];cl.forEach((q,j)=>{const i=slotOf.get(j);if(i!=null&&wired.has(i))return;if(left-->0)add.push(j);});
   add.forEach(j=>{const i=slotOf.get(j);if(i!=null)put(i,j);});
@@ -2895,11 +2939,13 @@ function idAssign(pal,wired,cl,max,tol){const lim=(Math.max(tol,.02)*255)**2*3,p
   return{ids:Array.from(out,c=>c||'').join(','),found,extra:cl.length-found.size};}
 function scanIds(){const ns=G.nodes.filter(n=>n.type==='idsplit');[idSeen,idInfo].forEach(m=>[...m.keys()].forEach(u=>{if(!ns.some(n=>n.uid===u))m.delete(u);}));if(!ns.length||!gl||!copyProg)return;
   const sigs=nodeSigs('id/'+thumbEpoch+'/'+state.seed);let ch=false,before=null;
-  for(const n of ns){const e=edgeInto(n.uid,'in'),src=e&&byId(e.from),P=valParams(n,0),tol=Math.max(0,+P.tol||0),max=Math.max(2,Math.min(ID_MAX,Math.round(+P.max)||16)),w=idWired(n);
-    const key=()=>[src?sigs.get(e.from)+':'+(e.os??''):'-',tol,max,n.params.ids,[...w].sort((a,b)=>a-b)].join('|');if(idSeen.get(n.uid)===key())continue;
-    let cl=[];if(src)try{const d=nodeDom(n.uid),k=Math.min(1,1024/Math.max(d.w,d.h)),W=Math.max(1,Math.round(d.w*k)),H=Math.max(1,Math.round(d.h*k));cl=idColors(nodePixels(e,W,H,d),W,H,tol);}catch(err){console.error('idsplit',err);continue;}
+  for(const n of ns){const e=edgeInto(n.uid,'in'),src=e&&byId(e.from),P=valParams(n,0),tol=Math.min(1,Math.max(0,+P.sep||0)),max=Math.max(2,Math.min(ID_MAX,Math.round(+P.max)||16)),w=idWired(n);
+    const key=()=>[src?sigs.get(e.from)+':'+(e.os??''):'-',tol,max,n.params.ids,n.params.bg,[...w].sort((a,b)=>a-b)].join('|');if(idSeen.get(n.uid)===key())continue;
+    let cl=[],bg=[];if(src)try{const d=nodeDom(n.uid),k=Math.min(1,768/Math.max(d.w,d.h)),W=Math.max(1,Math.round(d.w*k)),H=Math.max(1,Math.round(d.h*k));const f=idColors(nodePixels(e,W,H,d),W,H,tol),pal=idPal(n.params);cl=f.cl;bg=f.bg;
+      /* una salida con cable que ya era el fondo (proyectos de antes) sigue siéndolo */
+      if(bg.length)w.forEach(i=>{const c=pal[i]&&hex(pal[i]).map(x=>x*255),b=c&&f.back.find(q=>Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2])<18);if(b&&!cl.includes(b))cl=cl.concat([b]);});}catch(err){console.error('idsplit',err);continue;}
     const a=idAssign(idPal(n.params),w,cl,max,tol);idInfo.set(n.uid,a);
-    if(a.ids!==n.params.ids){if(before==null)before=snapshot();n.params.ids=a.ids;ch=true;}
+    const bs=bg.map(idHex).join(',');if(a.ids!==n.params.ids||bs!==(n.params.bg||'')){if(before==null)before=snapshot();n.params.ids=a.ids;n.params.bg=bs;ch=true;}
     idSeen.set(n.uid,key());const old=(nodeEl(n.uid)||world).querySelector('.idouts');if(old)old.replaceWith(idOuts(n));}
   /* Las salidas no son un cambio del usuario: van en el mismo paso de deshacer que lo que las hizo aparecer */
   if(ch){if(hist[hi]===before)hist[hi]=snapshot();if(ns.some(n=>closedGrp(n.uid)))buildGraphDOM();scheduleRender();}
