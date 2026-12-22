@@ -236,6 +236,10 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .node.isout select{background-color:rgba(0,0,0,.14);color:#161513;border-color:rgba(0,0,0,.25);color-scheme:light}
 .node.isout select option{background:#d8d5cf;color:#161513}
 .node.isout .nb{padding-top:12px}
+/* Lo que el formato de la Salida no admite: conector Alfa escondido (o apagado, con su cable, si ya tiene algo) y opciones de los combos bien apagadas */
+.node.isout .pin.noalpha{display:none}.node.isout .pin.noalpha.on{display:flex;opacity:.35}.wire.offalpha{opacity:.3}
+.node.isout select option:disabled{color:#a9a59c}.node.isout select:disabled{opacity:.4;cursor:not-allowed}
+.node.isout .outnoalpha{margin-top:10px;padding:6px 8px;border-radius:6px;background:#1c1a16;color:#f5a623;text-align:center;font:500 11px/1.35 var(--f-body,Rubik,sans-serif)}.node.isout .outnoalpha[hidden]{display:none}
 .docinfo.stinfo{padding:0 0 4px;white-space:nowrap;text-align:center}
 .node.isout .prm.inl2{grid-template-columns:minmax(0,1fr) auto}
 .node.isout .numin{width:74px;background:rgba(0,0,0,.14);color:#161513;border-color:rgba(0,0,0,.25);color-scheme:light;height:24px;box-sizing:border-box;font-size:12px;font-family:inherit;text-align:left;padding:2px 6px}
@@ -1901,8 +1905,12 @@ Object.assign(NT.output,{desc:'Lo que se ve y se exporta. Exportar guarda en el 
 /* Qué admite cada formato: gray 0 = solo RGB, 1 = gris de 8 bits, 2 = gris de 8 y 16 bits (un solo canal en el archivo). Los lotes y GLB van siempre como estaban */
 const OUT_CAPS={PNG:{gray:2,alpha:true},JPG:{gray:0,alpha:false},WebP:{gray:0,alpha:true},TGA:{gray:1,alpha:true},TIFF:{gray:2,alpha:true},PSD:{gray:2,alpha:true}};
 /* Lo que de verdad va a salir de la Salida con su formato: gray 0/1/2 (como Color) y alpha = uid conectado a Alfa, o null. Un TGA en gris no lleva alfa */
-function outMode(o){const f=OUT_FMT[+o.params.fmt]||'PNG',c=OUT_CAPS[f],e=edgeInto(o.uid,'alpha');if(!c||pbrNode())return{fmt:f,gray:0,alpha:null};
-  const gray=Math.min(+o.params.col||0,c.gray);return{fmt:f,gray,alpha:e&&byId(e.from)&&c.alpha&&!(f==='TGA'&&gray)?e.from:null};}
+function outMode(o){const f=OUT_FMT[+o.params.fmt]||'PNG',c=OUT_CAPS[f],e=edgeInto(o.uid,'alpha');if(!c||pbrNode())return{fmt:f,gray:0,alpha:null,alphaOk:false};
+  const gray=Math.min(+o.params.col||0,c.gray),alphaOk=c.alpha&&!(f==='TGA'&&gray>0);return{fmt:f,gray,alphaOk,alpha:e&&byId(e.from)&&alphaOk?e.from:null};}
+/* Ficha de la Salida: conector Alfa y aviso según lo que admite el formato. Va antes de dibujar los cables, que miden dónde está el conector */
+function syncOutAlpha(){const o=outputNode(),d=o&&nodeEl(o.uid);if(!d)return;const m=outMode(o),on=!!edgeInto(o.uid,'alpha'),p=d.querySelector('.pin[data-port=alpha]'),w=d.querySelector('.outnoalpha');
+  if(p){p.classList.toggle('noalpha',!m.alphaOk);p.classList.toggle('on',on);}
+  if(w){w.hidden=m.alphaOk||!on;w.textContent=pbrNode()?'Material PBR no usa el conector Alfa.':m.fmt.startsWith('Lote')?`${m.fmt} no usa el conector Alfa.`:`${m.fmt}${m.gray?' en grises':''} no admite canal alfa.`;}}
 FILTERS.forEach(f=>{NT[f.id]={name:f.name,cat:['posterize','threshold','chmixer','selective','recolor'].includes(f.id)?'basicos':f.cat,desc:f.desc,filter:f,inputs:[{k:'in',l:'Entrada'},{k:'mask',l:'Máscara',mask:1}],
   params:[R('_mix','Intensidad',0,1,1,.01)].concat(f.params)};});
 NT.bokeh.inputs[1].l='Profundidad';
@@ -3229,7 +3237,7 @@ function makeNode(n){
   if(n.type==='output'&&pbrNode()){}
   else if(n.type==='output'){const f=OUT_FMT[+n.params.fmt]||'';if(f.startsWith('Lote')){const u=(edgeInto(n.uid,'in')||{}).from,k=u!=null&&byId(u)?routeNodes(u,OUT_MAX).length:0;
     body.appendChild(el('div','docinfo outcount',k?`Se van a exportar ${k} ${f==='Lote PSD'?(k>1?'capas':'capa'):(k>1?'imágenes':'imagen')}`:'Conectá algo a la Salida'));}
-    if(edgeInto(n.uid,'alpha')&&outMode(n).alpha==null)body.appendChild(el('div','docinfo outnoalpha',`${f}${f==='TGA'?' en grises':''} no usa el Alfa conectado`));}
+}
   if(T.filter&&T.filter.wheel)body.appendChild(wheelCtl(n));
   if(T.filter&&T.filter.curves)body.appendChild(curvesCtl(n));
   if(T.levelsUI)body.appendChild(levelsCtl(n));
@@ -3241,6 +3249,7 @@ function makeNode(n){
   if(T.custom==='pbr'){const b=el('button','tomat');b.type='button';b.title='Abre Materia con todos los mapas conectados, para verlo con su render y exportarlo';
     b.setAttribute('aria-label','Enviar a Materia');b.innerHTML='<span class="tm-l">enviar a</span><img src="/lib/logos/materia.svg" alt="Materia" height="14"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();sendPbrToMateria(n);};body.appendChild(b);}
   if(VK){const r=el('div','swr vout');r.dataset.slot=0;const lb=el('span','vlab',VK==='c'?'Color':'Valor');const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';dot.dataset.slot=0;dot.title='Arrastrá hasta el punto de un parámetro';r.append(lb,dot);body.appendChild(r);}
+  if(n.type==='output'){const w=el('div','outnoalpha');w.hidden=true;body.appendChild(w);}
   if(body.childNodes.length)d.appendChild(body);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
     if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
@@ -3587,7 +3596,7 @@ function paramCtl(p,n){
     const hl=n.type==='color'?el('span','hxl',String(n.params[p.k]).toUpperCase()):null;if(hl){const g=el('span','hxg');g.append(hl,inp);w.appendChild(g);}else w.appendChild(inp);
     if(n.type!=='eyedrop'){w.classList.add('pc');w.dataset.port='p:'+p.k;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='p:'+p.k;dot.dataset.dir='in';dot.title='Conectá acá un color de un Cuentagotas';w.prepend(dot);
       if(isLinked(n.uid,p.k)){w.classList.add('lk');inp.disabled=true;inp.title='Viene del Cuentagotas. Desconectá el cable para elegirlo a mano';}}}
-  else if(p.t==='s'){inp=el('select');const opt=i=>{const op=el('option',null,p.opts[i]);op.value=i;return op;};if(p.groups)p.groups.forEach(([gl,ix])=>{if(!gl){ix.forEach(i=>inp.appendChild(opt(i)));return;}const g=document.createElement('optgroup');g.label=gl;ix.forEach(i=>g.appendChild(opt(i)));inp.appendChild(g);});else p.opts.forEach((o,i)=>inp.appendChild(opt(i)));if(p.dis){const d=p.dis(n.params,n);[...inp.options].forEach(op=>op.disabled=d.includes(+op.value));}inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
+  else if(p.t==='s'){inp=el('select');const opt=i=>{const op=el('option',null,p.opts[i]);op.value=i;return op;};if(p.groups)p.groups.forEach(([gl,ix])=>{if(!gl){ix.forEach(i=>inp.appendChild(opt(i)));return;}const g=document.createElement('optgroup');g.label=gl;ix.forEach(i=>g.appendChild(opt(i)));inp.appendChild(g);});else p.opts.forEach((o,i)=>inp.appendChild(opt(i)));if(p.dis){const d=p.dis(n.params,n);[...inp.options].forEach(op=>op.disabled=d.includes(+op.value));if([...inp.options].filter(op=>!op.disabled).length<2){inp.disabled=true;inp.title='Este formato no tiene otras opciones';}}inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   else{inp=el('input');inp.type='checkbox';inp.setAttribute('role','switch');inp.checked=!!+n.params[p.k];inp.onchange=()=>{n.params[p.k]=inp.checked?1:0;paramHook(n,p);if(NT[n.type].params.some(q=>q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   inp.id=id;inp.addEventListener('pointerdown',stop);
   /* Punto para enchufar un valor de Funciones (Número, Vuelta, Operación) */
@@ -3708,11 +3717,11 @@ function portPos(uid,port,dir,slot,os){const cg=closedGrp(uid);
   const dot=dir==='out'?(slot!=null?nd.querySelector(`.swr[data-slot="${slot}"] .dot[data-dir="out"]`):nd.querySelector(os!=null?`.pout .dot[data-os="${os}"]`:'.pout .dot:not([data-os])')):nd.querySelector(`[data-port="${port}"]>.dot`);if(!dot)return null;
   const r=dot.getBoundingClientRect(),g=graphEl.getBoundingClientRect();return{x:(r.left+r.width/2-g.left-view.x)/view.z,y:(r.top+r.height/2-g.top-view.y)/view.z};}
 const curve=(a,b)=>{const dx=Math.max(40,Math.abs(b.x-a.x)*.5);return`M${a.x} ${a.y}C${a.x+dx} ${a.y},${b.x-dx} ${b.y},${b.x} ${b.y}`;};
-function drawWires(){drawMinimap();layoutGroupFrames();
+function drawWires(){syncOutAlpha();drawMinimap();layoutGroupFrames();
   const temp=wiresSvg.querySelector('.temp');wiresSvg.innerHTML='';
   G.edges.forEach((e,i)=>{{const ga=closedGrp(e.from);if(ga&&ga===closedGrp(e.to))return;}const a=portPos(e.from,null,'out',e.slot,e.os),b=portPos(e.to,e.port,'in');if(!a||!b)return;
     const T=NT[byId(e.to).type];const isMask=(T.inputs.find(x=>x.k===e.port)||{}).mask;const isC=e.slot!=null;
-    const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=isVal(s)?'#5e87da':s.params['c'+e.slot];}
+    const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(e.port==='alpha'&&byId(e.to).type==='output'&&!outMode(byId(e.to)).alphaOk?' offalpha':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=isVal(s)?'#5e87da':s.params['c'+e.slot];}
     p.dataset.i=i;const h=document.createElementNS('http://www.w3.org/2000/svg','path');h.setAttribute('d',d);h.setAttribute('class','whit');h.dataset.i=i;
     wiresSvg.append(p,h);});
   tpLinks();lkLinks();hlWires();markHeavy();grpTags();

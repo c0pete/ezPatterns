@@ -52,11 +52,17 @@ async function suite(){const out=[],files=[];const ok=(name,cond,info)=>out.push
   for(const [f,lab] of [[F.TIFF,'tiff'],[F.PSD,'psd']])for(const col of [0,1,2])for(const al of [false,true]){scene({fmt:f,col},al);await run(`${lab}-${col}-${al?'a':'x'}`);}
   {scene({fmt:F.TGA,col:1},false);let a=await run('tga-1-x');ok('TGA gris: tipo 3, 8 bits',a[2]===3&&a[16]===8&&a.length===18+W*H);
     scene({fmt:F.TGA});a=await run('tga-0-a');ok('TGA RGB + Alfa: 32 bits',a[2]===2&&a[16]===32&&a[17]===0x28&&a[18+3]===0&&a[18+90*4+3]===255);
-    scene({fmt:F.TGA,col:1});ok('TGA gris con Alfa conectado: avisa en la ficha que no lo usa',/no usa el Alfa/.test(nodeEl(outputNode().uid).textContent));}
+    scene({fmt:F.TGA,col:1});ok('TGA gris con Alfa conectado: avisa en la ficha',/TGA en grises no admite canal alfa\./.test(nodeEl(outputNode().uid).textContent));}
   {scene({fmt:F.WebP});const bm=await createImageBitmap(new Blob([await run('webp-a')],{type:'image/webp'}));const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(bm,0,0);ok('WebP con Alfa',x.getImageData(5,5,1,1).data[3]===0&&x.getImageData(90,5,1,1).data[3]===255);}
   /* vista previa */
   {const o=scene({fmt:F.PNG,col:1}),px=nodePixels(o.uid,W,H),i=(5*W+90)*4,j=(5*W+5)*4;ok('la Salida se ve en gris y con el Alfa',px[i]===px[i+1]&&near(px[i],L1)&&px[i+3]===255&&px[j+3]===0,`${px.slice(i,i+4)}`);
-    o.params.fmt=F.JPG;NT.output.onParam(o.params);buildGraphDOM();const q=nodePixels(o.uid,W,H);ok('en JPG vuelve a RGB, sin alfa, y la ficha lo avisa',+o.params.col===0&&q[i]===255&&q[i+1]===0&&q[j+3]===255&&/JPG no usa el Alfa/.test(nodeEl(o.uid).textContent));}
+    o.params.fmt=F.JPG;NT.output.onParam(o.params);buildGraphDOM();const q=nodePixels(o.uid,W,H);ok('en JPG vuelve a RGB, sin alfa, y la ficha lo avisa',+o.params.col===0&&q[i]===255&&q[i+1]===0&&q[j+3]===255&&/JPG no admite canal alfa\./.test(nodeEl(o.uid).textContent));}
+  /* conector: apagado con su cable si ya tiene algo, escondido si no; vuelve al elegir un formato que lo admite */
+  {const o=scene({fmt:F.JPG}),pin=()=>nodeEl(o.uid).querySelector('.pin[data-port=alpha]'),st=()=>getComputedStyle(pin()),warn=()=>!nodeEl(o.uid).querySelector('.outnoalpha').hidden;
+    ok('JPG con Alfa conectado: conector y cable apagados, con aviso',st().display!=='none'&&+st().opacity<.5&&document.querySelectorAll('.wire.offalpha').length===1&&warn());
+    const e=edgeInto(o.uid,'alpha');G.edges=G.edges.filter(x=>x!==e);drawWires();ok('…al desconectarlo se esconde y se va el aviso',st().display==='none'&&!warn());
+    ok('…y el combo Color queda apagado: solo RGB',nodeEl(o.uid).querySelector('.prm[data-k=col] select').disabled);
+    o.params.fmt=F.PNG;buildGraphDOM();ok('…en PNG vuelve a aparecer',st().display!=='none'&&st().opacity==='1'&&!nodeEl(o.uid).querySelector('.prm[data-k=col] select').disabled);}
   /* ficha */
   {const o=scene({fmt:F.PNG});const d=nodeEl(o.uid);ok('la ficha tiene Entrada y, debajo, Alfa',[...d.querySelectorAll('.pin')].map(e=>e.dataset.port).join()==='in,alpha');
     const sel=()=>[...nodeEl(o.uid).querySelectorAll('.prm[data-k=col] option')].map(x=>x.disabled).join();const s1=sel();o.params.fmt=F.TGA;buildGraphDOM();const s2=sel();o.params.fmt=F.JPG;buildGraphDOM();const s3=sel();o.params.fmt=F.LPSD;buildGraphDOM();
