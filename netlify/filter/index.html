@@ -1498,6 +1498,7 @@ vec3 calcOp(int op,vec3 a,vec3 b,vec3 c){`+CALC_OPS.map((o,i)=>`if(op==${i})retu
 function calcJS(op,a,b,c){const o=CALC_OPS[op|0];if(!o)return 0;const r=o[3](+a||0,+b||0,+c||0);return isFinite(r)?r:0;}
 const NT={
  start:{name:'Entrada',cat:'basicos',desc:'Fija el tamaño de toda la mesa. Con una imagen conectada toma su tamaño (Resolución la achica sin deformarla); sin imagen, proporción y resolución. Personalizado: ancho y alto propios. Va uno solo por mesa',inputs:[{k:'in',l:'Imagen'}],noFit:true,
+  /* Solo con Personalizado hay un recorte para ver; si no, repite la imagen de al lado */noThumb:P=>!+P.custom,
   params:[Object.assign(S('ratio','Proporción',['1:1','4:3','16:9'],0),{show:(P,n)=>!+P.custom&&!(n&&edgeInto(n.uid,'in'))}),Object.assign(S('orient','Orientación',['Horizontal','Vertical'],0),{show:(P,n)=>!+P.custom&&+P.ratio>0&&!(n&&edgeInto(n.uid,'in'))}),
    Object.assign(S('res','Resolución',['Original','512 px','1024 px','2048 px'],0),{show:P=>!+P.custom}),B('custom','Personalizado',0),
    Object.assign(N('w','Ancho',1024,16,START_MAX),{show:P=>!!+P.custom}),Object.assign(N('h','Alto',1024,16,START_MAX),{show:P=>!!+P.custom}),
@@ -3299,7 +3300,7 @@ function makeNode(n){
   else if(n.type==='idsplit')ports.appendChild(idOuts(n));
   else if(!T.noOut||(T.dual&&!VK)){const po=el('div','pout');po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
   d.appendChild(ports);
-  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!VK&&!T.noThumb)d.appendChild(th);
+  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!VK&&!(typeof T.noThumb==='function'?T.noThumb(n.params):T.noThumb))d.appendChild(th);
   const err=el('div','nerr');err.hidden=true;d.appendChild(err);
   const body=el('div','nb');
   if(T.image){const row=el('div','imgrow');const b=el('button','btn small','Cargar imagen…');b.onclick=()=>{nodeFileTarget=n.uid;$('#nodeFileIn').click();};
