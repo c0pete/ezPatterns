@@ -1854,7 +1854,7 @@ const NT={
  bevel:{name:'Bisel',cat:'tresd',desc:'Convierte una silueta (blanco = forma sobre negro, o el alfa de un PNG) en un mapa de altura con bisel: sube desde el contorno hacia adentro con el perfil elegido. Con Inflar, cada forma se infla hasta su centro como un globo. Pasalo por Normales para el relieve. El ancho es un % del lado corto de la imagen. Sale en 16 bits',
   inputs:[{k:'in',l:'Entrada'}],f16:true,custom:'bevel',params:[S('src','Forma',['Luminancia','Alfa']),S('prof','Perfil',['Redondeado','Recto','Suave','Cóncavo']),B('inv','Invertir'),B('full','Inflar',0),
    Object.assign(R('pct','Ancho',.1,25,4,.05,'%'),{pw:2,show:P=>+P.full!==1}),R('soft','Suavizar aristas',0,1,.3,.01),
-   S('edge','Bordes de la imagen',['Cuentan como afuera','Siguen la forma'])]},
+   B('edge','Ignorar perímetros',0)]},
  normals:{name:'Normales',cat:'tresd',desc:'Mapas de normales: sacar la normal de una altura (blanco = alto), normalizar un mapa de normales, iluminarlo con una luz (producto punto con la dirección de la luz) o el producto punto entre dos mapas',
   inputs:[{k:'a',l:'Entrada'},{k:'b',l:'B'}],f16:true,params:[S('mode','Modo',['Normal desde altura o color','Normalizar','Iluminar (producto punto con la luz)','Producto punto A · B']),
    Object.assign(R('str','Intensidad',0,200,4,.1),{pw:2,show:P=>+P.mode===0}),Object.assign(R('fine','Detalle fino',0,2,0,.01),{show:P=>+P.mode===0}),
