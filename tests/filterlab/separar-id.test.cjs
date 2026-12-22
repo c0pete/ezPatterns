@@ -65,6 +65,11 @@ async function suite(){
 
   /* 5. Exportar toma la salida del cable, no el mapa */
   {const a=nodePixels(edgeInto(o.uid,'in'),480,360),b=nodePixels(o.uid,480,360);ok('la Salida exporta la máscara elegida',at(a,200,250)[0]===255&&at(a,100,100)[0]===0&&a.every((v,i)=>v===b[i]));}
+  {const V3=slot(S(),COL.verde);connect(ph.uid,o.uid,'in');connect(s.uid,o.uid,'alpha',undefined,V3);
+   for(const [fmt,nm] of [[0,'PNG'],[2,'WebP']]){o.params.fmt=fmt;const bm=await createImageBitmap(await outSingle(o,480,360)),c=document.createElement('canvas');c.width=480;c.height=360;const x=c.getContext('2d');x.drawImage(bm,0,0);
+    ok(`el conector Alfa de la Salida toma la salida elegida (${nm})`,x.getImageData(330,130,1,1).data[3]===255&&x.getImageData(100,100,1,1).data[3]===0);}
+   o.params.fmt=0;G.edges=G.edges.filter(e=>e.to!==o.uid);connect(s.uid,o.uid,'in',undefined,A);o.params.col=1;const bm=await createImageBitmap(await outSingle(o,480,360)),c=document.createElement('canvas');c.width=480;c.height=360;const x=c.getContext('2d');x.drawImage(bm,0,0);
+   ok('la Salida en grises exporta la máscara elegida',x.getImageData(200,250,1,1).data[0]===255&&x.getImageData(100,100,1,1).data[0]===0);o.params.col=0;}
   {const all=idSlots(S()).map(i=>px(S(),i,1920,1440));let bad=0,first='';for(let i=0;i<1920*1440*4;i+=4){let t=0;for(const b of all)t+=b[i];if(Math.abs(t-255)>4&&!bad++)first=`(${i/4%1920},${Math.floor(i/4/1920)}) suma ${t}`;}ok('exportar a 4× no deja huecos ni solapes',at(all[idSlots(S()).indexOf(R)],400,400,1920)[0]===255&&bad===0,`${bad} px ${first}`);}
 
   /* 6. Máximo y tolerancia */

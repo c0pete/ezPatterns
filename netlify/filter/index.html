@@ -236,6 +236,10 @@ aside.lib{grid-area:lib;min-height:0;overflow:auto;background:var(--panel);borde
 .node.isout select{background-color:rgba(0,0,0,.14);color:#161513;border-color:rgba(0,0,0,.25);color-scheme:light}
 .node.isout select option{background:#d8d5cf;color:#161513}
 .node.isout .nb{padding-top:12px}
+/* Lo que el formato de la Salida no admite: conector Alfa escondido (o apagado, con su cable, si ya tiene algo) y opciones de los combos bien apagadas */
+.node.isout .pin.noalpha{display:none}.node.isout .pin.noalpha.on{display:flex;opacity:.35}.wire.offalpha{opacity:.3}
+.node.isout select option:disabled{color:#a9a59c}.node.isout select:disabled{opacity:.4;cursor:not-allowed}
+.node.isout .outnoalpha{margin-top:10px;padding:6px 8px;border-radius:6px;background:#1c1a16;color:#f5a623;text-align:center;font:500 11px/1.35 var(--f-body,Rubik,sans-serif)}.node.isout .outnoalpha[hidden]{display:none}
 .docinfo.stinfo{padding:0 0 4px;white-space:nowrap;text-align:center}
 .node.isout .prm.inl2{grid-template-columns:minmax(0,1fr) auto}
 .node.isout .numin{width:74px;background:rgba(0,0,0,.14);color:#161513;border-color:rgba(0,0,0,.25);color-scheme:light;height:24px;box-sizing:border-box;font-size:12px;font-family:inherit;text-align:left;padding:2px 6px}
@@ -1917,13 +1921,26 @@ vec4 node(vec2 uv){ivec2 q=ivec2(gl_FragCoord.xy);vec4 A=texelFetch(u_t0,q,0);in
  pbr:{name:'Material PBR',cat:'tresd',desc:'Junta los mapas de un material: Color, Normal, Altura, Rugosidad, Metálico y Oclusión (todos opcionales). Conectado a la Salida, Exportar baja un .zip con un PNG por mapa (Altura en 16 bits) y Enviar a Materia los manda todos juntos; lo que falte lo genera Materia. En la vista previa, B/N/R/H/M/AO muestran cada mapa y 3D lo prueba en un cubo, una esfera o un plano',
   inputs:[{k:'color',l:'Color'},{k:'normal',l:'Normal'},{k:'height',l:'Altura'},{k:'rough',l:'Rugosidad'},{k:'metal',l:'Metálico'},{k:'ao',l:'Oclusión'}],custom:'pbr',
   noThumb:true,params:[Object.assign(S('view','Ver en la vista previa',['Color','Normal','Altura','Rugosidad','Metálico','Oclusión'],0),{hid:true})]},
- output:{name:'Salida',cat:'basicos',desc:'Lo que se ve y se exporta',inputs:[{k:'in',l:'Entrada'}],params:[],noOut:true,noLib:true,noThumb:true,
-  glsl:`vec4 node(vec2 uv){return texture(u_t0,uv);}`}
+ output:{name:'Salida',cat:'basicos',desc:'Lo que se ve y se exporta',inputs:[{k:'in',l:'Entrada'},{k:'alpha',l:'Alfa'}],params:[],noOut:true,noLib:true,noThumb:true,
+  glsl:`uniform int u_ogray;uniform int u_oalpha;
+vec4 node(vec2 uv){vec4 c=texture(u_t0,uv);if(u_ogray==1)c.rgb=vec3(luma(c.rgb));if(u_oalpha==1)c.a=mluma(texture(u_t1,uv));return c;}`}
 };
 /* La Salida elige el formato: Exportar guarda directo eso. Los lotes toman cada nodo de la ruta que llega a la Salida. */
-const OUT_FMT=['PNG','JPG','WebP','TGA','Lote PSD','Lote ZIP','GLB'],OUT_MAX=32,PBR_FMT=[4,5,6];
+const OUT_FMT=['PNG','JPG','WebP','TGA','Lote PSD','Lote ZIP','GLB','TIFF','PSD'],/* las recetas guardan el índice: lo nuevo va al final */OUT_MAX=32,PBR_FMT=[4,5,6];
 /* Con un Material PBR en la Salida solo valen Lote ZIP (un PNG por mapa), Lote PSD (un mapa por capa) y GLB (el modelo de la vista 3D); GLB solo con Material PBR */
-Object.assign(NT.output,{desc:'Lo que se ve y se exporta. Exportar guarda en el formato elegido acá',params:[Object.assign(S('fmt','Formato',OUT_FMT,0),{dis:()=>pbrNode()?[0,1,2,3]:[6]})],onParam:()=>true});
+Object.assign(NT.output,{desc:'Lo que se ve y se exporta. Exportar guarda en el formato elegido acá',params:[
+  Object.assign(S('fmt','Formato',OUT_FMT,0),{groups:[[null,[0,1,2,7,8,3,4,5,6]]],dis:()=>pbrNode()?[0,1,2,3,7,8]:[6]}),
+  Object.assign(S('col','Color',['RGB','Grises 8 bits','Grises 16 bits'],0),{show:P=>!!OUT_CAPS[OUT_FMT[+P.fmt]]&&!pbrNode(),dis:P=>[1,2].filter(i=>i>OUT_CAPS[OUT_FMT[+P.fmt]].gray)})],
+  onParam:P=>{const c=OUT_CAPS[OUT_FMT[+P.fmt]];if(c&&+P.col>c.gray)P.col=c.gray;return true;}});
+/* Qué admite cada formato: gray 0 = solo RGB, 1 = gris de 8 bits, 2 = gris de 8 y 16 bits (un solo canal en el archivo). Los lotes y GLB van siempre como estaban */
+const OUT_CAPS={PNG:{gray:2,alpha:true},JPG:{gray:0,alpha:false},WebP:{gray:0,alpha:true},TGA:{gray:1,alpha:true},TIFF:{gray:2,alpha:true},PSD:{gray:2,alpha:true}};
+/* Lo que de verdad va a salir de la Salida con su formato: gray 0/1/2 (como Color) y alpha = cable conectado a Alfa, o null. Un TGA en gris no lleva alfa */
+function outMode(o){const f=OUT_FMT[+o.params.fmt]||'PNG',c=OUT_CAPS[f],e=edgeInto(o.uid,'alpha');if(!c||pbrNode())return{fmt:f,gray:0,alpha:null,alphaOk:false};
+  const gray=Math.min(+o.params.col||0,c.gray),alphaOk=c.alpha&&!(f==='TGA'&&gray>0);return{fmt:f,gray,alphaOk,alpha:e&&byId(e.from)&&alphaOk?e:null};}
+/* Ficha de la Salida: conector Alfa y aviso según lo que admite el formato. Va antes de dibujar los cables, que miden dónde está el conector */
+function syncOutAlpha(){const o=outputNode(),d=o&&nodeEl(o.uid);if(!d)return;const m=outMode(o),on=!!edgeInto(o.uid,'alpha'),p=d.querySelector('.pin[data-port=alpha]'),w=d.querySelector('.outnoalpha');
+  if(p){p.classList.toggle('noalpha',!m.alphaOk);p.classList.toggle('on',on);}
+  if(w){w.hidden=m.alphaOk||!on;w.textContent=pbrNode()?'Material PBR no usa el conector Alfa.':m.fmt.startsWith('Lote')?`${m.fmt} no usa el conector Alfa.`:`${m.fmt}${m.gray?' en grises':''} no admite canal alfa.`;}}
 FILTERS.forEach(f=>{NT[f.id]={name:f.name,cat:['posterize','threshold','chmixer','selective','recolor'].includes(f.id)?'basicos':f.cat,desc:f.desc,filter:f,inputs:[{k:'in',l:'Entrada'},{k:'mask',l:'Máscara',mask:1}],
   params:[R('_mix','Intensidad',0,1,1,.01)].concat(f.params)};});
 NT.bokeh.inputs[1].l='Profundidad';
@@ -2729,6 +2746,7 @@ function runNode(n,T,ins,out,W,H,scale){
   if(n.type==='canvas'||n.type==='start')gl.uniform2f(U('u_tsz'),ins[0]?ins[0].w:W,ins[0]?ins[0].h:H);
   if(n.type==='transform'){gl.uniform1i(U('u_direct'),direct);gl.uniform2f(U('u_tsz'),direct?im.w:W,direct?im.h:H);if(!direct)gl.uniform1i(U('u_hasimg'),0);}
   for(const p of T.params){if(p.t==='x')continue;const v=P[p.k];if(p.t==='c')gl.uniform3fv(U('p_'+p.k),hex(v));else gl.uniform1f(U('p_'+p.k),+v);}
+  if(n.type==='output'){const m=outMode(n);gl.uniform1i(U('u_ogray'),m.gray?1:0);gl.uniform1i(U('u_oalpha'),m.alpha!=null&&ins[1]?1:0);}
   if(T.pre){const set=T.pre(ins,W,H,P);gl.useProgram(pr.p);bindUnits([ins[0]&&ins[0].tex,ins[1]&&ins[1].tex,ins[2]&&ins[2].tex,im&&im.tex]);set(U);}
   drawTo(out,W,H);
 }
@@ -2801,7 +2819,7 @@ function syncPvInfo(){let e=$('#pvInfo');if(!e){e=el('div','pvinfo');e.id='pvInf
   /* lo mismo que va a exportar: formato, cuántas imágenes (lotes, mapas del PBR) y tamaño */
   const S=exportSize(state.exportScale,o.uid),pb=pbrNode(),fi=+o.params.fmt||0,f=OUT_FMT[fi]||'PNG',u=(edgeInto(o.uid,'in')||{}).from;
   const k=pb?PBR_MAPS.filter(m=>edgeInto(pb.uid,m[0])).length:f.startsWith('Lote')&&u!=null&&byId(u)?routeNodes(u,OUT_MAX).length:0;
-  const t=`${f}${k?` (${k})`:''} ${S.W}×${S.H} px`;if(e.textContent!==t)e.textContent=t;}
+  const m=outMode(o),t=`${f}${k?` (${k})`:''}${m.gray?` gris ${m.gray*8} bits`:''}${m.alpha!=null?' + alfa':''} ${S.W}×${S.H} px`;if(e.textContent!==t)e.textContent=t;}
 function renderPreview(){
   if(!gl||!copyProg)return;const t=previewTarget();const doc=pvDoc();
   const r=pv.getBoundingClientRect();if(r.width<4||r.height<4)return;
@@ -3072,9 +3090,10 @@ const PORTICON={
   front:PSVG('<rect x="2.5" y="2.5" width="8" height="8" rx="1"/><rect x="5.5" y="5.5" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".55"/>'),
   layer:PSVG('<path d="M8 2.5 14 5.5 8 8.5 2 5.5z"/><path d="M2 8.5l6 3 6-3" stroke-opacity=".6"/><path d="M2 11.2l6 3 6-3" stroke-opacity=".35"/>'),
   map:PSVG('<path d="M2 5c2-2 4 2 6 0s4-2 6 0M2 8.5c2-2 4 2 6 0s4-2 6 0M2 12c2-2 4 2 6 0s4-2 6 0"/>'),
+  alpha:PSVG('<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M2.5 2.5H8V8H2.5zM8 8h5.5v5.5H8z" fill="currentColor" fill-opacity=".55" stroke="none"/>'),
   r:PCH('#ff5a5a'),g:PCH('#4bd16a'),b:PCH('#3fb8ff')
 };
-const PORTBYLABEL={Entrada:'img',Imagen:'img',Salida:'out','Máscara':'mask',Fondo:'back',Base:'back',Frente:'front',Capa:'layer',Mapa:'map','Mapa ID':'map',Rojo:'r',Verde:'g',Azul:'b',Profundidad:'mask'};
+const PORTBYLABEL={Entrada:'img',Imagen:'img',Salida:'out','Máscara':'mask',Fondo:'back',Base:'back',Frente:'front',Capa:'layer',Mapa:'map','Mapa ID':'map',Rojo:'r',Verde:'g',Azul:'b',Profundidad:'mask',Alfa:'alpha'};
 function portIcon(l){if(!l)return document.createTextNode('');const k=PORTBYLABEL[l];if(!k)return el('span','ptx',l);const w=el('span','plab'),s=el('span','pico');s.innerHTML=PORTICON[k];s.setAttribute('aria-hidden','true');const t=el('span','ptx',l);w.append(s,t);return w;}
 const DOTS='<g fill="currentColor" stroke="none"><circle cx="4" cy="5" r="1"/><circle cx="9" cy="4" r="1"/><circle cx="14" cy="6" r="1"/><circle cx="6" cy="9" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="13" cy="14.5" r="1"/></g>';
 const ICONS={
@@ -3308,7 +3327,8 @@ function makeNode(n){
   if(n.type==='start'&&!+n.params.custom){const d=startInDim(n);if(d)body.appendChild(el('div','docinfo stinfo',`Imagen: ${d.w}×${d.h} px`));}
   if(n.type==='output'&&pbrNode()){}
   else if(n.type==='output'){const f=OUT_FMT[+n.params.fmt]||'';if(f.startsWith('Lote')){const u=(edgeInto(n.uid,'in')||{}).from,k=u!=null&&byId(u)?routeNodes(u,OUT_MAX).length:0;
-    body.appendChild(el('div','docinfo outcount',k?`Se van a exportar ${k} ${f==='Lote PSD'?(k>1?'capas':'capa'):(k>1?'imágenes':'imagen')}`:'Conectá algo a la Salida'));}}
+    body.appendChild(el('div','docinfo outcount',k?`Se van a exportar ${k} ${f==='Lote PSD'?(k>1?'capas':'capa'):(k>1?'imágenes':'imagen')}`:'Conectá algo a la Salida'));}
+}
   if(T.filter&&T.filter.wheel)body.appendChild(wheelCtl(n));
   if(T.filter&&T.filter.curves)body.appendChild(curvesCtl(n));
   if(T.levelsUI)body.appendChild(levelsCtl(n));
@@ -3320,6 +3340,7 @@ function makeNode(n){
   if(T.custom==='pbr'){const b=el('button','tomat');b.type='button';b.title='Abre Materia con todos los mapas conectados, para verlo con su render y exportarlo';
     b.setAttribute('aria-label','Enviar a Materia');b.innerHTML='<span class="tm-l">enviar a</span><img src="/lib/logos/materia.svg" alt="Materia" height="14"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();sendPbrToMateria(n);};body.appendChild(b);}
   if(VK){const r=el('div','swr vout');r.dataset.slot=0;const lb=el('span','vlab',VK==='c'?'Color':'Valor');const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';dot.dataset.slot=0;dot.title='Arrastrá hasta el punto de un parámetro';r.append(lb,dot);body.appendChild(r);}
+  if(n.type==='output'){const w=el('div','outnoalpha');w.hidden=true;body.appendChild(w);}
   if(body.childNodes.length)d.appendChild(body);
   d.addEventListener('pointerdown',e=>{if(e.button!==0||spaceDown)return;selEdge=-1;
     if(e.shiftKey){if(selSet.has(n.uid)){selSet.delete(n.uid);sel=selSet.size?[...selSet].pop():null;}else{selSet.add(n.uid);sel=n.uid;}}
@@ -3666,7 +3687,7 @@ function paramCtl(p,n){
     const hl=n.type==='color'?el('span','hxl',String(n.params[p.k]).toUpperCase()):null;if(hl){const g=el('span','hxg');g.append(hl,inp);w.appendChild(g);}else w.appendChild(inp);
     if(n.type!=='eyedrop'){w.classList.add('pc');w.dataset.port='p:'+p.k;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='p:'+p.k;dot.dataset.dir='in';dot.title='Conectá acá un color de un Cuentagotas';w.prepend(dot);
       if(isLinked(n.uid,p.k)){w.classList.add('lk');inp.disabled=true;inp.title='Viene del Cuentagotas. Desconectá el cable para elegirlo a mano';}}}
-  else if(p.t==='s'){inp=el('select');const opt=i=>{const op=el('option',null,p.opts[i]);op.value=i;return op;};if(p.groups)p.groups.forEach(([gl,ix])=>{if(!gl){ix.forEach(i=>inp.appendChild(opt(i)));return;}const g=document.createElement('optgroup');g.label=gl;ix.forEach(i=>g.appendChild(opt(i)));inp.appendChild(g);});else p.opts.forEach((o,i)=>inp.appendChild(opt(i)));if(p.dis){const d=p.dis(n.params,n);[...inp.options].forEach(op=>op.disabled=d.includes(+op.value));}inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
+  else if(p.t==='s'){inp=el('select');const opt=i=>{const op=el('option',null,p.opts[i]);op.value=i;return op;};if(p.groups)p.groups.forEach(([gl,ix])=>{if(!gl){ix.forEach(i=>inp.appendChild(opt(i)));return;}const g=document.createElement('optgroup');g.label=gl;ix.forEach(i=>g.appendChild(opt(i)));inp.appendChild(g);});else p.opts.forEach((o,i)=>inp.appendChild(opt(i)));if(p.dis){const d=p.dis(n.params,n);[...inp.options].forEach(op=>op.disabled=d.includes(+op.value));if([...inp.options].filter(op=>!op.disabled).length<2){inp.disabled=true;inp.title='Este formato no tiene otras opciones';}}inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   else{inp=el('input');inp.type='checkbox';inp.setAttribute('role','switch');inp.checked=!!+n.params[p.k];inp.onchange=()=>{n.params[p.k]=inp.checked?1:0;paramHook(n,p);if(NT[n.type].params.some(q=>q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   inp.id=id;inp.addEventListener('pointerdown',stop);
   /* Punto para enchufar un valor de Funciones (Número, Vuelta, Operación) */
@@ -3787,11 +3808,11 @@ function portPos(uid,port,dir,slot,os){const cg=closedGrp(uid);
   const dot=dir==='out'?(slot!=null?nd.querySelector(`.swr[data-slot="${slot}"] .dot[data-dir="out"]`):nd.querySelector(os!=null?`.pout .dot[data-os="${os}"]`:'.pout .dot:not([data-os])')):nd.querySelector(`[data-port="${port}"]>.dot`);if(!dot)return null;
   const r=dot.getBoundingClientRect(),g=graphEl.getBoundingClientRect();return{x:(r.left+r.width/2-g.left-view.x)/view.z,y:(r.top+r.height/2-g.top-view.y)/view.z};}
 const curve=(a,b)=>{const dx=Math.max(40,Math.abs(b.x-a.x)*.5);return`M${a.x} ${a.y}C${a.x+dx} ${a.y},${b.x-dx} ${b.y},${b.x} ${b.y}`;};
-function drawWires(){drawMinimap();layoutGroupFrames();
+function drawWires(){syncOutAlpha();drawMinimap();layoutGroupFrames();
   const temp=wiresSvg.querySelector('.temp');wiresSvg.innerHTML='';
   G.edges.forEach((e,i)=>{{const ga=closedGrp(e.from);if(ga&&ga===closedGrp(e.to))return;}const a=portPos(e.from,null,'out',e.slot,e.os),b=portPos(e.to,e.port,'in');if(!a||!b)return;
     const T=NT[byId(e.to).type];const isMask=(T.inputs.find(x=>x.k===e.port)||{}).mask;const isC=e.slot!=null;
-    const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=isVal(s)?'#5e87da':s.params['c'+e.slot];}
+    const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(e.port==='alpha'&&byId(e.to).type==='output'&&!outMode(byId(e.to)).alphaOk?' offalpha':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=isVal(s)?'#5e87da':s.params['c'+e.slot];}
     p.dataset.i=i;const h=document.createElementNS('http://www.w3.org/2000/svg','path');h.setAttribute('d',d);h.setAttribute('class','whit');h.dataset.i=i;
     wiresSvg.append(p,h);});
   tpLinks();lkLinks();hlWires();markHeavy();grpTags();
@@ -4196,9 +4217,23 @@ function placePins(){
 
 /* Deshacer / rehacer */
 let hist=[],hi=-1;
-const snapshot=()=>JSON.stringify({nodes:G.nodes,edges:G.edges,frames:G.frames||[],groups:G.groups||[]});
+/* Cada foto del historial también dice qué imagen tenía cada nodo Imagen (uid → id) y de dónde venía (CHAIN): sin eso, pegar una imagen
+   encima de otra no contaba como cambio y Ctrl+Z no la traía de vuelta. histRecs tiene las imágenes que nombra el historial. Si ya no está
+   en la mesa se borra su textura de la GPU, y al deshacer se vuelve a subir desde su src. */
+const histRecs=new Map();
+const histImgId=r=>{const id=imgId(r);histRecs.set(id,r);return id;};
+const snapshot=()=>{const imgs={};G.nodes.forEach(n=>{const r=n.type==='image'&&images.get(n.uid);if(r)imgs[n.uid]=histImgId(r);});
+  return JSON.stringify({nodes:G.nodes,edges:G.edges,frames:G.frames||[],groups:G.groups||[],imgs,chain:CHAIN||null});};
+function restoreImgs(d){CHAIN=d.chain||null;syncSend();const im=d.imgs||{},old=[];
+  d.nodes.forEach(n=>{if(n.type!=='image')return;const cur=images.get(n.uid),r=histRecs.get(im[n.uid]);if(cur===r)return;
+    if(r){if(!gl.isTexture(r.tex))r.tex=makeSourceTex(r.src).tex;images.set(n.uid,r);}else images.delete(n.uid);errs.delete(n.uid);old.push(cur);});
+  old.forEach(freeImageIfUnused);}
+/* La imagen es parte de un paso ya registrado (abrir un proyecto, sumar un nodo con su imagen): se anota en esas fotos en vez de sumar otra */
+function histAmend(fn){hist=hist.map((s,i)=>{const d=JSON.parse(s);return fn(d,i)===false?s:JSON.stringify(d);});}
+function histAmendImg(uid,old,rec){const o=old?imgId(old):undefined,id=histImgId(rec);
+  histAmend(d=>{if(!d.nodes.some(n=>n.uid===uid)||d.imgs[uid]!==o)return false;d.imgs[uid]=id;d.chain=CHAIN||null;});}
 function pushHistory(){linkSync();const s=snapshot();if(hist[hi]===s)return;hist=hist.slice(0,hi+1);hist.push(s);if(hist.length>120)hist.shift();hi=hist.length-1;updUndo();scheduleAssetGC();}
-function restore(s){const d=JSON.parse(s);linkCache.clear();G.nodes=d.nodes;G.edges=d.edges;G.frames=d.frames||[];G.groups=d.groups||[];nuid=Math.max(nuid,...G.nodes.map(n=>n.uid+1));
+function restore(s){const d=JSON.parse(s);linkCache.clear();G.nodes=d.nodes;G.edges=d.edges;G.frames=d.frames||[];G.groups=d.groups||[];nuid=Math.max(nuid,...G.nodes.map(n=>n.uid+1));restoreImgs(d);
   if(previewUid&&!byId(previewUid))previewUid=null;if(sel&&!byId(sel))sel=null;selEdge=-1;buildGraphDOM();scheduleRender();updUndo();}
 function undo(){if(hi>0){hi--;restore(hist[hi]);}}
 function redo(){if(hi<hist.length-1){hi++;restore(hist[hi]);}}
@@ -4592,7 +4627,7 @@ function insertPreset(p,fresh,opt){opt=opt||{};
   else if(bx.length){const srcN=src!=null&&byId(src);X0=srcN?srcN.x+250:Math.min(...bx.map(b=>b.x));Y0=Math.max(...bx.map(b=>b.y+b.h))+130;}
   const mx=Math.min(...keep.map(n=>n.x||0)),my=Math.min(...keep.map(n=>n.y||0));
   const map=insertSub({nodes:keep,edges:g.edges.filter(e=>!drop.has(e.from)&&!drop.has(e.to)),groups:[]},X0-mx,Y0-my,null);
-  const outE=g.edges.find(e=>out&&g.nodes.find(n=>n.uid===e.to&&n.type==='output')&&map.has(e.from));
+  const outE=g.edges.find(e=>out&&e.port==='in'&&g.nodes.find(n=>n.uid===e.to&&n.type==='output')&&map.has(e.from));
   g.edges.forEach(e=>{const fn=g.nodes.find(n=>n.uid===e.from);if(!fn||fn.type!=='image'||src==null||!map.has(e.to))return;G.edges.push(Object.assign({},e,{from:src,to:map.get(e.to)},feed&&feed.os!=null?{os:feed.os}:{}));});
   if(outE&&out){G.edges=G.edges.filter(e=>!(e.to===out.uid&&e.port===outPort));G.edges.push(Object.assign({},outE,{from:map.get(outE.from),to:out.uid,port:outPort}));}
   selSet=new Set(map.values());sel=[...selSet].pop();selEdge=-1;buildGraphDOM();
@@ -4744,12 +4779,12 @@ async function useFile(m,opt){opt=opt||{};const F=FX();if(!F)return;let file;
   catch(e){toast('No se pudo abrir la imagen: '+(e&&e.message||e));return;}
   if(!file){toast('Esa imagen ya no está en este navegador');buildFiles();return;}
   file._ezf=1;if($('#app').classList.contains('libmode'))showView('mesa');
-  let uid=opt.uid;
-  if(uid==null&&opt.at){const n=addNode('image',opt.at.x-112,opt.at.y-20);pushHistory();buildGraphDOM();uid=n.uid;}
+  let uid=opt.uid,added=false;
+  if(uid==null&&opt.at){const n=addNode('image',opt.at.x-112,opt.at.y-20);pushHistory();buildGraphDOM();uid=n.uid;added=true;}
   if(uid==null){const p=primaryImageNode(),r=p&&images.get(p.uid);
     if(p&&(!r||r.name==='ejemplo'))uid=p.uid;
-    else{const bx=visBoxes();const x=bx.length?Math.min(...bx.map(b=>b.x)):0,y=bx.length?Math.max(...bx.map(b=>b.y+b.h))+90:60;const n=addNode('image',x,y);pushHistory();buildGraphDOM();uid=n.uid;selSet=new Set([uid]);sel=uid;}}
-  await setNodeImage(uid,file);}
+    else{const bx=visBoxes();const x=bx.length?Math.min(...bx.map(b=>b.x)):0,y=bx.length?Math.max(...bx.map(b=>b.y+b.h))+90:60;const n=addNode('image',x,y);pushHistory();buildGraphDOM();uid=n.uid;added=true;selSet=new Set([uid]);sel=uid;}}
+  await setNodeImage(uid,file,added);}
 const fvPath=(id,fs)=>{const out=[];let f=fs.find(x=>x.id===id);while(f){out.unshift(f);f=f.parent?fs.find(x=>x.id===f.parent):null;}return out;};
 function fvMoveMenu(anchor,m){const F=FX();const fs=F.folders();
   const ents=[{head:'Mover a'},{label:'Archivos (raíz)',on:!m.folder,fn:async()=>{await F.setFolder(m.id,null);buildFiles();}}].concat(fs.map(f=>({label:fvPath(f.id,fs).map(x=>x.name).join(' / '),on:m.folder===f.id,fn:async()=>{await F.setFolder(m.id,f.id);buildFiles();}})));
@@ -4983,9 +5018,12 @@ function freeImageIfUnused(rec){if(!rec)return false;for(const v of images.value
    Se borran las de uids que ya no están ni en la mesa ni en ninguna foto del historial (así deshacer sigue trayendo su imagen).
    La textura se libera solo si nadie más la usa (otra entrada, configs, el portapapeles). Corre un rato después de cada cambio del historial. */
 const histUidC=new Map();let gcT=0;const assetGC={runs:0,images:0,textures:0,texts:0};
+/* Imágenes que ya no nombra ninguna foto del historial. Si todas las anotadas están en la mesa no hay nada que buscar */
+function gcHistRecs(){const cur=new Set(images.values());let extra=false;histRecs.forEach(r=>{if(!cur.has(r))extra=true;});if(!extra)return;
+  const used=new Set();hist.forEach(s=>Object.values(JSON.parse(s).imgs||{}).forEach(id=>used.add(id)));histRecs.forEach((r,id)=>{if(!used.has(id))histRecs.delete(id);});}
 function histUids(s){let a=histUidC.get(s);if(!a){a=new Set();try{for(const n of JSON.parse(s).nodes||[])a.add(n.uid);}catch(_){}histUidC.set(s,a);}return a;}
 function scheduleAssetGC(){clearTimeout(gcT);gcT=setTimeout(gcAssets,1500);}
-function gcAssets(){clearTimeout(gcT);gcT=0;if(assetHolds.length)return 0;/* se vuelve a programar al soltar */const live=new Set(G.nodes.map(n=>n.uid)),cand=[],tcand=[];
+function gcAssets(){clearTimeout(gcT);gcT=0;if(assetHolds.length)return 0;/* se vuelve a programar al soltar */gcHistRecs();const live=new Set(G.nodes.map(n=>n.uid)),cand=[],tcand=[];
   images.forEach((r,u)=>{if(!live.has(u))cand.push(u);});textRecs.forEach((r,u)=>{if(!live.has(u))tcand.push(u);});
   const inHist=new Set(),hs=new Set(hist);histUidC.forEach((_,s)=>{if(!hs.has(s))histUidC.delete(s);});
   if(!cand.length&&!tcand.length)return 0;
@@ -4996,15 +5034,16 @@ function gcAssets(){clearTimeout(gcT);gcT=0;if(assetHolds.length)return 0;/* se 
   return gone.length;}
 /* Receta común (lib/ezlab.js): de dónde vino la imagen. Si se carga otra imagen deja de valer. */
 let CHAIN=null;
-async function setNodeImage(uid,file){CHAIN=null;if(typeof syncSend==='function')syncSend();
+/* samestep: la imagen no es un paso nuevo del historial, completa el anterior (ver histAmendImg) */
+async function setNodeImage(uid,file,samestep){CHAIN=null;if(typeof syncSend==='function')syncSend();
   if(!file||!file.type.startsWith('image/')){toast('Ese archivo no es una imagen');return;}
-  try{const im=await loadImageFile(file);const rec=makeSourceTex(im);rec.name=file.name.replace(/\.[^.]+$/,'');rec.file=file;const old=images.get(uid);images.set(uid,rec);freeImageIfUnused(old);
+  try{const im=await loadImageFile(file);const rec=makeSourceTex(im);rec.name=file.name.replace(/\.[^.]+$/,'');rec.file=file;const old=images.get(uid);images.set(uid,rec);if(samestep)histAmendImg(uid,old,rec);
     if(!file._ezf&&window.EzCloud&&EzCloud.files)EzCloud.files.keep(file).then(()=>{if(filesOpen())buildFiles();}).catch(e=>console.warn('Archivos',e));
-    pushHistory();buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast(`Imagen cargada: ${rec.w}×${rec.h} px`);}catch(e){toast(e.message);}
+    pushHistory();freeImageIfUnused(old);buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast(`Imagen cargada: ${rec.w}×${rec.h} px`);}catch(e){toast(e.message);}
 }
 let nodeFileTarget=null;
 $('#nodeFileIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&nodeFileTarget)setNodeImage(nodeFileTarget,f);};
-function openIntoPrimary(file){let n=primaryImageNode();if(!n){n=addFromLibrary('image');}setNodeImage(n.uid,file);}
+function openIntoPrimary(file){const p=primaryImageNode(),n=p||addFromLibrary('image');setNodeImage(n.uid,file,!p);}
 $('#fileIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openIntoPrimary(f);};
 const ppane=$('#ppane');
 ['dragenter','dragover'].forEach(t=>ppane.addEventListener(t,e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();ppane.classList.add('dragging');}}));
@@ -5012,7 +5051,7 @@ const ppane=$('#ppane');
 ppane.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)openIntoPrimary(f);});
 graphEl.addEventListener('drop',async e=>{const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(!f||!f.type.startsWith('image/'))return;e.preventDefault();
   if(f.type==='image/png'){const g=await readGraphFromPNG(f);if(g){if(loadGraph(g,{keepHist:true}))toast('Grafo recuperado del PNG');return;}}
-  const w=toWorld(e.clientX,e.clientY);const n=addNode('image',w.x-112,w.y-20);pushHistory();buildGraphDOM();setNodeImage(n.uid,f);});
+  const w=toWorld(e.clientX,e.clientY);const n=addNode('image',w.x-112,w.y-20);pushHistory();buildGraphDOM();setNodeImage(n.uid,f,true);});
 graphEl.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault();});
 window.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it)openIntoPrimary(it.getAsFile());});
 
@@ -5020,7 +5059,7 @@ function exportTarget(){return outputNode();}
 function exportSize(s,uid){const t=uid!=null&&byId(uid)?uid:(exportTarget()||{}).uid,doc=t!=null?nodeDom(t):docSize();const max=texLimit();
   let W=Math.round(doc.w*s),H=Math.round(doc.h*s);const k=Math.min(1,max/Math.max(W,H),t!=null?texFit(s,[t]):1);return{W:Math.round(W*k),H:Math.round(H*k),clamped:k<1};}
 async function renderFull(s,uid){const o=uid!=null&&byId(uid)?byId(uid):exportTarget();const {W,H,clamped}=exportSize(s,o.uid);const {res,memo}=evaluate(o.uid,W,H,false);present(res,W,H);releaseAll(memo);
-  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));trimPool(true);return{blob,W,H,clamped};}
+  const blob=o.type==='output'&&outMode(o).gray?await outFile('PNG',o,W,H):await new Promise(r=>cv.toBlob(r,'image/png'));trimPool(true);return{blob,W,H,clamped};}
 function busy(on,txt){const b=$('#busy');b.hidden=!on;if(txt)b.textContent=txt;}
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 $('#exportBtn').onclick=async()=>{const o=exportTarget();if(!o)return;if(o.type==='output'&&!edgeInto(o.uid,'in')){toast('Conectá algo al nodo Salida para exportar');return;}
@@ -5087,9 +5126,11 @@ function nodeGray(uid,W,H){const [u,os]=tap(uid),{res,memo}=evaluate(u,W,H,false
 /* PNG en escala de grises de 8 o 16 bits (16 para la altura: sin escalones) */
 async function grayPNG(g,W,H,bits){const bp=bits/8,row=1+W*bp,raw=new Uint8Array(row*H);
   for(let y=0;y<H;y++){raw[y*row]=0;for(let x=0;x<W;x++){const v=Math.min(1,Math.max(0,g[y*W+x]||0)),o=y*row+1+x*bp;if(bits===16){const q=Math.round(v*65535);raw[o]=q>>8;raw[o+1]=q&255;}else raw[o]=Math.round(v*255);}}
-  const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  return pngWrap(raw,W,H,bits,0);}
+/* Filas ya filtradas → archivo PNG. type: 0 gris, 2 RGB, 4 gris + alfa, 6 RGB + alfa */
+async function pngWrap(raw,W,H,bits,type){const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
   const chunk=(t,d)=>{const c=new Uint8Array(12+d.length),dv=new DataView(c.buffer);dv.setUint32(0,d.length);for(let i=0;i<4;i++)c[4+i]=t.charCodeAt(i);c.set(d,8);dv.setUint32(8+d.length,crc32(c.subarray(4,8+d.length)));return c;};
-  const ih=new Uint8Array(13),dv=new DataView(ih.buffer);dv.setUint32(0,W);dv.setUint32(4,H);ih[8]=bits;ih[9]=0;
+  const ih=new Uint8Array(13),dv=new DataView(ih.buffer);dv.setUint32(0,W);dv.setUint32(4,H);ih[8]=bits;ih[9]=type;
   return new Blob([new Uint8Array([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',z),chunk('IEND',new Uint8Array(0))],{type:'image/png'});}
 /* Los mapas conectados al Material PBR, como PNG: [{k, mid (id en Materia), file, label, blob}] */
 async function pbrMaps(n,W,H){const out=[];for(const [k,mid,file,label] of PBR_MAPS){const e=edgeInto(n.uid,k);if(!e||!byId(e.from))continue;let blob;
@@ -5219,6 +5260,7 @@ async function renderExport(){const n=byId(+expState.node)||outputNode();const {
     const layers=[...rest,...top].map(m=>({name:nodeLabel(m),px:nodePixels(m.uid,W,H,ref),hidden:false}));
     const merged=layers[layers.length-1].px;if(expState.alpha){applyAlpha(merged,W,H,ref);}else layers.forEach(L=>{for(let i=3;i<L.px.length;i+=4)L.px[i]=255;});
     blob=buildPSD(W,H,layers,merged);}
+  else if(fmt==='png'&&n.type==='output'&&outMode(n).gray&&!expState.alpha){blob=await outFile('PNG',n,W,H);if(expState.embed)blob=await embedGraph(blob);}/* Salida en grises: un solo canal también desde el diálogo */
   else{const px=nodePixels(n.uid,W,H,ref);if(fmt!=='jpg')applyAlpha(px,W,H,ref);const c=pixelsToCanvas(px,W,H);
     blob=await encodeCanvas(c,fmt==='jpg'?'image/jpeg':fmt==='webp'?'image/webp':'image/png',expState.q);if(fmt==='webp'&&blob&&blob.type!=='image/webp'){ext='png';}
     if(blob&&ext==='png'&&expState.embed)blob=await embedGraph(blob);}
@@ -5280,14 +5322,58 @@ async function encodeFmt(fmt,px,W,H,name){
   if(fmt==='PSD')return buildPSD(W,H,[{name,px,hidden:false}],px);
   const c=pixelsToCanvas(fmt==='JPG'?opaque(px):px,W,H);let b=await encodeCanvas(c,fmt==='JPG'?'image/jpeg':fmt==='WebP'?'image/webp':'image/png',.92);
   if(fmt==='PNG'&&b)b=await embedGraph(b);return b;}
-const EXT={PNG:'png',JPG:'jpg',WebP:'webp',TGA:'tga',PSD:'psd'};
+const EXT={PNG:'png',JPG:'jpg',WebP:'webp',TGA:'tga',TIFF:'tif',PSD:'psd'};
+/* Archivo de la Salida por canales sueltos (sin pasar por un canvas, que siempre es RGBA de 8 bits): gris real de 8 o 16 bits, y alfa aparte
+   del color, así lo que queda transparente no pierde su color. */
+/* Luz de un nodo (16 bits si el nodo calcula en coma flotante) y su alfa, de arriba hacia abajo. Lee por franjas para no pedir toda la imagen en float.
+   mask: la luz se multiplica por el alfa (lo transparente cuenta como negro, igual que en las máscaras) */
+function lumPlanes(uid,W,H,bits,mask){const [u,os]=tap(uid),{res,memo}=evaluate(u,W,H,false,W/docSize().w,os);const max=bits===16?65535:255,A=bits===16?Uint16Array:Uint8Array,L=new A(W*H),a=new A(W*H);
+  const F=!!res.f,k=F?1:1/255,N=Math.max(1,Math.min(H,Math.floor(4194304/W))),b=F?new Float32Array(W*N*4):new Uint8Array(W*N*4),c1=v=>v>0?(v<1?v:1):0;let semi=false;
+  try{for(let y0=0;y0<H;y0+=N){const n=Math.min(N,H-y0);if(F){gl.bindFramebuffer(gl.FRAMEBUFFER,res.fb);gl.readPixels(0,y0,W,n,gl.RGBA,gl.FLOAT,b);}else readPx(res,0,y0,W,n,b);
+    for(let y=0;y<n;y++){let i=y*W*4,o=(H-1-y0-y)*W;for(let x=0;x<W;x++,i+=4,o++){const al=c1(b[i+3]*k),v=c1((b[i]*.2126+b[i+1]*.7152+b[i+2]*.0722)*k);
+      L[o]=Math.round((mask?v*al:v)*max);a[o]=Math.round(al*max);if(a[o]<max)semi=true;}}}}
+  finally{releaseAll(memo);}return{L,a:semi?a:null};}
+async function outFile(fmt,o,W,H){const m=outMode(o),u=edgeInto(o.uid,'in'),bits=m.gray===2&&fmt!=='TGA'?16:8;let ch,al=null;
+  if(m.gray){const p=lumPlanes(u,W,H,bits);ch=[p.L];al=p.a;}
+  else{const px=nodePixels(u,W,H),N=W*H;ch=[0,1,2].map(c=>{const q=new Uint8Array(N);for(let i=0;i<N;i++)q[i]=px[i*4+c];return q;});
+    const a=new Uint8Array(N);let semi=false;for(let i=0;i<N;i++){a[i]=px[i*4+3];if(a[i]<255)semi=true;}if(semi)al=a;}
+  if(m.alpha!=null)al=lumPlanes(m.alpha,W,H,bits,true).L;else if(fmt==='TGA')al=null;/* sin Alfa conectado el TGA sigue de 24 bits */
+  if(al&&!(fmt==='TGA'&&m.gray))ch.push(al);
+  return{PNG:pngChannels,TIFF:tiffChannels,PSD:psdChannels,TGA:tgaChannels}[fmt](ch,W,H,bits);}
+/* ch: 1 canal = gris, 2 = gris + alfa, 3 = RGB, 4 = RGB + alfa. Filtro Up por fila (comprime mucho mejor que sin filtro) */
+async function pngChannels(ch,W,H,bits){const n=ch.length,bp=bits/8,rb=W*n*bp,raw=new Uint8Array((rb+1)*H);let prev=new Uint8Array(rb),cur=new Uint8Array(rb);
+  for(let y=0;y<H;y++){for(let c=0;c<n;c++){const p=ch[c];for(let x=0,i=y*W,o=c*bp;x<W;x++,i++,o+=n*bp){if(bp===2){cur[o]=p[i]>>8;cur[o+1]=p[i]&255;}else cur[o]=p[i];}}
+    const r=y*(rb+1);raw[r]=2;for(let i=0;i<rb;i++)raw[r+1+i]=cur[i]-prev[i];const t=prev;prev=cur;cur=t;}
+  return pngWrap(raw,W,H,bits,[0,0,4,2,6][n]);}
+/* TIFF sin comprimir, una sola tira. El alfa va como canal sin asociar (ExtraSamples 2): Photoshop lo abre como canal Alfa 1 */
+function tiffChannels(ch,W,H,bits){const n=ch.length,bp=bits/8,data=W*H*n*bp,rgb=n>2,alpha=n===2||n===4;
+  const tags=[[256,4,1,W],[257,4,1,H],[258,3,n,bits],[259,3,1,1],[262,3,1,rgb?2:1],[273,4,1,0],[277,3,1,n],[278,4,1,H],[279,4,1,data],[282,5,1,0],[283,5,1,0],[284,3,1,1],[296,3,1,2]];if(alpha)tags.push([338,3,1,2]);
+  const ifd=2+tags.length*12+4,bpsAt=8+ifd,resAt=bpsAt+n*2,dataAt=Math.ceil((resAt+8)/4)*4,out=new Uint8Array(dataAt+data),dv=new DataView(out.buffer);
+  dv.setUint16(0,0x4949);dv.setUint16(2,42,true);dv.setUint32(4,8,true);dv.setUint16(8,tags.length,true);
+  for(let i=0;i<n;i++)dv.setUint16(bpsAt+i*2,bits,true);dv.setUint32(resAt,72,true);dv.setUint32(resAt+4,1,true);
+  tags.forEach(([id,ty,cnt,v],i)=>{const o=10+i*12;dv.setUint16(o,id,true);dv.setUint16(o+2,ty,true);dv.setUint32(o+4,cnt,true);
+    if(id===273)v=dataAt;else if(ty===5)v=resAt;if(id===258&&n>2)dv.setUint32(o+8,bpsAt,true);else if(id===258)for(let k=0;k<n;k++)dv.setUint16(o+8+k*2,bits,true);else if(ty===3)dv.setUint16(o+8,v,true);else dv.setUint32(o+8,v,true);});
+  for(let c=0;c<n;c++){const p=ch[c];for(let i=0,o=dataAt+c*bp;i<p.length;i++,o+=n*bp){out[o]=p[i]&255;if(bp===2)out[o+1]=p[i]>>8;}}
+  return new Blob([out],{type:'image/tiff'});}
+/* PSD acoplado (sin capas) en modo Escala de grises o RGB; el alfa va como canal aparte (Alfa 1 en el panel Canales) */
+function psdChannels(ch,W,H,bits){const n=ch.length,bp=bits/8,at=40,out=new Uint8Array(at+W*H*n*bp),dv=new DataView(out.buffer);
+  out.set([56,66,80,83]);dv.setUint16(4,1);dv.setUint16(12,n);dv.setUint32(14,H);dv.setUint32(18,W);dv.setUint16(22,bits);dv.setUint16(24,n>2?3:1);/* 26–37: sin paleta, recursos ni capas; 38: sin comprimir */
+  let o=at;for(const p of ch)for(let i=0;i<p.length;i++){if(bp===2)out[o++]=p[i]>>8;out[o++]=p[i]&255;}
+  return new Blob([out],{type:'image/vnd.adobe.photoshop'});}
+function tgaChannels(ch,W,H){const n=ch.length,b=new Uint8Array(18+W*H*n);b[2]=n===1?3:2;b[12]=W&255;b[13]=W>>8;b[14]=H&255;b[15]=H>>8;b[16]=n*8;b[17]=n===4?0x28:0x20;
+  (n===1?[0]:n===4?[2,1,0,3]:[2,1,0]).forEach((c,k)=>{const p=ch[c];for(let i=0,j=18+k;i<p.length;i++,j+=n)b[j]=p[i];});return new Blob([b],{type:'image/x-tga'});}
+/* Un archivo solo (no lote): JPG y WebP, o PNG y TGA en RGB sin Alfa, salen como siempre; el resto por canales */
+async function outSingle(o,W,H){const m=outMode(o),u=edgeInto(o.uid,'in'),f=m.fmt;
+  if(m.gray||f==='TIFF'||f==='PSD'||(m.alpha!=null&&f!=='WebP')){const b=await outFile(f,o,W,H);return f==='PNG'?embedGraph(b):b;}
+  const px=nodePixels(u,W,H);if(m.alpha!=null){const a=lumPlanes(m.alpha,W,H,8,true).L;for(let i=0;i<a.length;i++)px[i*4+3]=a[i];}
+  return encodeFmt(f,px,W,H,nodeLabel(byId(u.from)));}
 async function exportOutput(){const o=outputNode();if(!o)return;const u=(edgeInto(o.uid,'in')||{}).from;if(u==null||!byId(u)){toast('Conectá algo al nodo Salida para exportar');return;}
   {const pb=pbrNode();if(pb){await exportPbrBy(pb);return;}}
   const fmt=OUT_FMT[+o.params.fmt]||'PNG',lote=fmt.startsWith('Lote'),ext=lote?(fmt==='Lote PSD'?'psd':'zip'):EXT[fmt];
   const {W,H,clamped}=exportSize(state.exportScale);const base=slugName(baseName());
   busy(true,'Exportando '+fmt+'…');await nextFrame();
   try{let name,blob;
-    if(!lote){blob=await encodeFmt(fmt,nodePixels(edgeInto(o.uid,'in'),W,H),W,H,nodeLabel(byId(u)));name=`${base}-filtros-${W}x${H}.${ext}`;}
+    if(!lote){blob=await outSingle(o,W,H);name=`${base}-filtros-${W}x${H}.${ext}`;}
     else{const ids=routeNodes(u,OUT_MAX);const layers=[];
       for(let i=0;i<ids.length;i++){busy(true,`Exportando ${i+1} de ${ids.length}…`);await nextFrame();layers.push({name:nodeLabel(byId(ids[i])),px:nodePixels(ids[i],W,H),hidden:false});}
       if(fmt==='Lote PSD'){blob=buildPSD(W,H,layers,compositeOver(layers,W,H));name=`${base}-${layers.length}capas.psd`;}
@@ -5341,7 +5427,7 @@ function cloudInputs(){const o={},ns=G.nodes.filter(n=>n.type==='image');
 async function cloudApply(f){const ns=G.nodes.filter(n=>n.type==='image');
   for(const k of Object.keys(f)){const n=ns[+k.slice(4)];if(!n)continue;
     try{const im=await loadImageFile(f[k]);const rec=makeSourceTex(im);rec.name=f[k].name.replace(/\.[^.]+$/,'');rec.file=f[k];
-      const old=images.get(n.uid);images.set(n.uid,rec);freeImageIfUnused(old);}catch(e){toast(e.message);}}
+      const old=images.get(n.uid);images.set(n.uid,rec);histAmendImg(n.uid,old,rec);freeImageIfUnused(old);}catch(e){toast(e.message);}}
   buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast('Proyecto abierto con tus imágenes');}
 if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:'filter',toast,
   place:b=>$('.lib-brand').appendChild(b), // usuario en la línea del logo, a la derecha
@@ -5363,12 +5449,12 @@ async function engineRender(graph,image){
   const {blob}=await renderFull(1,o.uid);if(!blob)throw new Error('sin memoria de GPU');return blob;}
 /* Lo que llega de ezPatterns u otra herramienta: el diseño de ezPatterns se vuelve a generar con su motor. */
 async function receiveRecipe(inc){/* true si abrió todo; false si algo falló */if(!window.EzLab)return false;inc=inc||await EzLab.receive();if(!inc||!inc.recipe)return false;const r=inc.recipe;
-  try{if(r.filterlab&&r.filterlab.graph&&!loadGraph(r.filterlab.graph))return false;
+  try{const opened=!!(r.filterlab&&r.filterlab.graph);if(opened&&!loadGraph(r.filterlab.graph))return false;
     let file=null,label='';
     if(r.ezpatterns){busy(true,'Generando con ezPatterns…');const E=await EzLab.ezpatterns();const cv=await E.render(r.ezpatterns,1024);label=E.describe(r.ezpatterns);file=await EzLab.toFile(cv,'ezpatterns_'+label+'.png');}
     else if(inc.image)file=await EzLab.toFile(inc.image,(inc.reply&&inc.reply.file||'imagen')+'.png');
-    busy(false);if(file){let n=primaryImageNode();if(!n)n=addFromLibrary('image');await setNodeImage(n.uid,file);}
-    CHAIN=EzLab.recipe(r);if(inc.reply)RETURN=inc.reply;syncSend();
+    busy(false);if(file){const p=primaryImageNode(),n=p||addFromLibrary('image');await setNodeImage(n.uid,file,opened||!p);}
+    CHAIN=EzLab.recipe(r);histAmend((d,i)=>{if(!opened&&i!==hi)return false;d.chain=CHAIN;});if(inc.reply)RETURN=inc.reply;syncSend();
     if(window.EzCloud&&EzCloud.received)EzCloud.received(inc);
     if(inc.reply){RETURN=inc.reply;const b=$('#returnBtn');b.textContent='Volver a Materia · '+(inc.reply.label||'mapa');b.hidden=!!SENDM;
       toast((inc.reply.label||'El mapa')+' de Materia en el nodo Imagen. Editalo y volvé con Enviar a Materia.');}
