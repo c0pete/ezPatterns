@@ -17,7 +17,9 @@ function serve(root,indexFile){return new Promise(res=>{const srv=http.createSer
 function goodSet(){const T=window.__taller,out=[];
   const hash=b=>{let h=2166136261>>>0;for(let i=0;i<b.length;i++){h^=b[i];h=Math.imul(h,16777619)>>>0;}return h.toString(16);};
   const all=[...BUILTIN_G.map(p=>['ejemplo: '+p.n,p.g]),...PRESETS.flatMap(s=>s.items.map(p=>['preset: '+p.n,p.g]))];
-  for(const [name,g] of all){const before=JSON.stringify(g);T.loadGraph(g);const gs=T.serialize();gs.nodes.forEach(n=>{if(n.type==='output'&&n.params&&n.params.col===0)delete n.params.col;});/* Color de la Salida en RGB (valor por defecto): versiones anteriores no lo tienen */const ser=JSON.stringify(gs);
+  for(const [name,g] of all){const before=JSON.stringify(g);T.loadGraph(g);const gs=T.serialize();gs.nodes.forEach(n=>{if(n.type==='output'&&n.params&&n.params.col===0)delete n.params.col;if(n.type==='t_clouds'&&n.params&&n.params.mode===0)delete n.params.mode;});/* Color de la Salida en RGB y Forma Suave de Nubes (valores por defecto): versiones anteriores no los tienen */
+    {const u0=Math.min(...gs.nodes.map(n=>n.uid));gs.nodes.forEach(n=>{n.uid-=u0;});gs.edges.forEach(e=>{e.from-=u0;e.to-=u0;});}/* los uid siguen de largo entre una receta y otra: se comparan desde 0 */
+    const ser=JSON.stringify(gs);
     const o=G.nodes.find(n=>n.type==='output');let px='';
     if(o){const d=docSize(),W=160,H=Math.max(1,Math.round(d.h*W/d.w));const {res,memo}=evaluate(o.uid,W,H,false);const b=new Uint8Array(W*H*4);readPx(res,0,0,W,H,b);releaseAll(memo);px=hash(b);}
     out.push({name,ser,px,mutated:JSON.stringify(g)!==before});}
@@ -195,7 +197,8 @@ async function suite(){
   try{
     const N=await open(srvNew.address().port);
     if(srvOld){const O=await open(srvOld.address().port);const a=await O.p.evaluate(goodSet),c=await N.p.evaluate(goodSet);let ds=0,dp=0,mu=0;
-      a.forEach((r,i)=>{const x=c[i];if(!x||x.ser!==r.ser){ds++;console.log(`FALLA misma mesa que main: ${r.name}`);}if(!x||x.px!==r.px){dp++;console.log(`FALLA mismos píxeles que main: ${r.name}`);}if(x&&x.mutated)mu++;});
+      const byN=new Map(c.map(x=>[x.name,x]));/* por nombre: los presets nuevos no corren a los demás */
+      a.forEach(r=>{const x=byN.get(r.name);if(!x||x.ser!==r.ser){ds++;console.log(`FALLA misma mesa que main: ${r.name}`);}if(!x||x.px!==r.px){dp++;console.log(`FALLA mismos píxeles que main: ${r.name}`);}if(x&&x.mutated)mu++;});
       console.log(`${ds?'FALLA':'ok  '} recetas buenas (${a.length} grafos de ejemplo y presets): misma mesa que main${ds?` (${ds} distintas)`:''}`);
       console.log(`${dp?'FALLA':'ok  '} recetas buenas: mismos píxeles que main${dp?` (${dp} distintos)`:''}`);
       console.log(`${mu?'FALLA':'ok  '} abrir una receta no la modifica${mu?` (${mu} modificadas)`:''}`);

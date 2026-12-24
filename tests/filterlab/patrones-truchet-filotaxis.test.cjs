@@ -1,4 +1,4 @@
-// Pruebas de Generar › Truchet y Filotaxis, y de los colores del Mapa de degradado en los presets.
+// Pruebas de Generar › Truchet y Filotaxis, Crestas de Nubes, y de los presets de patrones y los colores del Mapa de degradado en los presets.
 // Uso: node tests/filterlab/patrones-truchet-filotaxis.test.cjs   (necesita Node 18+ y Playwright con Chromium; OUT=carpeta guarda una captura)
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
@@ -36,6 +36,13 @@ async function suite(){
   {const f=n=>light(render('p_phyllo',{n,thick:.5}));const a=f(200),b=f(3000);ok('Filotaxis: Cantidad cambia la densidad, no el tamaño del disco',Math.abs(a-b)<.04&&a>.05,a.toFixed(3)+' / '+b.toFixed(3));}
   ok('Filotaxis: un solo punto no falla',light(render('p_phyllo',{n:1,size:20}))>0);
   {const a=render('p_phyllo',{grow:1}),b=render('p_phyllo',{grow:-1});const cen=p=>{let t=0;for(let y=150;y<250;y++)for(let x=150;x<250;x++)t+=at(p,x,y);return t/1e4/255;};ok('Filotaxis: Crecimiento agranda hacia afuera o hacia el centro',cen(b)>cen(a)+.15,cen(a).toFixed(2)+' / '+cen(b).toFixed(2));}
+  /* Nubes: las recetas viejas (sin Forma) siguen en Suave */
+  {const v=render('t_clouds',{}),s0=render('t_clouds',{mode:0}),c=render('t_clouds',{mode:1,c1:'#000000',c2:'#ffffff'}),c7=render('t_clouds',{mode:1,seed:7,c1:'#000000',c2:'#ffffff'});
+    ok('Nubes: sin Forma es Suave',diff(v,s0)===0);ok('Nubes: Crestas dibuja líneas claras sobre oscuro',light(c)>.1&&light(c)<.5,light(c).toFixed(2));ok('Nubes: Variante cambia las Crestas',diff(c,c7)>.1);}
+
+  /* Presets de patrones: abren sin errores, tienen contraste y no salen lisos */
+  for(const n of ['Turing','Fibras','Moiré','Giroide']){const q=PRESETS.flatMap(c=>c.items).find(q=>q.n===n);loadGraph(JSON.parse(JSON.stringify(q.g)));const b=nodePixels(outputNode().uid,512,512,docSize());let lo=0,hi=0;for(let i=0;i<b.length;i+=4){const l=b[i]*.21+b[i+1]*.72+b[i+2]*.07;if(l<70)lo++;if(l>130)hi++;}
+    ok('Preset '+n+': dibuja',lo>12000&&hi>12000&&errs.size===0,lo+' / '+hi+' '+[...errs.values()].join());}
   ok('sin errores de cálculo',errs.size===0,[...errs.values()].join());
 
   /* Presets: n del Mapa de degradado es la posición en la lista (0 = 2 colores) */
@@ -43,8 +50,7 @@ async function suite(){
   PRESETS.forEach(c=>c.items.forEach(q=>rev(q.n,q.g)));BUILTIN_G.forEach(q=>rev(q.n,q.g));
   ok('los presets usan solo los colores que definen',mal.length===0,mal.join(', '));
   {const g=PRESETS.flatMap(c=>c.items).find(q=>q.n==='Contorno de estrella').g;loadGraph(JSON.parse(JSON.stringify(g)));const b=nodePixels(outputNode().uid,S,S,docSize());let v=0,o=0;for(let i=0;i<b.length;i+=4)if(b[i+1]>150){if(b[i+2]<100)v++;else o++;}ok('Contorno de estrella sale verde',v>50&&o===0,v+' verdes, '+o+' de otro color');}
-  if(window.__OUT){loadGraph({nodes:[{uid:1,type:'start',x:0,y:0,params:{custom:1,w:1024,h:1024}},{uid:2,type:'p_truchet',x:300,y:-330},{uid:3,type:'p_phyllo',x:300,y:250,params:{grow:.5}},{uid:4,type:'blend',x:620,y:0,params:{mode:BLEND_NAMES.indexOf('Diferencia')}},{uid:5,type:'output',x:920,y:0}],edges:[{from:2,to:4,port:'a'},{from:3,to:4,port:'b'},{from:4,to:5,port:'in'}]});
-    curCat='patrones';buildTabs();buildGraphDOM();frameAll();scheduleRender();await wait(2500);}
+  if(window.__OUT){const g=PRESETS.flatMap(c=>c.items).find(q=>q.n==='Turing').g;loadGraph(JSON.parse(JSON.stringify(g)));curCat='texturas';buildTabs();buildGraphDOM();frameAll();scheduleRender();await wait(2500);}
   return out;}
 
 (async()=>{const srv=await serve();const port=srv.address().port;let failed=0;
@@ -54,7 +60,7 @@ async function suite(){
     await p.waitForFunction(()=>window.__taller&&__taller.G.nodes.length>0,null,{timeout:30000});
     await p.evaluate(v=>{window.__OUT=v;},!!process.env.OUT);
     const res=await p.evaluate(suite);
-    if(process.env.OUT){fs.mkdirSync(process.env.OUT,{recursive:true});await p.screenshot({path:path.join(process.env.OUT,'truchet-filotaxis-mesa.png')});}
+    if(process.env.OUT){fs.mkdirSync(process.env.OUT,{recursive:true});await p.screenshot({path:path.join(process.env.OUT,'turing-mesa.png')});}
     for(const r of res){console.log(`${r.pass?'ok  ':'FALLA'} ${r.name}${r.info?`  (${r.info})`:''}`);if(!r.pass)failed++;}
     if(errs.length){console.log('Errores de la página:',errs);failed++;}
     console.log(`\n${res.length-failed} de ${res.length} pasaron`);}
