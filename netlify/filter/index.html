@@ -1671,8 +1671,10 @@ const NT={
    return vec4(mix(p_c2,p_c1,m),1.);}`},
  t_noise:{name:'Ruido',cat:'texturas',desc:'Grano fino y parejo',inputs:[],params:[R('scale','Escala',1,200,6,.5,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),C('c1','Oscuro','#1f1e1b'),C('c2','Claro','#e9e5da')],
   glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=vnoise(P)*.6+hash(floor(P*2.))*.4;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
- t_clouds:{name:'Nubes',cat:'texturas',desc:'Ruido fractal suave',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('warp','Distorsión',0,3,.8,.01),C('c1','Oscuro','#2d3a5a'),C('c2','Claro','#dfe7f2')],
-  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=fbm(P+vec2(fbm(P*.7),fbm(P*.7+5.2))*p_warp);t=(t-.25)*1.8;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+ t_clouds:{name:'Nubes',cat:'texturas',desc:'Ruido fractal: nubes suaves, o crestas finas como montañas, vetas y rocas',inputs:[],params:[S('mode','Forma',['Suave','Crestas']),R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('warp','Distorsión',0,3,.8,.01),C('c1','Oscuro','#2d3a5a'),C('c2','Claro','#dfe7f2')],
+  glsl:`/* Crestas: cada capa se pliega en su valor medio y pesa más donde ya había cresta, así el detalle sale de las líneas grandes */
+  float ridge(vec2 p){float a=.6,s=0.,w=1.;for(int i=0;i<6;i++){float n=1.-abs(vnoise(p)*2.-1.);n*=n*n;s+=a*n*w;w=mix(.35,1.,n);p=rot(p,.9)*2.03+17.1;a*=.52;}return s;}
+  vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec2 q=P+vec2(fbm(P*.7),fbm(P*.7+5.2))*p_warp;float t=p_mode>.5?ridge(q)*1.05:(fbm(q)-.25)*1.8;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
  t_cells:{name:'Celular',cat:'texturas',desc:'Celdas tipo Voronoi',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),S('mode','Modo',['Distancia','Bordes','Celdas planas']),R('jitter','Irregularidad',0,1,.9,.01),C('c1','Color A','#1e2b24'),C('c2','Color B','#c9e2b3')],
   glsl:`vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float d1=8.,d2=8.;vec2 id=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=vec2(hash(i+g),hash(i+g+19.7))*p_jitter+(1.-p_jitter)*.5;vec2 r=g+o-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=i+g;}else if(d<d2)d2=d;}return vec3(sqrt(d1),sqrt(d2),hash(id+3.3));}
   vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec3 c=vor(P);int m=int(p_mode+.5);float t=m==0?clamp(c.x,0.,1.):m==1?ss(0.,.08,c.y-c.x):c.z;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
@@ -4654,6 +4656,11 @@ const PRESETS=[
   {n:'Nubes de atardecer',g:GEN('t_clouds',{warp:1.2},[['gradmap',{n:1,c1:'#1b1440',c2:'#e05a47',c3:'#ffd27a'}],['bloom',{thr:.6,amt:.5}]])},
   {n:'Mármol pulido',g:PG([['t_marble',0,60,{c1:'#0d2b22',c2:'#d8e6dc'}],['t_clouds',0,460,{c1:'#000000',c2:'#ffffff'}],['blend',260,60,{mode:4,opacity:.6}],['adjust',520,60,{con:1.15}],['output',780,60]],[[1,3,'a'],[2,3,'b'],[3,4,'in'],[4,5,'in']])},
   {n:'Tela escocesa gastada',g:PG([['p_tartan',0,60],['t_canvas',0,460],['blend',260,60,{mode:1,opacity:1}],['grain',520,60,{amt:.15}],['output',780,60]],[[1,3,'a'],[2,3,'b'],[3,4,'in'],[4,5,'in']])},
+  {n:'Turing',g:PG([['t_noise',0,60,{scale:6,c1:'#000000',c2:'#ffffff'}],['loopin',260,60,{n:12}],['gblur',520,-60,{rad:7}],['gblur',520,300,{rad:14}],['calc',780,60,{op:1}],['c_range',1040,60,{op:15,b:-.04,c:.04}],['loopout',1300,60],['gradmap',1560,60,{n:0,c1:'#13233a',c2:'#f1e3c4'}],['output',1820,60]],
+    [[1,2,'in'],[2,3,'in'],[2,4,'in'],[3,5,'a'],[4,5,'b'],[5,6,'a'],[6,7,'in'],[7,8,'in'],[8,9,'in']])},
+  {n:'Fibras',g:GEN('t_noise',{scale:5,contrast:2,c1:'#000000',c2:'#ffffff'},[['smudge',{len:90,flow:1,scale:300}],['smudge',{len:60,flow:1,scale:300}],['levels',{black:.38,white:.62}],['gradmap',{n:1,c1:'#1a0b3d',c2:'#c2410c',c3:'#ffd27a'}]])},
+  {n:'Moiré',g:PG([['p_circles',0,0,{size:28,cx:.44,c1:'#000000',c2:'#ffffff'}],['p_circles',0,460,{size:28,cx:.56,c1:'#000000',c2:'#ffffff'}],['blend',260,60,{mode:BLEND_NAMES.indexOf('Diferencia')}],['gradmap',520,60,{n:0,c1:'#14213d',c2:'#fca311'}],['output',780,60]],
+    [[1,3,'a'],[2,3,'b'],[3,4,'in'],[4,5,'in']])},
   {n:'Madera barnizada',g:GEN('t_wood',{},[['hsl',{sat:1.2,temp:.2}],['adjust',{con:1.2}],['bloom',{thr:.7,amt:.4}]])}]},
  {id:'estilos',name:'Estilos',k:'impreso',items:['Fotocopia punk','Diario viejo','Póster riso','Cinta VHS','Glitch digital'].map(n=>({n,g:BG(n)})).concat([
   {n:'Lomo con luz',g:chainGraph([['lomo'],['leak',{int:.8}],['grain',{amt:.12}]])},
@@ -4686,6 +4693,8 @@ const PRESETS=[
     [[1,3,'a'],[2,4,'a'],[3,5,'a'],[4,5,'b'],[5,6,'a'],[6,7,'in']])},
   {n:'Lunares por fórmula',g:PG([['coord',0,0,{out:0,sc:7}],['coord',0,400,{out:1,sc:7}],['c_trig',260,0,{op:20}],['c_trig',260,400,{op:20}],['calc',520,60,{op:2}],['c_range',780,60,{op:15,b:.25,c:.32}],['gradmap',1040,60,{n:0,c1:'#16324f',c2:'#f4d35e'}],['output',1300,60]],
     [[1,3,'a'],[2,4,'a'],[3,5,'a'],[4,5,'b'],[5,6,'a'],[6,7,'in'],[7,8,'in']])},
+  {n:'Giroide',g:PG([['coord',0,0,{out:0,sc:3,rot:20}],['coord',0,460,{out:1,sc:3,rot:20}],['c_trig',260,-200,{op:20}],['c_trig',260,160,{op:21}],['c_trig',260,520,{op:20}],['c_trig',260,880,{op:21}],['calc',520,-100,{op:2}],['calc',520,300,{op:2,b:.71}],['calc',520,700,{op:2,b:.71}],['calc',780,60,{op:0}],['calc',1040,60,{op:0}],['calc',1300,60,{op:9}],['c_range',1560,60,{op:15,b:.3,c:.36}],['gradmap',1820,60,{n:0,c1:'#bdda1b',c2:'#151513'}],['output',2080,60]],
+    [[1,3,'a'],[1,4,'a'],[2,5,'a'],[2,6,'a'],[3,7,'a'],[6,7,'b'],[5,8,'a'],[4,9,'a'],[7,10,'a'],[8,10,'b'],[10,11,'a'],[9,11,'b'],[11,12,'a'],[12,13,'a'],[13,14,'in'],[14,15,'in']])},
   {n:'Curvas de nivel',g:PG([['coord',0,60,{out:2,sc:1.4}],['c_range',260,60,{op:16,b:10}],['gradmap',520,60,{n:2,c1:'#123524',c2:'#3e7b27',c3:'#c9b458',c4:'#f2efe4'}],['output',780,60]],
     [[1,2,'a'],[2,3,'in'],[3,4,'in']])},
   {n:'Tablero XOR',g:PG([['coord',0,0,{out:0,sc:6}],['coord',0,400,{out:1,sc:4}],['c_range',260,0,{op:18}],['c_range',260,400,{op:18}],['c_range',520,0,{op:14,b:.5}],['c_range',520,400,{op:14,b:.5}],['c_logic',780,60,{op:29}],['gradmap',1040,60,{n:0,c1:'#1d1a4f',c2:'#4fc3d3'}],['output',1300,60]],
