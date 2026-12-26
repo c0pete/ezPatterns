@@ -1781,6 +1781,33 @@ const NT={
    if(u_sel<0)return a<0?c:vec4(mix(u_pal[b],u_pal[a],w),c.a);
    float m=0.;if(a==u_sel)m+=w;if(b==u_sel&&b!=a)m+=1.-w;m*=c.a;
    if(u_has1==0)return vec4(vec3(m),1.);vec4 i=texture(u_t1,uv);m*=i.a;return m<=0.?vec4(0.):vec4(i.rgb,m);}`},
+ flood:{name:'Rellenar elementos',alias:'flood fill celdas id azar',cat:'composicion',desc:'Encuentra cada elemento suelto (las celdas de un Celular, los ladrillos, las piezas de un dibujo) y rellena cada uno distinto: con un color, un gris o un degradado con ángulo al azar. Es el Flood Fill de Substance Designer. Con Separar ID después, cada elemento sale por separado',inputs:[{k:'in',l:'Entrada'}],
+  custom:'flood',params:[S('by','Elementos',['Zonas claras','Zonas oscuras','Colores distintos']),Object.assign(R('thr','Umbral',.02,.98,.5,.01),{show:P=>+P.by<2}),Object.assign(R('tol','Tolerancia',0,.5,.01,.01),{show:P=>+P.by===2}),
+   S('fill','Rellenar con',['Color al azar','Colores elegidos','Gris al azar','Degradado']),Object.assign(R('n','Cantidad de colores',2,5,4,1),{show:P=>+P.fill===1}),
+   ...['#e0591c','#ffd166','#2a9d8f','#264653','#f4efe4'].map((c,i)=>Object.assign(C('c'+(i+1),'Color '+(i+1),c),{show:P=>+P.fill===1&&+P.n>i})),
+   Object.assign(R('angle','Ángulo',0,360,0,1,'°'),{show:P=>+P.fill===3}),Object.assign(R('rnd','Ángulo al azar',0,1,1,.01),{show:P=>+P.fill===3}),
+   Object.assign(R('seed','Variante',0,100,1,1),{show:P=>+P.fill!==3||+P.rnd>0}),S('bg','Fondo',['Negro','Transparente'])],
+  /* u_t0: número de elemento de cada píxel; u_t1: 5 lugares por elemento (centro y hasta dónde llega en 8 direcciones) */
+  glsl:`uniform float u_side;
+  int lab(ivec2 q){ivec4 v=ivec4(texelFetch(u_t0,q,0)*255.+.5);return v.r+v.g*256+v.b*65536-1;}
+  vec4 inf(int id,int k){return texelFetch(u_t1,ivec2((id%128)*8+k,id/128),0);}
+  /* Al azar según el centro del elemento, no según su número: el mismo elemento da casi lo mismo en la vista previa y al exportar */
+  float rnd(vec2 c,float k){float s=p_seed+k*7.;return fract(dot(c,vec2(53.,71.)+17.*fract(s*vec2(.61803,.75488)))+sin(c.x*5.+s)+sin(c.y*7.-s*1.7)+s*.56984);}
+  vec3 hsv(float h,float s,float v){return v*mix(vec3(1.),clamp(abs(fract(h+vec3(0.,2.,1.)/3.)*6.-3.)-1.,0.,1.),s);}
+  vec3 fillOf(int id,vec2 px){vec4 I=inf(id,0);vec2 c=I.xy/u_side;int m=int(p_fill+.5);
+   if(m==0)return hsv(rnd(c,1.),.45+.45*rnd(c,2.),.65+.35*rnd(c,3.));
+   if(m==1){int k=int(rnd(c,1.)*floor(p_n+.5));return k<=0?p_c1:k==1?p_c2:k==2?p_c3:k==3?p_c4:p_c5;}
+   if(m==2)return vec3(.08+.92*rnd(c,1.));
+   /* degradado: de punta a punta del elemento en la dirección elegida */
+   float a=fract(p_angle/360.+(rnd(c,1.)-.5)*p_rnd),h=a*16.;bool f=h>=8.;if(f)h-=8.;int k=int(h),k2=(k+1)%8;float w=h-float(k);
+   vec4 A=inf(id,1+k/2),B=inf(id,1+k2/2);vec2 e=k%2==0?A.xy:A.zw,e2=k2%2==0?B.xy:B.zw;if(k==7)e2=-e2.yx;e=mix(e,e2,w);
+   a=(f?a-.5:a)*6.2831853;float t=clamp((dot(px-I.xy,vec2(cos(a),sin(a)))-e.x)/max(e.y-e.x,1.),0.,1.);return vec3(f?1.-t:t);}
+  /* borde suave: promedio de los elementos de alrededor (la búsqueda puede ser más grande que lo que se dibuja) */
+  vec4 node(vec2 uv){ivec2 sz=textureSize(u_t0,0);vec2 g=uv*vec2(sz),f=max(vec2(sz)/u_res*.5,vec2(1.));int L=lab(clamp(ivec2(g),ivec2(0),sz-1)),l;vec4 acc=vec4(0.);bool eq=true;int ls[9];
+   for(int i=0;i<9;i++){ls[i]=lab(clamp(ivec2(floor(g+vec2(i%3-1,i/3-1)*f)),ivec2(0),sz-1));if(ls[i]!=L)eq=false;}
+   if(eq){if(L>=0)acc=vec4(fillOf(L,g),1.);}
+   else for(int i=0;i<9;i++){l=ls[i];if(l<0)continue;float w=(i%3==1?.5:.25)*(i/3==1?.5:.25);acc+=vec4(fillOf(l,g),1.)*w;}
+   if(p_bg<.5)return vec4(acc.rgb,1.);return acc.a>0.?vec4(acc.rgb/acc.a,acc.a):vec4(0.);}`},
  chromakey:{name:'Croma',cat:'composicion',desc:'Vuelve transparente un color elegido (o su tono, o su luz). Tolerancia: qué tan lejos del color también se quita. Suavizado 0 = bordes duros, píxel exacto (pixel art); 1 a 3 = bordes cada vez más suaves. Invertir deja solo ese color. Con Salida Máscara da blanco y negro para usarlo en la Máscara de otros nodos',inputs:[{k:'in',l:'Entrada'}],
   params:[C('key','Color','#00b140'),S('mode','Comparar',['Color','Tono','Luz (valor)']),R('tol','Tolerancia',0,1,.15,.01),R('soft','Suavizado',0,3,1,1),B('inv','Invertir'),S('out','Salida',['Recorte','Máscara'])],
   glsl:`vec3 ckHsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}
@@ -2547,8 +2574,8 @@ function alphaHashTargets(w,h){if(alphaHashPair&&alphaHashPair[0].w>=w&&alphaHas
   /* si la placa no puede dibujar en enteros de 32 bits, no se vuelve a intentar: Expandir calcula siempre como antes */
   if(!alphaHashPair[0].ok||!alphaHashPair[1].ok){alphaHashFree();alphaHashBroken=true;return null;}
   return alphaHashPair;}
-/* Devuelve la huella del alfa (texto) o null si no se pudo calcular */
-function alphaHash(inT,W,H){if(alphaHashBroken)return null;
+/* Devuelve la huella del alfa (con all, del color y el alfa a 8 bits), como texto, o null si no se pudo calcular */
+function alphaHash(inT,W,H,all){if(alphaHashBroken)return null;
   if(!alphaHashProg)alphaHashProg=program(`#version 300 es
 precision highp float;precision highp int;precision highp usampler2D;
 uniform sampler2D u_tex;uniform usampler2D u_t1;uniform ivec2 u_sz;uniform int u_first;out uvec4 o;
@@ -2556,6 +2583,7 @@ uvec4 mixv(uvec4 h,uint v){h^=uvec4(v,v*0x9e3779b9u,v^0x85ebca6bu,v+0x27d4eb2fu)
 void main(){ivec2 b=ivec2(gl_FragCoord.xy)*16;uvec4 h=uvec4(0x811c9dc5u,0x3243f6a8u,0x13198a2eu,0x03707344u);
  for(int j=0;j<16;j++)for(int i=0;i<16;i++){ivec2 p=b+ivec2(i,j);if(p.x>=u_sz.x||p.y>=u_sz.y)continue;
   if(u_first==1)h=mixv(h,floatBitsToUint(texelFetch(u_tex,p,0).a));
+  else if(u_first==2){uvec4 c=uvec4(texelFetch(u_tex,p,0)*255.+.5);h=mixv(h,c.x|(c.y<<8)|(c.z<<16)|(c.w<<24));}
   else{uvec4 c=texelFetch(u_t1,p,0);h=mixv(h,c.x);h=mixv(h,c.y);h=mixv(h,c.z);h=mixv(h,c.w);}}
  o=h;}`);
   const tg=alphaHashTargets(Math.ceil(W/16),Math.ceil(H/16));if(!tg)return null;
@@ -2565,7 +2593,7 @@ void main(){ivec2 b=ivec2(gl_FragCoord.xy)*16;uvec4 h=uvec4(0x811c9dc5u,0x3243f6
   try{
     do{const nw=Math.ceil(w/16),nh=Math.ceil(h/16),t=tg[k++&1];gl.useProgram(pr.p);
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src?dummyTex:inT);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src?src.tex:null);gl.activeTexture(gl.TEXTURE0);
-      gl.uniform1i(pr.U('u_t1'),1);gl.uniform2i(pr.U('u_sz'),w,h);gl.uniform1i(pr.U('u_first'),src?0:1);
+      gl.uniform1i(pr.U('u_t1'),1);gl.uniform2i(pr.U('u_sz'),w,h);gl.uniform1i(pr.U('u_first'),src?0:all?2:1);
       gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);gl.viewport(0,0,nw,nh);gl.drawArrays(gl.TRIANGLES,0,3);src=t;w=nw;h=nh;}while(w>1||h>1);
     /* si drawArrays o readPixels fallan sin excepción, getError lo dice; y si readPixels no escribió, queda la marca */
     const u=new Uint32Array([0xdeadbeef,0x0badf00d,0xfeedface,0x8badf00d]),mark=u.join('.');gl.bindFramebuffer(gl.FRAMEBUFFER,src.fb);gl.readPixels(0,0,1,1,gl.RGBA_INTEGER,gl.UNSIGNED_INT,u);
@@ -2744,10 +2772,61 @@ void main(){ivec2 b=ivec2(gl_FragCoord.xy)*16;vec4 r=vec4(1e9,1e9,-1.,-1.);vec3 
     gl.uniform1i(U('u_bbA'),6);gl.uniform1i(U('u_bbC'),7);
     /* se devuelven al pool ya: nadie las pisa antes del dibujo, que viene enseguida */
     release(A);release(C);}};}
+/* Rellenar elementos: busca las zonas conectadas en la CPU y guarda el resultado por huella de la entrada, así mover
+   colores, ángulo o variante no vuelve a bajar la imagen de la GPU. */
+const floodCache=new Map();let floodBytes=0;const FLOOD_MAX=12,FLOOD_BUDGET=128*1048576;
+function floodLabels(px,W,H,by,thr,tol){
+  const N=W*H,lab=new Int32Array(N),par=[0];/* 0 = sin elemento */
+  const find=a=>{while(par[a]!==a){par[a]=par[par[a]];a=par[a];}return a;};
+  const on=i=>{const a=px[i+3];if(by===2)return a>127;const l=(px[i]*.2126+px[i+1]*.7152+px[i+2]*.0722)/255;return by===0?l*a/255>=thr:a>127&&l<thr;};
+  const t=tol*255,near=(i,j)=>by!==2||(Math.abs(px[i]-px[j])<=t&&Math.abs(px[i+1]-px[j+1])<=t&&Math.abs(px[i+2]-px[j+2])<=t);
+  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const k=i*4;if(!on(k))continue;
+    const l=x&&lab[i-1]&&near(k,k-4)?find(lab[i-1]):0,u=y&&lab[i-W]&&near(k,k-W*4)?find(lab[i-W]):0;
+    if(l&&u){const m=Math.min(l,u);par[l]=m;par[u]=m;lab[i]=m;}else if(l||u)lab[i]=l||u;else{lab[i]=par.length;par.push(par.length);}}
+  const area=new Float64Array(par.length),sx=new Float64Array(par.length),sy=new Float64Array(par.length);
+  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++)if(lab[i]){const r=lab[i]=find(lab[i]);area[r]++;sx[r]+=x+.5;sy[r]+=y+.5;}
+  /* motas y píxeles de borde: no son elementos */
+  const min=Math.max(5,(.003*Math.min(W,H))**2),id=new Int32Array(par.length);let n=0;for(let r=1;r<par.length;r++)if(area[r]>=min)id[r]=++n;
+  const info=new Float32Array(1024*Math.max(1,Math.ceil(n/128))*4),D=[];for(let k=0;k<8;k++)D.push([Math.cos(k*Math.PI/8),Math.sin(k*Math.PI/8)]);
+  for(let r=1;r<par.length;r++)if(id[r]){const o=(id[r]-1)*32;info[o]=sx[r]/area[r];info[o+1]=sy[r]/area[r];info[o+2]=area[r];for(let k=0;k<8;k++){info[o+4+k*2]=1e9;info[o+5+k*2]=-1e9;}}
+  for(let i=0;i<N;i++)if(lab[i])lab[i]=id[lab[i]];
+  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const l=lab[i];if(!l)continue;
+    if(x&&y&&x<W-1&&y<H-1&&lab[i-1]===l&&lab[i+1]===l&&lab[i-W]===l&&lab[i+W]===l)continue;/* solo el contorno define hasta dónde llega */
+    const o=(l-1)*32,dx=x+.5-info[o],dy=y+.5-info[o+1];for(let k=0;k<8;k++){const v=dx*D[k][0]+dy*D[k][1],q=o+4+k*2;if(v<info[q])info[q]=v;if(v>info[q+1])info[q+1]=v;}}
+  /* Colores distintos: los píxeles mezclados entre dos zonas van a la de al lado */
+  if(by===2){let todo=[];for(let i=0;i<N;i++)if(!lab[i]&&px[i*4+3]>127)todo.push(i);
+    for(let p=0;p<6&&todo.length;p++){const set=[],rest=[];for(const i of todo){const x=i%W;const l=(x&&lab[i-1])||(x<W-1&&lab[i+1])||(i>=W&&lab[i-W])||(i<N-W&&lab[i+W])||0;if(l)set.push(i,l);else rest.push(i);}
+      for(let k=0;k<set.length;k+=2)lab[set[k]]=set[k+1];if(!set.length)break;todo=rest;}}
+  return{lab,info,n};}
+/* La búsqueda se hace siempre con el lado largo de al menos FLOOD_SIDE px (o el tamaño real, si es menor): en una miniatura o con poco
+   zoom las líneas finas desaparecen y los elementos quedarían pegados. Si hace falta, la entrada se calcula aparte a ese tamaño. */
+const FLOOD_SIDE=1280;
+function floodNode(n,T,inp,out,oW,oH,scale){const P=n.params;let W=oW,H=oH,sub=null;
+  if(inp&&!inRepeat){const k=Math.min(1,FLOOD_SIDE*scale/Math.max(oW,oH)),e=edgeInto(n.uid,'in');
+    if(e&&scale<k*.99){W=Math.max(1,Math.round(oW/scale*k));H=Math.max(1,Math.round(oH/scale*k));const [u,os]=tap(e);sub=evaluate(u,W,H,false,k,os);inp=sub.res;}}
+  try{floodDraw(T,P,inp,out,W,H,oW,oH);}finally{if(sub)releaseAll(sub.memo);}}
+function floodDraw(T,P,inp,out,W,H,oW,oH){
+  const by=+P.by|0,thr=+P.thr,tol=+P.tol;let ent=null,key=null;
+  if(inp){const src=acquire(W,H);bindUnits([inp.tex]);gl.useProgram(copyProg.p);drawTo(src,W,H);
+    let h=null;try{h=alphaHash(src.tex,W,H,true);}catch(err){console.warn('Rellenar elementos: sin caché',err);}
+    key=h&&[h,W,H,by,by===2?tol:thr].join('|');ent=key?floodCache.get(key):null;
+    if(ent){floodCache.delete(key);floodCache.set(key,ent);}
+    else{const px=new Uint8Array(W*H*4);readPx(src,0,0,W,H,px);const f=floodLabels(px,W,H,by,thr,tol),rows=f.info.length/4096;
+      const mk=(w,h2,inF,fmt,type,d)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,inF,w,h2,0,fmt,type,d);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;};
+      ent={lab:mk(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(f.lab.buffer)),info:mk(1024,rows,gl.RGBA32F,gl.RGBA,gl.FLOAT,f.info),n:f.n,bytes:W*H*4+f.info.byteLength};
+      if(key){floodCache.set(key,ent);floodBytes+=ent.bytes;for(const [k,v] of floodCache){if(floodBytes<=FLOOD_BUDGET&&floodCache.size<=FLOOD_MAX)break;if(v===ent)continue;floodFree(v);floodBytes-=v.bytes;floodCache.delete(k);}}}
+    release(src);}
+  const pr=nodeProg(T),U=pr.U;gl.useProgram(pr.p);bindUnits([ent&&ent.lab,ent&&ent.info]);
+  if(!ent){gl.bindFramebuffer(gl.FRAMEBUFFER,out.fb);gl.clearColor(0,0,0,+P.bg?0:1);gl.clear(gl.COLOR_BUFFER_BIT);return;}
+  gl.uniform1f(U('u_side'),Math.min(W,H));gl.uniform2f(U('u_res'),oW,oH);for(const p of T.params){const v=P[p.k];if(p.t==='c')gl.uniform3fv(U('p_'+p.k),hex(v));else gl.uniform1f(U('p_'+p.k),+v);}
+  drawTo(out,oW,oH);if(!key)floodFree(ent);}
+function floodFree(e){gl.deleteTexture(e.lab);gl.deleteTexture(e.info);}
 function runNode(n,T,ins,out,W,H,scale){
   const P=n.params;
   if(T.custom==='expand'){expandNode(T,P,ins[0]?ins[0].tex:null,out,W,H,scale);return;}
   if(T.custom==='pbrgen'){pbrGen(n.type,P,ins[0],out,W,H,scale);return;}
+  if(T.custom==='flood'){floodNode(n,T,ins[0],out,W,H,scale);return;}
   if(T.custom==='bevel'){bevelNode(P,ins[0],out,W,H);return;}
   if(T.custom==='pbr'){const v=+P.view|0,it=ins[v];bindUnits([it?it.tex:null]);
     /* Altura, Rugosidad, Metálico y Oclusión se leen en gris (luminancia): cualquier imagen sirve sin pasarla antes a escala de grises */
@@ -3198,6 +3277,7 @@ sh_star:'<path d="M10 2.5l2.2 4.8 5.2.6-3.9 3.5 1.1 5.1L10 13.9l-4.6 2.6 1.1-5.1
 palette:'<circle cx="10" cy="10" r="7"/><circle cx="10" cy="5.6" r="1.3"/><circle cx="14" cy="8.6" r="1.3"/><circle cx="12.6" cy="13.4" r="1.3"/><circle cx="7.4" cy="13.4" r="1.3"/><circle cx="6" cy="8.6" r="1.3"/>',
 canvas:'<path d="M5.5 2.5v12h12"/><path d="M2.5 5.5h12v12"/>',start:'<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M8 7v6l5-3z"/>',
 alpha:'<g fill="currentColor" stroke="none" fill-opacity=".45"><rect x="3" y="3" width="3.5" height="3.5"/><rect x="10" y="3" width="3.5" height="3.5"/><rect x="6.5" y="6.5" width="3.5" height="3.5"/><rect x="3" y="10" width="3.5" height="3.5"/><rect x="6.5" y="13.5" width="3.5" height="3.5"/></g><rect x="3" y="3" width="14" height="14" rx="1.5" stroke-opacity=".45"/><circle cx="12.5" cy="12.5" r="4.5" fill="currentColor"/>',
+flood:'<path d="M3 3h6l1.5 5L3 11z" fill="currentColor"/><path d="M9 3h8v5l-6.5 0z"/><path d="M3 11l7.5-3 2.5 9H3z"/><path d="M10.5 8H17v9h-4z" fill="currentColor" fill-opacity=".45"/>',
 idsplit:'<rect x="2.5" y="3" width="6" height="14" rx="1"/><path d="M2.5 7.7h6M2.5 12.3h6"/><path d="M8.5 5.3h6M8.5 10h6M8.5 14.7h6"/><g fill="currentColor" stroke="none"><circle cx="16" cy="5.3" r="1.6"/><circle cx="16" cy="10" r="1.6"/><circle cx="16" cy="14.7" r="1.6"/></g>',
 chromakey:'<g fill="currentColor" stroke="none" fill-opacity=".45"><rect x="3" y="11" width="3" height="3"/><rect x="9" y="11" width="3" height="3"/><rect x="6" y="14" width="3" height="3"/><rect x="12" y="14" width="3" height="3"/></g><path d="M10 2.5c2.6 3 4.2 5.2 4.2 7.2a4.2 4.2 0 0 1-8.4 0c0-2 1.6-4.2 4.2-7.2z" fill="currentColor"/>',
 opacity:'<circle cx="10" cy="10" r="7"/><path d="M10 3v14"/><path d="M10 5h3M10 8h5M10 11h5M10 14h3" stroke-opacity=".55"/>',
@@ -3974,7 +4054,7 @@ function openQA(cx,cy,w,link){
     if(link&&link.from!=null&&NT[k].inputs.length)connect(link.from,n.uid,NT[k].inputs[0].k,undefined,link.os);
     if(link&&link.to!=null)connect(n.uid,link.to,link.port);
     sel=n.uid;closeQA();pushHistory();buildGraphDOM();if(touchesGraph(n))scheduleRender();};
-  const draw=()=>{const q=norm(inp.value.trim());list=types.filter(k=>!q||norm(NT[k].name).includes(q)||norm(CATNAME[NT[k].cat]).includes(q)).slice(0,40);idx=Math.min(idx,Math.max(0,list.length-1));
+  const draw=()=>{const q=norm(inp.value.trim());list=types.filter(k=>!q||norm(NT[k].name+' '+(NT[k].alias||'')).includes(q)||norm(CATNAME[NT[k].cat]).includes(q)).slice(0,40);idx=Math.min(idx,Math.max(0,list.length-1));
     ul.innerHTML='';list.forEach((k,i)=>{const li=el('li'+'',i===idx?'on':'');li.append(el('span',null,NT[k].name),el('small',null,CATNAME[NT[k].cat]));li.onpointerdown=e=>{e.stopPropagation();pick(k);};ul.appendChild(li);});};
   inp.oninput=()=>{idx=0;draw();};
   inp.onkeydown=e=>{if(e.key==='ArrowDown'){idx=Math.min(idx+1,list.length-1);draw();e.preventDefault();}else if(e.key==='ArrowUp'){idx=Math.max(idx-1,0);draw();e.preventDefault();}
@@ -4656,6 +4736,9 @@ const PRESETS=[
   {n:'Nubes de atardecer',g:GEN('t_clouds',{warp:1.2},[['gradmap',{n:1,c1:'#1b1440',c2:'#e05a47',c3:'#ffd27a'}],['bloom',{thr:.6,amt:.5}]])},
   {n:'Mármol pulido',g:PG([['t_marble',0,60,{c1:'#0d2b22',c2:'#d8e6dc'}],['t_clouds',0,460,{c1:'#000000',c2:'#ffffff'}],['blend',260,60,{mode:4,opacity:.6}],['adjust',520,60,{con:1.15}],['output',780,60]],[[1,3,'a'],[2,3,'b'],[3,4,'in'],[4,5,'in']])},
   {n:'Tela escocesa gastada',g:PG([['p_tartan',0,60],['t_canvas',0,460],['blend',260,60,{mode:1,opacity:1}],['grain',520,60,{amt:.15}],['output',780,60]],[[1,3,'a'],[2,3,'b'],[3,4,'in'],[4,5,'in']])},
+  {n:'Celdas con degradados',g:GEN('t_cells',{mode:1,scale:150,c1:'#000000',c2:'#ffffff'},[['flood',{fill:3}],['gradmap',{n:1,c1:'#2b1055',c2:'#e0457b',c3:'#ffd9a0'}]])},
+  {n:'Celdas de colores',g:PG([['t_cells',0,60,{mode:1,scale:150,c1:'#000000',c2:'#ffffff'}],['flood',260,-160,{fill:1,n:5}],['flood',260,320,{fill:3}],['blend',520,60,{mode:BLEND_NAMES.indexOf('Luz suave'),opacity:.8}],['output',780,60]],
+    [[1,2,'in'],[1,3,'in'],[2,4,'a'],[3,4,'b'],[4,5,'in']])},
   {n:'Turing',g:PG([['t_noise',0,60,{scale:6,c1:'#000000',c2:'#ffffff'}],['loopin',260,60,{n:12}],['gblur',520,-60,{rad:7}],['gblur',520,300,{rad:14}],['calc',780,60,{op:1}],['c_range',1040,60,{op:15,b:-.04,c:.04}],['loopout',1300,60],['gradmap',1560,60,{n:0,c1:'#13233a',c2:'#f1e3c4'}],['output',1820,60]],
     [[1,2,'in'],[2,3,'in'],[2,4,'in'],[3,5,'a'],[4,5,'b'],[5,6,'a'],[6,7,'in'],[7,8,'in'],[8,9,'in']])},
   {n:'Fibras',g:GEN('t_noise',{scale:5,contrast:2,c1:'#000000',c2:'#ffffff'},[['smudge',{len:90,flow:1,scale:300}],['smudge',{len:60,flow:1,scale:300}],['levels',{black:.38,white:.62}],['gradmap',{n:1,c1:'#1a0b3d',c2:'#c2410c',c3:'#ffd27a'}]])},
