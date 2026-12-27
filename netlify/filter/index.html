@@ -758,7 +758,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="/lib/ezlab.js?v=20261206d"></script>
 <script src="/lib/ezcolor.js"></script>
-<script src="/lib/ezcloud.js?v=20261219v"></script>
+<script src="/lib/ezcloud.js?v=20261227a"></script>
 <script>
 "use strict";
 const SOFTA=`float softA(vec2 c,float r){if(r<.5)return texture(u_t0,c).a;float s=0.,ws=0.;for(int i=0;i<64;i++){float fi=float(i)+.5;float rr=sqrt(fi/64.)*r*1.6;float an=fi*2.39996;vec2 o=vec2(cos(an),sin(an))*rr/u_res;float w=exp(-2.*rr*rr/(r*r));s+=texture(u_t0,c+o).a*w;ws+=w;}return s/ws;}
@@ -3251,6 +3251,7 @@ function arrangeGraph(){if(!G.nodes.length)return;closeQA();
 
 const ICON={
   load:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 2.5h-5a1.5 1.5 0 0 0-1.5 1.5v8a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 14 12V8.5"/><path d="m2.5 12 3.3-3.6 2.4 2.4 1.6-1.6 3.4 3.4"/><path d="M12 6.5v-5M9.8 3.7 12 1.5l2.2 2.2"/></svg>',
+  reload:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.7 8.6A5.8 5.8 0 1 1 12.2 4"/><path d="M13.3 1.6v3.2h-3.2"/></svg>',
   chev:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6l4 4 4-4"/></svg>',
   chevr:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4l4 4-4 4"/></svg>',
   pin:'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M10.2 1.5 14.5 5.8l-1.3 1.3-1-.3-2.4 2.4.3 2.6-1.3 1.3-2.7-2.7-3.3 3.3-.7-.7 3.3-3.3L2.7 7l1.3-1.3 2.6.3L9 3.6l-.3-1z"/></svg>',
@@ -3510,8 +3511,9 @@ function makeNode(n){
   const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!VK&&!(typeof T.noThumb==='function'?T.noThumb(n.params):T.noThumb))d.appendChild(th);
   const err=el('div','nerr');err.hidden=true;d.appendChild(err);
   const body=el('div','nb');
-  if(T.image){const row=el('div','imgrow');const im=images.get(n.uid),b=el('button','ib');b.type='button';b.innerHTML=ICON.load;b.title=im?'Cambiar imagen':'Cargar imagen';b.setAttribute('aria-label',b.title);b.onclick=()=>{nodeFileTarget=n.uid;$('#nodeFileIn').click();};
-    const nm=el('span','nm',im?im.name||'imagen':'sin imagen');if(im)nm.title=nm.textContent;row.append(b,nm);body.appendChild(row);}
+  if(T.image){const row=el('div','imgrow');const im=images.get(n.uid),b=el('button','ib');b.type='button';b.innerHTML=ICON.load;b.title=im?'Cambiar imagen':'Cargar imagen';b.setAttribute('aria-label',b.title);b.onclick=()=>chooseNodeImage(n.uid);
+    let rb=null;if(im&&im.name!=='ejemplo'&&DISK_OK){rb=el('button','ib');rb.type='button';rb.innerHTML=ICON.reload;rb.title='Actualizar desde el disco: vuelve a leer el archivo';rb.setAttribute('aria-label','Actualizar imagen desde el disco');rb.onclick=()=>refreshFromDisk(n.uid);}
+    const nm=el('span','nm',im?im.name||'imagen':'sin imagen');if(im)nm.title=nm.textContent;row.append(b);if(rb)row.append(rb);row.append(nm);body.appendChild(row);}
   if(n.type==='start'&&!+n.params.custom){const d=startInDim(n);if(d)body.appendChild(el('div','docinfo stinfo',`Imagen: ${d.w}×${d.h} px`));}
   if(n.type==='output'&&pbrNode()){}
   else if(n.type==='output'){const f=OUT_FMT[+n.params.fmt]||'';if(f.startsWith('Lote')){const u=(edgeInto(n.uid,'in')||{}).from,k=u!=null&&byId(u)?routeNodes(u,OUT_MAX).length:0;
@@ -4963,14 +4965,14 @@ function fvDlg(title,ok,val,fn){const d=$('#fvDlg');$('#fvDlgT').textContent=tit
 $('#fvCancel').onclick=()=>$('#fvDlg').close();
 $('#fvName').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('#fvOk').click();}else if(e.key==='Escape')$('#fvDlg').close();};
 $('#fvNewF').onclick=()=>{const F=FX();if(!F)return;fvDlg('Nueva carpeta','Crear','',async name=>{const f=await F.addFolder(name,fvAt||null);if(f)buildFiles();});};
-$('#fvUp').onclick=()=>$('#fvFileIn').click();
+$('#fvUp').onclick=async()=>{const fs=await pickImages(true);if(fs===undefined)$('#fvFileIn').click();else if(fs&&fs.length)fvAddFiles(fs);};
 async function fvAddFiles(list,folder){const F=FX();if(!F)return;const fs=[...list].filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!fs.length){toast('Eso no es una imagen');return;}
-  if(folder===undefined)folder=fvAt||null;let n=0;for(const f of fs){try{await F.keep(f,folder);n++;}catch(e){console.warn(e);}}
+  if(folder===undefined)folder=fvAt||null;let n=0;for(const f of fs){try{await F.keep(f,folder);await diskHandle(f,fileDisk.get(f));n++;}catch(e){console.warn(e);}}
   toast(n===1?'Imagen sumada a Archivos':n+' imágenes sumadas a Archivos');buildFiles();}
 $('#fvFileIn').onchange=e=>{const l=[...e.target.files];e.target.value='';fvAddFiles(l);};
 {const d=$('#fileview');d.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();d.classList.add('fv-over');}});
   d.addEventListener('dragleave',e=>{if(!d.contains(e.relatedTarget))d.classList.remove('fv-over');});
-  d.addEventListener('drop',e=>{d.classList.remove('fv-over');if(!e.dataTransfer.files||!e.dataTransfer.files.length)return;e.preventDefault();e.stopPropagation();fvAddFiles(e.dataTransfer.files);});}
+  d.addEventListener('drop',e=>{d.classList.remove('fv-over');if(!e.dataTransfer.files||!e.dataTransfer.files.length)return;e.preventDefault();e.stopPropagation();fvAddFiles(droppedFiles(e.dataTransfer));});}
 /* Poner una imagen en la mesa: sobre un nodo Imagen la reemplaza; con clic, reemplaza la de ejemplo o suma un nodo Imagen */
 async function useFile(m,opt){opt=opt||{};const F=FX();if(!F)return;let file;
   try{if(m.remote){toast('Trayendo la imagen de Drive…');file=(await F.driveGet(m)).file;fvRemote=fvRemote.filter(x=>x.drive!==m.drive);}else file=await F.blob(m.id);}
@@ -4997,7 +4999,7 @@ function fvDropTarget(node,folderId){const ok=e=>{const t=[...e.dataTransfer.typ
     const id=e.dataTransfer.getData('application/x-ezfile'),fd=e.dataTransfer.getData('application/x-ezfolder');
     if(id){e.preventDefault();e.stopPropagation();fvDrag=null;await F.setFolder(id,folderId);buildFiles();return;}
     if(fd){e.preventDefault();e.stopPropagation();if(fd!==folderId){await F.moveFolder(fd,folderId);buildFiles();}return;}
-    if(e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault();e.stopPropagation();await fvAddFiles(e.dataTransfer.files,folderId);}});}
+    if(e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault();e.stopPropagation();await fvAddFiles(droppedFiles(e.dataTransfer),folderId);}});}
 function fvFolderCard(f,count){const c=el('div','fv-folder');c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Abrir la carpeta '+f.name);
   c.title=f.name+'\n'+count+(count===1?' elemento':' elementos')+(f.drive?' · en tu Drive':'')+'\nArrastrá imágenes acá para guardarlas en esta carpeta';
   const ic=el('span','fv-fic');ic.innerHTML=ICO(FV_FOLDER,1.4);c.append(ic,el('b',null,f.name));
@@ -5232,10 +5234,48 @@ function gcAssets(){clearTimeout(gcT);gcT=0;if(assetHolds.length)return 0;/* se 
   return gone.length;}
 /* Receta común (lib/ezlab.js): de dónde vino la imagen. Si se carga otra imagen deja de valer. */
 let CHAIN=null;
+/* El archivo del disco detrás de cada imagen (Chrome y Edge): se recuerda el FileSystemFileHandle para volver a leerlo con un clic
+   (botón Actualizar del nodo Imagen). Queda en IndexedDB (base "ezdisk") por la huella del contenido, así un proyecto abierto otro día
+   o una imagen de Archivos vuelven a encontrar su archivo. No sale de este navegador. */
+const DISK_OK=typeof window.showOpenFilePicker==='function';
+const fileDisk=new WeakMap(); // File → handle (o promesa de handle)
+let ddbp=null;
+function ddb(){return ddbp||(ddbp=new Promise((res,rej)=>{const q=indexedDB.open('ezdisk',1);q.onupgradeneeded=()=>q.result.createObjectStore('handles');q.onsuccess=()=>res(q.result);q.onerror=()=>{ddbp=null;rej(q.error);};}));}
+async function dtx(mode,fn){const d=await ddb();return new Promise((res,rej)=>{const t=d.transaction('handles',mode),q=fn(t.objectStore('handles'));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error);});}
+const fileIds=new WeakMap();
+function fileId(f){if(!(window.EzCloud&&EzCloud.files&&EzCloud.files.idOf))return Promise.resolve(null);let p=fileIds.get(f);if(!p){p=EzCloud.files.idOf(f);fileIds.set(f,p);}return p;}
+/* Handle del archivo: el que vino al elegirlo o soltarlo (y se guarda) o el guardado para ese contenido */
+async function diskHandle(file,dk){if(!DISK_OK)return null;let h=null;try{h=dk?await dk:null;}catch(_){}
+  try{const id=await fileId(file);if(id){if(h)await dtx('readwrite',s=>s.put(h,id));else h=await dtx('readonly',s=>s.get(id));}}catch(e){console.warn('Archivo del disco',e);}
+  return h&&h.kind==='file'?h:null;}
+/* Copia en memoria: un File del disco deja de poder leerse apenas el archivo cambia, y después hace falta para guardar el proyecto */
+async function ramFile(f){let b;try{b=await f.arrayBuffer();}catch(_){throw new Error('No se pudo leer el archivo');}return new File([b],f.name,{type:f.type,lastModified:f.lastModified});}
+/* Elegir imágenes recordando el archivo. null: canceló; undefined: este navegador (o este marco) no deja, va el <input> de siempre */
+async function pickImages(multiple,near){if(!DISK_OK)return undefined;
+  const o={multiple:!!multiple,types:[{description:'Imágenes',accept:{'image/*':['.png','.jpg','.jpeg','.webp','.gif','.bmp','.svg','.avif']}}]};if(near)o.startIn=near;else o.id='filterlab-img';
+  try{const hs=await window.showOpenFilePicker(o),out=[];for(const h of hs){const f=await h.getFile();fileDisk.set(f,h);out.push(f);}return out;}
+  catch(e){if(e&&e.name==='AbortError')return null;console.warn('Selector de archivos',e);return undefined;}}
+/* Lo que se suelta también trae su handle, pero hay que pedirlo durante el evento */
+function droppedFiles(dt){const its=[...(dt.items||[])].filter(i=>i.kind==='file');const fs=[...(dt.files||[])];
+  if(DISK_OK&&its.length===fs.length)its.forEach((it,i)=>{if(it.getAsFileSystemHandle)fileDisk.set(fs[i],it.getAsFileSystemHandle().catch(()=>null));});return fs;}
+async function chooseNodeImage(uid){const r=images.get(uid),near=r&&r.disk?await r.disk:null;const fs=await pickImages(false,near);
+  if(fs===undefined){nodeFileTarget=uid;$('#nodeFileIn').click();}else if(fs&&fs[0])await setNodeImage(uid,fs[0]);}
+/* Actualizar: vuelve a leer el archivo. Cambia en todos los nodos que tienen esa misma imagen y es un paso para deshacer.
+   La versión nueva no se suma a Archivos, para no llenarlo de copias; el proyecto sí la guarda. */
+async function refreshFromDisk(uid){const rec=images.get(uid);if(!rec)return;const h=rec.disk?await rec.disk:null;
+  if(!h){toast('Elegí el archivo una vez: desde ahí se actualiza con un clic');return chooseNodeImage(uid);}
+  try{if(h.queryPermission&&await h.queryPermission({mode:'read'})!=='granted'&&await h.requestPermission({mode:'read'})!=='granted'){toast('Sin permiso del navegador no puedo leer '+h.name);return;}
+    let file;try{file=await ramFile(await h.getFile());}catch(e){toast(e&&e.name==='NotFoundError'?`No encuentro ${h.name} en el disco. Si lo moviste o lo renombraste, cargalo de nuevo.`:`No se pudo leer ${h.name}. Si se está guardando, probá de nuevo.`);return;}
+    const [a,b]=await Promise.all([rec.file?fileId(rec.file):null,fileId(file)]);if(a&&a===b){toast(h.name+' no cambió en el disco');return;}
+    const im=await loadImageFile(file),us=G.nodes.filter(n=>n.type==='image'&&images.get(n.uid)===rec);if(!us.length)return;
+    const nr=makeSourceTex(im);nr.name=file.name.replace(/\.[^.]+$/,'');nr.file=file;nr.disk=diskHandle(file,h);
+    us.forEach(n=>{images.set(n.uid,nr);errs.delete(n.uid);});pushHistory();freeImageIfUnused(rec);buildGraphDOM();
+    if(nr.w!==rec.w||nr.h!==rec.h){pview.zoom='fit';setZoomSeg('fit');}scheduleRender();toast(`Imagen actualizada: ${nr.w}×${nr.h} px`);}
+  catch(e){toast(e&&e.message||String(e));}}
 /* samestep: la imagen no es un paso nuevo del historial, completa el anterior (ver histAmendImg) */
 async function setNodeImage(uid,file,samestep){CHAIN=null;if(typeof syncSend==='function')syncSend();
   if(!file||!file.type.startsWith('image/')){toast('Ese archivo no es una imagen');return;}
-  try{const im=await loadImageFile(file);const rec=makeSourceTex(im);rec.name=file.name.replace(/\.[^.]+$/,'');rec.file=file;const old=images.get(uid);images.set(uid,rec);if(samestep)histAmendImg(uid,old,rec);
+  try{const dk=fileDisk.get(file);if(!file._ezf)file=await ramFile(file);const im=await loadImageFile(file);const rec=makeSourceTex(im);rec.name=file.name.replace(/\.[^.]+$/,'');rec.file=file;rec.disk=diskHandle(file,dk);const old=images.get(uid);images.set(uid,rec);if(samestep)histAmendImg(uid,old,rec);
     if(!file._ezf&&window.EzCloud&&EzCloud.files)EzCloud.files.keep(file).then(()=>{if(filesOpen())buildFiles();}).catch(e=>console.warn('Archivos',e));
     pushHistory();freeImageIfUnused(old);buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast(`Imagen cargada: ${rec.w}×${rec.h} px`);}catch(e){toast(e.message);}
 }
@@ -5246,8 +5286,8 @@ $('#fileIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openI
 const ppane=$('#ppane');
 ['dragenter','dragover'].forEach(t=>ppane.addEventListener(t,e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();ppane.classList.add('dragging');}}));
 ['dragleave','drop'].forEach(t=>ppane.addEventListener(t,e=>{if(t==='dragleave'&&ppane.contains(e.relatedTarget))return;ppane.classList.remove('dragging');}));
-ppane.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)openIntoPrimary(f);});
-graphEl.addEventListener('drop',async e=>{const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(!f||!f.type.startsWith('image/'))return;e.preventDefault();
+ppane.addEventListener('drop',e=>{e.preventDefault();const f=droppedFiles(e.dataTransfer)[0];if(f)openIntoPrimary(f);});
+graphEl.addEventListener('drop',async e=>{const f=droppedFiles(e.dataTransfer)[0];if(!f||!f.type.startsWith('image/'))return;e.preventDefault();
   if(f.type==='image/png'){const g=await readGraphFromPNG(f);if(g){if(loadGraph(g,{keepHist:true}))toast('Grafo recuperado del PNG');return;}}
   const w=toWorld(e.clientX,e.clientY);const n=addNode('image',w.x-112,w.y-20);pushHistory();buildGraphDOM();setNodeImage(n.uid,f,true);});
 graphEl.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault();});
@@ -5624,7 +5664,7 @@ function cloudInputs(){const o={},ns=G.nodes.filter(n=>n.type==='image');
   ns.forEach((n,i)=>{const r=images.get(n.uid);if(!r||n===ezn||n.bypass||r.name==='ejemplo')return;o['img:'+i]={src:r.file||r.src,name:r.name||'imagen'};});return o;}
 async function cloudApply(f){const ns=G.nodes.filter(n=>n.type==='image');
   for(const k of Object.keys(f)){const n=ns[+k.slice(4)];if(!n)continue;
-    try{const im=await loadImageFile(f[k]);const rec=makeSourceTex(im);rec.name=f[k].name.replace(/\.[^.]+$/,'');rec.file=f[k];
+    try{const im=await loadImageFile(f[k]);const rec=makeSourceTex(im);rec.name=f[k].name.replace(/\.[^.]+$/,'');rec.file=f[k];rec.disk=diskHandle(f[k]);
       const old=images.get(n.uid);images.set(n.uid,rec);histAmendImg(n.uid,old,rec);freeImageIfUnused(old);}catch(e){toast(e.message);}}
   buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();toast('Proyecto abierto con tus imágenes');}
 if(window.EzCloud&&!/[?&]engine/.test(location.search))EzCloud.init({app:'filter',toast,
