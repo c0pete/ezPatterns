@@ -1948,6 +1948,8 @@ const NT={
   inputs:[{k:'in',l:'Entrada'}],f16:true,custom:'pbrgen',params:[S('ch','Canal',['Luminancia','Rojo','Verde','Azul']),B('inv','Invertir (lo oscuro queda alto)'),
    R('smooth','Suavizado',0,8,1,.1,'px'),R('size','Tamaño de formas',4,160,48,1,'px'),R('large','Formas grandes',0,1,.45,.01),R('detail','Detalle',0,2,1,.01),
    R('con','Contraste',-1,1,0,.01),R('mid','Nivel medio',.1,.9,.5,.01),B('wrap','Sin costuras (los bordes se repiten)',1)]},
+ uvpad:{name:'Padding UV',alias:'relleno margen sangrado dilatar dilation bleed texture uv map borde',cat:'tresd',desc:'Extiende los colores del borde de una textura transparente hasta rellenar el fondo, para que no aparezcan costuras en el modelo 3D. Lo que ya está pintado no cambia. Con Rellenar todo cubre la imagen completa; apagado, el margen es un % del lado corto (1 % = 20 px en 2048). Si la textura viene con fondo de color, sacalo antes con Alfa o Croma',
+  inputs:[{k:'in',l:'Entrada'}],keepF:true,custom:'uvpad',params:[B('full','Rellenar todo',1),Object.assign(R('pct','Margen',0,25,1,.05,'%'),{show:P=>+P.full!==1})]},
  bevel:{name:'Bisel',cat:'tresd',desc:'Convierte una silueta (blanco = forma sobre negro, o el alfa de un PNG) en un mapa de altura con bisel: sube desde el contorno hacia adentro con el perfil elegido. Con Inflar, cada forma se infla hasta su centro como un globo. Pasalo por Normales para el relieve. El ancho es un % del lado corto de la imagen. Sale en 16 bits',
   inputs:[{k:'in',l:'Entrada'}],f16:true,custom:'bevel',params:[S('src','Forma',['Luminancia','Alfa']),S('prof','Perfil',['Redondeado','Recto','Suave','Cóncavo']),B('inv','Invertir'),B('full','Inflar',0),
    Object.assign(R('pct','Ancho',.1,25,4,.05,'%'),{pw:2,show:P=>+P.full!==1}),R('soft','Suavizar aristas',0,1,.3,.01),
@@ -2137,8 +2139,8 @@ function acquire(W,H,f16){f16=!!f16&&f16ok();let it=pool.items.find(i=>!i.busy&&
   if(!it){const tex=mkTex(W,H,null,f16);const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);it={tex,fb,w:W,h:H,f:f16};pool.items.push(it);}
   it.busy=true;it.used=pool.frame;return it;}
 function release(it){if(it)it.busy=false;}
-/* Qué formato lleva la salida de un nodo: 16 bits los de Funciones, y los de paso (Desvío, Enviar, bucles) si les llega 16 bits */
-const outF=(n,T,ins)=>!!((T.f16&&!isVal(n))||((T.custom==='out'||T.tiny)&&ins.some(i=>i&&i.f)));
+/* Qué formato lleva la salida de un nodo: 16 bits los de Funciones, y los de paso (Desvío, Enviar, bucles, Padding UV) si les llega 16 bits */
+const outF=(n,T,ins)=>!!((T.f16&&!isVal(n))||((T.custom==='out'||T.tiny||T.keepF)&&ins.some(i=>i&&i.f)));
 /* Leer píxeles a 8 bits también desde una textura de 16 */
 function readPx(it,x,y,w,h,buf){let src=it,t=null;if(it.f){t=acquire(it.w,it.h);gl.useProgram(copyProg.p);bindUnits([it.tex]);drawTo(t,it.w,it.h);src=t;}
   gl.bindFramebuffer(gl.FRAMEBUFFER,src.fb);gl.readPixels(x,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);release(t);}
@@ -2705,6 +2707,24 @@ function pbrGen(type,P,inp,out,W,H,scale){const G=pbrProgs(),wrap=+P.wrap===1;
   const sm=pbrBlur(g,W,H,+P.smooth*1.5*scale,wrap),lg=pbrBlur(sm,W,H,Math.max(1,+P.size*scale),wrap),hm=acquire(W,H,true);
   pbrRun(G.hmix,[sm,lg],hm,W,H,{k:[+P.large,+P.detail,0,0]});const st=texStats(hm),c=+P.con,hc=c>=0?1+c*3:1+c,gm=Math.log(.5)/Math.log(+P.mid);
   pbrRun(G.hfin,[hm],out,W,H,{k:[st.mn,st.mx,hc,gm]});[g,sm,lg,hm].forEach(release);}
+/* Padding UV: cada píxel del fondo toma el color del píxel pintado más cercano (jump flooding).
+   Los píxeles suavizados del borde no sirven de origen (su color suele venir sucio): solo los opacos y, donde no hay
+   ninguno (líneas finas, zonas semitransparentes), los que tienen más alfa que sus vecinos. */
+let uvPadP=null;
+function uvPadNode(P,inp,out,W,H){
+  if(!inp){gl.bindFramebuffer(gl.FRAMEBUFFER,out.fb);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);return;}
+  if(!uvPadP)uvPadP={seed:program(HEAD+`void main(){ivec2 q=ivec2(gl_FragCoord.xy),e=textureSize(u_t0,0)-1;float a=texelFetch(u_t0,q,0).a,m=0.;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)m=max(m,texelFetch(u_t0,clamp(q+ivec2(x,y),ivec2(0),e),0).a);
+ o=vec4(a>.99||(a>.02&&a>=m)?1.:0.);}`),
+   fill:program(HEAD+JFA_E+`uniform float u_r;void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texelFetch(u_t0,q,0);vec2 s=dec(texelFetch(u_t1,q,0));
+ if(s.x>65000.||u_r<=0.){o=I;return;}
+ float d=jd(u_t1,q),c=1.-smoothstep(u_r-.5,u_r+.5,d),a=I.a+c*(1.-I.a);vec3 f=texelFetch(u_t0,ivec2(s),0).rgb;
+ if(d<2.5)I.rgb=f;/* borde suavizado: con la imagen achicada trae mezclado el negro de lo transparente y dejaría un contorno oscuro */
+ o=vec4(a>0.?(I.rgb*I.a+f*c*(1.-I.a))/a:vec3(0.),a);}`)};
+  const full=+P.full===1,L=Math.max(W,H),r=full?1e5:(+P.pct||0)/100*Math.min(W,H);
+  const sd=acquire(W,H);gl.useProgram(uvPadP.seed.p);bindUnits([inp.tex]);drawTo(sd,W,H);
+  const near=jfa(sd.tex,W,H,full?L:Math.min(Math.ceil(r)+3,L),false);release(sd);
+  gl.useProgram(uvPadP.fill.p);gl.uniform1f(uvPadP.fill.U('u_r'),r);bindUnits([inp.tex,near.tex]);drawTo(out,W,H);release(near);}
 /* Bisel: distancia de cada píxel de la forma al contorno (jump flooding desde lo de afuera), con medio píxel de suavizado
    tomado del gris del borde. Esa distancia, partida por el ancho (o por la distancia máxima con Inflar todo), pasa por el perfil.
    Suavizar aristas: mínimo entre la distancia y su desenfoque, así se redondean las crestas del medio sin mover el contorno */
@@ -2827,6 +2847,7 @@ function runNode(n,T,ins,out,W,H,scale){
   if(T.custom==='expand'){expandNode(T,P,ins[0]?ins[0].tex:null,out,W,H,scale);return;}
   if(T.custom==='pbrgen'){pbrGen(n.type,P,ins[0],out,W,H,scale);return;}
   if(T.custom==='flood'){floodNode(n,T,ins[0],out,W,H,scale);return;}
+  if(T.custom==='uvpad'){uvPadNode(P,ins[0],out,W,H);return;}
   if(T.custom==='bevel'){bevelNode(P,ins[0],out,W,H);return;}
   if(T.custom==='pbr'){const v=+P.view|0,it=ins[v];bindUnits([it?it.tex:null]);
     /* Altura, Rugosidad, Metálico y Oclusión se leen en gris (luminancia): cualquier imagen sirve sin pasarla antes a escala de grises */
@@ -3265,6 +3286,7 @@ const ICONS={
 c_range:'<path d="M3 10h14"/><path d="M6 6.5v7M14 6.5v7"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/>',c_trig:'<path d="M2.5 10c1.9-6 3.6-6 5.5 0s3.6 6 5.5 0 2.5-4 4-3"/>',c_logic:'<circle cx="7.5" cy="10" r="4.5"/><circle cx="12.5" cy="10" r="4.5"/><path d="M10 6.6v6.8"/>',
 pbr:'<path d="M10 2.8 16.5 6.4v7.2L10 17.2 3.5 13.6V6.4z"/><path d="M3.5 6.4 10 10l6.5-3.6M10 10v7.2"/>',
 pbr_height:'<path d="M2.5 16.5 7 8l3 4.5 2.5-3.5 5 7.5z"/><path d="M7 8 8.6 11"/>',
+uvpad:'<rect x="2.5" y="2.5" width="15" height="15" rx="1.5" stroke-dasharray="2 1.6"/><path d="M7 7h4l2 2.5V13H7z" fill="currentColor"/><path d="M10 5V3.8M10 16.2V15M5 10H3.8M16.2 10H15"/>',
 bevel:'<path d="M2.5 16h15"/><path d="M3.5 16c.3-5 2.5-7.5 6.5-7.5s6.2 2.5 6.5 7.5"/><path d="M6.8 10.5c.8-.6 1.9-1 3.2-1"/>',
 pbr_rough:'<circle cx="10" cy="10" r="6.5"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="8" r=".9"/><circle cx="11.5" cy="7" r=".9"/><circle cx="12.5" cy="11.5" r=".9"/><circle cx="8.5" cy="12.5" r=".9"/><circle cx="10" cy="10" r=".7"/></g>',
 pbr_metal:'<circle cx="10" cy="10" r="6.5"/><path d="M6.5 8.5a4 4 0 0 1 3-3" stroke-width="2"/><path d="M13.5 12.5a4 4 0 0 1-2 1.6"/>',
