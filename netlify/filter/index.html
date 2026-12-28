@@ -122,6 +122,11 @@ header.top{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap
 .fv-mv{position:absolute;top:3px;right:26px;width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);opacity:0;transition:opacity .12s;color:var(--fg)}.fv-mv svg{width:12px;height:12px}
 .fv-img:hover .fv-mv,.fv-img:focus-within .fv-mv,.fv-folder:hover .fv-mv,.fv-folder:focus-within .fv-mv,.fv-img:hover .pr-del,.fv-img:focus-within .pr-del,.fv-folder:hover .pr-del,.fv-folder:focus-within .pr-del{opacity:1}@media (hover:none){.fv-mv{opacity:1}}
 .fv-img .pr-del,.fv-folder .pr-del{right:3px}.fv-badge{position:absolute;left:4px;bottom:4px;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--fg)}.fv-badge svg{width:12px;height:12px}
+.fv-bar{position:sticky;top:-2px;z-index:3;display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;padding:4px 0 6px;background:var(--panel);font-size:12.5px}.fv-bar .sp{flex:1}.fv-bar .btn{height:28px;padding:0 10px;font-size:12px}.fv-bar .btn:disabled{opacity:.45;cursor:default}
+.fv-note{margin:0 0 8px;font-size:12px;line-height:1.45;color:var(--muted);max-width:760px}
+.fv-img.pick img{opacity:.75}.fv-img.pick.on img{opacity:1}.fv-img.pick.on{box-shadow:0 0 0 2px var(--accent)}
+.fv-ck{position:absolute;top:4px;left:4px;width:18px;height:18px;box-sizing:border-box;border-radius:5px;display:grid;place-items:center;border:1.5px solid var(--fg);background:color-mix(in srgb,var(--panel) 80%,transparent);color:transparent}.fv-ck svg{width:12px;height:12px}.fv-img.on .fv-ck{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
 .fvdrawer.ghost{opacity:.12;pointer-events:none}.app.libmode .fvdrawer{display:none}.node.fv-target{outline:2px solid var(--accent);outline-offset:3px}
 .pr-empty{grid-column:1/-1;color:var(--muted);font-size:12.5px;padding:10px 2px;margin:0;max-width:560px}
 .libview.drag{outline:2px dashed var(--accent);outline-offset:-8px}
@@ -647,6 +652,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
         <div class="prd-grip" id="fvGrip" title="Arrastrá para cambiar el alto"></div>
         <div class="prd-head"><nav class="fv-crumbs" id="fvCrumbs" aria-label="Carpeta"></nav><span class="sp"></span>
           <button class="ib fv-hb" id="fvDrive" type="button" title="Dar permiso a Drive para ver tus carpetas de ezSuite/filterLab" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M5.6 2.5h4.8l4.1 7.1-2.4 4.1H3.9L1.5 9.6z"/><path d="M5.6 2.5 9.7 9.6M10.4 2.5 6.3 9.6h8.2M1.5 9.6l2.4 4.1"/></svg><span>Conectar Drive</span></button>
+          <button class="ib fv-hb" id="fvView" type="button" aria-haspopup="menu" title="Ver todos los archivos, los de un proyecto o los que no usa ninguno"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4h12M4.5 8h7M6.8 12h2.4"/></svg><span>Ver: todos</span></button>
           <button class="ib fv-hb" id="fvNewF" type="button" title="Crear una carpeta"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M1.8 4.2c0-.6.4-1 1-1h3.3l1.4 1.5h5.7c.6 0 1 .4 1 1v6.8c0 .6-.4 1-1 1H2.8c-.6 0-1-.4-1-1z"/><path d="M8 7.3v4M6 9.3h4"/></svg><span>Carpeta</span></button>
           <button class="ib fv-hb" id="fvUp" type="button" title="Sumar imágenes de tu computadora (o soltalas acá)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 10.5V2.5M4.8 5.7 8 2.5l3.2 3.2M2.5 10.5v3h11v-3"/></svg><span>Subir</span></button>
           <input type="file" id="fvFileIn" accept="image/*" multiple hidden>
@@ -739,6 +745,11 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   <input id="fvName" class="prd-name" placeholder="Nombre de la carpeta" aria-label="Nombre" autocomplete="off" maxlength="60">
   <div class="dlg-b"><button class="btn ghost" id="fvCancel" type="button">Cancelar</button><span class="sp"></span><button class="btn primary" id="fvOk" type="button">Crear</button></div>
 </dialog>
+<dialog class="dlg" id="fvDelDlg" aria-labelledby="fvDelT">
+  <h2 id="fvDelT">Borrar imágenes</h2>
+  <div id="fvDelInfo" style="font-size:13.5px;line-height:1.5"></div>
+  <div class="dlg-b"><button class="btn ghost" id="fvDelNo" type="button">Cancelar</button><span class="sp"></span><button class="btn danger" id="fvDelOk" type="button">Borrar</button></div>
+</dialog>
 <dialog class="dlg" id="expDlg" aria-labelledby="expTitle">
   <h2 id="expTitle">Exportar</h2>
   <div class="frow"><label for="exNode">Qué exportar</label><select class="sel" id="exNode"></select></div>
@@ -758,7 +769,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="/lib/ezlab.js?v=20261206d"></script>
 <script src="/lib/ezcolor.js"></script>
-<script src="/lib/ezcloud.js?v=20261227a"></script>
+<script src="/lib/ezcloud.js?v=20261228a"></script>
 <script>
 "use strict";
 const SOFTA=`float softA(vec2 c,float r){if(r<.5)return texture(u_t0,c).a;float s=0.,ws=0.;for(int i=0;i<64;i++){float fi=float(i)+.5;float rr=sqrt(fi/64.)*r*1.6;float an=fi*2.39996;vec2 o=vec2(cos(an),sin(an))*rr/u_res;float w=exp(-2.*rr*rr/(r*r));s+=texture(u_t0,c+o).a*w;ws+=w;}return s/ws;}
@@ -4943,7 +4954,7 @@ function filesOpen(){return !$('#fileview').hidden;}
 function syncViewTabs(){const lib=$('#app').classList.contains('libmode'),po=presetsOpen(),fo=filesOpen();
   document.querySelectorAll('#viewTabs button').forEach(b=>{const v=b.dataset.v;b.setAttribute('aria-selected',String(v==='presets'?po:v==='files'?fo:v==='lib'?lib:!lib&&!po&&!fo));});}
 function setFiles(on){const d=$('#fileview');if(on&&presetsOpen()){$('#presetview').hidden=true;presetSeq++;}if(on&&$('#app').classList.contains('libmode'))showView('mesa');d.hidden=!on;syncViewTabs();
-  if(on){buildFiles();fvSync(false);}else fvSeq++;}
+  if(on){fvFilt=null;buildFiles();fvSync(false);}else fvSeq++;}
 /* Con Drive: trae las carpetas y la ubicación de cada imagen tal cual están allá */
 function fvSync(interactive){const F=FX();if(!F||!F.driveOn||(!interactive&&!F.driveReady))return Promise.resolve();if(fvSyncing)return fvSyncing;
   if(!interactive&&Date.now()-fvSynced<20000)return Promise.resolve();
@@ -4954,7 +4965,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&filesOpen()&&!docum
 $('#fvGrip').addEventListener('pointerdown',e=>{e.preventDefault();const g=$('#fvGrip'),r=$('#gpane').getBoundingClientRect(),d=$('#fileview');g.setPointerCapture(e.pointerId);
   const top=d.getBoundingClientRect().top;const mv=ev=>{const h=Math.min(.85,Math.max(.2,(ev.clientY-top)/r.height));d.style.setProperty('--prh',(h*100).toFixed(1)+'%');};
   const up=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);};g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);});
-function fvGo(at){fvAt=at||'';try{localStorage.setItem(FV_KEY,fvAt);}catch(_){}buildFiles();}
+function fvGo(at){fvFilt=null;fvAt=at||'';try{localStorage.setItem(FV_KEY,fvAt);}catch(_){}buildFiles();}
 /* Miniatura con la forma de la imagen, dentro de un tamaño fijo */
 async function fvThumb(key,getBlob){if(fvThumbs.has(key))return fvThumbs.get(key);const b=await getBlob();if(!b)return null;
   let bm;try{bm=await createImageBitmap(b);}catch(_){return null;}const s=Math.min(2*FV_W/bm.width,2*FV_H/bm.height,1),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*s));c.height=Math.max(1,Math.round(bm.height*s));
@@ -4968,7 +4979,7 @@ $('#fvNewF').onclick=()=>{const F=FX();if(!F)return;fvDlg('Nueva carpeta','Crear
 $('#fvUp').onclick=async()=>{const fs=await pickImages(true);if(fs===undefined)$('#fvFileIn').click();else if(fs&&fs.length)fvAddFiles(fs);};
 async function fvAddFiles(list,folder){const F=FX();if(!F)return;const fs=[...list].filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!fs.length){toast('Eso no es una imagen');return;}
   if(folder===undefined)folder=fvAt||null;let n=0;for(const f of fs){try{await F.keep(f,folder);await diskHandle(f,fileDisk.get(f));n++;}catch(e){console.warn(e);}}
-  toast(n===1?'Imagen sumada a Archivos':n+' imágenes sumadas a Archivos');buildFiles();}
+  fvFilt=null;toast(n===1?'Imagen sumada a Archivos':n+' imágenes sumadas a Archivos');buildFiles();}
 $('#fvFileIn').onchange=e=>{const l=[...e.target.files];e.target.value='';fvAddFiles(l);};
 {const d=$('#fileview');d.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();d.classList.add('fv-over');}});
   d.addEventListener('dragleave',e=>{if(!d.contains(e.relatedTarget))d.classList.remove('fv-over');});
@@ -5026,28 +5037,103 @@ function fvImgCard(m,todo,inProj){const F=FX();
     const im=c.querySelector('img');if(im)e.dataTransfer.setDragImage(im,Math.min(30,w/2),Math.min(30,h/2));});
   c.addEventListener('dragend',()=>{$('#fileview').classList.remove('ghost');fvDrag=null;});
   return c;}
+/* Filtro de Archivos: null (carpetas) · {k:'mesa'} lo que está en la mesa · {k:'proj',id,name} un proyecto guardado ·
+   {k:'free'} sin uso en ningún proyecto, para elegir y borrar. st: 'wait' mientras se trae la cuenta, 'ok', o el error. */
+let fvFilt=null;const fvPick=new Set();
+const fvKey=m=>m.remote?'d:'+m.drive:m.id,fvHex=id=>String(id).replace(/^[a-z0-9]+:/,'');
+const fvSize=b=>b>=1e9?(b/1e9).toLocaleString('es',{maximumFractionDigits:1})+' GB':b>=1e6?(b/1e6).toLocaleString('es',{maximumFractionDigits:1})+' MB':Math.max(b?1:0,Math.round(b/1e3))+' KB';
+const fvN=(n,a,b)=>n+' '+(n===1?a:b);
+/* Huellas de las imágenes de la mesa, esté guardada o no (hist: también las que Ctrl+Z puede traer de vuelta) */
+async function fvMesaIds(hist){const rs=new Set();G.nodes.forEach(n=>{const r=n.type==='image'&&images.get(n.uid);if(r)rs.add(r);});if(hist)histRecs.forEach(r=>rs.add(r));
+  return new Set((await Promise.all([...rs].filter(r=>r.file).map(r=>fileId(r.file)))).filter(Boolean));}
+function fvSetView(f){fvFilt=f;fvPick.clear();if(f){fvAt='';try{localStorage.setItem(FV_KEY,'');}catch(_){}}buildFiles();if(f&&f.k==='free')fvCheckFree(f);}
+function fvCheckFree(f){f.st='wait';buildFiles();
+  Promise.resolve(fvSync(false)).then(()=>FX().check()).then(()=>{f.st='ok';},e=>{f.st=e instanceof Error?e:new Error(e&&e.message||String(e));}).then(()=>{if(fvFilt===f&&filesOpen())buildFiles();});}
+$('#fvView').onclick=async()=>{const F=FX();if(!F)return;const [all,u,mesa]=await Promise.all([F.list(),F.usage(),fvMesaIds()]);
+  /* Solo los proyectos que usan alguna imagen */
+  const ps=new Map();Object.keys(u.use).forEach(id=>u.use[id].forEach(p=>{const o=ps.get(p.id)||{id:p.id,name:p.name,kind:p.kind,n:0};o.n++;ps.set(p.id,o);}));
+  const nm=all.filter(m=>mesa.has(m.id)).length,k=fvFilt&&fvFilt.k;
+  const ents=[{label:'Todos los archivos',on:!fvFilt,fn:()=>fvSetView(null)},{label:'Este proyecto (en la mesa) · '+nm,on:k==='mesa',fn:()=>fvSetView({k:'mesa'})},{label:'Sin uso en ningún proyecto',on:k==='free',fn:()=>fvSetView({k:'free'})}];
+  const l=[...ps.values()].sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}));
+  if(l.length){ents.push('-',{head:'Por proyecto'});l.forEach(p=>ents.push({label:p.name+(p.kind==='material'?' (Materia)':'')+' · '+p.n,on:k==='proj'&&fvFilt.id===p.id,fn:()=>fvSetView({k:'proj',id:p.id,name:p.name})}));}
+  EzCloud.popMenu($('#fvView'),ents);};
+function fvPickCard(m,todo,upd){const c=fvImgCard(m,todo,null),key=fvKey(m);c.querySelectorAll('.fv-mv,.pr-del').forEach(b=>b.remove());
+  c.classList.add('pick');c.draggable=false;c.setAttribute('aria-label','Elegir '+m.name);
+  c.title=m.name+(m.w&&m.h?'  ·  '+m.w+'×'+m.h+' px':'')+'  ·  '+fvSize(m.bytes||0)+(m.at?'\nCargada el '+new Date(m.at).toLocaleDateString('es'):'')+(m.remote?'\nEstá solo en tu Drive':m.drive?'\nTambién está en tu Drive':'');
+  const ck=el('span','fv-ck');ck.innerHTML=ICO('<path d="m3.5 8.5 3 3 6-7"/>',2.2);c.appendChild(ck);
+  c._sync=()=>{const on=fvPick.has(key);c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on));};c._sync();
+  const go=()=>{fvPick.has(key)?fvPick.delete(key):fvPick.add(key);c._sync();upd();};
+  c.onclick=go;c.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target===c){e.preventDefault();e.stopPropagation();go();}};return c;}
+/* Vista "Sin uso": lista plana, elegir y borrar */
+function fvBuildFree(g,all,u,mesa,todo){const F=FX(),f=fvFilt;
+  if(f.st!=='ok'){if(f.st==='wait'||!f.st){g.appendChild(el('p','pr-empty','Revisando tus proyectos…'));return;}
+    g.appendChild(el('p','pr-empty','No pude revisar los proyectos de tu cuenta ('+f.st.message+'). Sin eso no sé qué imágenes están sin uso, así que no muestro ninguna.'));
+    const b=el('button','btn','Probar de nuevo');b.type='button';b.onclick=()=>fvCheckFree(f);g.appendChild(b);return;}
+  const used=new Set(Object.keys(u.use).concat([...mesa]).map(fvHex));let lock=0;
+  const free=all.filter(m=>{const hex=m.remote?m.hex:fvHex(m.id);if(!hex||used.has(hex)||(m.drive&&u.drive.has(m.drive)))return false;if(F.locked(m)){lock++;return false;}return true;});
+  const keys=new Set(free.map(fvKey));[...fvPick].forEach(k=>{if(!keys.has(k))fvPick.delete(k);});
+  const notes=[];
+  if(lock)notes.push(fvN(lock,'imagen es','imágenes son')+' de una cuenta que no está abierta acá, así que no '+(lock===1?'la':'las')+' muestro: entrá con esa cuenta para revisar'+(lock===1?'la':'las')+'.');
+  if(u.blind.length)notes.push('Ojo: '+u.blind.slice(0,6).map(p=>'“'+p.name+'”').join(', ')+(u.blind.length>6?' y '+(u.blind.length-6)+' más':'')+(u.blind.length===1?' no tiene guardado':' no tienen guardado')+' qué imagen usa'+(u.blind.length===1?'':'n')+' (proyecto viejo o con un nodo Imagen apagado). Su imagen puede aparecer acá como sin uso.');
+  if(F.driveOn&&!F.driveReady)notes.push('Tocá Conectar Drive para ver también las que están solo en tu Drive.');
+  if(free.length){const bar=el('div','fv-bar'),t=el('span'),all1=el('button','btn'),del=el('button','btn danger');all1.type=del.type='button';
+    const cards=[],upd=()=>{const s=free.filter(m=>fvPick.has(fvKey(m)));t.textContent=s.length?fvN(s.length,'elegida','elegidas')+' de '+free.length:fvN(free.length,'imagen sin uso','imágenes sin uso')+' · '+fvSize(free.reduce((a,m)=>a+(m.bytes||0),0));
+      all1.textContent=s.length===free.length?'No elegir ninguna':'Elegir todas';del.disabled=!s.length;del.textContent=s.length?'Borrar '+s.length+' · '+fvSize(s.reduce((a,m)=>a+(m.bytes||0),0)):'Borrar';};
+    all1.onclick=()=>{if(fvPick.size===free.length)fvPick.clear();else free.forEach(m=>fvPick.add(fvKey(m)));cards.forEach(c=>c._sync());upd();};
+    del.onclick=()=>fvAskPurge(free.filter(m=>fvPick.has(fvKey(m))));
+    bar.append(t,el('span','sp'),all1,del);g.appendChild(bar);notes.forEach(n=>g.appendChild(el('p','fv-note',n)));
+    const iw=el('div','fv-imgs');free.forEach(m=>{const c=fvPickCard(m,todo,upd);cards.push(c);iw.appendChild(c);});g.appendChild(iw);upd();}
+  else{g.appendChild(el('p','pr-empty','No hay imágenes sin uso: todas están en algún proyecto o en la mesa.'));notes.forEach(n=>g.appendChild(el('p','fv-note',n)));}}
+function fvAskPurge(items){if(!items.length)return;const d=$('#fvDelDlg'),ok=$('#fvDelOk'),no=$('#fvDelNo'),F=FX(),dr=items.filter(m=>m.drive).length,lo=items.length-dr;
+  $('#fvDelT').textContent='Borrar '+fvN(items.length,'imagen','imágenes');const b=$('#fvDelInfo');b.innerHTML='';
+  const p=t=>{const x=el('p',null,t);x.style.margin='0 0 8px';b.appendChild(x);};
+  if(dr)p((lo?fvN(dr,'está','están')+' en tu Google Drive: ':dr===1?'Está en tu Google Drive: ':'Están en tu Google Drive: ')+(dr===1?'va':'van')+' a la papelera de Drive, de donde '+(dr===1?'la':'las')+' podés recuperar durante 30 días.');
+  if(lo)p((dr?fvN(lo,'está','están'):lo===1?'Está':'Están')+' solo en este navegador: se '+(lo===1?'borra':'borran')+' para siempre.');
+  ok.disabled=no.disabled=false;ok.textContent='Borrar';no.onclick=()=>d.close();
+  d.oncancel=e=>{if(ok.disabled)e.preventDefault();};
+  ok.onclick=async()=>{ok.disabled=no.disabled=true;ok.textContent='Borrando…';
+    try{const mesa=fvMesaIds(true);mesa.catch(()=>{});const r=await F.purge(items,mesa);
+      r.gone.forEach(m=>{const k=fvKey(m);fvPick.delete(k);const u=fvThumbs.get(k);if(u)URL.revokeObjectURL(u);fvThumbs.delete(k);});
+      const gd=new Set(r.gone.map(m=>m.drive).filter(Boolean));fvRemote=fvRemote.filter(x=>!gd.has(x.drive));
+      toast([r.gone.length?fvN(r.gone.length,'imagen borrada','imágenes borradas')+' ('+fvSize(r.bytes)+')':'',r.used?fvN(r.used,'quedó','quedaron')+' porque se '+(r.used===1?'usa':'usan'):'',r.fail?fvN(r.fail,'no se pudo borrar','no se pudieron borrar')+': '+(r.error&&r.error.message||''):''].filter(Boolean).join(' · '));}
+    catch(e){toast('No se borró nada: '+(e&&e.message||e));}
+    d.close();buildFiles();};
+  d.showModal();no.focus();}
 async function buildFiles(){const seq=++fvSeq,g=$('#fileGrid'),cr=$('#fvCrumbs'),F=FX();
   if(!F){g.innerHTML='';g.appendChild(el('p','pr-empty','Archivos no está disponible en esta página.'));return;}
-  const [all,projs]=await Promise.all([F.list(),F.projects().catch(()=>({}))]);if(seq!==fvSeq)return;
+  let all,use,mesa;try{[all,use,mesa]=await Promise.all([F.list(),F.usage(),fvFilt?fvMesaIds(fvFilt.k==='free'):null]);}
+  catch(e){if(seq!==fvSeq)return;g.innerHTML='';g.appendChild(el('p','pr-empty','No se pudieron leer los archivos de este navegador: '+(e&&e.message||e)));return;}
+  if(seq!==fvSeq)return;const projs=use.use,flt=fvFilt;
+  $('#fvView span').textContent='Ver: '+(!flt?'todos':flt.k==='free'?'sin uso':flt.k==='mesa'?'este proyecto':'un proyecto');$('#fvNewF').hidden=!!flt;
   const folders=F.folders(),vis=all.filter(m=>m.lib||(projs[m.id]||[]).length).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   if(fvAt&&!folders.some(f=>f.id===fvAt))fvAt='';
   /* Migas: Archivos / carpeta / subcarpeta (también reciben lo que se suelta) */
   cr.innerHTML='';const path=fvAt?fvPath(fvAt,folders):[];
-  [{id:'',name:'Archivos'}].concat(path).forEach((f,i,a)=>{if(i)cr.appendChild(el('i',null,'/'));const last=i===a.length-1,b=el(last?'b':'button',null,f.name);
+  [{id:'',name:'Archivos'}].concat(flt?[{id:'*',name:flt.k==='free'?'Sin uso':flt.k==='mesa'?'Este proyecto':flt.name}]:path).forEach((f,i,a)=>{if(i)cr.appendChild(el('i',null,'/'));const last=i===a.length-1,b=el(last?'b':'button',null,f.name);
     if(!last){b.type='button';b.onclick=()=>fvGo(f.id);fvDropTarget(b,f.id||null);}cr.appendChild(b);});
   const hd=$('#fvDrive');hd.hidden=!(F.driveOn&&!F.driveReady);
   if(fvSyncing){cr.appendChild(el('span','fv-sync','Sincronizando con Drive…'));}
-  g.innerHTML='';const todo=[];
+  g.innerHTML='';const todo=[];const every=vis.concat(fvRemote.map(f=>Object.assign({remote:1},f)));
+  const step=async()=>{if(seq!==fvSeq||!todo.length||!filesOpen())return;const[key,c,m]=todo.shift();
+    const u=await fvThumb(key,()=>m.remote?F.driveThumb(m):F.blob(m.id)).catch(()=>null);if(seq!==fvSeq)return;
+    if(u){const im=el('img');im.src=u;im.alt='';c.prepend(im);}setTimeout(step,0);};
+  setTimeout(step,20);
+  if(flt&&flt.k==='free'){/* también lo que quedó guardado sin estar en Archivos (versiones viejas de Actualizar): ocupa lugar igual */
+    fvBuildFree(g,all.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))).concat(every.filter(m=>m.remote)),use,mesa,todo);return;}
+  if(flt){/* Un proyecto: sus imágenes, estén en la carpeta que estén */
+    const ids=flt.k==='mesa'?mesa:new Set(Object.keys(projs).filter(id=>projs[id].some(p=>p.id===flt.id))),hx=new Set([...ids].map(fvHex));
+    const l=(flt.k==='mesa'?all:vis).filter(m=>ids.has(m.id)).concat(every.filter(m=>m.remote&&hx.has(m.hex)));
+    if(l.length){const iw=el('div','fv-imgs');l.forEach(m=>iw.appendChild(fvImgCard(m,todo,projs[m.id])));g.appendChild(iw);}
+    const miss=flt.k==='mesa'?0:ids.size-l.length;
+    if(miss>0)g.appendChild(el('p','fv-note',fvN(miss,'imagen de este proyecto no está','imágenes de este proyecto no están')+' en este navegador.'));
+    if(!l.length&&!miss)g.appendChild(el('p','pr-empty',flt.k==='mesa'?'En la mesa no hay imágenes tuyas todavía.':'Este proyecto no tiene imágenes.'));
+    return;}
   const here=fvAt||null,subs=folders.filter(f=>(f.parent||null)===here).sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}));
   const imgs=vis.filter(m=>(m.folder||null)===here).concat(fvRemote.filter(f=>(f.folder||null)===here).map(f=>Object.assign({remote:1},f)));
   const cnt=id=>folders.filter(f=>f.parent===id).length+vis.filter(m=>m.folder===id).length+fvRemote.filter(f=>f.folder===id).length;
   if(subs.length){const fw=el('div','fv-folders');subs.forEach(f=>fw.appendChild(fvFolderCard(f,cnt(f.id))));g.appendChild(fw);}
   if(imgs.length){const iw=el('div','fv-imgs');imgs.forEach(m=>iw.appendChild(fvImgCard(m,todo,projs[m.id])));g.appendChild(iw);}
-  if(!subs.length&&!imgs.length)g.appendChild(el('p','pr-empty',here?'Esta carpeta está vacía. Arrastrá imágenes acá, desde Archivos o desde tu computadora, o tocá Subir.':'Todavía no hay imágenes. Las que cargues en un nodo Imagen quedan acá para volver a usarlas (solo tus imágenes, nunca los resultados). También podés tocar Subir o soltar imágenes en este panel.'));
-  const step=async()=>{if(seq!==fvSeq||!todo.length||!filesOpen())return;const[key,c,m]=todo.shift();
-    const u=await fvThumb(key,()=>m.remote?F.driveThumb(m):F.blob(m.id)).catch(()=>null);if(seq!==fvSeq)return;
-    if(u){const im=el('img');im.src=u;im.alt='';c.prepend(im);}setTimeout(step,0);};
-  setTimeout(step,20);}
+  if(!subs.length&&!imgs.length)g.appendChild(el('p','pr-empty',here?'Esta carpeta está vacía. Arrastrá imágenes acá, desde Archivos o desde tu computadora, o tocá Subir.':'Todavía no hay imágenes. Las que cargues en un nodo Imagen quedan acá para volver a usarlas (solo tus imágenes, nunca los resultados). También podés tocar Subir o soltar imágenes en este panel.'));}
 $('#fvDrive').onclick=()=>fvSync(true);
 /* Arrastrar una imagen de Archivos a la mesa: sobre un nodo Imagen la reemplaza; si no, nodo Imagen nuevo donde cae */
 const fvNodeAt=(x,y)=>{const e=document.elementFromPoint(x,y),nd=e&&e.closest&&e.closest('.node[data-uid]');const n=nd&&byId(+nd.dataset.uid);return n&&n.type==='image'?n:null;};

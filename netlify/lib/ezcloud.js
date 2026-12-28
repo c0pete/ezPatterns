@@ -248,6 +248,7 @@
      Solo imágenes que cargó el usuario (nunca resultados). lib: 1 = está en Archivos aunque ningún proyecto la use.
      Carpetas: con Drive, son las mismas que en ezSuite/<App> del Drive (se crean, renombran, mueven y borran allá);
      sin Drive, quedan en este navegador y se suben a Drive cuando se conecta. folder = id local de la carpeta. */
+  const hexOf = id => String(id).replace(/^[a-z0-9]+:/, '');
   const FKEY = () => 'ezcloud.files.folders.' + O.app;
   function fileFolders() { try { const a = JSON.parse(localStorage.getItem(FKEY()) || '[]'); return Array.isArray(a) ? a.filter(f => f && f.id && f.name) : []; } catch (e) { return []; } }
   function writeFolders(a) { try { localStorage.setItem(FKEY(), JSON.stringify(a)); } catch (e) {} }
@@ -296,7 +297,7 @@
     const d = await mdb().catch(() => null); if (!d) return [];
     return new Promise(res => {
       const out = [], t = d.transaction('media', 'readonly'), q = t.objectStore('media').openCursor();
-      q.onsuccess = () => { const c = q.result; if (!c) return; const m = c.value || {}; out.push({ id: c.key, name: m.name || 'imagen', type: m.type, w: m.w, h: m.h, bytes: m.bytes, at: m.at || '', lib: !!m.lib, folder: m.folder || null, drive: m.drive || null }); c.continue(); };
+      q.onsuccess = () => { const c = q.result; if (!c) return; const m = c.value || {}; out.push({ id: c.key, name: m.name || 'imagen', type: m.type, w: m.w, h: m.h, bytes: m.bytes, at: m.at || '', lib: !!m.lib, folder: m.folder || null, drive: m.drive || null, acct: m.acct || null }); c.continue(); };
       t.oncomplete = () => res(out); t.onerror = () => res(out);
     });
   }
@@ -326,12 +327,62 @@
     if (driveReadyNow() && (m.drive || driveWanted())) await fileToDrive(id).catch(e => console.warn('ezcloud: mover en Drive', e));
   }
   const renameFile = (id, name) => { name = String(name || '').trim().slice(0, 80); return name ? patchMedia(id, { name }) : null; };
-  // Proyectos guardados que usan cada imagen: { id: [{ id, name, kind }] }
-  async function fileProjects() {
-    const map = {};
-    for (const r of await list()) { const refs = refsOf(r.recipe, kindApp(r.kind)); if (!refs) continue;
-      for (const k in refs) { const x = refs[k]; if (!x || !x.id) continue; (map[x.id] = map[x.id] || []); if (!map[x.id].some(p => p.id === r.id)) map[x.id].push({ id: r.id, name: r.name, kind: r.kind }); } }
-    return map;
+  /* Qué usan los proyectos guardados. Mira la receta entera (una de Materia puede traer adentro imágenes de filterLab) y todas
+     las filas de este navegador, también las de otra cuenta: ante la duda, una imagen cuenta como usada.
+     use: { huella: [{ id, name, kind }] } · drive: ids de Drive nombrados · blind: proyectos que no dicen qué imagen usan. */
+  async function fileUsage() {
+    const use = {}, drive = new Set(), blind = [];
+    for (const r of await allRows()) {
+      if (r.deleted_at) continue;
+      let n = 0;
+      (function walk(o) {
+        if (!o || typeof o !== 'object') return;
+        if (typeof o.drive === 'string') drive.add(o.drive);
+        if (typeof o.id === 'string' && /^(sha256|fnv):/.test(o.id)) { n++; const a = use[o.id] = use[o.id] || []; if (!a.some(p => p.id === r.id)) a.push({ id: r.id, name: r.name, kind: r.kind }); }
+        for (const k of Object.keys(o)) walk(o[k]);
+      })(r.recipe);
+      // Guardados antes de que se guardaran las imágenes, o con un nodo Imagen apagado (su imagen no va en la receta).
+      const g = r.kind === 'filter' && r.recipe && r.recipe.filterlab && r.recipe.filterlab.graph, refs = refsOf(r.recipe, kindApp(r.kind)) || {};
+      const off = g && Array.isArray(g.nodes) && g.nodes.filter(x => x && x.type === 'image').some((x, i) => x.bypass && !refs['img:' + i]);
+      if ((r.needs_input && !n) || off) blind.push({ id: r.id, name: r.name, kind: r.kind });
+    }
+    return { use, drive, blind };
+  }
+  const fileProjects = async () => (await fileUsage()).use;
+  // Con cuenta, antes de decir que algo no se usa hay que tener los proyectos guardados en otras computadoras. Si no se puede, tira error.
+  async function fileCheck() {
+    if (!ENABLED || !(user || hasStoredSession())) return;
+    await client(); if (!user) return;
+    if (syncing) await syncing.catch(() => {});
+    await sync();
+  }
+  // Imágenes que no se pueden dar por sin uso desde acá: son de una cuenta que no es la que está abierta.
+  const fileLocked = m => !!((m.acct && m.acct !== (user && user.id)) || (m.drive && !(DRIVE_ON && user && hasGoogle())));
+  /* Borra de verdad imágenes que no usa ningún proyecto: de este navegador y, si están, a la papelera del Drive (si no, volverían
+     a aparecer al sincronizar). items: de list() o de sync(). inUse: huellas (o su promesa) que se usan sin guardar (la mesa abierta).
+     Se llama desde un clic (puede pedir permiso a Google). El uso se vuelve a mirar acá, justo antes de borrar. */
+  async function purgeFiles(items, inUse) {
+    const drv = !!(DRIVE_ON && user && hasGoogle()) && (driveWanted() || items.some(m => m.drive));
+    if (drv) await driveToken(true);
+    await fileCheck();
+    const u = await fileUsage(), res = { gone: [], used: 0, fail: 0, bytes: 0, error: null };
+    const hexUse = new Set(Object.keys(u.use).concat([...((await inUse) || [])]).map(hexOf));
+    for (const m of items) {
+      const hex = m.remote ? m.hex : hexOf(m.id);
+      if (!hex || hexUse.has(hex) || (m.drive && u.drive.has(m.drive)) || fileLocked(m)) { res.used++; continue; }
+      try {
+        if (drv) {
+          const j = await (await gfetch(dq("appProperties has { key='ezhash' and value='" + hex + "' } and trashed=false"))).json();
+          for (const fid of new Set((j.files || []).map(f => f.id).concat(m.drive || []))) {
+            try { await gfetch('files/' + encodeURIComponent(fid) + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) }); }
+            catch (e) { if (e.status !== 404) throw e; }   // ya no estaba en el Drive
+          }
+        }
+        if (!m.remote) await mtx('readwrite', s => s.delete(m.id));
+        res.gone.push(m); res.bytes += m.bytes || 0;
+      } catch (e) { console.warn('ezcloud: borrar imagen', m.name, e); res.fail++; res.error = e; }
+    }
+    return res;
   }
   // Quitar de Archivos: si un proyecto guardado la usa, solo deja de estar en Archivos; si no, se borra de este navegador (en Drive queda).
   async function removeFile(id) {
@@ -730,7 +781,12 @@
     const c = await client(); const uid = user && user.id;
     await c.auth.signOut();
     // Lo de esta cuenta deja de estar en este navegador (lo que no tiene dueño queda).
-    if (uid) for (const r of await allRows()) if (r.owner === uid) await delRow(r.id);
+    // Sus imágenes de Archivos quedan anotadas: sin los proyectos parecerían sin uso (ver fileLocked).
+    if (uid) {
+      const mine = await fileUsage(), rows = new Set((await allRows()).filter(r => r.owner === uid).map(r => r.id));
+      for (const id of Object.keys(mine.use)) if (mine.use[id].some(p => rows.has(p.id))) await patchMedia(id, { acct: uid });
+      for (const id of rows) await delRow(id);
+    }
     try { localStorage.removeItem('ezcloud.sync.' + uid); } catch (e) {}
     dropToken(); gcMedia();
     toast(L('Saliste de tu cuenta.', 'Signed out.'));
@@ -1760,5 +1816,5 @@
     saveDialog: () => saveDialog().catch(e => toast(errMsg(e))), loginDialog, loginBlock, hasGoogle, list, thumb: thumbURL, add, currentRow,
     openRow: id => open(id), rename: (id, name) => update(id, { name: String(name).trim().slice(0, 120) }), duplicate, remove,
     detach: () => { setCurrent(null); stopAuto(); }, refreshImages,
-    files: { list: fileList, blob: fileBlob, keep: keepFile, idOf: hashOf, setFolder: setFileFolder, rename: renameFile, remove: removeFile, projects: fileProjects, folders: fileFolders, addFolder, renameFolder, removeFolder, moveFolder, sync: driveSync, driveThumb: driveFileThumb, driveGet: driveFileGet, get driveOn() { return !!(DRIVE_ON && user && hasGoogle()); }, get driveReady() { return driveReadyNow(); } }, groups, addGroup, renameGroup, removeGroup, setGroup, groupEntries, popMenu, getView, setView, folded, setFolded, dragSource, dropTarget, rows: id => getRow(id), reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
+    files: { list: fileList, blob: fileBlob, keep: keepFile, idOf: hashOf, setFolder: setFileFolder, rename: renameFile, remove: removeFile, projects: fileProjects, usage: fileUsage, check: fileCheck, locked: fileLocked, purge: purgeFiles, folders: fileFolders, addFolder, renameFolder, removeFolder, moveFolder, sync: driveSync, driveThumb: driveFileThumb, driveGet: driveFileGet, get driveOn() { return !!(DRIVE_ON && user && hasGoogle()); }, get driveReady() { return driveReadyNow(); } }, groups, addGroup, renameGroup, removeGroup, setGroup, groupEntries, popMenu, getView, setView, folded, setFolded, dragSource, dropTarget, rows: id => getRow(id), reloadButton, onChange: f => { listeners.add(f); return () => listeners.delete(f); } };
 })();
