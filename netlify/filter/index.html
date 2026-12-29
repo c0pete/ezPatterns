@@ -1152,7 +1152,7 @@ const FILTERS=[
   for(int i=0;i<8;i++){float a=float(i)*PI/4.;b+=Tc(uv+vec2(cos(a),sin(a))*px);}b=(b/8.+c)*.5;return vec4(c+(c-b)*p_amt*2.,1.);}`},
 {id:'adjust',cat:'general',name:'Brillo y contraste',desc:'Brillo y contraste (la saturación y la temperatura están en Tono y saturación; la gamma, en Exposición)',
  /* Saturación, gamma y temperatura quedan solo para recetas viejas: se muestran si alguna vez se usaron */
- params:[R('bri','Brillo',-.5,.5,0,.01),R('con','Contraste',0,3,1,.01),Object.assign(R('sat','Saturación',0,3,1,.01),{show:P=>+P.sat!==1}),Object.assign(R('gam','Gamma',.2,3,1,.01),{show:P=>+P.gam!==1}),Object.assign(R('temp','Temperatura',-1,1,0,.01),{show:P=>+P.temp!==0})],
+ params:[R('bri','Brillo',-1,1,0,.01),R('con','Contraste',0,3,1,.01),Object.assign(R('sat','Saturación',0,3,1,.01),{show:P=>+P.sat!==1}),Object.assign(R('gam','Gamma',.2,3,1,.01),{show:P=>+P.gam!==1}),Object.assign(R('temp','Temperatura',-1,1,0,.01),{show:P=>+P.temp!==0})],
  glsl:`vec4 fx(vec2 uv){vec3 c=Tc(uv)+p_bri;c=(c-.5)*p_con+.5;c=sat3(c,p_sat);c*=vec3(1.+p_temp*.1,1.,1.-p_temp*.1);
   return vec4(pow(max(c,0.),vec3(1./p_gam)),1.);}`},
 {id:'exposure',cat:'general',name:'Exposición',desc:'Exposición en pasos, desplazamiento y corrección de gamma, como en Photoshop',
