@@ -605,6 +605,14 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   #orient{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* PRUEBA fichas compactas: cabecera baja, miniatura de borde a borde y esquinas casi en punta (pines y ajustes conservan su separación) */
+.node,.node.sel,.node.tiny,.tpb,.tppop{border-radius:2px}.nh{border-radius:1px 1px 0 0}.node.collapsed .nh{border-radius:1px}
+.nh{padding:1px 3px 1px 2px;gap:3px}.nh b{font-size:12px;line-height:20px}.nh .ib{width:20px;height:20px}.nh .ib svg{width:12px;height:12px}
+.nh .nico,.nh .nico svg{height:14px}.nh .nico.gico{height:18px}.vpin{height:16px}.gcnt{line-height:14px;padding-block:0}
+.ports{padding:4px 0}
+.thumb{width:100%;margin:0;border-radius:0}.node.viewing .thumb{outline-offset:-2px}
+.nb{padding:4px 10px 7px}.node.isout .nb{padding-top:6px}.nb:empty{display:none}
+
 </style>
 </head>
 <body>
@@ -3279,7 +3287,7 @@ function paintCachedThumbs(){world.querySelectorAll('canvas.thumb').forEach(c=>{
 function renderThumbs(){
   if(!gl||!copyProg||!state.thumbs||!G.nodes.length)return;
   /* Cada ficha toma la proporción de su nodo; todo se evalúa con una sola escala y se dibuja encajado */
-  const TW=208,doms=new Map(G.nodes.map(n=>[n.uid,nodeDom(n.uid)]));let k=0,mx=1;
+  const TW=222,doms=new Map(G.nodes.map(n=>[n.uid,nodeDom(n.uid)]));let k=0,mx=1;
   doms.forEach(d=>{k=Math.max(k,Math.min(TW/d.w,TW*4/3/d.h));mx=Math.max(mx,d.w,d.h);});k=Math.min(k,720/mx);
   const o=outputNode(),od=o?doms.get(o.uid):docSize();
   const sigs=nodeSigs(k.toFixed(5)+'/'+thumbEpoch);[...thumbCache.keys()].forEach(u=>{if(!byId(u))thumbCache.delete(u);});
@@ -3670,7 +3678,7 @@ function makeNode(n){
   else if(n.type==='idsplit')ports.appendChild(idOuts(n));
   else if(!T.noOut||(T.dual&&!VK)){const po=el('div','pout');po.title='Salida';const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';po.append(portIcon('Salida'),dot);ports.appendChild(po);}else ports.appendChild(el('span'));
   d.appendChild(ports);
-  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=208;th.height=138;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!VK&&!(typeof T.noThumb==='function'?T.noThumb(n.params):T.noThumb))d.appendChild(th);
+  const th=el('canvas','thumb');th.title='Doble clic: pinear como capa en la vista previa';th.addEventListener('dblclick',e=>{e.stopPropagation();togglePreview(n.uid);});th.width=222;th.height=148;if(T.gbar){const tw=el('div','thw');tw.append(th,gradCtl(n,th));d.appendChild(tw);}else if(!T.swatch&&!T.palette&&!VK&&!(typeof T.noThumb==='function'?T.noThumb(n.params):T.noThumb))d.appendChild(th);
   const err=el('div','nerr');err.hidden=true;d.appendChild(err);
   const body=el('div','nb');
   if(T.image){const row=el('div','imgrow');const im=images.get(n.uid),b=el('button','ib');b.type='button';b.innerHTML=ICON.load;b.title=im?'Cambiar imagen':'Cargar imagen';b.setAttribute('aria-label',b.title);b.onclick=()=>chooseNodeImage(n.uid);
@@ -4484,7 +4492,7 @@ function makeGroupBox(g){const {ins,outs}=grpPorts(g);const ms=members(g);
     pe.title=lb;pe.append(dot,el('span','gpl',lb));pins.appendChild(pe);});
   const pouts=el('div','pouts');outs.forEach(p=>{const po=el('div','pout');const dot=el('span','dot');dot.dataset.uid=p.uid;dot.dataset.dir='out';const lb=outs.length>1?nodeLabel(p.n):'Salida';po.title=outs.length>1?nodeLabel(p.n):'Salida';if(p.os!=null){const sw=el('span','idsw');sw.style.background=idPal(p.n.params)[p.os];dot.dataset.os=p.os;po.append(sw,dot);}else po.append(outs.length>1?el('span','gpl',lb):portIcon('Salida'),dot);pouts.appendChild(po);});
   ports.append(pins,pouts);d.appendChild(ports);
-  const main=grpMain(g);if(main!=null){d.dataset.tu=main;const th=el('canvas','thumb');th.width=208;th.height=138;d.appendChild(th);}
+  const main=grpMain(g);if(main!=null){d.dataset.tu=main;const th=el('canvas','thumb');th.width=222;th.height=148;d.appendChild(th);}
   d.addEventListener('pointerdown',e=>selectGroup(e,g),true);
   d.addEventListener('pointerdown',e=>{if(e.target.closest('.dot,button,input'))return;startNodeDrag(e,byId(sel)||byId(main),d,'box');});
   return d;}
