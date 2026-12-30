@@ -505,11 +505,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 .node .nb:has(>.imgrow){padding:0 8px 8px;border-top:0}.imgdim{display:flex;align-items:center;min-height:20px;padding-left:10px}.imgdim .ptx{text-transform:none}
 .imgrow .nm{flex:1;min-width:0;text-align:right;font:400 11px var(--f-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .docinfo{font:400 11px var(--f-mono);color:var(--muted);padding-top:6px}
-/* Info del proyecto (abajo a la izquierda) y resaltado de los nodos sin uso */
-.gstat{position:absolute;left:10px;bottom:30px;z-index:4;display:flex;align-items:center;gap:8px;font:400 11px/1.5 var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;padding:3px 4px 3px 0}
-.gstat b{color:var(--fg);font-weight:600}.gstat[hidden],.gstat button[hidden]{display:none}
-.gstat button{pointer-events:auto;font:inherit;color:var(--suite);background:color-mix(in srgb,var(--suite) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--suite) 45%,var(--line));border-radius:999px;padding:1px 9px;cursor:pointer}
-.gstat button:hover{border-color:var(--suite)}.gstat button[aria-pressed=true]{background:var(--suite);border-color:var(--suite);color:#1d1403;font-weight:600}
+/* Info del proyecto (panel) y resaltado de nodos */
 .graph.marking .node:not(.mk),.graph.marking .wires{opacity:.25}.graph.marking .node.mk{outline:3px solid var(--suite);outline-offset:3px}.graph.marking .node.mk.mkon{outline-width:7px}
 .ginfo{position:absolute;right:10px;top:10px;z-index:30;width:270px;max-width:calc(100% - 20px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 36px rgba(0,0,0,.55);font-size:12.5px;cursor:default}
 .ginfo[hidden]{display:none}.ginfo header{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--line)}.ginfo header b{flex:1;font-weight:600}
@@ -518,7 +514,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 .gi-r{display:flex;align-items:center;gap:8px;width:100%;padding:5px 6px;background:none;border:1px solid transparent;border-radius:7px;color:var(--fg);font:inherit;text-align:left;cursor:pointer}.gi-r span:not(.nico){flex:1;min-width:0}.gi-r b{font:500 12px var(--f-mono);color:var(--muted)}
 .gi-r small{display:block;color:var(--muted);font-size:11px;line-height:1.35}.gi-r:hover:not(:disabled){background:var(--panel-2)}.gi-r:disabled{opacity:.45;cursor:default}.gi-r[aria-pressed=true]{border-color:var(--suite);background:color-mix(in srgb,var(--suite) 14%,transparent)}.gi-r[aria-pressed=true] b{color:var(--suite)}
 .gi-n{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 12px;border-top:1px solid var(--line);color:var(--suite);font:500 12px var(--f-mono)}.gi-n[hidden]{display:none}.gi-n span{flex:1}
-.ghelp b{color:var(--fg);font-weight:600}.ghelp{position:absolute;left:10px;bottom:8px;font:400 11px/1.5 var(--f-mono);color:var(--muted);pointer-events:none;max-width:calc(100% - 20px)}
+.ghelp button{pointer-events:auto;background:none;border:0;padding:2px 0;font:inherit;color:inherit;cursor:pointer}.ghelp button:hover,.ghelp button:focus-visible,.ghelp button[aria-expanded=true]{color:var(--fg)}.ghelp i{font-style:normal;opacity:.5;padding:0 7px}.ghelp{position:absolute;left:10px;bottom:8px;font:400 11px/1.5 var(--f-mono);color:var(--muted);pointer-events:none;max-width:calc(100% - 20px)}
 /* Buscar nodos de la mesa (lupa / Ctrl+F): ventana centrada que filtra mientras se escribe */
 .findov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.12);display:flex;justify-content:center;align-items:flex-start;padding-top:9vh}
 .node.findhl{box-shadow:0 0 0 2px var(--sel),0 0 0 8px color-mix(in srgb,var(--sel) 30%,transparent),var(--hs)}
@@ -654,8 +650,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
         <div class="world" id="world"><svg class="wires" id="wires"></svg></div>
         <section class="ginfo" id="ginfo" aria-label="Info del proyecto" hidden><header><b>Info del proyecto</b><button class="ib" type="button" id="giClose" title="Cerrar (Esc)" aria-label="Cerrar info"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></header>
           <div class="gi-b" id="giBody"></div><div class="gi-n" id="giNav" hidden><span></span><button class="ib" type="button" title="Ir al anterior" aria-label="Ir al anterior"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 4 6 8l4 4"/></svg></button><button class="ib" type="button" title="Ir al siguiente" aria-label="Ir al siguiente"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m6 4 4 4-4 4"/></svg></button></div></section>
-        <div class="gstat" id="gstat"><span id="gsUse"></span><button type="button" id="gsFree" aria-pressed="false" hidden></button><span id="gsOut"></span></div>
-        <div class="ghelp">Presioná <b>?</b> para ver los atajos</div>
+        <div class="ghelp"><button type="button" id="ghKeys" title="Atajos de teclado (?)">Atajos</button><i>·</i><button type="button" id="ghPerf" title="Medidor de rendimiento (Ctrl+Shift+D)">Rendimiento</button><i>·</i><button type="button" id="ghInfo" title="Info del proyecto: qué hay en la mesa, qué sobra y qué se repite" aria-expanded="false">Info</button></div>
         <nav class="gcrumb" id="gcrumb" aria-label="Ruta" hidden><button type="button" class="gcb" id="gcBack" title="Volver al mapa de nodos (Esc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 4 6 8l4 4"/></svg>Mapa de nodos</button><span class="gcs">›</span><span class="gcg"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="11" height="11" rx="2"/><path d="M6.5 4.5V4a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 4v8a1.5 1.5 0 0 1-1.5 1.5h-.5"/></svg><b class="gcn"></b><span class="gcc"></span></span><span class="gck">Esc para volver</span></nav>
         <canvas class="minimap" id="minimap" width="200" height="130" title="Minimapa: clic o arrastrá para moverte por la mesa"></canvas>
       </div>
@@ -4167,7 +4162,7 @@ function portPos(uid,port,dir,slot,os){const cg=closedGrp(uid);
   const dot=dir==='out'?(slot!=null?nd.querySelector(`.swr[data-slot="${slot}"] .dot[data-dir="out"]`):nd.querySelector(os!=null?`.pout .dot[data-os="${os}"]`:'.pout .dot:not([data-os])')):nd.querySelector(`[data-port="${port}"]>.dot`);if(!dot)return null;
   const r=dot.getBoundingClientRect(),g=graphEl.getBoundingClientRect();return{x:(r.left+r.width/2-g.left-view.x)/view.z,y:(r.top+r.height/2-g.top-view.y)/view.z};}
 const curve=(a,b)=>{const dx=Math.max(40,Math.abs(b.x-a.x)*.5);return`M${a.x} ${a.y}C${a.x+dx} ${a.y},${b.x-dx} ${b.y},${b.x} ${b.y}`;};
-/* Info del proyecto: nodos en uso, sin uso y resolución de salida. En uso = lo que llega a la Salida o a una capa pineada (con lo que se conecta a sus ajustes) */
+/* Info del proyecto (botón i o Info, abajo): datos de la mesa y nodos para resaltar. Con el panel cerrado no se calcula nada. En uso = lo que llega a la Salida o a una capa pineada (con lo que se conecta a sus ajustes) */
 let mark=null,markL=[],markI=-1,statT=0,freeSet=new Set(),giSig='';/* mark: qué se resalta ('free','dup','chain','path' o 't:tipo'); markL: esos nodos, en el orden en que se recorren */
 const reach=(from,a,b)=>{const m=new Map();for(const e of depEdges()){const l=m.get(e[a]);l?l.push(e[b]):m.set(e[a],[e[b]]);}
   const S=new Set(),st=[...from];while(st.length){const u=st.pop();if(S.has(u))continue;S.add(u);(m.get(u)||[]).forEach(v=>st.push(v));}return S;};
@@ -4194,12 +4189,10 @@ function setMark(k){mark=mark===k?null:k;markI=-1;updStats();if(!mark||!markL.le
   const seen=()=>{const r=graphEl.getBoundingClientRect();return[...world.querySelectorAll('.node.mk')].some(e=>{const b=e.getBoundingClientRect();return b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom;});};
   if(!seen()){if(inG!=null)exitGroup(false);updStats();if(!seen())frameAll();}}
 function goMark(d){if(!markL.length)return;markI=markI<0?(d>0?0:markL.length-1):(markI+d+markL.length)%markL.length;updStats();centerOnNode(byId(markL[markI]),{flash:false});}
-function schedStats(){if(!statT)statT=setTimeout(()=>{statT=0;updStats();},120);}
+function schedStats(){if(!statT&&(mark||!$('#ginfo').hidden))statT=setTimeout(()=>{statT=0;updStats();},120);}
 function updStats(){freeSet=freeNodes();const f=freeSet.size,u=G.nodes.length-f,o=outputNode(),open=!$('#ginfo').hidden;
-  $('#gsUse').innerHTML=`<b>${u}</b> ${u===1?'nodo':'nodos'} en uso`;
-  let S=null;if(o&&edgeInto(o.uid,'in'))S=exportSize(state.exportScale,o.uid);$('#gsOut').innerHTML=S?`Salida <b>${S.W}×${S.H}</b> px`:'';
+  let S=null;if(o&&edgeInto(o.uid,'in'))S=exportSize(state.exportScale,o.uid);
   const was=markI>=0?markL[markI]:null;markL=markList(mark);if(!markL.length&&mark!=='path')mark=null;markI=was!=null?markL.indexOf(was):-1;const M=new Set(markL),on=!!mark&&M.size>0;
-  const b=$('#gsFree');b.hidden=!f;b.textContent=f+' sin uso';b.setAttribute('aria-pressed',mark==='free');b.title=mark==='free'?'Volver a la vista normal':'Resaltar los nodos que no llegan a la Salida';
   const ch=on||graphEl.classList.contains('marking');graphEl.classList.toggle('marking',on);
   if(ch){const cur=markI>=0?markL[markI]:null;world.querySelectorAll('.node').forEach(e=>{const g=e.dataset.gid&&grpById(+e.dataset.gid),us=g?members(g).map(m=>m.uid):[+e.dataset.uid];e.classList.toggle('mk',on&&us.some(x=>M.has(x)));e.classList.toggle('mkon',on&&us.includes(cur));});drawMinimap();}
   if(open)drawInfo(S,f,u);}
@@ -4216,12 +4209,12 @@ function drawInfo(S,f,u){const D=dupGroups(),dn=D.reduce((a,l)=>a+l.length,0),ch
   B.appendChild(el('h4',null,'Seguir un nodo'));row('path','Camino del nodo elegido',pn?pn+': de dónde viene y a dónde va':'Elegí un nodo en la mesa','',null,!pn&&mark!=='path');
   if(ty.length)B.appendChild(el('h4',null,'Todos los de un tipo'));ty.forEach(([t,n])=>row('t:'+t,NT[t].name,'',n,t,false));
   B.scrollTop=sc;if(foc){const e=[...B.querySelectorAll('.gi-r')].find(x=>x.dataset.k===foc);if(e)e.focus({preventScroll:true});}}
-function setInfo(on){$('#ginfo').hidden=!on;$('#infoBtn').setAttribute('aria-expanded',on);giSig='';if(!on)mark=null;updStats();}
+function setInfo(on){$('#ginfo').hidden=!on;$('#infoBtn').setAttribute('aria-expanded',on);$('#ghInfo').setAttribute('aria-expanded',on);giSig='';if(!on)mark=null;updStats();}
 $('#infoBtn').onclick=()=>setInfo($('#ginfo').hidden);$('#giClose').onclick=()=>setInfo(false);
 {const[p,n]=$('#giNav').querySelectorAll('button');p.onclick=()=>goMark(-1);n.onclick=()=>goMark(1);}
-['pointerdown','dblclick','contextmenu','wheel'].forEach(t=>{$('#ginfo').addEventListener(t,e=>e.stopPropagation());$('#gsFree').addEventListener(t,e=>e.stopPropagation());});
+['pointerdown','dblclick','contextmenu','wheel'].forEach(t=>{$('#ginfo').addEventListener(t,e=>e.stopPropagation());$('.ghelp').addEventListener(t,e=>{if(t!=='wheel')e.stopPropagation();});});
 $('#ginfo').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();setInfo(false);$('#infoBtn').focus();}});
-$('#gsFree').onclick=()=>setMark('free');
+$('#ghKeys').onclick=()=>toggleKeys();$('#ghPerf').onclick=()=>{if(window.flDiag)flDiag.toggle();};$('#ghInfo').onclick=$('#infoBtn').onclick;
 function drawWires(){syncOutAlpha();drawMinimap();layoutGroupFrames();schedStats();
   const temp=wiresSvg.querySelector('.temp');wiresSvg.innerHTML='';
   G.edges.forEach((e,i)=>{{const ga=closedGrp(e.from);if(ga&&ga===closedGrp(e.to))return;}const a=portPos(e.from,null,'out',e.slot,e.os),b=portPos(e.to,e.port,'in');if(!a||!b)return;
