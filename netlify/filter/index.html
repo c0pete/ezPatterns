@@ -7,7 +7,7 @@
 <link rel="canonical" href="https://ezpatterns.app/filter/">
 <link rel="icon" href="/lib/logos/favicon-filter.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Familjen+Grotesk:wght@500;600;700&family=Rubik:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Familjen+Grotesk:wght@500;600;700&family=Rubik:wght@400;500;600&family=Cabin:wght@500&display=swap">
 <style>
 /* Layout: biblioteca a la izquierda · mapa de nodos y vista previa en un panel dividido y redimensionable. Tema oscuro neutro a propósito, para no teñir la lectura del color. */
 :root{--hs:0 6px 0 rgba(7,7,5,.45);
@@ -605,12 +605,12 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   #orient{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-/* PRUEBA fichas compactas: cabecera baja, miniatura de borde a borde y esquinas casi en punta (pines y ajustes conservan su separación) */
-.node,.node.sel,.node.tiny,.tpb,.tppop{border-radius:2px}.nh{border-radius:1px 1px 0 0}.node.collapsed .nh{border-radius:1px}
-.nh{padding:1px 3px 1px 2px;gap:3px}.nh b{font-size:12px;line-height:20px}.nh .ib{width:20px;height:20px}.nh .ib svg{width:12px;height:12px}
+/* PRUEBA fichas compactas: cabecera baja, miniatura de borde a borde y esquinas apenas redondeadas (pines y ajustes conservan su separación) */
+.node,.node.sel,.node.tiny,.tpb,.tppop{border-radius:4px}.nh{border-radius:3px 3px 0 0}.node.collapsed .nh{border-radius:3px}
+.nh{padding:1px 3px 1px 2px;gap:3px}.nh b{font:500 10px/20px Cabin,"Gill Sans","Gill Sans MT","IBM Plex Sans",sans-serif;letter-spacing:.02em}.nh .ib{width:20px;height:20px}.nh .ib svg{width:12px;height:12px}
 .nh .nico,.nh .nico svg{height:14px}.nh .nico.gico{height:18px}.vpin{height:16px}.gcnt{line-height:14px;padding-block:0}
 .ports{padding:4px 0}
-.thumb{width:100%;margin:0;border-radius:0}.node.viewing .thumb{outline-offset:-2px}
+.thumb{width:100%;margin:0;border-radius:0}.gnode .thumb,.thumb:has(+.nerr[hidden]+.nb:empty){border-radius:0 0 3px 3px}.node.viewing .thumb{outline-offset:-2px}
 .nb{padding:4px 10px 7px}.node.isout .nb{padding-top:6px}.nb:empty{display:none}
 
 </style>
