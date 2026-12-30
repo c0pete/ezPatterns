@@ -904,8 +904,8 @@ const FILTERS=[
     aparecen solo mientras el nodo las tenga puestas (old). El color acepta una imagen: entra por 'fill' (ver NT.border) */
  params:[Object.assign(S('place','Posición',['Anterior: marco adentro','Anterior: marco que achica','Anterior: contorno','Anterior: automático','Dentro','Centro','Fuera'],4),{old:[0,1,2,3]}),R('w','Grosor',0,400,32,1,'px'),
   Object.assign(S('join','Esquinas',['Puntiagudas','Redondeadas']),{show:P=>+P.place>3}),Object.assign(R('radius','Esquinas redondeadas',0,400,0,1,'px'),{show:P=>+P.place<4}),
-  Object.assign(S('type','Relleno',['Plano','Degradado','Anterior: degradado hacia adentro']),{old:[2],show:(P,n)=>!edgeInto(n.uid,'fill')}),C('c1','Color','#f4efe4'),
-  Object.assign(C('c2','Color 2','#e2508f'),{show:(P,n)=>+P.type>0&&!edgeInto(n.uid,'fill')}),Object.assign(R('angle','Ángulo',0,360,90,1,'°'),{show:(P,n)=>+P.type===1&&!edgeInto(n.uid,'fill')}),
+  Object.assign(S('type','Relleno',['Plano','Degradado','Anterior: degradado hacia adentro']),{old:[2],show:(P,n)=>!colWired(n,'c1')}),C('c1','Color','#f4efe4'),
+  Object.assign(C('c2','Color 2','#e2508f'),{show:(P,n)=>+P.type>0&&!colWired(n,'c1')}),Object.assign(R('angle','Ángulo',0,360,90,1,'°'),{show:(P,n)=>+P.type===1&&!colWired(n,'c1')}),
   R('line','Filete interior',0,20,0,.5,'px'),C('lc','Color del filete','#151513')],
  onParam(P,k){if(k!=='place'||+P.place<4)return;if(+P.type===2)P.type=1;if(+P.radius>0){P.join=1;P.radius=0;}},
  glsl:`float sdb(vec2 p,vec2 b,float r){r=min(r,min(b.x,b.y));vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
@@ -1332,7 +1332,7 @@ const FILTERS=[
  params:[R('cols','Columnas',1,16,3,1),R('rows','Filas',1,16,3,1),R('gap','Separación',0,40,0,.5,'px'),R('stagger','Desfase de filas',0,1,0,.01),B('flip','Alternar espejado'),C('bg','Fondo','#111111')],
  glsl:`vec4 fx(vec2 uv){vec2 n=vec2(p_cols,p_rows);vec2 g=uv*n;g.x+=floor(g.y)*p_stagger;vec2 id=floor(g),f=fract(g);
  if(p_flip>.5){if(mod(id.x,2.)>.5)f.x=1.-f.x;if(mod(id.y,2.)>.5)f.y=1.-f.y;}
- vec2 gp=p_gap*u_scale*n/u_res;if(any(lessThan(f,gp*.5))||any(greaterThan(f,1.-gp*.5)))return vec4(p_bg,1.);
+ vec2 gp=p_gap*u_scale*n/u_res;if(any(lessThan(f,gp*.5))||any(greaterThan(f,1.-gp*.5)))return vec4(p_bg,pa_bg);
  f=(f-gp*.5)/max(1.-gp,1e-3);return vec4(Tc(WQ(f)),1.);}`},
 /* ---------------- BÁSICOS DE COLOR (solo modo nodos) ---------------- */
 {id:'chmixer',cat:'general',name:'Mezclador de canales',desc:'Arma cada canal de salida con porcentajes de rojo, verde y azul',
@@ -1542,7 +1542,7 @@ const NT={
   vec4 node(vec2 uv){if(u_hasimg==0)return vec4(0.);vec2 q=(uv-.5)*(u_res/max(u_scale,1e-4))/u_isz+.5;
    if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)return vec4(0.);return texture(u_img,q);}`},
  color:{name:'Color',cat:'basicos',desc:'Un color plano',inputs:[],params:[C('color','Color','#e2508f')],
-  glsl:`vec4 node(vec2 uv){return vec4(p_color,1.);}`},
+  glsl:`vec4 node(vec2 uv){return vec4(p_color,pa_color);}`},
  gradient:{name:'Degradado',cat:'basicos',desc:'Lineal, radial, rombo, reflejado o en ángulo, de 2 a 5 colores',inputs:[],
   /* Guía en la miniatura de la ficha: arrastrá los extremos y las paradas; doble clic en un punto cambia su color. Filas de color abajo */
   gbar:true,gstops:true,
@@ -1648,27 +1648,27 @@ const NT={
   glsl:SHP_GLSL+`vec4 node(vec2 uv){vec2 p=rot(shpP(uv),-PI*.5);float n=floor(p_points+.5);float r=max(p_size*.005*shpM(),1e-3);
    float ri=r*p_inner;float rr=p_round*ri*.6;float k=max(r-rr*2.,r*.05)/r;float d=shpStar(p/k,r,ri,n)*k-rr;return shpOut(d);}`},
  p_stripes:{name:'Rayas',cat:'patrones',desc:'Franjas paralelas',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('thick','Grosor',.02,.98,.5,.01),C('c1','Color A','#1c1b19'),C('c2','Color B','#ece6d8')],
-  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;float d=abs(fract(q.x)-.5)*2.;float m=1.-ss(p_thick-aa*2.,p_thick+aa*2.,d);return vec4(mix(p_c2,p_c1,m),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;float d=abs(fract(q.x)-.5)*2.;float m=1.-ss(p_thick-aa*2.,p_thick+aa*2.,d);return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_checker:{name:'Damero',cat:'patrones',desc:'Cuadros alternados',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),C('c1','Color A','#1c1b19'),C('c2','Color B','#ece6d8')],
-  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 w=fwidth(q)+1e-4;vec2 i=2.*(abs(fract((q-.5*w)*.5)-.5)-abs(fract((q+.5*w)*.5)-.5))/w;float m=.5-.5*i.x*i.y;return vec4(mix(p_c2,p_c1,m),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 w=fwidth(q)+1e-4;vec2 i=2.*(abs(fract((q-.5*w)*.5)-.5)-abs(fract((q+.5*w)*.5)-.5))/w;float m=.5-.5*i.x*i.y;return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_dots:{name:'Lunares',cat:'patrones',desc:'Puntos en grilla o en tresbolillo',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('thick','Tamaño de punto',.05,1,.45,.01),B('stagger','Tresbolillo',1),C('c1','Color A','#c8324b'),C('c2','Color B','#f3ead8')],
-  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 g=q;if(p_stagger>.5)g.x+=mod(floor(g.y),2.)*.5;vec2 f=fract(g)-.5;float r=p_thick*.5;float m=1.-ss(r-aa,r+aa,length(f));return vec4(mix(p_c2,p_c1,m),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 g=q;if(p_stagger>.5)g.x+=mod(floor(g.y),2.)*.5;vec2 f=fract(g)-.5;float r=p_thick*.5;float m=1.-ss(r-aa,r+aa,length(f));return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_grid:{name:'Grilla',cat:'patrones',desc:'Líneas cruzadas',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('thick','Grosor',.01,1,.12,.01),C('c1','Líneas','#2a63c9'),C('c2','Fondo','#f4f1ea')],
-  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 f=abs(fract(q)-.5);float d=.5-max(f.x,f.y);float t=p_thick*.25;float m=1.-ss(t-aa,t+aa,d);return vec4(mix(p_c2,p_c1,m),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 f=abs(fract(q)-.5);float d=.5-max(f.x,f.y);float t=p_thick*.25;float m=1.-ss(t-aa,t+aa,d);return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_waves:{name:'Ondas',cat:'patrones',desc:'Líneas onduladas',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('thick','Grosor',.02,.98,.4,.01),R('amp','Amplitud',0,2,.5,.01),R('period','Largo de onda',.5,8,3,.01),C('c1','Color A','#1d4e6b'),C('c2','Color B','#e7f0ef')],
-  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;float y=q.y+sin(q.x/p_period*6.2832)*p_amp;float a2=fwidth(y)*2.+1e-4;float d=abs(fract(y)-.5)*2.;float m=1.-ss(p_thick-a2,p_thick+a2,d);return vec4(mix(p_c2,p_c1,m),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;float y=q.y+sin(q.x/p_period*6.2832)*p_amp;float a2=fwidth(y)*2.+1e-4;float d=abs(fract(y)-.5)*2.;float m=1.-ss(p_thick-a2,p_thick+a2,d);return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_zigzag:{name:'Zigzag',cat:'patrones',desc:'Chevrones en serie',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('thick','Grosor',.02,.98,.45,.01),R('amp','Amplitud',0,2,.6,.01),R('period','Ancho del pico',.3,6,1.2,.01),C('c1','Color A','#d8572a'),C('c2','Color B','#f6ead2')],
-  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;float y=q.y+abs(fract(q.x/p_period)-.5)*2.*p_amp;float a2=fwidth(y)*2.+1e-4;float d=abs(fract(y)-.5)*2.;float m=1.-ss(p_thick-a2,p_thick+a2,d);return vec4(mix(p_c2,p_c1,m),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;float y=q.y+abs(fract(q.x/p_period)-.5)*2.*p_amp;float a2=fwidth(y)*2.+1e-4;float d=abs(fract(y)-.5)*2.;float m=1.-ss(p_thick-a2,p_thick+a2,d);return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_bricks:{name:'Ladrillos',cat:'patrones',desc:'Hiladas trabadas con junta',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('ratio','Proporción',1,4,2,.1),R('thick','Junta',.01,1,.25,.01),C('c1','Ladrillo','#a4472f'),C('c2','Junta','#e2d8c6')],
-  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 b=vec2(q.x/p_ratio,q.y);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);vec2 dd=min(f,1.-f)*vec2(p_ratio,1.);float d=min(dd.x,dd.y);float t=p_thick*.15;float m=ss(t-aa,t+aa,d);return vec4(mix(p_c2,p_c1,m),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 b=vec2(q.x/p_ratio,q.y);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);vec2 dd=min(f,1.-f)*vec2(p_ratio,1.);float d=min(dd.x,dd.y);float t=p_thick*.15;float m=ss(t-aa,t+aa,d);return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_hex:{name:'Panal',cat:'patrones',desc:'Hexágonos',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('thick','Grosor de línea',.01,1,.2,.01),C('c1','Líneas','#2b2a26'),C('c2','Celdas','#e9c46a')],
-  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 s=vec2(1.,1.7320508);vec4 hC=floor(vec4(q,q-vec2(.5,1.))/s.xyxy)+.5;vec4 h=vec4(q-hC.xy*s,q-(hC.zw+.5)*s);vec2 hp=dot(h.xy,h.xy)<dot(h.zw,h.zw)?h.xy:h.zw;vec2 a=abs(hp);float d=.5-max(dot(a,s*.5),a.x);float t=p_thick*.15;float m=1.-ss(t-aa,t+aa,d);return vec4(mix(p_c2,p_c1,m),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 s=vec2(1.,1.7320508);vec4 hC=floor(vec4(q,q-vec2(.5,1.))/s.xyxy)+.5;vec4 h=vec4(q-hC.xy*s,q-(hC.zw+.5)*s);vec2 hp=dot(h.xy,h.xy)<dot(h.zw,h.zw)?h.xy:h.zw;vec2 a=abs(hp);float d=.5-max(dot(a,s*.5),a.x);float t=p_thick*.15;float m=1.-ss(t-aa,t+aa,d);return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_diamonds:{name:'Rombos',cat:'patrones',desc:'Damero en diagonal',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('stretch','Estiramiento',.5,3,1.4,.01),C('c1','Color A','#264653'),C('c2','Color B','#e9e4d4')],
-  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 r=rot(vec2(q.x,q.y/p_stretch),radians(45.))*1.4142;vec2 w=fwidth(r)+1e-4;vec2 i=2.*(abs(fract((r-.5*w)*.5)-.5)-abs(fract((r+.5*w)*.5)-.5))/w;float m=.5-.5*i.x*i.y;return vec4(mix(p_c2,p_c1,m),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 r=rot(vec2(q.x,q.y/p_stretch),radians(45.))*1.4142;vec2 w=fwidth(r)+1e-4;vec2 i=2.*(abs(fract((r-.5*w)*.5)-.5)-abs(fract((r+.5*w)*.5)-.5))/w;float m=.5-.5*i.x*i.y;return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_circles:{name:'Círculos concéntricos',cat:'patrones',desc:'Anillos desde un centro',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('thick','Grosor',.02,.98,.5,.01),R('cx','Centro X',0,1,.5,.01),R('cy','Centro Y',0,1,.5,.01),C('c1','Color A','#1c1b19'),C('c2','Color B','#ece6d8')],
-  glsl:`vec4 node(vec2 uv){float d=length((uv-vec2(p_cx,p_cy))*u_res/u_scale)/max(p_size,1.);float a2=fwidth(d)*2.+1e-4;float f=abs(fract(d)-.5)*2.;float m=1.-ss(p_thick-a2,p_thick+a2,f);return vec4(mix(p_c2,p_c1,m),1.);}`},
+  glsl:`vec4 node(vec2 uv){float d=length((uv-vec2(p_cx,p_cy))*u_res/u_scale)/max(p_size,1.);float a2=fwidth(d)*2.+1e-4;float f=abs(fract(d)-.5)*2.;float m=1.-ss(p_thick-a2,p_thick+a2,f);return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_triangles:{name:'Triángulos',cat:'patrones',desc:'Teselado triangular',inputs:[],params:[R('size','Tamaño',4,400,40,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),C('c1','Color A','#3d348b'),C('c2','Color B','#f7b801')],
-  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 g=vec2(q.x+q.y*.57735,q.y*1.1547);vec2 f=fract(g);float d=f.y-f.x;float a2=fwidth(d)+1e-4;float m=ss(-a2,a2,d);return vec4(mix(p_c2,p_c1,m),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float aa=length(fwidth(q))*.75+1e-4;vec2 g=vec2(q.x+q.y*.57735,q.y*1.1547);vec2 f=fract(g);float d=f.y-f.x;float a2=fwidth(d)+1e-4;float m=ss(-a2,a2,d);return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_truchet:{name:'Truchet',cat:'patrones',desc:'Una pieza simple girada al azar en cada casilla: líneas entrelazadas, manchas o laberintos. Variante cambia el sorteo',inputs:[],
   params:[S('mode','Forma',['Curvas','Relleno','Laberinto']),R('size','Tamaño',4,400,60,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),Object.assign(R('thick','Grosor',.02,.98,.3,.01),{show:P=>+P.mode!==1}),R('seed','Variante',0,100,1,1),C('c1','Color A','#ffffff'),C('c2','Color B','#000000')],
   glsl:`float flipAt(vec2 i){return step(.5,hash(i+p_seed*vec2(37.,91.)+vec2(511.,733.)));}
@@ -1680,7 +1680,7 @@ const NT={
    else{float s=flipAt(i);if(s>.5)f.x=1.-f.x;float d=min(length(f),length(f-1.))-.5;
     if(md==0)m=1.-ss(p_thick*.5-aa,p_thick*.5+aa,abs(d));
     else{m=ss(-aa,aa,d);if(abs(mod(i.x+i.y,2.)-s)>.5)m=1.-m;}}
-   return vec4(mix(p_c2,p_c1,m),1.);}`},
+   return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_phyllo:{name:'Filotaxis',cat:'patrones',desc:'Puntos en espiral, como las semillas de un girasol. Con 137,51° quedan parejos; otros ángulos arman brazos y rayos',inputs:[],
   params:[R('n','Cantidad',1,3000,500,1),R('angle','Ángulo',0,180,137.51,.01,'°'),R('size','Tamaño',5,200,90,1,'%'),R('thick','Tamaño de punto',.05,1.5,.7,.01),Object.assign(R('grow','Crecimiento',-1,1,0,.01),{bi:1}),C('c1','Color A','#ffffff'),C('c2','Color B','#000000')],
   /* Punto k: radio √k, giro k × ángulo. En cada píxel solo se miran los puntos cuyo radio puede alcanzarlo. La unidad es la separación radial (1,9 = distancia entre vecinos) */
@@ -1689,24 +1689,24 @@ const NT={
    for(int k=k0;k<=k1;k++){float R=sqrt(float(k)+.5);/* la vuelta se parte en 64 + resto para no perder precisión con muchos puntos */
     float t=6.2831853*fract(float(k/64)*A+float(k%64)*a);float s=.95*p_thick*(p_grow>=0.?mix(1.,R/Rm,p_grow):mix(1.,1.-R/Rm,-p_grow));
     m=max(m,1.-ss(s-aa,s+aa,length(p-R*vec2(cos(t),sin(t)))));}
-   return vec4(mix(p_c2,p_c1,m),1.);}`},
+   return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  t_noise:{name:'Ruido',cat:'texturas',desc:'Grano fino y parejo',inputs:[],params:[R('scale','Escala',1,200,6,.5,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),C('c1','Oscuro','#1f1e1b'),C('c2','Claro','#e9e5da')],
-  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=vnoise(P)*.6+hash(floor(P*2.))*.4;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=vnoise(P)*.6+hash(floor(P*2.))*.4;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),mix(pa_c1,pa_c2,t));}`},
  t_clouds:{name:'Nubes',cat:'texturas',desc:'Ruido fractal: nubes suaves, o crestas finas como montañas, vetas y rocas',inputs:[],params:[S('mode','Forma',['Suave','Crestas']),R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('warp','Distorsión',0,3,.8,.01),C('c1','Oscuro','#2d3a5a'),C('c2','Claro','#dfe7f2')],
   glsl:`/* Crestas: cada capa se pliega en su valor medio y pesa más donde ya había cresta, así el detalle sale de las líneas grandes */
   float ridge(vec2 p){float a=.6,s=0.,w=1.;for(int i=0;i<6;i++){float n=1.-abs(vnoise(p)*2.-1.);n*=n*n;s+=a*n*w;w=mix(.35,1.,n);p=rot(p,.9)*2.03+17.1;a*=.52;}return s;}
-  vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec2 q=P+vec2(fbm(P*.7),fbm(P*.7+5.2))*p_warp;float t=p_mode>.5?ridge(q)*1.05:(fbm(q)-.25)*1.8;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+  vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec2 q=P+vec2(fbm(P*.7),fbm(P*.7+5.2))*p_warp;float t=p_mode>.5?ridge(q)*1.05:(fbm(q)-.25)*1.8;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),mix(pa_c1,pa_c2,t));}`},
  t_cells:{name:'Celular',cat:'texturas',desc:'Celdas tipo Voronoi',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),S('mode','Modo',['Distancia','Bordes','Celdas planas']),R('jitter','Irregularidad',0,1,.9,.01),C('c1','Color A','#1e2b24'),C('c2','Color B','#c9e2b3')],
   glsl:`vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float d1=8.,d2=8.;vec2 id=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=vec2(hash(i+g),hash(i+g+19.7))*p_jitter+(1.-p_jitter)*.5;vec2 r=g+o-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=i+g;}else if(d<d2)d2=d;}return vec3(sqrt(d1),sqrt(d2),hash(id+3.3));}
-  vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec3 c=vor(P);int m=int(p_mode+.5);float t=m==0?clamp(c.x,0.,1.):m==1?ss(0.,.08,c.y-c.x):c.z;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+  vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec3 c=vor(P);int m=int(p_mode+.5);float t=m==0?clamp(c.x,0.,1.):m==1?ss(0.,.08,c.y-c.x):c.z;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),mix(pa_c1,pa_c2,t));}`},
  t_wood:{name:'Madera',cat:'texturas',desc:'Vetas y anillos',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('rings','Anillos',1,30,8,.1),R('warp','Ondulación de veta',0,3,1,.01),C('c1','Oscuro','#5a3620'),C('c2','Claro','#c99a64')],
-  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float v=(P.y+fbm(P*vec2(.35,1.6))*p_warp)*p_rings*.35;float r=fract(v);float t=pow(r,1.6)*.65+fbm(P*vec2(.6,9.))*.35;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float v=(P.y+fbm(P*vec2(.35,1.6))*p_warp)*p_rings*.35;float r=fract(v);float t=pow(r,1.6)*.65+fbm(P*vec2(.6,9.))*.35;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),mix(pa_c1,pa_c2,t));}`},
  t_marble:{name:'Mármol',cat:'texturas',desc:'Vetas turbulentas',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('veins','Vetas',.5,10,3,.1),R('turb','Turbulencia',0,6,3,.01),C('c1','Veta','#3b3946'),C('c2','Piedra','#efece6')],
-  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float v=sin((P.x+P.y)*p_veins+fbm(P)*p_turb*3.);float t=pow(abs(v),.3)*.85+fbm(P*4.)*.15;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float v=sin((P.x+P.y)*p_veins+fbm(P)*p_turb*3.);float t=pow(abs(v),.3)*.85+fbm(P*4.)*.15;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),mix(pa_c1,pa_c2,t));}`},
  t_paper:{name:'Papel',cat:'texturas',desc:'Fibras y grano de papel',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,.6,.01),R('seed','Variante',0,100,1,1),C('c1','Fibra','#cfc6b3'),C('c2','Papel','#f7f3ea')],
-  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=fbm(P*2.)*.45+fbm(rot(P,.6)*vec2(14.,1.2))*.3+vnoise(P*40.)*.25;t=(t-.2)*1.6;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=fbm(P*2.)*.45+fbm(rot(P,.6)*vec2(14.,1.2))*.3+vnoise(P*40.)*.25;t=(t-.2)*1.6;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),mix(pa_c1,pa_c2,t));}`},
  t_canvas:{name:'Lienzo',cat:'texturas',desc:'Trama de tela de pintor',inputs:[],params:[R('scale','Escala',4,800,60,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),C('c1','Oscuro','#b9ae97'),C('c2','Claro','#efe8d8')],
-  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec2 w=P*6.;float a=sin(fract(w.x)*PI),b=sin(fract(w.y)*PI);float ov=step(.5,fract((floor(w.x)+floor(w.y))*.5));float t=mix(a*(.7+.3*b),b*(.7+.3*a),ov)*.7+fbm(P*3.)*.3;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec2 w=P*6.;float a=sin(fract(w.x)*PI),b=sin(fract(w.y)*PI);float ov=step(.5,fract((floor(w.x)+floor(w.y))*.5));float t=mix(a*(.7+.3*b),b*(.7+.3*a),ov)*.7+fbm(P*3.)*.3;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),mix(pa_c1,pa_c2,t));}`},
  p_tartan:{name:'Tartán escocés',cat:'patrones',desc:'Cuadros de lana con hilos cruzados',inputs:[],params:[R('size','Tamaño del módulo',20,800,160,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('thread','Grosor de hilo',1,12,3,.5,'px'),C('c1','Base','#1f3b2c'),C('c2','Banda','#1c2a4a'),C('c3','Línea','#c9302c'),C('c4','Línea fina','#e9d8a6')],
   glsl:`vec3 band(float t){t=fract(t);if(t<.30)return p_c1;if(t<.46)return p_c2;if(t<.49)return p_c3;if(t<.62)return p_c2;if(t<.90)return p_c1;if(t<.92)return p_c4;return p_c1;}
   vec4 node(vec2 uv){vec2 Q=rot((uv-.5)*u_res/u_scale,radians(p_angle));vec2 q=Q/max(p_size,1.);vec3 a=band(q.x),b=band(q.y);vec2 th=floor(Q/max(p_thread,.5));float tw=mod(th.x+th.y,4.)<2.?1.:0.;
@@ -1714,11 +1714,11 @@ const NT={
  p_houndstooth:{name:'Pata de gallo',cat:'patrones',desc:'Clásico de sastrería en dos colores',inputs:[],params:[R('size','Tamaño',4,400,32,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),C('c1','Color A','#1b1b1b'),C('c2','Color B','#efe9dc')],
   glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);vec2 f=fract(q);float aa=length(fwidth(q))*2.+1e-4;
   float m;float sx=step(.5,f.x),sy=step(.5,f.y);if(sx<.5&&sy<.5)m=1.;else if(sx>.5&&sy>.5)m=0.;else{float d=fract((f.x-f.y)*2.);m=ss(.5-aa,.5+aa,d)*(1.-ss(1.-aa,1.,d));m=step(.5,d);}
-  return vec4(mix(p_c2,p_c1,m),1.);}`},
+  return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  p_herringbone:{name:'Espiga',cat:'patrones',desc:'Tejido en espina de pescado',inputs:[],params:[R('size','Ancho de columna',4,400,90,1,'px'),R('angle','Ángulo',0,180,0,1,'°'),R('lines','Líneas por columna',2,20,5,1),R('thick','Grosor',.05,.95,.5,.01),C('c1','Color A','#3b3a36'),C('c2','Color B','#c9c2b0')],
   glsl:`vec4 node(vec2 uv){vec2 q=rot((uv-.5)*u_res/u_scale,radians(p_angle))/max(p_size,1.);float col=floor(q.x);float fx=fract(q.x);float e=mod(col,2.)<1.?1.:-1.;
   float v=(q.y+e*fx)*p_lines+(e>0.?0.:.5);float a2=fwidth(v)*1.5+1e-4;float d=abs(fract(v)-.5)*2.;float m=1.-ss(p_thick-a2,p_thick+a2,d);
-  float gap=min(fx,1.-fx);m*=ss(0.,.03,gap);return vec4(mix(p_c2,p_c1,m),1.);}`},
+  float gap=min(fx,1.-fx);m*=ss(0.,.03,gap);return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  t_dust:{name:'Polvo y rayas',cat:'texturas',desc:'Motas, pelusas y rayas de película (usalo en Multiplicar o Trama)',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('amt','Cantidad de polvo',0,1,.4,.01),R('hairs','Pelusas',0,1,.3,.01),R('scratch','Rayas',0,1,.4,.01),R('seed','Variante',0,100,1,1),C('c1','Mancha','#1a1a1a'),C('c2','Fondo','#ffffff')],
   glsl:`float dHair(vec2 P,vec2 id,vec2 sd,float hc,float sz,float aa){vec2 g=id+sd+53.1;if(hash(g)>=p_hairs*.55)return 0.;
    vec2 c=(id+.2+.6*vec2(hash(g+1.1),hash(g+2.2)))*hc;float L=hc*mix(.18,.75,pow(hash(g+4.4),1.6));vec2 q=rot(P-c,hash(g+3.3)*6.283);
@@ -1737,20 +1737,20 @@ const NT={
    float sf=r*.5*hash(g+8.);t=min(t,1.-mix(.5,1.,hash(g+9.))*(1.-ss(r-aa-sf,r+aa,dl)));}}
   float hc=S*.9;vec2 hi=floor(P/hc);float m=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)m=max(m,dHair(P,hi+vec2(float(x),float(y)),sd,hc,sz,aa));t=min(t,1.-m);
   vec2 cs=vec2(S*.6,S*5.);vec2 si=floor(P/cs);m=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)m=max(m,dScr(P,si+vec2(float(x),float(y)),sd,cs,S,sz,aa));t=min(t,1.-m);
-  return vec4(mix(p_c1,p_c2,clamp(t,0.,1.)),1.);}`},
+  return vec4(mix(p_c1,p_c2,clamp(t,0.,1.)),mix(pa_c1,pa_c2,clamp(t,0.,1.)));}`},
  t_crumple:{name:'Papel arrugado',cat:'texturas',desc:'Pliegues y facetas de papel estrujado',inputs:[],params:[R('scale','Escala',4,800,140,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('light','Dirección de luz',0,360,135,1,'°'),C('c1','Sombra','#8c8579'),C('c2','Luz','#f4f0e6')],
   glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float sh=0.;float amp=1.;vec2 L=vec2(cos(radians(p_light)),sin(radians(p_light)));
   for(int o=0;o<3;o++){vec2 i0=floor(P),f=fract(P);float d1=8.;vec2 id=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 r=g+vec2(hash(i0+g),hash(i0+g+7.))-f;float d=dot(r,r);if(d<d1){d1=d;id=i0+g;}}
    float a=hash(id+2.)*6.283;sh+=dot(vec2(cos(a),sin(a)),L)*amp;amp*=.5;P=P*2.1+3.7;}
-  float t=.5+sh*.28+(fbm(P)-.5)*.15;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+  float t=.5+sh*.28+(fbm(P)-.5)*.15;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),mix(pa_c1,pa_c2,t));}`},
  t_cardboard:{name:'Cartón',cat:'texturas',desc:'Fibras marrones con ondulado interno',inputs:[],params:[R('scale','Escala',4,800,100,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('flute','Ondulado',0,1,.3,.01),C('c1','Oscuro','#8a6a45'),C('c2','Claro','#c9a77c')],
   glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=fbm(P*vec2(1.,6.))*.5+fbm(P*3.)*.3+vnoise(P*30.)*.2;
-  t+=sin(P.x*12.566)*.08*p_flute;t-=step(.985,hash(floor(P*25.)))*.25;t=(t-.2)*1.5;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+  t+=sin(P.x*12.566)*.08*p_flute;t-=step(.985,hash(floor(P*25.)))*.25;t=(t-.2)*1.5;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),mix(pa_c1,pa_c2,t));}`},
  t_grunge:{name:'Grunge',cat:'texturas',desc:'Manchas, desgaste y salpicaduras',inputs:[],params:[R('scale','Escala',4,800,180,1,'px'),R('cover','Cobertura',0,1,.45,.01),R('rough','Aspereza',0,1,.6,.01),R('seed','Variante',0,100,1,1),C('c1','Mancha','#1e1c1a'),C('c2','Fondo','#efebe2')],
   glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);vec2 w=vec2(fbm(P*1.3),fbm(P*1.3+4.4));float n=fbm(P+w*1.5)*.75+vnoise(P*18.)*.25*p_rough;
-  float th=mix(.78,.28,p_cover);float m=ss(th-.04,th+.04,n);m=max(m,step(.995-p_rough*.01,hash(floor(P*60.))));return vec4(mix(p_c2,p_c1,m),1.);}`},
+  float th=mix(.78,.28,p_cover);float m=ss(th-.04,th+.04,n);m=max(m,step(.995-p_rough*.01,hash(floor(P*60.))));return vec4(mix(p_c2,p_c1,m),mix(pa_c2,pa_c1,m));}`},
  t_concrete:{name:'Hormigón',cat:'texturas',desc:'Manchas y poros',inputs:[],params:[R('scale','Escala',4,800,120,1,'px'),R('contrast','Contraste',.2,3,1,.01),R('seed','Variante',0,100,1,1),R('pores','Poros',0,1,.5,.01),C('c1','Oscuro','#5e5d59'),C('c2','Claro','#b7b4ac')],
-  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=fbm(P*1.5)*.7+vnoise(P*14.)*.3;t-=step(1.-p_pores*.025,hash(floor(P*30.)))*.45;t=(t-.2)*1.4;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),1.);}`},
+  glsl:`vec4 node(vec2 uv){vec2 P=(uv*u_res/u_scale)/max(p_scale,1.)+p_seed*vec2(17.31,9.73);float t=fbm(P*1.5)*.7+vnoise(P*14.)*.3;t-=step(1.-p_pores*.025,hash(floor(P*30.)))*.45;t=(t-.2)*1.4;t=clamp((t-.5)*p_contrast+.5,0.,1.);return vec4(mix(p_c1,p_c2,t),mix(pa_c1,pa_c2,t));}`},
  displace:{name:'Desplazar con mapa',cat:'distorsion',desc:'Mueve los píxeles según otra imagen o textura',inputs:[{k:'in',l:'Entrada'},{k:'map',l:'Mapa'}],
   params:[S('mode','Modo',['Luminancia en una dirección','Luminancia hacia afuera','Rojo y verde (X, Y)']),R('amt','Intensidad',-300,300,30,.5,'px'),R('angle','Dirección',0,360,45,1,'°'),R('blur','Suavizar mapa',0,1,.3,.01),EDGE()],
   glsl:`vec4 sampE(vec2 q){int m=int(p_edge+.5);if(m==1)q=fract(q);else if(m==2)q=1.-abs(1.-mod(q,2.));else if(m==3&&(q.x<0.||q.x>1.||q.y<0.||q.y>1.))return vec4(0.);return textureLod(u_t0,clamp(q,0.,1.),0.);}
@@ -1863,20 +1863,24 @@ const NT={
   params:[S('preset','Formato',CANVAS_PRESETS.map(x=>x[0]),0),N('w','Ancho',1080,16,8192,'px'),N('h','Alto',1080,16,8192,'px'),S('fit','Ajuste',['Tamaño real','Encajar','Cubrir']),S('anchor','Anclaje',['Centro','Arriba','Abajo','Izquierda','Derecha','Arriba izquierda','Arriba derecha','Abajo izquierda','Abajo derecha']),C('bg','Fondo vacío','#000000')],noFit:true,
   onParam(P,k){if(k==='preset'){const pr=CANVAS_PRESETS[+P.preset];if(pr&&pr[1]){P.w=pr[1];P.h=pr[2];return true;}}else if(k==='w'||k==='h'){const i=CANVAS_PRESETS.findIndex(x=>x[1]===+P.w&&x[2]===+P.h);const np=i>0?i:0;if(np!==+P.preset){P.preset=np;return true;}}},
   glsl:`uniform vec2 u_tsz;
-  vec4 node(vec2 uv){if(u_has0==0)return vec4(p_bg,1.);int f=int(p_fit+.5),an=int(p_anchor+.5);vec2 R=u_res,I=u_tsz;
+  vec4 node(vec2 uv){if(u_has0==0)return vec4(p_bg,pa_bg);int f=int(p_fit+.5),an=int(p_anchor+.5);vec2 R=u_res,I=u_tsz;
    float s=f==1?min(R.x/I.x,R.y/I.y):f==2?max(R.x/I.x,R.y/I.y):1.;vec2 D=I*s;
    vec2 A=vec2(.5);if(an==1||an==5||an==6)A.y=1.;if(an==2||an==7||an==8)A.y=0.;if(an==3||an==5||an==7)A.x=0.;if(an==4||an==6||an==8)A.x=1.;
-   vec2 q=(uv*R-(R-D)*A)/D;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec4(p_bg,1.);
+   vec2 q=(uv*R-(R-D)*A)/D;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec4(p_bg,pa_bg);
    vec4 c=vec4(0.);if(s<.99){vec2 px=1./R/D*R;for(int j=0;j<3;j++)for(int i=0;i<3;i++)c+=texture(u_t0,q+(vec2(i,j)-1.)/3./D);c/=9.;}else c=texture(u_t0,q);
    return vec4(mix(p_bg,c.rgb,c.a),1.);}`},
  text:{name:'Texto',cat:'basicos',desc:'Escribe texto con una fuente de Google Fonts o una instalada en tu sistema',inputs:[{k:'base',l:'Fondo'}],text:true,
   params:[X('text','Texto','filterLab','Escribí acá…'),S('fsrc','Fuentes',['Google Fonts','Del sistema'],0),Object.assign(S('font','Fuente',GFONTS.map(f=>f[0]),0),{show:P=>+P.fsrc!==1}),Object.assign(X('gfont','Otra fuente de Google','','Nombre exacto, ej.: Rubik Mono One'),{show:P=>+P.fsrc!==1}),Object.assign(X('sysfont','Fuente del sistema','Arial','Nombre, ej.: Segoe UI'),{show:P=>+P.fsrc===1}),S('weight','Peso',['Fina 300','Normal 400','Media 500','Negrita 700','Black 900'],3),B('italic','Cursiva'),
    R('size','Tamaño',6,600,120,1,'px'),R('lh','Interlineado',.6,2.5,1.1,.01),R('track','Espaciado',-20,60,0,.5,'px'),S('align','Alineación',['Izquierda','Centro','Derecha'],1),
    R('x','Posición X',0,1,.5,.005),R('y','Posición Y',0,1,.5,.005),R('curve','Curvatura',-1,1,0,.01),C('color','Color','#ffffff'),
-   B('grad','Degradado'),C('color2','Color 2','#4fc3d3'),R('gang','Ángulo del degradado',0,360,90,1,'°'),
+   ...[B('grad','Degradado'),C('color2','Color 2','#4fc3d3'),R('gang','Ángulo del degradado',0,360,90,1,'°')].map(p=>Object.assign(p,{show:(P,n)=>!colWired(n,'color')})),
    R('sw','Contorno',0,40,0,.5,'px'),C('sc','Color del contorno','#000000'),
    ],
-  glsl:`vec4 node(vec2 uv){vec4 B=u_has0==1?texture(u_t0,uv):vec4(0.);if(u_hasimg==0)return B;vec4 t=texture(u_img,uv);if(u_has0==0)return t;
+  glsl:`vec4 node(vec2 uv){vec4 B=u_has0==1?texture(u_t0,uv):vec4(0.);if(u_hasimg==0)return B;vec4 t=texture(u_img,uv);
+#ifdef COLS
+   {float g=clamp(t.b/max(t.r,1e-4),0.,1.),af=t.r*mix(pa_color,pa_color2,g),as=t.g*pa_sc,n=af+as;t=vec4(n>1e-5?(mix(p_color,p_color2,g)*af+p_sc*as)/n:vec3(0.),t.a*clamp(n,0.,1.));}
+#endif
+   if(u_has0==0)return t;
    float a=t.a+B.a*(1.-t.a);return a<1e-5?vec4(0.):vec4((t.rgb*t.a+B.rgb*B.a*(1.-t.a))/a,a);}`},
 
  dropshadow:{name:'Sombra paralela',cat:'desenfoque',desc:'Sombra a partir de la transparencia de la capa (por ejemplo un texto o una imagen recortada)',inputs:[{k:'in',l:'Capa'},{k:'base',l:'Fondo'}],
@@ -1885,11 +1889,11 @@ const NT={
   vec4 node(vec2 uv){float a=radians(p_ang),d=p_dist*u_scale;vec2 off=vec2(-cos(a),-sin(a))*d/u_res;
    float sh=clamp(softA(uv-off,p_blur*u_scale)*(1.+p_spread*4.),0.,1.)*p_op;
    vec4 B=u_has1==1?texture(u_t1,uv):vec4(0.);vec4 L=u_has0==1?texture(u_t0,uv):vec4(0.);
-   return over(L,over(vec4(p_c,sh),B));}`},
+   return over(L,over(vec4(p_c,sh*pa_c),B));}`},
  outerglow:{name:'Resplandor exterior',cat:'desenfoque',desc:'Halo de color alrededor de lo que no es transparente en la capa',inputs:[{k:'in',l:'Capa'},{k:'base',l:'Fondo'}],
   params:[C('c','Color','#ffe28a'),R('op','Opacidad',0,1,.8,.01),R('size','Tamaño',1,200,24,1,'px'),R('spread','Intensidad',0,1,.3,.01)],
   glsl:`${SOFTA}
-  vec4 node(vec2 uv){float g=clamp(softA(uv,p_size*u_scale)*(1.+p_spread*6.),0.,1.)*p_op;
+  vec4 node(vec2 uv){float g=clamp(softA(uv,p_size*u_scale)*(1.+p_spread*6.),0.,1.)*p_op*pa_c;
    vec4 B=u_has1==1?texture(u_t1,uv):vec4(0.);vec4 L=u_has0==1?texture(u_t0,uv):vec4(0.);
    vec4 G=vec4(p_c,g);vec4 S=vec4(min(B.rgb+p_c*g,1.),max(B.a,g));if(B.a<.001)S=G;
    return over(L,S);}`},
@@ -2030,9 +2034,14 @@ function syncOutAlpha(){const o=outputNode(),d=o&&nodeEl(o.uid);if(!d)return;con
 FILTERS.forEach(f=>{NT[f.id]={name:f.name,cat:['posterize','threshold','chmixer','selective','recolor'].includes(f.id)?'basicos':f.cat,desc:f.desc,filter:f,inputs:[{k:'in',l:'Entrada'},{k:'mask',l:'Máscara',mask:1}],
   params:[R('_mix','Intensidad',0,1,1,.01)].concat(f.params)};});
 NT.bokeh.inputs[1].l='Profundidad';
-/* Entrada de imagen que se conecta en la fila de un color (col = el parámetro): por ahora solo Borde, para probar el Degradado como color */
-NT.border.inputs.push({k:'fill',l:'Color',col:'c1'});
-const colIn=(n,port)=>n&&NT[n.type].inputs.find(i=>i.col&&(i.k===port||'p:'+i.col===port));
+/* Color por imagen: en la fila de un color entra también un Degradado (o cualquier imagen), estirado sobre toda la mesa. Son entradas aparte
+   (colIns, col = el parámetro) para que inputs[0] siga siendo la imagen que se procesa. En el shader, p_x pasa a leer esa imagen (ver decl).
+   Quedan afuera los que necesitan un color suelto: Cuentagotas, Paleta, Mezclar colores, las paradas del Degradado y Color que crece de Expandir */
+Object.entries(NT).forEach(([t,T])=>{if(t==='eyedrop'||T.palette||T.val||T.noLib)return;const l=T.params.filter(p=>p.t==='c'&&!p.hid&&!(t==='expand'&&p.k==='key'));
+  if(l.length)T.colIns=l.map(p=>({k:t==='border'&&p.k==='c1'?'fill':'x_'+p.k,l:p.l,col:p.k}));});
+const allIns=T=>T.colIns?T.inputs.concat(T.colIns):T.inputs;
+const colIn=(n,port)=>n&&(NT[n.type].colIns||[]).find(i=>i.k===port||'p:'+i.col===port);
+const colWired=(n,k)=>{const c=colIn(n,'p:'+k);return !!c&&!!edgeInto(n.uid,c.k);};
 /* Reorganización de la biblioteca: por función y no por origen */
 const NGROUPS=[['Herramientas',[['entrada','Entrada'],['color','Ajustes'],['composicion','Composición'],['desenfoque','Efectos'],['distorsion','Transformar'],['tresd','3D']]],
  ['Generar',[['formas','Formas básicas'],['patrones','Patrones'],['texturas','Texturas']]],
@@ -2117,8 +2126,14 @@ function program(fs){const p=gl.createProgram();gl.attachShader(p,vsObj);gl.atta
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const cache=new Map();const U=n=>{if(!cache.has(n))cache.set(n,gl.getUniformLocation(p,n));return cache.get(n);};
   gl.useProgram(p);UNITS.forEach(([n,u])=>{const l=U(n);if(l)gl.uniform1i(l,u);});return{p,U};}
-const decl=ps=>ps.filter(p=>p.k[0]!=='_'&&p.t!=='x').map(p=>p.t==='c'?`uniform vec3 p_${p.k};`:`uniform float p_${p.k};`).join('\n');
-function filterProg(f){if(!f._prog)f._prog=program(HEAD.replace('\n','\n'+(f.ownAlpha?'#define OWN_A\n':'')+(f.ownMix||/\b(sampE|WQ)\(/.test(f.glsl)?'#define WARP_MIX\n':''))+decl(f.params)+'\n'+(f.uniforms||'')+'\n'+f.glsl+FMAIN);return f._prog;}
+/* ck: colores que vienen de una imagen ('c1,c2'). p_x es el color del píxel y pa_x, su opacidad (1 si es un color suelto) */
+const decl=(ps,ck)=>{const w=ck?ck.split(','):[];return (ck?'#define COLS\n':'')+ps.filter(p=>p.k[0]!=='_'&&p.t!=='x').map(p=>p.t!=='c'?`uniform float p_${p.k};`:
+  w.includes(p.k)?`uniform sampler2D u_c_${p.k};\n#define p_${p.k} (textureLod(u_c_${p.k},v_uv,0.).rgb)\n#define pa_${p.k} (textureLod(u_c_${p.k},v_uv,0.).a)`:`uniform vec3 p_${p.k};\n#define pa_${p.k} 1.`).join('\n')+'\n';};
+/* Un programa por combinación de colores conectados */
+const progOf=(o,ck,mk)=>{const m=o._progs||(o._progs={});return m[ck]||(m[ck]=mk());};
+const colKey=cols=>cols?cols.map(c=>c[0]).join(','):'';
+function bindCols(pr,cols){if(!cols||!cols.length)return;cols.forEach(([k,tex],i)=>{gl.activeTexture(gl.TEXTURE8+i);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(pr.U('u_c_'+k),8+i);});gl.activeTexture(gl.TEXTURE0);}
+function filterProg(f,ck=''){return progOf(f,ck,()=>program(HEAD.replace('\n','\n'+(f.ownAlpha?'#define OWN_A\n':'')+(f.ownMix||/\b(sampE|WQ)\(/.test(f.glsl)?'#define WARP_MIX\n':''))+decl(f.params,ck)+'\n'+(f.uniforms||'')+'\n'+f.glsl+FMAIN));}
 let placeProg=null;
 /* Copia una textura centrada a escala 1:1 en otra de distinto tamaño (lo que sobra queda transparente) */
 /* f (opcional): la fuente se mide como si fuera f veces más grande (M01: resultado calculado a menos resolución por el límite de la GPU) */
@@ -2126,7 +2141,7 @@ function placeInto(src,dst,f){f=f||1;if(!placeProg)placeProg=program(`#version 3
 precision highp float;in vec2 v_uv;out vec4 o;uniform sampler2D u_t0;uniform vec2 u_r;
 void main(){vec2 q=(v_uv-.5)*u_r+.5;o=(q.x<0.||q.y<0.||q.x>1.||q.y>1.)?vec4(0.):texture(u_t0,q);}`);
   gl.useProgram(placeProg.p);bindUnits([src.tex]);gl.uniform1i(placeProg.U('u_t0'),0);gl.uniform2f(placeProg.U('u_r'),dst.w/(src.w*f),dst.h/(src.h*f));drawTo(dst,dst.w,dst.h);}
-function nodeProg(T){if(!T._prog)T._prog=program(HEAD+decl(T.params)+'\n'+T.glsl+(T.f16?NMAIN_F:NMAIN));return T._prog;}
+function nodeProg(T,ck=''){return progOf(T,ck,()=>program(HEAD+decl(T.params,ck)+'\n'+T.glsl+(T.f16?NMAIN_F:NMAIN)));}
 let copyProg,mixProg,dummyTex;
 function mkTex(w,h,data,f16){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
   if(f16)gl.texImage2D(gl.TEXTURE_2D,0,canF32?gl.RGBA32F:gl.RGBA16F,w,h,0,gl.RGBA,canF32?gl.FLOAT:gl.HALF_FLOAT,null);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data||null);
@@ -2209,7 +2224,11 @@ function tpRecvs(s){const nm=tpName(s);return G.nodes.filter(n=>n.type==='tprecv
 function vEdges(){const out=[];for(const n of G.nodes)if(n.type==='tprecv'){const s=tpSender(n);if(s)out.push({from:s.uid,to:n.uid,port:'tp',v:1});}return out;}
 function depEdges(){return G.nodes.some(n=>n.type==='tprecv')?G.edges.concat(vEdges()):G.edges;}
 /* Cables que alimentan a un nodo, en el orden de sus entradas (el Recibir tiene uno solo, el virtual) */
-function srcEdges(uid,T){if(T.tpr){const s=tpSender(byId(uid));return[s?{from:s.uid,to:uid,port:'tp',v:1}:null];}return T.inputs.map(inp=>edgeInto(uid,inp.k));}
+function srcEdges(uid,T){if(T.tpr){const s=tpSender(byId(uid));return[s?{from:s.uid,to:uid,port:'tp',v:1}:null];}const l=T.inputs.map(inp=>edgeInto(uid,inp.k));if(!T.colIns)return l;
+  if(!l.length)l.push(null);/* el lugar 0 es siempre la imagen que se procesa */return l.concat(T.colIns.map(c=>edgeInto(uid,c.k)));}
+/* Solo las entradas de imagen: el tamaño de un nodo no depende de lo que se use como color */
+const inEdges=(uid,T)=>T.colIns?T.inputs.map(inp=>edgeInto(uid,inp.k)):srcEdges(uid,T);
+const colBase=T=>Math.max(1,T.inputs.length);
 function tpUnique(base){base=String(base||'Señal').trim().replace(/\s+\d+$/,'')||'Señal';const used=new Set(tpSenders().map(tpName));if(!used.has(base)&&base!=='Señal')return base;for(let k=base==='Señal'?1:2;;k++){const c=base+' '+k;if(!used.has(c))return c;}}
 function tpDefaultRecv(){const s=byId(sel);if(s&&s.type==='tpsend')return tpName(s);const l=tpSenders().sort((a,b)=>b.uid-a.uid)[0];return l?tpName(l):'';}
 function tpHasCycle(){return G.nodes.some(r=>{if(r.type!=='tprecv')return false;const s=tpSender(r);return s&&reaches(r.uid,s.uid);});}
@@ -2225,7 +2244,7 @@ function connect(from,to,port,slot,os){if(from===to)return false;const fn=byId(f
   const vk=valKind(fn),sw=fn.type==='eyedrop'||fn.type==='palette'||!!vk,ci=colIn(byId(to),port);
   if(ci)port=sw?'p:'+ci.col:ci.k;/* el mismo punto recibe un color suelto o una imagen (Degradado) */
   const isP=typeof port==='string'&&port.startsWith('p:');
-  if(isP!==sw){toast(vk?'Los valores se conectan al punto de un parámetro (a la izquierda de cada ajuste)':sw?'Los colores se conectan a un parámetro de color (el punto a la izquierda de cada color)':'A un parámetro solo se le conecta un Cuentagotas, una Paleta o un valor de Funciones');return false;}
+  if(isP!==sw){toast(vk?'Los valores se conectan al punto de un parámetro (a la izquierda de cada ajuste)':sw?'Los colores se conectan a un parámetro de color (el punto a la izquierda de cada color)':(NT[byId(to).type].params.find(q=>'p:'+q.k===port)||{}).t==='c'?'Ahí va un color solo: conectá un Cuentagotas o una Paleta':'A un ajuste con número solo se le conecta un valor de Funciones');return false;}
   if(isP){const tn=byId(to),tp=tn&&NT[tn.type].params.find(q=>q.k===port.slice(2));const wantC=!vk||vk==='c';
     if(!tp||(wantC?tp.t!=='c':!numParam(tp))){toast(wantC?'Ese color va a un parámetro de color':'Ese número va a un parámetro numérico (los colores se cambian con Mezclar colores)');return false;}}
   if(reaches(to,from)){toast('Esa conexión formaría un ciclo');return false;}
@@ -2301,7 +2320,7 @@ const startNode=()=>G.nodes.find(n=>n.type==='start');
 /* Tamaño de lo que entra al Inicio: la primera imagen (o Recortar / Inicio) que aparece subiendo por sus cables */
 function upImgDim(uid,seen=new Set()){const n=byId(uid);if(!n||seen.has(uid))return null;seen.add(uid);
   if(n.type==='image'){const im=images.get(uid);return im?{w:im.w,h:im.h}:null;}if(n.type==='canvas')return canvasDim(n);if(n.type==='start')return startDim(n);
-  for(const e of srcEdges(uid,NT[n.type]))if(e){const d=upImgDim(e.from,seen);if(d)return d;}return null;}
+  for(const e of inEdges(uid,NT[n.type]))if(e){const d=upImgDim(e.from,seen);if(d)return d;}return null;}
 function startInDim(s){const e=edgeInto(s.uid,'in');return e&&upImgDim(e.from)||null;}
 /* Con imagen y sin Personalizado: su tamaño, o el lado largo en la resolución elegida (sin deformar). Sin imagen: proporción y resolución (Original = 1024) */
 function startDim(n){const P=n.params,cl=v=>Math.max(16,Math.min(START_MAX,Math.round(+v)||1024));if(+P.custom)return{w:cl(P.w),h:cl(P.h)};
@@ -2313,13 +2332,13 @@ function imgBaseSize(){for(const n of [...G.nodes].sort((a,b)=>a.uid-b.uid)){if(
 /* Una Imagen tiene su propio tamaño: lo que viene después de ella no hereda el tamaño de un Recortar que entra por otro lado (p. ej. el fondo de un Mezclar), que la recortaba antes de Transformar */
 function domUp(uid,seen){const n=byId(uid);if(!n||seen.has(uid))return null;seen.add(uid);if(n.type==='canvas')return canvasDim(n);if(n.type==='start')return startDim(n);
   if(n.type==='image'){const im=images.get(uid);if(im)return{w:im.w,h:im.h};}
-  const T=NT[n.type];for(const e of srcEdges(uid,T)){if(e){const d=domUp(e.from,seen);if(d)return d;}}return null;}
+  const T=NT[n.type];for(const e of inEdges(uid,T)){if(e){const d=domUp(e.from,seen);if(d)return d;}}return null;}
 function domDown(uid,seen){if(seen.has(uid))return null;seen.add(uid);const e=depEdges().find(x=>x.from===uid&&byId(x.to));if(!e)return null;const c=byId(e.to);if(c.type==='canvas')return null;if(c.type==='start')return startInDim(c)||imgBaseSize();
   return domUp(c.uid,new Set())||domDown(c.uid,seen);}
 /* Sin tamaño arriba ni abajo (p. ej. un Mezclar de formas y colores que no va a ningún lado): toma el que tienen sus entradas por sus otras salidas,
    así no cae al tamaño base y deja lo que entra como un cuadrito en el medio */
 function domSide(uid,seen){if(seen.has(uid))return null;seen.add(uid);const n=byId(uid);if(!n)return null;const DE=depEdges();
-  for(const e of srcEdges(uid,NT[n.type])){if(!e||!byId(e.from))continue;
+  for(const e of inEdges(uid,NT[n.type])){if(!e||!byId(e.from))continue;
     for(const x of DE){if(x.from!==e.from||x.to===uid||seen.has(x.to))continue;const c=byId(x.to);if(!c||c.type==='canvas')continue;
       if(c.type==='start')return startInDim(c)||imgBaseSize();const d=domUp(c.uid,new Set())||domDown(c.uid,new Set([...seen]));if(d)return d;}
     const d=domSide(e.from,seen);if(d)return d;}
@@ -2451,7 +2470,7 @@ function evaluate(target,W,H,keepAll,kFix,tos){syncLinks();
   const bodyPass=(L,cur,i,N)=>{const lm=new Map(),tmp=[];
       const evI=uid=>{if(uid===L.start.uid)return L.orig?memo.get(uid):cur;if(lm.has(uid))return lm.get(uid);const m=byId(uid);if(!m)return null;if(!L.ids.has(uid))return memo.has(uid)?memo.get(uid):ev(uid);
         const T=NT[m.type];if(valKind(m)){lm.set(uid,null);return null;}const eds=srcEdges(uid,T);const raw=eds.map(e=>e&&byId(e.from)?(L.ids.has(e.from)||e.from===L.start.uid?evI(e.from):pickOs(e,evI(e.from))):null);
-        const [w,h]=sizeOf(uid),ad=[];const ins=raw.map(it=>{if(T.noFit||!it||(it.w===w&&it.h===h))return it;const t=acquire(w,h,it.f);placeInto(it,t);ad.push(t);return t;});
+        const [w,h]=sizeOf(uid),ad=[];const ins=raw.map((it,j)=>{if(T.noFit||!it||(T.colIns&&j>=colBase(T))||(it.w===w&&it.h===h))return it;const t=acquire(w,h,it.f);placeInto(it,t);ad.push(t);return t;});
         const o=acquire(w,h,outF(m,T,ins));
         if(m.bypass){bindUnits([ins[0]&&ins[0].tex]);gl.useProgram(copyProg.p);drawTo(o,w,h);}
         else{const pi=loopIter,pn=loopN;loopIter=i;loopN=N;let vn;try{vn=withVals(m);}finally{loopIter=pi;loopN=pn;}
@@ -2468,7 +2487,7 @@ function evaluate(target,W,H,keepAll,kFix,tos){syncLinks();
     if(valKind(n)){memo.set(uid,null);return null;}
     const eds=srcEdges(uid,T);onStack.add(uid);
     const raw=eds.map(e=>e&&byId(e.from)?pickOs(e,ev(e.from)):null);onStack.delete(uid);
-    const [w,h]=sizeOf(uid);const ins=raw.map(it=>T.noFit?it:fit(it,w,h));
+    const [w,h]=sizeOf(uid);const ins=raw.map((it,j)=>T.noFit||(T.colIns&&j>=colBase(T))?it:fit(it,w,h));
     const out=acquire(w,h,outF(n,T,ins));
     const LP=loops.get(uid);
     if(LP&&LP.each){/* Para cada: una pasada por letra (lo que vuelve es del cuerpo: se copia a una textura propia); Unidas = todas juntas según Juntar */
@@ -2523,8 +2542,8 @@ precision highp float;uniform sampler2D u_tex;in vec2 v_uv;out vec4 o;void main(
   const t=acquire(S,S);gl.useProgram(alphaChk.p);bindUnits([tex]);drawTo(t,S,S);const px=new Uint8Array(S*S*4);gl.readPixels(0,0,S,S,gl.RGBA,gl.UNSIGNED_BYTE,px);release(t);
   for(let i=3;i<px.length;i+=4)if(px[i]<250)return true;return false;}
 function setParams(pr,params,P){for(const p of params){if(p.k[0]==='_'||p.t==='x')continue;const v=P[p.k];if(p.t==='c')gl.uniform3fv(pr.U('p_'+p.k),hex(v));else gl.uniform1f(pr.U('p_'+p.k),+v);}}
-function contourBorder(f,P,inT,maskT,fillT,out,W,H,scale){
-  if(!f._cprog)f._cprog=program(HEAD+decl(f.params)+'\n'+JFA_E+`
+function contourBorder(f,P,inT,maskT,fillT,out,W,H,scale,cols){
+  const pr=progOf(f,'contorno '+colKey(cols),()=>program(HEAD+decl(f.params,colKey(cols))+'\n'+JFA_E+`
 void main(){vec2 uv=v_uv;vec4 I=texture(u_tex,uv);ivec2 q=ivec2(gl_FragCoord.xy);float d=I.a>=.5?0.:jd(u_t1,q);
  float w=p_w*u_scale,lw=p_line*u_scale;float sm=(1.-smoothstep(w-.5,w+.5,d))*step(.01,w);
  int t=int(p_type+.5);float g=0.;
@@ -2532,8 +2551,8 @@ void main(){vec2 uv=v_uv;vec4 I=texture(u_tex,uv);ivec2 q=ivec2(gl_FragCoord.xy)
  else if(t==2)g=1.-clamp(d/max(w,1.),0.,1.);
  vec4 bc=u_hasimg==1?texture(u_img,uv):vec4(mix(p_c1,p_c2,clamp(g,0.,1.)),1.);vec3 col=bc.rgb;float lm=lw>0.?(1.-smoothstep(lw-.5,lw+.5,d))*sm:0.;col=mix(col,p_lc,lm);sm*=mix(bc.a,1.,lm);
  float a=I.a+sm*(1.-I.a);vec3 rgb=a>0.?(I.rgb*I.a+col*sm*(1.-I.a))/a:vec3(0.);
- float m=u_mix;if(u_hasMask==1)m*=mluma(texture(u_mask,uv));o=vec4(clamp(mix(I.rgb,rgb,m),0.,1.),mix(I.a,a,m));}`);
-  const sd=jfa(inT,W,H,Math.ceil(+P.w*scale)+3,false);const pr=f._cprog;gl.useProgram(pr.p);
+ float m=u_mix;if(u_hasMask==1)m*=mluma(texture(u_mask,uv));o=vec4(clamp(mix(I.rgb,rgb,m),0.,1.),mix(I.a,a,m));}`));
+  const sd=jfa(inT,W,H,Math.ceil(+P.w*scale)+3,false);gl.useProgram(pr.p);bindCols(pr,cols);
   gl.uniform2f(pr.U('u_res'),W,H);gl.uniform1f(pr.U('u_scale'),scale);gl.uniform1f(pr.U('u_mix'),P._mix==null?1:+P._mix);gl.uniform1i(pr.U('u_hasMask'),maskT?1:0);gl.uniform1i(pr.U('u_hasimg'),fillT?1:0);setParams(pr,f.params,P);
   bindUnits([inT,sd.tex,maskT,fillT]);drawTo(out,W,H);release(sd);}
 /* Borde Dentro / Centro / Fuera. Primero una máscara M con tres coberturas (r = borde afuera del contorno, g = borde adentro, b = filete)
@@ -2561,15 +2580,15 @@ void main(){float s=u_k.y<.01?0.:bx(u_k.y);o=vec4(0.,s,u_m==0&&s>=0.&&u_k.y>=.01
  if(u_k.w>0.){vec2 v=texelFetch(u_t0,q,0).rg,m=v;for(int k=1;k<=4;k++)for(int i=0;i<12;i++){float a=(float(i)+.5*float(k&1))*PI/6.;m=max(m,texture(u_t0,v_uv+vec2(cos(a),sin(a))*float(k)*.5*u_k.w/u_res).rg);}
   c=min(c,clamp((v-m*.5)*u_k.w*2.507/max(m,.05)+.5,0.,1.));}
  o=vec4(texelFetch(u_t1,q,0).r,1.-c.r,u_k.z>0.?max(c.r-c.g,0.):0.,1.);}`),
-  fin:program(H0+`uniform vec3 p_c1,p_c2,p_lc;uniform float p_type,p_angle;
+  fin:(f,ck)=>progOf(f,'trazo '+ck,()=>program(H0+decl(f.params,ck)+`
 void main(){vec2 uv=v_uv;vec4 I=texture(u_tex,uv),M=texture(u_t1,uv);float g=0.;
  if(p_type>.5){float a=radians(p_angle);vec2 dir=vec2(cos(a),sin(a));vec2 c=(uv-.5)*vec2(u_res.x/u_res.y,1.);float ext=abs(dir.x)*u_res.x/u_res.y*.5+abs(dir.y)*.5;g=dot(c,dir)/ext*.5+.5;}
  vec4 bc=u_hasimg==1?texture(u_img,uv):vec4(mix(p_c1,p_c2,clamp(g,0.,1.)),1.);
  vec3 in3=I.rgb;if(u_m==0)in3=mix(in3,p_lc,M.b);in3=mix(in3,bc.rgb,M.g*bc.a);
  float lo=u_m==1?M.b:0.,so=max(M.r*bc.a,lo);vec3 oc=mix(bc.rgb,p_lc,lo);
  float a=I.a+so*(1.-I.a);vec3 rgb=a>0.?(in3*I.a+oc*so*(1.-I.a))/a:vec3(0.);
- float m=u_mix;if(u_hasMask==1)m*=mluma(texture(u_mask,uv));o=vec4(clamp(mix(I.rgb,rgb,m),0.,1.),mix(I.a,a,m));}`)};return strokeP;}
-function strokeBorder(P,inT,maskT,fillT,out,W,H,scale){
+ float m=u_mix;if(u_hasMask==1)m*=mluma(texture(u_mask,uv));o=vec4(clamp(mix(I.rgb,rgb,m),0.,1.),mix(I.a,a,m));}`))};return strokeP;}
+function strokeBorder(f,P,inT,maskT,fillT,out,W,H,scale,cols){
   const S=strokeProgs(),pos=+P.place-4,w=Math.max(0,+P.w)*scale,lw=w<.01?0:Math.max(0,+P.line)*scale,wo=pos===0?0:pos===1?w/2:w,wi=pos===2?0:pos===1?w/2:w,round=+P.join===1;
   const run=(pr,dst,k,tx)=>{gl.useProgram(pr.p);gl.uniform2f(pr.U('u_res'),W,H);gl.uniform4fv(pr.U('u_k'),k);gl.uniform1i(pr.U('u_m'),pos===2?1:0);bindUnits(tx);drawTo(dst,W,H);};
   const src=inT||dummyTex;let M=acquire(W,H);
@@ -2583,28 +2602,28 @@ function strokeBorder(P,inT,maskT,fillT,out,W,H,scale){
     if(wi>0){const di=jfa(inT,W,H,Math.ceil(wi+lw)+3,true),sg=wi>=1?wi*.5:0;const c=acquire(W,H,true);run(S.core,c,[0,wi,lw,0],[inT,di.tex]);release(di);
       const bl=sg?pbrBlur(c,W,H,sg,false):null;
       const M2=acquire(W,H);run(S.inn,M2,[0,wi,lw,sg],[bl&&bl.tex,M.tex,c.tex]);release(bl);release(c);release(M);M=M2;}}
-  const pr=S.fin;gl.useProgram(pr.p);gl.uniform1f(pr.U('u_mix'),P._mix==null?1:+P._mix);gl.uniform1i(pr.U('u_hasMask'),maskT?1:0);gl.uniform1i(pr.U('u_hasimg'),fillT?1:0);
-  for(const k of ['c1','c2','lc'])gl.uniform3fv(pr.U('p_'+k),hex(P[k]));gl.uniform1f(pr.U('p_type'),+P.type);gl.uniform1f(pr.U('p_angle'),+P.angle);
+  const pr=S.fin(f,colKey(cols));gl.useProgram(pr.p);bindCols(pr,cols);gl.uniform1f(pr.U('u_mix'),P._mix==null?1:+P._mix);gl.uniform1i(pr.U('u_hasMask'),maskT?1:0);gl.uniform1i(pr.U('u_hasimg'),fillT?1:0);
+  setParams(pr,f.params,P);
   run(pr,out,[wo,wi,lw,0],[src,M.tex,maskT,fillT]);release(M);}
-function expandNode(T,P,inT,out,W,H,scale){
+function expandNode(T,P,inT,out,W,H,scale,cols){
   /* Cantidad relativa: % del lado corto de lo que se dibuja (los proyectos viejos, rel=0, siguen en px) */
   if(+P.rel!==0)P=Object.assign({},P,{amt:(+P.pct||0)/100*Math.min(W,H)/(scale||1)});
   if(+P.mode>0&&inT){morphNode(T,P,inT,out,W,H,scale);return;}
-  if(+P.mode===0&&+P.join===1&&inT){miterExpand(P,inT,out,W,H,scale);return;}
-  if(!T._prog)T._prog=program(HEAD+decl(T.params)+'\n'+JFA_E+`
+  if(+P.mode===0&&+P.join===1&&inT){miterExpand(P,inT,out,W,H,scale,cols);return;}
+  const ck=colKey(cols),pr=progOf(T,ck,()=>program(HEAD+decl(T.params,ck)+'\n'+JFA_E+`
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texture(u_tex,v_uv);float e=p_amt*u_scale;
  if(e>=0.){vec2 s=dec(texelFetch(u_t1,q,0));float d=I.a>=.5?0.:jd(u_t1,q);float sm=e<.01?0.:1.-smoothstep(e-.5,e+.5,d);
   vec3 f=p_fill<.5?p_color:(s.x>65000.?vec3(0.):texelFetch(u_tex,ivec2(s),0).rgb);
-  float a=I.a+sm*(1.-I.a);o=vec4(a>0.?(I.rgb*I.a+f*sm*(1.-I.a))/a:vec3(0.),a);}
- else{float d=I.a<.5?0.:jd(u_t2,q);o=vec4(I.rgb,I.a*smoothstep(-e-.5,-e+.5,d));}}`);
+  if(p_fill<.5)sm*=pa_color;float a=I.a+sm*(1.-I.a);o=vec4(a>0.?(I.rgb*I.a+f*sm*(1.-I.a))/a:vec3(0.),a);}
+ else{float d=I.a<.5?0.:jd(u_t2,q);o=vec4(I.rgb,I.a*smoothstep(-e-.5,-e+.5,d));}}`));
   if(!inT){gl.bindFramebuffer(gl.FRAMEBUFFER,out.fb);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);return;}
   const e=+P.amt*scale,R=Math.ceil(Math.abs(e))+3;const so=e>=0?jfa(inT,W,H,R,false):null,si=e<0?jfa(inT,W,H,R,true):null;
-  const pr=T._prog;gl.useProgram(pr.p);gl.uniform2f(pr.U('u_res'),W,H);gl.uniform1f(pr.U('u_scale'),scale);setParams(pr,T.params,P);
+  gl.useProgram(pr.p);bindCols(pr,cols);gl.uniform2f(pr.U('u_res'),W,H);gl.uniform1f(pr.U('u_scale'),scale);setParams(pr,T.params,P);
   bindUnits([inT,so?so.tex:null,si?si.tex:null]);drawTo(out,W,H);release(so);release(si);}
 /* Expandir con puntas en punta (unión en ángulo, como Illustrator): se calca el contorno del alfa (marching squares a 0,5),
    se simplifica a tramos rectos (Douglas-Peucker) y se dibuja con un trazo de ancho 2×cantidad, lineJoin miter y su límite.
    Expandir = alfa ∪ trazo; Contraer = alfa − trazo. El trazo se arma en un canvas 2D con las filas en el orden de GL */
-let miterCv=null,miterProg=null;
+let miterCv=null;
 function alphaLoops(a,W,H,pad){const PW=W+2,PH=H+2,v=new Float32Array(PW*PH).fill(pad);
   for(let y=0;y<H;y++){const r=(y+1)*PW+1,s=y*W;for(let x=0;x<W;x++)v[r+x]=a[s+x];}
   const pt=new Map(),adj=new Map(),T=.5;
@@ -2718,19 +2737,19 @@ void main(){ivec2 b=ivec2(gl_FragCoord.xy)*16;uvec4 h=uvec4(0x811c9dc5u,0x3243f6
     const u=new Uint32Array([0xdeadbeef,0x0badf00d,0xfeedface,0x8badf00d]),mark=u.join('.');gl.bindFramebuffer(gl.FRAMEBUFFER,src.fb);gl.readPixels(0,0,1,1,gl.RGBA_INTEGER,gl.UNSIGNED_INT,u);
     if(gl.getError()!==gl.NO_ERROR)return null;const r=u.join('.');return r===mark?null:r;}
   finally{gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);}}
-function miterExpand(P,inT,out,W,H,scale){
+function miterExpand(P,inT,out,W,H,scale,cols){const T=NT.expand;
   const e=+P.amt*scale,r=Math.abs(e),lim=Math.max(1,+P.miter||1);
   if(r<.01){bindUnits([inT]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
   const ent=miterStroke(inT,e,lim,W,H);if(!ent)return;
   const miterTex=ent.tex;
-  if(!miterProg)miterProg=program(HEAD+`uniform float u_e;uniform int u_fill;uniform vec3 u_col;
+  const ck=colKey(cols),pr=progOf(T,'punta '+ck,()=>program(HEAD+decl(T.params,ck)+`uniform float u_e;uniform int u_fill;
 ${JFA_E}
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texelFetch(u_tex,q,0);float s=texelFetch(u_t2,q,0).a;
- if(u_e>=0.){vec3 f=u_col;if(u_fill==1){vec2 p=dec(texelFetch(u_t1,q,0));f=p.x>65000.?vec3(0.):texelFetch(u_tex,ivec2(p),0).rgb;}
+ if(u_e>=0.){vec3 f=p_color;if(u_fill==0)s*=pa_color;if(u_fill==1){vec2 p=dec(texelFetch(u_t1,q,0));f=p.x>65000.?vec3(0.):texelFetch(u_tex,ivec2(p),0).rgb;}
   float a=I.a+s*(1.-I.a);o=vec4(a>0.?(I.rgb*I.a+f*s*(1.-I.a))/a:vec3(0.),a);}
- else o=vec4(I.rgb,I.a*(1.-s));}`);
+ else o=vec4(I.rgb,I.a*(1.-s));}`));
   const bleed=e>=0&&+P.fill===1,sd=bleed?jfa(inT,W,H,Math.min(Math.ceil(r*lim)+3,Math.max(W,H)),false):null;
-  const pr=miterProg;gl.useProgram(pr.p);gl.uniform1f(pr.U('u_e'),e);gl.uniform1i(pr.U('u_fill'),bleed?1:0);gl.uniform3fv(pr.U('u_col'),hex(P.color||'#ffffff'));
+  gl.useProgram(pr.p);bindCols(pr,cols);gl.uniform1f(pr.U('u_e'),e);gl.uniform1i(pr.U('u_fill'),bleed?1:0);gl.uniform3fv(pr.U('p_color'),hex(P.color||'#ffffff'));
   bindUnits([inT,sd?sd.tex:null,miterTex]);drawTo(out,W,H);release(sd);if(ent.temp)gl.deleteTexture(ent.tex);}
 /* Trazo con unión en ángulo sobre el contorno del alfa, de ancho 2×|e| (Expandir y Borde). Con e < 0 el límite de la mesa no cuenta como contorno.
    Si es temp, el que lo pide lo borra después de usarlo */
@@ -2944,11 +2963,11 @@ function floodLabels(px,W,H,by,thr,tol){
 /* La búsqueda se hace siempre con el lado largo de al menos FLOOD_SIDE px (o el tamaño real, si es menor): en una miniatura o con poco
    zoom las líneas finas desaparecen y los elementos quedarían pegados. Si hace falta, la entrada se calcula aparte a ese tamaño. */
 const FLOOD_SIDE=1280;
-function floodNode(n,T,inp,out,oW,oH,scale){const P=n.params;let W=oW,H=oH,sub=null;
+function floodNode(n,T,inp,out,oW,oH,scale,cols){const P=n.params;let W=oW,H=oH,sub=null;
   if(inp&&!inRepeat){const k=Math.min(1,FLOOD_SIDE*scale/Math.max(oW,oH)),e=edgeInto(n.uid,'in');
     if(e&&scale<k*.99){W=Math.max(1,Math.round(oW/scale*k));H=Math.max(1,Math.round(oH/scale*k));const [u,os]=tap(e);sub=evaluate(u,W,H,false,k,os);inp=sub.res;}}
-  try{floodDraw(T,P,inp,out,W,H,oW,oH);}finally{if(sub)releaseAll(sub.memo);}}
-function floodDraw(T,P,inp,out,W,H,oW,oH){
+  try{floodDraw(T,P,inp,out,W,H,oW,oH,cols);}finally{if(sub)releaseAll(sub.memo);}}
+function floodDraw(T,P,inp,out,W,H,oW,oH,cols){
   const by=+P.by|0,thr=+P.thr,tol=+P.tol;let ent=null,key=null;
   if(inp){const src=acquire(W,H);bindUnits([inp.tex]);gl.useProgram(copyProg.p);drawTo(src,W,H);
     let h=null;try{h=alphaHash(src.tex,W,H,true);}catch(err){console.warn('Rellenar elementos: sin caché',err);}
@@ -2960,16 +2979,18 @@ function floodDraw(T,P,inp,out,W,H,oW,oH){
       ent={lab:mk(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(f.lab.buffer)),info:mk(1024,rows,gl.RGBA32F,gl.RGBA,gl.FLOAT,f.info),n:f.n,bytes:W*H*4+f.info.byteLength};
       if(key){floodCache.set(key,ent);floodBytes+=ent.bytes;for(const [k,v] of floodCache){if(floodBytes<=FLOOD_BUDGET&&floodCache.size<=FLOOD_MAX)break;if(v===ent)continue;floodFree(v);floodBytes-=v.bytes;floodCache.delete(k);}}}
     release(src);}
-  const pr=nodeProg(T),U=pr.U;gl.useProgram(pr.p);bindUnits([ent&&ent.lab,ent&&ent.info]);
+  const pr=nodeProg(T,colKey(cols)),U=pr.U;gl.useProgram(pr.p);bindUnits([ent&&ent.lab,ent&&ent.info]);bindCols(pr,cols);
   if(!ent){gl.bindFramebuffer(gl.FRAMEBUFFER,out.fb);gl.clearColor(0,0,0,+P.bg?0:1);gl.clear(gl.COLOR_BUFFER_BIT);return;}
   gl.uniform1f(U('u_side'),Math.min(W,H));gl.uniform2f(U('u_res'),oW,oH);for(const p of T.params){const v=P[p.k];if(p.t==='c')gl.uniform3fv(U('p_'+p.k),hex(v));else gl.uniform1f(U('p_'+p.k),+v);}
   drawTo(out,oW,oH);if(!key)floodFree(ent);}
 function floodFree(e){gl.deleteTexture(e.lab);gl.deleteTexture(e.info);}
 function runNode(n,T,ins,out,W,H,scale){
   const P=n.params;
-  if(T.custom==='expand'){expandNode(T,P,ins[0]?ins[0].tex:null,out,W,H,scale);return;}
+  /* cols: colores que vienen de una imagen, [parámetro, textura] */
+  let cols=null;if(T.colIns){const b=colBase(T);T.colIns.forEach((c,j)=>{const t=ins[b+j];if(t)(cols||(cols=[])).push([c.col,t.tex]);});ins=ins.slice(0,b);}
+  if(T.custom==='expand'){expandNode(T,P,ins[0]?ins[0].tex:null,out,W,H,scale,cols);return;}
   if(T.custom==='pbrgen'){pbrGen(n.type,P,ins[0],out,W,H,scale);return;}
-  if(T.custom==='flood'){floodNode(n,T,ins[0],out,W,H,scale);return;}
+  if(T.custom==='flood'){floodNode(n,T,ins[0],out,W,H,scale,cols);return;}
   if(T.custom==='uvpad'){uvPadNode(P,ins[0],out,W,H);return;}
   if(T.custom==='bevel'){bevelNode(P,ins[0],out,W,H);return;}
   if(T.custom==='pbr'){const v=+P.view|0,it=ins[v];bindUnits([it?it.tex:null]);
@@ -2977,19 +2998,21 @@ function runNode(n,T,ins,out,W,H,scale){
     if(v>=2){const G=pbrProgs();pbrRun(G.gray,[it],out,W,H,{});}else{gl.useProgram(copyProg.p);drawTo(out,W,H);}return;}
   if(T.custom==='out'){const c=ins.filter(Boolean),it=c[0];bindUnits([it?it.tex:null]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
   if(T.filter){
-    const f=T.filter,inT=ins[0]?ins[0].tex:dummyTex,maskT=ins[1]?ins[1].tex:null,fillT=ins[2]?ins[2].tex:null;
-    if(f.id==='border'&&+P.place>3){strokeBorder(P,ins[0]?inT:null,maskT,fillT,out,W,H,scale);return;}
-    if(f.id==='border'&&ins[0]&&(+P.place===2||(+P.place===3&&texHasAlpha(inT)))){contourBorder(f,P,inT,maskT,fillT,out,W,H,scale);return;}
+    const f=T.filter,inT=ins[0]?ins[0].tex:dummyTex,maskT=ins[1]?ins[1].tex:null,bc=f.id==='border'&&cols?cols.find(c=>c[0]==='c1'):null,fillT=bc?bc[1]:null;if(bc)cols=cols.filter(c=>c!==bc);const ck=colKey(cols);
+    if(f.id==='border'&&+P.place>3){strokeBorder(f,P,ins[0]?inT:null,maskT,fillT,out,W,H,scale,cols);return;}
+    if(f.id==='border'&&ins[0]&&(+P.place===2||(+P.place===3&&texHasAlpha(inT)))){contourBorder(f,P,inT,maskT,fillT,out,W,H,scale,cols);return;}
     if(f.cpu){
       if(!readBuf||readBuf.length!==W*H*4)readBuf=new Uint8Array(W*H*4);
       if(ins[0])readPx(ins[0],0,0,W,H,readBuf);else readBuf.fill(0);
-      const res=f.cpu(readBuf,W,H,P,scale);const tmp=acquire(W,H);
+      const two=ck&&+P.color===2;/* Dos tintas con un color de imagen: se difunde en blanco y negro y después se pinta */
+      const res=f.cpu(readBuf,W,H,two?Object.assign({},P,{dark:'#000000',light:'#ffffff'}):P,scale);let tmp=acquire(W,H);
       gl.bindTexture(gl.TEXTURE_2D,tmp.tex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,res);
+      if(two){const t2=acquire(W,H),pc=progOf(f,ck,()=>program(HEAD+decl(f.params,ck)+'void main(){vec4 c=texture(u_t0,v_uv);o=vec4(mix(p_dark,p_light,c.r),c.a);}'));gl.useProgram(pc.p);setParams(pc,f.params,P);bindUnits([tmp.tex]);bindCols(pc,cols);drawTo(t2,W,H);release(tmp);tmp=t2;}
       gl.useProgram(mixProg.p);bindUnits([tmp.tex,inT,maskT]);gl.uniform1f(mixProg.U('u_mix'),P._mix);gl.uniform1i(mixProg.U('u_hasMask'),maskT?1:0);
       drawTo(out,W,H);release(tmp);return;
     }
-    const pr=filterProg(f),U=pr.U,np=f.passes||1;
-    const run=(inT,out)=>{gl.useProgram(pr.p);
+    const pr=filterProg(f,ck),U=pr.U,np=f.passes||1;
+    const run=(inT,out)=>{gl.useProgram(pr.p);bindCols(pr,cols);
     gl.uniform2f(U('u_res'),W,H);gl.uniform1f(U('u_scale'),scale);gl.uniform1f(U('u_seed'),state.seed);gl.uniform1f(U('u_mix'),P._mix);gl.uniform1i(U('u_hasMask'),maskT?1:0);gl.uniform1i(U('u_hasimg'),fillT?1:0);
     for(const p of f.params){const v=P[p.k];if(p.t==='c')gl.uniform3fv(U('p_'+p.k),hex(v));else gl.uniform1f(U('p_'+p.k),+v);}
     if(f.setup)f.setup(gl,U,P);
@@ -3006,8 +3029,8 @@ function runNode(n,T,ins,out,W,H,scale){
     gl.useProgram(joinProg.p);bindUnits([cOut.tex,aOut.tex]);drawTo(out,W,H);
     [aIn,aOut,pIn,cOut].forEach(release);return;
   }
-  const pr=nodeProg(T),U=pr.U;gl.useProgram(pr.p);
-  let im=T.image?images.get(n.uid):T.text?textTex(n,W,H):null;let direct=0;
+  const pr=nodeProg(T,colKey(cols)),U=pr.U;
+  let im=T.image?images.get(n.uid):T.text?textTex(n,W,H,cols):null;gl.useProgram(pr.p);bindCols(pr,cols);let direct=0;
   if(n.type==='transform'&&!inRepeat){const e=edgeInto(n.uid,'in'),src=e&&byId(e.from);const r=src&&src.type==='image'&&!src.bypass&&images.get(src.uid);
     if(r&&nodeDom(src.uid).w===nodeDom(n.uid).w&&nodeDom(src.uid).h===nodeDom(n.uid).h){im=r;direct=1;}}
   bindUnits([ins[0]&&ins[0].tex,ins[1]&&ins[1].tex,ins[2]&&ins[2].tex,im&&im.tex]);
@@ -3029,7 +3052,10 @@ function ensureFont(fam){if(fontReq.has(fam))return;fontReq.add(fam);const f=GFO
   const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(fam).replace(/%20/g,'+')+(f&&f[1]?':wght@'+f[1]:'')+'&display=swap';
   l.onload=()=>{const ws=['300','400','500','700','900'];Promise.all(ws.map(w=>document.fonts.load(`${w} 40px "${fam}"`).catch(()=>{}))).then(()=>{textRecs.forEach(r=>r.key='');thumbEpoch++;scheduleRender();scheduleThumbs();});};
   l.onerror=()=>toast('No se pudo cargar la fuente “'+fam+'”');document.head.appendChild(l);}
-function textTex(n,W,H){const P=n.params,fam=gfFamily(P);if(+P.fsrc!==1)ensureFont(fam);const doc=nodeDom(n.uid),k=W/doc.w;
+function textTex(n,W,H,cols){let P=n.params;
+  /* Con un color de imagen, el texto se dibuja como máscara (rojo = relleno, azul = avance del degradado propio, verde = contorno) y lo pinta el shader */
+  if(cols)P=Object.assign({},P,{color:'#ff0000',color2:'#ff00ff',sc:'#00ff00',grad:+P.grad&&!cols.some(c=>c[0]==='color')?1:0});
+  const fam=gfFamily(P);if(+P.fsrc!==1)ensureFont(fam);const doc=nodeDom(n.uid),k=W/doc.w;
   const key=[W,H,fam,P.text,P.weight,P.italic,P.size,P.lh,P.track,P.align,P.x,P.y,P.curve,P.color,P.grad,P.color2,P.gang,P.sw,P.sc,document.fonts.status].join('|');
   let recs=textRecs.get(n.uid);if(!recs){recs=[];textRecs.set(n.uid,recs);}
   let rec=recs.find(r=>r.W===W&&r.H===H);
@@ -3624,7 +3650,7 @@ function makeNode(n){
   h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;startNodeDrag(e,n,d);});
   d.appendChild(h);
   const ports=el('div','ports');const pins=el('div','pins');
-  (T.pinOrder?T.pinOrder.map(i=>T.inputs[i]):T.each&&T.loop==='in'?T.inputs.slice(0,Math.min(T.inputs.length,(eachSlots(n).pop()??-1)+2)):T.inputs).filter(inp=>!inp.col).forEach(inp=>{const p=el('div','pin'+(inp.mask?' mask':'')+(inp.gray?' gray':inp.rgb?' rgb':'')+(edgeInto(n.uid,inp.k)?' on':''));p.dataset.port=inp.k;if(inp.l)p.title=inp.l;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=inp.k;dot.dataset.dir='in';p.append(dot,portIcon(inp.l));pins.appendChild(p);});
+  (T.pinOrder?T.pinOrder.map(i=>T.inputs[i]):T.each&&T.loop==='in'?T.inputs.slice(0,Math.min(T.inputs.length,(eachSlots(n).pop()??-1)+2)):T.inputs).forEach(inp=>{const p=el('div','pin'+(inp.mask?' mask':'')+(inp.gray?' gray':inp.rgb?' rgb':'')+(edgeInto(n.uid,inp.k)?' on':''));p.dataset.port=inp.k;if(inp.l)p.title=inp.l;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=inp.k;dot.dataset.dir='in';p.append(dot,portIcon(inp.l));pins.appendChild(p);});
   if(T.image){const im=images.get(n.uid);if(im){const w=el('div','imgdim');w.title='Tamaño de la imagen';w.appendChild(el('span','ptx',`${im.w}×${im.h} px`));pins.appendChild(w);}}
   ports.appendChild(pins);
   if(T.each&&T.loop==='out'){const pouts=el('div','pouts');const mk=(i,lb,tt)=>{const po=el('div','pout');po.title=tt;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';if(i!=null)dot.dataset.os=i;po.append(el('span','ptx',lb),dot);pouts.appendChild(po);};
@@ -3707,7 +3733,7 @@ function deleteNode(uid,batch){const n=byId(uid);if(!n||n.type==='output')return
   const T=NT[n.type];const inE=T.inputs.length?edgeInto(uid,T.inputs[0].k):null;
   const outs=G.edges.filter(e=>e.from===uid);
   unlinkRestore(G.edges.filter(e=>e.from===uid));G.edges=G.edges.filter(e=>e.from!==uid&&e.to!==uid);
-  if(inE&&n.type!=='idsplit')outs.forEach(e=>{if(NT[byId(e.to).type].inputs[0].k===e.port)G.edges.push(Object.assign({},inE,{to:e.to,port:e.port}));});
+  if(inE&&n.type!=='idsplit')outs.forEach(e=>{if((NT[byId(e.to).type].inputs[0]||{}).k===e.port)G.edges.push(Object.assign({},inE,{to:e.to,port:e.port}));});
   G.nodes=G.nodes.filter(x=>x!==n);if(previewUid===uid)previewUid=null;if(sel===uid)sel=null;selSet.delete(uid);
   if(batch)return;pushHistory();buildGraphDOM();scheduleRender();}
 
@@ -4316,7 +4342,7 @@ function pruneGroups(){if(!G.groups)G.groups=[];G.groups=G.groups.filter(g=>G.no
   G.nodes.forEach(n=>{if(n.grp!=null&&!grpById(n.grp))delete n.grp;});G.groups.forEach(g=>{guid=Math.max(guid,g.id+1);});}
 /* Entradas y salidas a la vista: las que cruzan el borde del grupo y las que se guardaron al armarlo */
 function grpPorts(g){const ids=new Set(members(g).map(n=>n.uid));const ins=[],outs=[],si=new Set(),so=new Set();
-  const addI=(uid,port)=>{const k=uid+'|'+port;if(si.has(k)||!ids.has(uid))return;const n=byId(uid);const inp=NT[n.type].inputs.find(i=>i.k===port);if(!inp)return;const e=edgeInto(uid,port);if(e&&ids.has(e.from))return;si.add(k);ins.push({uid,port,inp,n});};
+  const addI=(uid,port)=>{const k=uid+'|'+port;if(si.has(k)||!ids.has(uid))return;const n=byId(uid);const inp=allIns(NT[n.type]).find(i=>i.k===port);if(!inp)return;const e=edgeInto(uid,port);if(e&&ids.has(e.from))return;si.add(k);ins.push({uid,port,inp,n});};
   const addO=uid=>{if(so.has(uid)||!ids.has(uid))return;const n=byId(uid);if(NT[n.type].noOut)return;so.add(uid);outs.push({uid,n});};
   (g.ins||[]).forEach(p=>addI(p.uid,p.port));(g.outs||[]).forEach(addO);
   G.edges.forEach(e=>{if(e.slot!=null)return;if(ids.has(e.to)&&!ids.has(e.from))addI(e.to,e.port);if(ids.has(e.from)&&!ids.has(e.to))addO(e.from);});
@@ -4423,7 +4449,7 @@ function insertSub(sub,dx,dy,imgs){const map=new Map(),gmap=new Map();
   (sub.nodes||[]).forEach(m=>{if(!NT[m.type]||m.type==='output'||(m.type==='start'&&startNode()))return;const c=addNode(m.type,(m.x||0)+dx,(m.y||0)+dy,JSON.parse(JSON.stringify(m.params||{})));c.collapsed=!!m.collapsed;if(m.bypass)c.bypass=true;if(m.pv)c.pv=m.pv;
     if(m.grp!=null&&gmap.has(m.grp))c.grp=gmap.get(m.grp).id;const im=imgs&&imgs.get(m.uid);if(im)images.set(c.uid,im);map.set(m.uid,c.uid);});
   (sub.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(f==null||t==null)return;const T=NT[byId(t).type];
-    if(e.slot==null&&!T.inputs.some(i=>i.k===e.port))return;G.edges.push(Object.assign({},e,{from:f,to:t}));});
+    if(e.slot==null&&!allIns(T).some(i=>i.k===e.port))return;G.edges.push(Object.assign({},e,{from:f,to:t}));});
   gmap.forEach(c=>{c.ins=(c.ins||[]).filter(p=>map.has(p.uid)).map(p=>({uid:map.get(p.uid),port:p.port}));c.outs=(c.outs||[]).filter(u=>map.has(u)).map(u=>map.get(u));if(!G.groups)G.groups=[];G.groups.push(c);});
   /* Un Enviar pegado no puede repetir nombre: se renombra, y los Recibir pegados con él lo siguen. Los Recibir pegados solos siguen escuchando al Enviar original */
   const added=new Set(map.values());
@@ -5335,7 +5361,7 @@ function validateGraph(src){
   for(const e of g.edges){const f=byU.get(e.from),t=byU.get(e.to);const port=typeof e.port==='string'?e.port:'';
     if(!f||!t||f===t||!port){rep.edges++;continue;}const TT=NT[t.type],isP=port.startsWith('p:');let ne;
     if(!isP){/* a una entrada de imagen no va un color ni un valor (salvo una Operación, que con imágenes saca imagen) */
-      if(!TT.inputs.some(i=>i.k===port)||((f.type==='eyedrop'||f.type==='palette'||NT[f.type].val)&&!NT[f.type].dual)){rep.edges++;continue;}ne={from:f.uid,to:t.uid,port};
+      if(!allIns(TT).some(i=>i.k===port)||((f.type==='eyedrop'||f.type==='palette'||NT[f.type].val)&&!NT[f.type].dual)){rep.edges++;continue;}ne={from:f.uid,to:t.uid,port};
       if(e.os!=null){const o=Math.round(+e.os);if((f.type==='eachout'&&o>=0&&o<EACH_L.length)||(f.type==='idsplit'&&o>=0&&o<ID_MAX))ne.os=o;}
       if(f.type==='idsplit'&&ne.os==null){rep.edges++;continue;}}
     else{const tp=TT.params.find(q=>'p:'+q.k===port),vk=NT[f.type].val;const wantC=!vk||vk==='c';
@@ -5373,7 +5399,7 @@ function loadValid(g,opts){inG=null;inGView=null;
     if(n.type==='image'&&keepImg)images.set(n.uid,keepImg);
     });
   (g.edges||[]).forEach(e=>{const f=map.get(e.from),t=map.get(e.to);if(!f||!t)return;const TT=NT[byId(t).type];
-    if(TT.inputs.some(i=>i.k===e.port))G.edges.push(Object.assign({from:f,to:t,port:e.port},e.os!=null?{os:e.os}:{}));
+    if(allIns(TT).some(i=>i.k===e.port))G.edges.push(Object.assign({from:f,to:t,port:e.port},e.os!=null?{os:e.os}:{}));
     else if(e.slot!=null&&(byId(f).type==='eyedrop'||byId(f).type==='palette'||NT[byId(f).type].val)&&TT.params.some(p=>'p:'+p.k===e.port))G.edges.push(Object.assign({from:f,to:t,port:e.port,slot:+e.slot},e.prev?{prev:e.prev}:{}));});
   G.frames=JSON.parse(JSON.stringify(g.frames||[]));
   G.groups=(Array.isArray(g.groups)?g.groups:[]).filter(x=>x&&x.id!=null).map(x=>({id:x.id,name:String(x.name||'Grupo'),x:+x.x||0,y:+x.y||0,open:!!x.open,

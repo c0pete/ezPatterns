@@ -40,7 +40,7 @@ const lib=()=>{window.graph=(params,o={})=>({nodes:[{uid:1,type:'color',x:0,y:0,
       ok('conectar Degradado al punto de color',connect(u('gradient'),B.uid,'p:c1')&&es()==='fill',es());
       const ey=addNode('eyedrop',0,500,{c0:'#abcdef'});ok('un Cuentagotas lo reemplaza',connect(ey.uid,B.uid,'fill',0)&&es()==='p:c1'&&B.params.c1==='#abcdef',es()+' '+B.params.c1);
       ok('y el Degradado reemplaza al Cuentagotas y devuelve el color',connect(u('gradient'),B.uid,'p:c1')&&es()==='fill'&&B.params.c1==='#123456',es()+' '+B.params.c1);
-      const f=addNode('flood',0,700);const col=NT.flood.params.find(q=>q.t==='c');ok('en otro nodo el Degradado sigue sin entrar por color',!connect(u('gradient'),f.uid,'p:'+col.k),col.k);
+      const f=addNode('cmix',0,700);const col=NT.cmix.params.find(q=>q.t==='c');ok('en Mezclar colores (necesita colores sueltos) el Degradado no entra',!connect(u('gradient'),f.uid,'p:'+col.k),col.k);
       const sv=JSON.parse(JSON.stringify(serialize()));__taller.loadGraph(sv);ok('guardar y abrir conserva el cable',G.edges.some(e=>e.port==='fill'),G.edges.map(e=>e.port).join());
       /* lista de Posición */
       const opts=()=>[...document.querySelector(`.node[data-uid="${u('border')}"]`).querySelectorAll('select')][0];
