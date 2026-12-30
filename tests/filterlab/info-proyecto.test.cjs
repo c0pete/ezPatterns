@@ -25,6 +25,9 @@ const ROOT=path.resolve(__dirname,'../../netlify'),MIME={'.html':'text/html; cha
     ok('si están fuera de la vista, encuadra',await p.evaluate(()=>{const e=document.querySelector('.node.mk').getBoundingClientRect(),r=graphEl.getBoundingClientRect();return e.right>r.left&&e.left<r.right&&e.bottom>r.top&&e.top<r.bottom;}));
     await p.evaluate(()=>{[...freeSet].forEach(u=>deleteNode(u));});t=await txt();ok('sin nodos sueltos, la mesa queda normal',t==='7 en uso | 0 sin uso | 800×600 px · PNG'&&!(await p.evaluate(()=>graphEl.classList.contains('marking'))),t);
     await p.evaluate(()=>{const c=G.nodes.find(n=>n.type==='canvas');c.params.w=1200;scheduleRender();});t=await txt();ok('la resolución se actualiza sola',t.includes('1200×600'),t);
+    /* Enviar → Recibir en el camino: el cable invisible se ve punteado */
+    await p.evaluate(()=>{mark=null;const n=G.nodes.find(n=>n.type==='tprecv');sel=n.uid;selSet=new Set([sel]);markSelection();updStats();});await p.click('.gi-r[data-k=path]');ok('Enviar y Recibir también se ven unidos en el camino',await p.evaluate(()=>document.querySelectorAll('.wire.tpm.mkw').length===1&&document.querySelectorAll('.wire.mkw[data-i]').length===G.edges.length));
+    await p.evaluate(()=>setInfo(false));ok('al cerrar no quedan cables resaltados',await p.evaluate(()=>!document.querySelector('.wire.mkw,.wiredir')));await p.click('#infoBtn');
     /* panel de info */
     await p.evaluate(()=>{const T={scale:.5,sy:.5};__taller.loadGraph({nodes:[{uid:1,type:'p_dots',x:0,y:0,params:{}},{uid:2,type:'transform',x:300,y:0,params:T},{uid:3,type:'transform',x:300,y:500,params:T},{uid:4,type:'transform',x:600,y:500,params:{rot:20}},{uid:5,type:'blend',x:900,y:0,params:{}},{uid:6,type:'transform',x:600,y:1000,params:{scale:.7}},{uid:7,type:'output',x:1200,y:0,params:{}}],
       edges:[{from:1,to:2,port:'in'},{from:1,to:3,port:'in'},{from:3,to:4,port:'in'},{from:2,to:5,port:'a'},{from:4,to:5,port:'b'},{from:1,to:6,port:'in'},{from:5,to:7,port:'in'}]});frameAll();});await p.waitForTimeout(900);
@@ -34,6 +37,12 @@ const ROOT=path.resolve(__dirname,'../../netlify'),MIME={'.html':'text/html; cha
     if(process.env.SHOT2){await p.waitForTimeout(700);await p.screenshot({path:process.env.SHOT2});}
     await p.click('#giNav button:last-child');await p.click('#giNav button:last-child');ok('las flechas recorren uno por uno',(await p.textContent('#giNav span'))==='2 de 4'&&(await p.evaluate(()=>document.querySelectorAll('.node.mkon').length))===1,await p.textContent('#giNav span'));
     await p.evaluate(()=>{const n=G.nodes.find(n=>n.x===600&&n.y===500);sel=n.uid;selSet=new Set([sel]);markSelection();});await p.waitForTimeout(300);m=await press('path');ok('camino de un nodo: de dónde viene y a dónde va',m==='0,0 300,500 600,500 900,0 1200,0',m);
+    const wr=()=>p.evaluate(()=>[...document.querySelectorAll('.wire.mkw[data-i]')].map(w=>{const e=G.edges[+w.dataset.i],a=byId(e.from),b=byId(e.to);return a.x+','+a.y+'>'+b.x+','+b.y;}).sort().join(' '));
+    const W='0,0>300,500 300,500>600,500 600,500>900,0 900,0>1200,0';ok('el camino resalta también sus cables (y no los de otras ramas)',await wr()===W,await wr());
+    ok('siguen resaltados al redibujar los cables',await p.evaluate(()=>{drawWires();return document.querySelectorAll('.wire.mkw[data-i]').length;})===4);
+    ok('cada cable resaltado lleva una flecha hacia donde va',await p.evaluate(()=>{const a=[...document.querySelectorAll('.wiredir')];return a.length===4&&a.every(x=>Math.abs(+x.getAttribute('transform').match(/rotate\((.*)\)/)[1])<=95);}));
+    ok('las flechas del panel siguen el orden del recorrido aunque los nodos estén desordenados',await p.evaluate(()=>{const o=G.nodes.find(n=>n.x===0),x=o.x;o.x=5000;updStats();const f=markL[0]===o.uid;o.x=x;updStats();return f;}));
+    if(process.env.SHOT4){await p.evaluate(()=>frameAll());await p.waitForTimeout(800);await p.screenshot({path:process.env.SHOT4});}
     await p.evaluate(()=>{byId(G.nodes.find(n=>n.x===300&&n.y===500).uid).params.scale=.6;scheduleRender();});await p.waitForTimeout(400);ok('si cambia un ajuste dejan de ser repetidos',await row('dup')==='0',await row('dup'));
     ok('nada de esto se guarda en el proyecto',!/mark|nouse/.test(await p.evaluate(()=>JSON.stringify(serialize()))));
     await p.click('#giClose');ok('cerrar deja la mesa normal',(await hl())===''&&(await p.evaluate(()=>$('#ginfo').hidden)));
