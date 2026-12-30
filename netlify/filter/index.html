@@ -372,6 +372,7 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .prm.pn>.dot{opacity:0;transition:opacity .12s}.node:hover .prm.pn>.dot,.app.dragcol .prm.pn>.dot,.prm.pn.lk>.dot{opacity:1}.prm.pn.lk>.dot{background:#5e87da;border-color:#5e87da}
 .prm.pn.lk input[type=range]{opacity:.45}.prm.pn.lk label::after{content:" · enlazado";color:var(--muted);font-size:11px}
 .swr.vout{display:flex;justify-content:flex-end;align-items:center;position:relative;min-height:18px}.swr.vout .vlab{font:500 8px var(--f-body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.prm.colimg .cimg{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .swr.vout>.dot{background:#5e87da!important;border-color:#5e87da}
 .node.tpnode.tpflash{animation:none}.node.tpnode.tpflash .tpb{animation:tpflash .9s ease-out}
 .node.tpeer{box-shadow:0 0 0 2px rgba(189,218,27,.45),var(--hs)}
@@ -898,20 +899,25 @@ const FILTERS=[
   float w=1.-l;float aa=1.2/(sp*u_scale);float m=ss(w+aa,w-aa,f)*ss(0.,.05,w);
   if(p_cross>.5){vec2 q2=rot(P,radians(p_angle+90.));float f2=abs(fract(q2.y/sp)-.5)*2.;float w2=clamp((.45-l)*2.2,0.,1.);m=max(m,ss(w2+aa,w2-aa,f2)*ss(0.,.05,w2));}
   return vec4(mix(p_paper,p_ink,m),1.);}`},
-{id:'border',cat:'composicion',name:'Borde',ownAlpha:true,desc:'Marco plano o con degradado, adentro o afuera del documento, o alrededor del contorno de un PNG transparente',
- params:[S('place','Ubicación',['Adentro (cubre la imagen)','Afuera (achica la imagen)','Contorno de la imagen','Automático (contorno si hay transparencia)'],3),R('w','Grosor',0,400,32,1,'px'),R('radius','Esquinas redondeadas',0,400,0,1,'px'),
-  S('type','Relleno',['Plano','Degradado lineal','Degradado hacia adentro']),C('c1','Color A','#f4efe4'),C('c2','Color B','#e2508f'),R('angle','Ángulo',0,360,90,1,'°'),
+{id:'border',cat:'composicion',name:'Borde',ownAlpha:true,desc:'Borde dentro, en el centro o fuera del contorno de la imagen, como el Trazo de Photoshop. Plano o degradado; al color también se le puede conectar un nodo Degradado',
+ /* Posición 0 a 3 y Relleno 2 son de antes de simplificar el nodo: los proyectos que las usan se siguen dibujando igual, y en la lista
+    aparecen solo mientras el nodo las tenga puestas (old). El color acepta una imagen: entra por 'fill' (ver NT.border) */
+ params:[Object.assign(S('place','Posición',['Anterior: marco adentro','Anterior: marco que achica','Anterior: contorno','Anterior: automático','Dentro','Centro','Fuera'],4),{old:[0,1,2,3]}),R('w','Grosor',0,400,32,1,'px'),
+  Object.assign(S('join','Esquinas',['Puntiagudas','Redondeadas']),{show:P=>+P.place>3}),Object.assign(R('radius','Esquinas redondeadas',0,400,0,1,'px'),{show:P=>+P.place<4}),
+  Object.assign(S('type','Relleno',['Plano','Degradado','Anterior: degradado hacia adentro']),{old:[2],show:(P,n)=>!edgeInto(n.uid,'fill')}),C('c1','Color','#f4efe4'),
+  Object.assign(C('c2','Color 2','#e2508f'),{show:(P,n)=>+P.type>0&&!edgeInto(n.uid,'fill')}),Object.assign(R('angle','Ángulo',0,360,90,1,'°'),{show:(P,n)=>+P.type===1&&!edgeInto(n.uid,'fill')}),
   R('line','Filete interior',0,20,0,.5,'px'),C('lc','Color del filete','#151513')],
+ onParam(P,k){if(k!=='place'||+P.place<4)return;if(+P.type===2)P.type=1;if(+P.radius>0){P.join=1;P.radius=0;}},
  glsl:`float sdb(vec2 p,vec2 b,float r){r=min(r,min(b.x,b.y));vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
  vec4 fx(vec2 uv){vec2 P=uv*u_res;float w=p_w*u_scale;vec2 hb=max(u_res*.5-w,vec2(1.));float d=sdb(P-u_res*.5,hb,p_radius*u_scale);
   vec4 I4=(p_place<.5||p_place>1.5)?T(uv):T(clamp((P-w)/max(u_res-2.*w,vec2(1.)),0.,1.));vec3 img=I4.rgb;float ia=I4.a;
   int t=int(p_type+.5);float g;
   if(t==1){float a=radians(p_angle);vec2 dir=vec2(cos(a),sin(a));vec2 c=(uv-.5)*vec2(u_res.x/u_res.y,1.);float ext=abs(dir.x)*u_res.x/u_res.y*.5+abs(dir.y)*.5;g=dot(c,dir)/ext*.5+.5;}
   else if(t==2)g=clamp(d/max(w,1.),0.,1.);else g=0.;
-  vec3 bc=mix(p_c1,p_c2,clamp(g,0.,1.));
+  vec4 bc=u_hasimg==1?texture(u_img,uv):vec4(mix(p_c1,p_c2,clamp(g,0.,1.)),1.);
   float lw=p_line*u_scale;vec3 col=img;
   float kl=lw>0.?ss(-.75,.75,d+lw)*ss(.75,-.75,d)*step(.01,w):0.,kb=ss(-.75,.75,d)*step(.01,w);
-  col=mix(col,p_lc,kl);col=mix(col,bc,kb);
+  kb*=bc.a;col=mix(col,p_lc,kl);col=mix(col,bc.rgb,kb);
   return vec4(col,mix(ia,1.,max(kl,kb)));}`},
 /* ---------------- PANTALLA ---------------- */
 {id:'scanlines',cat:'pantalla',name:'Scanlines',desc:'Líneas horizontales de barrido',
@@ -2024,6 +2030,9 @@ function syncOutAlpha(){const o=outputNode(),d=o&&nodeEl(o.uid);if(!d)return;con
 FILTERS.forEach(f=>{NT[f.id]={name:f.name,cat:['posterize','threshold','chmixer','selective','recolor'].includes(f.id)?'basicos':f.cat,desc:f.desc,filter:f,inputs:[{k:'in',l:'Entrada'},{k:'mask',l:'Máscara',mask:1}],
   params:[R('_mix','Intensidad',0,1,1,.01)].concat(f.params)};});
 NT.bokeh.inputs[1].l='Profundidad';
+/* Entrada de imagen que se conecta en la fila de un color (col = el parámetro): por ahora solo Borde, para probar el Degradado como color */
+NT.border.inputs.push({k:'fill',l:'Color',col:'c1'});
+const colIn=(n,port)=>n&&NT[n.type].inputs.find(i=>i.col&&(i.k===port||'p:'+i.col===port));
 /* Reorganización de la biblioteca: por función y no por origen */
 const NGROUPS=[['Herramientas',[['entrada','Entrada'],['color','Ajustes'],['composicion','Composición'],['desenfoque','Efectos'],['distorsion','Transformar'],['tresd','3D']]],
  ['Generar',[['formas','Formas básicas'],['patrones','Patrones'],['texturas','Texturas']]],
@@ -2213,11 +2222,14 @@ const idSlots=n=>idPal(n.params).map((c,i)=>c?i:-1).filter(i=>i>=0);
 function idFree(n){const l=idSlots(n),w=idWired(n);return l.find(i=>!w.has(i))??l[0]??null;}
 function connect(from,to,port,slot,os){if(from===to)return false;const fn=byId(from);if(!fn)return false;
   if(fn.type==='idsplit'&&(os==null||os==='')){os=idFree(fn);if(os==null){toast('Conectá primero un mapa de ID: las salidas aparecen solas');return false;}}
-  const isP=typeof port==='string'&&port.startsWith('p:'),vk=valKind(fn),sw=fn.type==='eyedrop'||fn.type==='palette'||!!vk;
+  const vk=valKind(fn),sw=fn.type==='eyedrop'||fn.type==='palette'||!!vk,ci=colIn(byId(to),port);
+  if(ci)port=sw?'p:'+ci.col:ci.k;/* el mismo punto recibe un color suelto o una imagen (Degradado) */
+  const isP=typeof port==='string'&&port.startsWith('p:');
   if(isP!==sw){toast(vk?'Los valores se conectan al punto de un parámetro (a la izquierda de cada ajuste)':sw?'Los colores se conectan a un parámetro de color (el punto a la izquierda de cada color)':'A un parámetro solo se le conecta un Cuentagotas, una Paleta o un valor de Funciones');return false;}
   if(isP){const tn=byId(to),tp=tn&&NT[tn.type].params.find(q=>q.k===port.slice(2));const wantC=!vk||vk==='c';
     if(!tp||(wantC?tp.t!=='c':!numParam(tp))){toast(wantC?'Ese color va a un parámetro de color':'Ese número va a un parámetro numérico (los colores se cambian con Mezclar colores)');return false;}}
   if(reaches(to,from)){toast('Esa conexión formaría un ciclo');return false;}
+  if(ci){const o=G.edges.find(e=>e.to===to&&e.port===(sw?ci.k:'p:'+ci.col));if(o){G.edges=G.edges.filter(e=>e!==o);unlinkRestore([o]);}}
   const old=G.edges.find(e=>e.to===to&&e.port===port);G.edges=G.edges.filter(e=>e!==old);
   if(sw){const t=byId(to),k=port.slice(2);G.edges.push({from,to,port,slot:+slot||0,prev:old&&old.prev!=null?old.prev:(t?t.params[k]:undefined)});syncLinks();}else G.edges.push(Object.assign({from,to,port},os!=null&&os!==''&&(fn.type==='eachout'||fn.type==='idsplit')?{os:+os}:{}));return true;}
 /* Al quitar un enlace de color, el parámetro vuelve al color que tenía antes de enlazarlo */
@@ -2511,19 +2523,69 @@ precision highp float;uniform sampler2D u_tex;in vec2 v_uv;out vec4 o;void main(
   const t=acquire(S,S);gl.useProgram(alphaChk.p);bindUnits([tex]);drawTo(t,S,S);const px=new Uint8Array(S*S*4);gl.readPixels(0,0,S,S,gl.RGBA,gl.UNSIGNED_BYTE,px);release(t);
   for(let i=3;i<px.length;i+=4)if(px[i]<250)return true;return false;}
 function setParams(pr,params,P){for(const p of params){if(p.k[0]==='_'||p.t==='x')continue;const v=P[p.k];if(p.t==='c')gl.uniform3fv(pr.U('p_'+p.k),hex(v));else gl.uniform1f(pr.U('p_'+p.k),+v);}}
-function contourBorder(f,P,inT,maskT,out,W,H,scale){
+function contourBorder(f,P,inT,maskT,fillT,out,W,H,scale){
   if(!f._cprog)f._cprog=program(HEAD+decl(f.params)+'\n'+JFA_E+`
 void main(){vec2 uv=v_uv;vec4 I=texture(u_tex,uv);ivec2 q=ivec2(gl_FragCoord.xy);float d=I.a>=.5?0.:jd(u_t1,q);
  float w=p_w*u_scale,lw=p_line*u_scale;float sm=(1.-smoothstep(w-.5,w+.5,d))*step(.01,w);
  int t=int(p_type+.5);float g=0.;
  if(t==1){float a=radians(p_angle);vec2 dir=vec2(cos(a),sin(a));vec2 c=(uv-.5)*vec2(u_res.x/u_res.y,1.);float ext=abs(dir.x)*u_res.x/u_res.y*.5+abs(dir.y)*.5;g=dot(c,dir)/ext*.5+.5;}
  else if(t==2)g=1.-clamp(d/max(w,1.),0.,1.);
- vec3 col=mix(p_c1,p_c2,clamp(g,0.,1.));float lm=lw>0.?(1.-smoothstep(lw-.5,lw+.5,d))*sm:0.;col=mix(col,p_lc,lm);
+ vec4 bc=u_hasimg==1?texture(u_img,uv):vec4(mix(p_c1,p_c2,clamp(g,0.,1.)),1.);vec3 col=bc.rgb;float lm=lw>0.?(1.-smoothstep(lw-.5,lw+.5,d))*sm:0.;col=mix(col,p_lc,lm);sm*=mix(bc.a,1.,lm);
  float a=I.a+sm*(1.-I.a);vec3 rgb=a>0.?(I.rgb*I.a+col*sm*(1.-I.a))/a:vec3(0.);
  float m=u_mix;if(u_hasMask==1)m*=mluma(texture(u_mask,uv));o=vec4(clamp(mix(I.rgb,rgb,m),0.,1.),mix(I.a,a,m));}`);
   const sd=jfa(inT,W,H,Math.ceil(+P.w*scale)+3,false);const pr=f._cprog;gl.useProgram(pr.p);
-  gl.uniform2f(pr.U('u_res'),W,H);gl.uniform1f(pr.U('u_scale'),scale);gl.uniform1f(pr.U('u_mix'),P._mix==null?1:+P._mix);gl.uniform1i(pr.U('u_hasMask'),maskT?1:0);setParams(pr,f.params,P);
-  bindUnits([inT,sd.tex,maskT]);drawTo(out,W,H);release(sd);}
+  gl.uniform2f(pr.U('u_res'),W,H);gl.uniform1f(pr.U('u_scale'),scale);gl.uniform1f(pr.U('u_mix'),P._mix==null?1:+P._mix);gl.uniform1i(pr.U('u_hasMask'),maskT?1:0);gl.uniform1i(pr.U('u_hasimg'),fillT?1:0);setParams(pr,f.params,P);
+  bindUnits([inT,sd.tex,maskT,fillT]);drawTo(out,W,H);release(sd);}
+/* Borde Dentro / Centro / Fuera. Primero una máscara M con tres coberturas (r = borde afuera del contorno, g = borde adentro, b = filete)
+   y después el color. El límite de la mesa cuenta como contorno, así una foto sin transparencia recibe un marco.
+   Puntiagudas: trazo con unión en ángulo (cornerStroke). Redondeadas: distancia al contorno; adentro, la esquina se redondea
+   desenfocando la forma ya achicada y cortando a la mitad (radio ≈ grosor en un ángulo recto; los lados rectos no se mueven) */
+let strokeP=null;
+function strokeProgs(){if(strokeP)return strokeP;const H0=HEAD+JFA_E+`uniform vec4 u_k;uniform int u_m;
+float cov(float w,float d){return w<.01?0.:1.-smoothstep(w-.5,w+.5,d);}
+float din(ivec2 q){vec2 p=vec2(q)+.5;return min(jd(u_t1,q),min(min(p.x,p.y),min(u_res.x-p.x,u_res.y-p.y)));}
+`;/* u_k = grosor afuera, grosor adentro, filete, radio; u_m = 1 si es Fuera */
+ strokeP={
+  /* sin transparencia: rectángulo exacto */
+  rect:program(H0+`float bx(float w){vec2 b=u_res*.5-w;if(min(b.x,b.y)<=0.)return 1.;float r=max(u_k.w-(w-u_k.y),0.);vec2 q=abs(v_uv*u_res-u_res*.5)-b+r;return ss(-.75,.75,length(max(q,0.))+min(max(q.x,q.y),0.)-r);}
+void main(){float s=u_k.y<.01?0.:bx(u_k.y);o=vec4(0.,s,u_m==0&&s>=0.&&u_k.y>=.01&&u_k.z>0.?bx(u_k.y+u_k.z)*(1.-s):0.,1.);}`),
+  /* u_t0 y u_t1 = trazos del borde y del filete */
+  sharp:program(H0+`void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 s=texelFetch(u_t0,q,0),l=u_k.z>0.?texelFetch(u_t1,q,0):vec4(0.);s.rg*=s.a;l.rg*=l.a;
+ o=vec4(u_k.x>0.?s.r:0.,u_k.y>0.?s.g:0.,u_m==1?l.r*s.r:l.g*(1.-s.g),1.);}`),
+  out:program(H0+`void main(){ivec2 q=ivec2(gl_FragCoord.xy);float d=texelFetch(u_t0,q,0).a>=.5?0.:jd(u_t1,q),s=cov(u_k.x,d);o=vec4(s,0.,u_m==1?cov(u_k.z,d)*s:0.,1.);}`),
+  /* lo que queda adentro del borde (r) y adentro del filete (g) */
+  core:program(H0+`void main(){ivec2 q=ivec2(gl_FragCoord.xy);bool on=texelFetch(u_t0,q,0).a>=.5;float d=on?din(q):0.;o=vec4(on?1.-cov(u_k.y,d):0.,on?1.-cov(u_k.y+u_k.z,d):0.,0.,1.);}`),
+  /* u_t0 = esas dos formas desenfocadas con sigma u_k.w, u_t2 = sin desenfocar, u_t1 = lo que ya hay de afuera. El corte es la mitad del máximo
+     de alrededor: en una forma ancha da igual, y en lo angosto (letras) evita que el desenfoque se coma lo que queda adentro */
+  inn:program(H0+`void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec2 c=texelFetch(u_t2,q,0).rg;
+ if(u_k.w>0.){vec2 v=texelFetch(u_t0,q,0).rg,m=v;for(int k=1;k<=4;k++)for(int i=0;i<12;i++){float a=(float(i)+.5*float(k&1))*PI/6.;m=max(m,texture(u_t0,v_uv+vec2(cos(a),sin(a))*float(k)*.5*u_k.w/u_res).rg);}
+  c=min(c,clamp((v-m*.5)*u_k.w*2.507/max(m,.05)+.5,0.,1.));}
+ o=vec4(texelFetch(u_t1,q,0).r,1.-c.r,u_k.z>0.?max(c.r-c.g,0.):0.,1.);}`),
+  fin:program(H0+`uniform vec3 p_c1,p_c2,p_lc;uniform float p_type,p_angle;
+void main(){vec2 uv=v_uv;vec4 I=texture(u_tex,uv),M=texture(u_t1,uv);float g=0.;
+ if(p_type>.5){float a=radians(p_angle);vec2 dir=vec2(cos(a),sin(a));vec2 c=(uv-.5)*vec2(u_res.x/u_res.y,1.);float ext=abs(dir.x)*u_res.x/u_res.y*.5+abs(dir.y)*.5;g=dot(c,dir)/ext*.5+.5;}
+ vec4 bc=u_hasimg==1?texture(u_img,uv):vec4(mix(p_c1,p_c2,clamp(g,0.,1.)),1.);
+ vec3 in3=I.rgb;if(u_m==0)in3=mix(in3,p_lc,M.b);in3=mix(in3,bc.rgb,M.g*bc.a);
+ float lo=u_m==1?M.b:0.,so=max(M.r*bc.a,lo);vec3 oc=mix(bc.rgb,p_lc,lo);
+ float a=I.a+so*(1.-I.a);vec3 rgb=a>0.?(in3*I.a+oc*so*(1.-I.a))/a:vec3(0.);
+ float m=u_mix;if(u_hasMask==1)m*=mluma(texture(u_mask,uv));o=vec4(clamp(mix(I.rgb,rgb,m),0.,1.),mix(I.a,a,m));}`)};return strokeP;}
+function strokeBorder(P,inT,maskT,fillT,out,W,H,scale){
+  const S=strokeProgs(),pos=+P.place-4,w=Math.max(0,+P.w)*scale,lw=w<.01?0:Math.max(0,+P.line)*scale,wo=pos===0?0:pos===1?w/2:w,wi=pos===2?0:pos===1?w/2:w,round=+P.join===1;
+  const run=(pr,dst,k,tx)=>{gl.useProgram(pr.p);gl.uniform2f(pr.U('u_res'),W,H);gl.uniform4fv(pr.U('u_k'),k);gl.uniform1i(pr.U('u_m'),pos===2?1:0);bindUnits(tx);drawTo(dst,W,H);};
+  const src=inT||dummyTex;let M=acquire(W,H);
+  if(!inT||!texHasAlpha(inT)){const half=Math.min(W,H)/2-wi;run(S.rect,M,[0,wi,lw,round?Math.max(0,Math.min(wi,half*.9)):0],[]);}
+  else if(w<.01)run(S.rect,M,[0,0,0,0],[]);
+  else if(!round){const e=Math.max(wo,wi),a=acquire(W,H),b=lw>0?acquire(W,H):null;
+    const put=(r,t)=>{const s=miterStroke(inT,r,4,W,H,true);if(!s)return;gl.useProgram(copyProg.p);bindUnits([s.tex]);drawTo(t,W,H);if(s.temp)gl.deleteTexture(s.tex);};
+    put(e,a);if(b)put(pos===2?lw:e+lw,b);
+    run(S.sharp,M,[wo,wi,lw,0],[a.tex,b&&b.tex]);release(a);release(b);}
+  else{const so=wo>0?jfa(inT,W,H,Math.ceil(wo)+3,false):null;if(so){run(S.out,M,[wo,0,lw,0],[inT,so.tex]);release(so);}else run(S.rect,M,[0,0,0,0],[]);
+    if(wi>0){const di=jfa(inT,W,H,Math.ceil(wi+lw)+3,true),sg=wi>=1?wi*.5:0;const c=acquire(W,H,true);run(S.core,c,[0,wi,lw,0],[inT,di.tex]);release(di);
+      const bl=sg?pbrBlur(c,W,H,sg,false):null;
+      const M2=acquire(W,H);run(S.inn,M2,[0,wi,lw,sg],[bl&&bl.tex,M.tex,c.tex]);release(bl);release(c);release(M);M=M2;}}
+  const pr=S.fin;gl.useProgram(pr.p);gl.uniform1f(pr.U('u_mix'),P._mix==null?1:+P._mix);gl.uniform1i(pr.U('u_hasMask'),maskT?1:0);gl.uniform1i(pr.U('u_hasimg'),fillT?1:0);
+  for(const k of ['c1','c2','lc'])gl.uniform3fv(pr.U('p_'+k),hex(P[k]));gl.uniform1f(pr.U('p_type'),+P.type);gl.uniform1f(pr.U('p_angle'),+P.angle);
+  run(pr,out,[wo,wi,lw,0],[src,M.tex,maskT,fillT]);release(M);}
 function expandNode(T,P,inT,out,W,H,scale){
   /* Cantidad relativa: % del lado corto de lo que se dibuja (los proyectos viejos, rel=0, siguen en px) */
   if(+P.rel!==0)P=Object.assign({},P,{amt:(+P.pct||0)/100*Math.min(W,H)/(scale||1)});
@@ -2568,6 +2630,32 @@ function simplifyLoop(L,tol){const n=L.length;let far=0,fd=-1;for(let i=1;i<n;i+
     for(let i=s+1;i<e;i++){const p=P(i);let d;if(ll<1e-9){const ex=p[0]-A[0],ey=p[1]-A[1];d=ex*ex+ey*ey;}else{const c=(p[0]-A[0])*dy-(p[1]-A[1])*dx;d=c*c/ll;}if(d>bd){bd=d;bi=i;}}
     if(bi>=0){keep[bi]=1;st.push([s,bi],[bi,e]);}}
   const o=[];for(let i=0;i<n;i++)if(keep[i])o.push(L[i]);return o;}
+/* Ajuste fino para Borde: cada tramo largo pasa a la recta que mejor sigue sus puntos (por mínimos cuadrados) y las esquinas, al cruce de
+   esas rectas. Sin esto un lado recto puede quedar inclinado hasta la tolerancia y se nota en un marco. L = contorno, s = simplifyLoop(L) */
+function fitLoop(L,s){const n=L.length,m=s.length;if(m<3)return s;const ix=new Map(L.map((p,i)=>[p,i])),ln=[];
+  for(let i=0;i<m;i++){const a=ix.get(s[i]);let b=ix.get(s[(i+1)%m]);if(b<=a)b+=n;const A=s[i],B=s[(i+1)%m];if(Math.hypot(B[0]-A[0],B[1]-A[1])<8){ln.push(null);continue;}
+    const c=Math.max(2,Math.round((b-a)*.1));let x=0,y=0,k=0;for(let j=a+c;j<=b-c;j++){const p=L[j%n];x+=p[0];y+=p[1];k++;}if(k<3){ln.push(null);continue;}x/=k;y/=k;
+    let xx=0,xy=0,yy=0;for(let j=a+c;j<=b-c;j++){const p=L[j%n],u=p[0]-x,v=p[1]-y;xx+=u*u;xy+=u*v;yy+=v*v;}const t=.5*Math.atan2(2*xy,xx-yy);ln.push([x,y,Math.cos(t),Math.sin(t)]);}
+  const on=(p,l)=>{const t=(p[0]-l[0])*l[2]+(p[1]-l[1])*l[3];return[l[0]+l[2]*t,l[1]+l[3]*t];},near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const cross=(a,b)=>{const den=a&&b?a[2]*b[3]-a[3]*b[2]:0;if(Math.abs(den)<=.2)return null;const t=((b[0]-a[0])*b[3]-(b[1]-a[1])*b[2])/den;return[a[0]+a[2]*t,a[1]+a[3]*t];};
+  const o=[],skip=new Set();
+  for(let i=0;i<m;i++){if(skip.has(i))continue;const p=s[i],a=ln[(i+m-1)%m],b=ln[i],j=(i+1)%m;
+    /* la punta suavizada deja un tramo de 1 o 2 px entre los dos lados: vuelve a ser una sola esquina */
+    if(!b&&a&&near(p,s[j])<3){const q=cross(a,ln[j]);if(q&&near(q,p)<6){o.push(q);skip.add(j);if(!j)o.shift();continue;}}
+    let q=cross(a,b);if(!q){if(a&&b){const u=on(p,a),v=on(p,b);q=[(u[0]+v[0])/2,(u[1]+v[1])/2];}else q=a||b?on(p,a||b):p;}
+    o.push(near(q,p)<4?q:p);}
+  return o.length>2?o:s;}
+/* Trazo de Borde en un canvas 2D: ancho parejo y, en cada esquina, la punta. El canal rojo vale del lado transparente y el verde del lado
+   pintado; así la punta de un hueco (la de la A) no atraviesa la forma y asoma del otro lado */
+function cornerStroke(x,loops,al,W,H,r,lim){const A=(p,u,v)=>{const i=Math.round(p[0]+u),j=Math.round(p[1]+v);return i<0||j<0||i>=W||j>=H?0:al[j*W+i];};
+  x.save();x.lineJoin='round';x.beginPath();for(const L of loops){L.forEach((p,i)=>i?x.lineTo(p[0]+.5,p[1]+.5):x.moveTo(p[0]+.5,p[1]+.5));x.closePath();}x.stroke();
+  x.globalCompositeOperation='lighter';
+  for(const L of loops){const n=L.length,N=L.map((p,i)=>{const q=L[(i+1)%n],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return{x:(q[1]-p[1])/l,y:(p[0]-q[0])/l,l,m:[(p[0]+q[0])/2,(p[1]+q[1])/2]};});
+    for(let i=0;i<n;i++){const V=L[i],a=N[(i+n-1)%n],b=N[i],cr=a.x*b.y-a.y*b.x;if(Math.abs(cr)<.02)continue;
+      const g=cr>0?1:-1,sx=(a.x+b.x)*g,sy=(a.y+b.y)*g,q=(1+a.x*b.x+a.y*b.y)/2;if(q<=0||q*lim*lim<1)continue;/* q = coseno² del medio ángulo */
+      const w=a.l>b.l?a:b,out=A(w.m,w.x*g*1.5,w.y*g*1.5)<.5,k=r/(2*q);
+      x.fillStyle=out?'#f00':'#0f0';x.beginPath();x.moveTo(V[0]+.5,V[1]+.5);x.lineTo(V[0]+.5+a.x*g*r,V[1]+.5+a.y*g*r);x.lineTo(V[0]+.5+sx*k,V[1]+.5+sy*k);x.lineTo(V[0]+.5+b.x*g*r,V[1]+.5+b.y*g*r);x.closePath();x.fill();}}
+  x.restore();}
 /* Puntas dibujadas a mano o con trazo redondo terminan en un arquito de varios tramos cortos: cada racha de tramos cortos entre dos
    tramos largos que doblan para el mismo lado se cambia por el cruce de los dos largos, así la punta vuelve a ser una sola esquina */
 function sharpenCorners(s,Lmin){const n=s.length;if(n<5)return s;const len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),cr=(a,b,c)=>(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
@@ -2633,31 +2721,7 @@ void main(){ivec2 b=ivec2(gl_FragCoord.xy)*16;uvec4 h=uvec4(0x811c9dc5u,0x3243f6
 function miterExpand(P,inT,out,W,H,scale){
   const e=+P.amt*scale,r=Math.abs(e),lim=Math.max(1,+P.miter||1);
   if(r<.01){bindUnits([inT]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
-  /* si la huella falla (y el contexto sigue vivo) se calcula como antes, sin caché */
-  let hsh=null;try{hsh=alphaHash(inT,W,H);}catch(err){hsh=null;console.warn('Expandir: sin caché de contorno',err);}
-  if(gl.isContextLost())return;
-  const key=hsh&&(hsh+'|'+W+'x'+H+'|'+e+'|'+lim);let ent=key?miterCache.get(key):null;
-  if(ent){miterCache.delete(key);miterCache.set(key,ent);}/* al final: el más usado hace poco */
-  else{
-  /* alfa de la entrada */
-  const tmp=acquire(W,H);gl.useProgram(copyProg.p);bindUnits([inT]);drawTo(tmp,W,H);const px=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);release(tmp);
-  const a=new Float32Array(W*H);for(let i=0;i<W*H;i++)a[i]=px[i*4+3]/255;
-  const loops=alphaLoops(a,W,H,e>=0?0:1);
-  if(!miterCv)miterCv=document.createElement('canvas');if(miterCv.width!==W||miterCv.height!==H){miterCv.width=W;miterCv.height=H;}
-  const x=miterCv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
-  x.strokeStyle='#fff';x.lineWidth=2*r;x.lineJoin='miter';x.miterLimit=lim;x.lineCap='butt';x.beginPath();
-  const Lmin=Math.max(8,.012*Math.min(W,H));
-  for(const L of loops){const s=sharpenCorners(simplifyLoop(L,1.2),Lmin);if(s.length<2)continue;x.moveTo(s[0][0]+.5,s[0][1]+.5);for(let i=1;i<s.length;i++)x.lineTo(s[i][0]+.5,s[i][1]+.5);x.closePath();}
-  x.stroke();
-  const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+3);gl.bindTexture(gl.TEXTURE_2D,tex);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,miterCv);
-  ent={tex,bytes:W*H*4,temp:!key||W*H*4>miterBudget};
-  /* un trazo más grande que todo el presupuesto (o sin huella) se usa esta vez y se borra; si no, se guarda y se borran los más viejos */
-  if(!ent.temp){miterCache.set(key,ent);miterCacheBytes+=ent.bytes;
-    for(const [k,v] of miterCache){if(miterCacheBytes<=miterBudget&&miterCache.size<=MITER_MAX)break;if(v===ent)continue;gl.deleteTexture(v.tex);miterCacheBytes-=v.bytes;miterCache.delete(k);}}
-  }
+  const ent=miterStroke(inT,e,lim,W,H);if(!ent)return;
   const miterTex=ent.tex;
   if(!miterProg)miterProg=program(HEAD+`uniform float u_e;uniform int u_fill;uniform vec3 u_col;
 ${JFA_E}
@@ -2668,6 +2732,36 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 I=texelFetch(u_tex,q,0);float s=
   const bleed=e>=0&&+P.fill===1,sd=bleed?jfa(inT,W,H,Math.min(Math.ceil(r*lim)+3,Math.max(W,H)),false):null;
   const pr=miterProg;gl.useProgram(pr.p);gl.uniform1f(pr.U('u_e'),e);gl.uniform1i(pr.U('u_fill'),bleed?1:0);gl.uniform3fv(pr.U('u_col'),hex(P.color||'#ffffff'));
   bindUnits([inT,sd?sd.tex:null,miterTex]);drawTo(out,W,H);release(sd);if(ent.temp)gl.deleteTexture(ent.tex);}
+/* Trazo con unión en ángulo sobre el contorno del alfa, de ancho 2×|e| (Expandir y Borde). Con e < 0 el límite de la mesa no cuenta como contorno.
+   Si es temp, el que lo pide lo borra después de usarlo */
+function miterStroke(inT,e,lim,W,H,fit){const r=Math.abs(e);
+  /* si la huella falla (y el contexto sigue vivo) se calcula como antes, sin caché */
+  let hsh=null;try{hsh=alphaHash(inT,W,H);}catch(err){hsh=null;console.warn('Expandir: sin caché de contorno',err);}
+  if(gl.isContextLost())return null;
+  const key=hsh&&(hsh+'|'+W+'x'+H+'|'+e+'|'+lim+(fit?'|f':''));let ent=key?miterCache.get(key):null;
+  if(ent){miterCache.delete(key);miterCache.set(key,ent);}/* al final: el más usado hace poco */
+  else{
+  /* alfa de la entrada */
+  const tmp=acquire(W,H);gl.useProgram(copyProg.p);bindUnits([inT]);drawTo(tmp,W,H);const px=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);release(tmp);
+  const a=new Float32Array(W*H);for(let i=0;i<W*H;i++)a[i]=px[i*4+3]/255;
+  const loops=alphaLoops(a,W,H,e>=0?0:1);
+  if(!miterCv)miterCv=document.createElement('canvas');if(miterCv.width!==W||miterCv.height!==H){miterCv.width=W;miterCv.height=H;}
+  const x=miterCv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
+  x.strokeStyle='#fff';x.lineWidth=2*r;x.lineJoin='miter';x.miterLimit=lim;x.lineCap='butt';x.beginPath();
+  const Lmin=Math.max(8,.012*Math.min(W,H));
+  if(fit)cornerStroke(x,loops.map(L=>fitLoop(L,simplifyLoop(L,.75))).filter(L=>L.length>1),a,W,H,r,lim);
+  else for(const L of loops){const s=sharpenCorners(simplifyLoop(L,1.2),Lmin);if(s.length<2)continue;x.moveTo(s[0][0]+.5,s[0][1]+.5);for(let i=1;i<s.length;i++)x.lineTo(s[i][0]+.5,s[i][1]+.5);x.closePath();}
+  if(!fit)x.stroke();
+  const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+3);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,miterCv);
+  ent={tex,bytes:W*H*4,temp:!key||W*H*4>miterBudget};
+  /* un trazo más grande que todo el presupuesto (o sin huella) se usa esta vez y se borra; si no, se guarda y se borran los más viejos */
+  if(!ent.temp){miterCache.set(key,ent);miterCacheBytes+=ent.bytes;
+    for(const [k,v] of miterCache){if(miterCacheBytes<=miterBudget&&miterCache.size<=MITER_MAX)break;if(v===ent)continue;gl.deleteTexture(v.tex);miterCacheBytes-=v.bytes;miterCache.delete(k);}}
+  }
+  return ent;}
 /* Expandir / Contraer sin alfa: min/max morfológico con disco exacto (o cuadrado).
    Truco: niveles H_k = el "ganador" de cada tramo horizontal de 2^k píxeles; cada fila del disco (ancho 2w+1) se cubre con dos tramos de un nivel,
    así cualquier radio cuesta ~2 lecturas por fila. Las texturas de nivel llevan un margen de R a cada lado (borde estirado) para que sea exacto en los bordes.
@@ -2883,8 +2977,9 @@ function runNode(n,T,ins,out,W,H,scale){
     if(v>=2){const G=pbrProgs();pbrRun(G.gray,[it],out,W,H,{});}else{gl.useProgram(copyProg.p);drawTo(out,W,H);}return;}
   if(T.custom==='out'){const c=ins.filter(Boolean),it=c[0];bindUnits([it?it.tex:null]);gl.useProgram(copyProg.p);drawTo(out,W,H);return;}
   if(T.filter){
-    const f=T.filter,inT=ins[0]?ins[0].tex:dummyTex,maskT=ins[1]?ins[1].tex:null;
-    if(f.id==='border'&&ins[0]&&(+P.place===2||(+P.place===3&&texHasAlpha(inT)))){contourBorder(f,P,inT,maskT,out,W,H,scale);return;}
+    const f=T.filter,inT=ins[0]?ins[0].tex:dummyTex,maskT=ins[1]?ins[1].tex:null,fillT=ins[2]?ins[2].tex:null;
+    if(f.id==='border'&&+P.place>3){strokeBorder(P,ins[0]?inT:null,maskT,fillT,out,W,H,scale);return;}
+    if(f.id==='border'&&ins[0]&&(+P.place===2||(+P.place===3&&texHasAlpha(inT)))){contourBorder(f,P,inT,maskT,fillT,out,W,H,scale);return;}
     if(f.cpu){
       if(!readBuf||readBuf.length!==W*H*4)readBuf=new Uint8Array(W*H*4);
       if(ins[0])readPx(ins[0],0,0,W,H,readBuf);else readBuf.fill(0);
@@ -2895,12 +2990,12 @@ function runNode(n,T,ins,out,W,H,scale){
     }
     const pr=filterProg(f),U=pr.U,np=f.passes||1;
     const run=(inT,out)=>{gl.useProgram(pr.p);
-    gl.uniform2f(U('u_res'),W,H);gl.uniform1f(U('u_scale'),scale);gl.uniform1f(U('u_seed'),state.seed);gl.uniform1f(U('u_mix'),P._mix);gl.uniform1i(U('u_hasMask'),maskT?1:0);
+    gl.uniform2f(U('u_res'),W,H);gl.uniform1f(U('u_scale'),scale);gl.uniform1f(U('u_seed'),state.seed);gl.uniform1f(U('u_mix'),P._mix);gl.uniform1i(U('u_hasMask'),maskT?1:0);gl.uniform1i(U('u_hasimg'),fillT?1:0);
     for(const p of f.params){const v=P[p.k];if(p.t==='c')gl.uniform3fv(U('p_'+p.k),hex(v));else gl.uniform1f(U('p_'+p.k),+v);}
     if(f.setup)f.setup(gl,U,P);
     const temps=[];let src=inT;
     for(let k=0;k<np;k++){const last=k===np-1;let dst=out;if(!last){const t=acquire(W,H);temps.push(t);dst=t;}
-      bindUnits([src,inT,maskT]);gl.uniform1i(U('u_pass'),k);gl.uniform1i(U('u_last'),last?1:0);drawTo(dst,W,H);src=dst.tex;}
+      bindUnits([src,inT,maskT,fillT]);gl.uniform1i(U('u_pass'),k);gl.uniform1i(U('u_last'),last?1:0);drawTo(dst,W,H);src=dst.tex;}
     temps.forEach(release);};
     if((f.cat!=='distorsion'&&!ALPHA_WARP.has(f.id))||!ins[0]){run(inT,out);return;}
     /* Deformar o desenfocar respetando la transparencia: el alfa pasa por el mismo filtro y el color va premultiplicado */
@@ -3529,7 +3624,7 @@ function makeNode(n){
   h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;startNodeDrag(e,n,d);});
   d.appendChild(h);
   const ports=el('div','ports');const pins=el('div','pins');
-  (T.pinOrder?T.pinOrder.map(i=>T.inputs[i]):T.each&&T.loop==='in'?T.inputs.slice(0,Math.min(T.inputs.length,(eachSlots(n).pop()??-1)+2)):T.inputs).forEach(inp=>{const p=el('div','pin'+(inp.mask?' mask':'')+(inp.gray?' gray':inp.rgb?' rgb':'')+(edgeInto(n.uid,inp.k)?' on':''));p.dataset.port=inp.k;if(inp.l)p.title=inp.l;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=inp.k;dot.dataset.dir='in';p.append(dot,portIcon(inp.l));pins.appendChild(p);});
+  (T.pinOrder?T.pinOrder.map(i=>T.inputs[i]):T.each&&T.loop==='in'?T.inputs.slice(0,Math.min(T.inputs.length,(eachSlots(n).pop()??-1)+2)):T.inputs).filter(inp=>!inp.col).forEach(inp=>{const p=el('div','pin'+(inp.mask?' mask':'')+(inp.gray?' gray':inp.rgb?' rgb':'')+(edgeInto(n.uid,inp.k)?' on':''));p.dataset.port=inp.k;if(inp.l)p.title=inp.l;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=inp.k;dot.dataset.dir='in';p.append(dot,portIcon(inp.l));pins.appendChild(p);});
   if(T.image){const im=images.get(n.uid);if(im){const w=el('div','imgdim');w.title='Tamaño de la imagen';w.appendChild(el('span','ptx',`${im.w}×${im.h} px`));pins.appendChild(w);}}
   ports.appendChild(pins);
   if(T.each&&T.loop==='out'){const pouts=el('div','pouts');const mk=(i,lb,tt)=>{const po=el('div','pout');po.title=tt;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.dir='out';if(i!=null)dot.dataset.os=i;po.append(el('span','ptx',lb),dot);pouts.appendChild(po);};
@@ -3904,9 +3999,10 @@ function paramCtl(p,n){
     inp.oninput=()=>{n.params[p.k]=inp.value;paramHook(n,p);scheduleRender();};inp.onchange=pushHistory;inp.addEventListener('keydown',e=>e.stopPropagation());w.classList.add('full');w.appendChild(inp);}
   else if(p.t==='c'){inp=el('input');inp.type='color';inp.value=n.params[p.k];inp.oninput=()=>{n.params[p.k]=inp.value;if(hl)hl.textContent=inp.value.toUpperCase();paramHook(n,p);scheduleRender();};inp.onchange=pushHistory;
     const hl=n.type==='color'?el('span','hxl',String(n.params[p.k]).toUpperCase()):null;if(hl){const g=el('span','hxg');g.append(hl,inp);w.appendChild(g);}else w.appendChild(inp);
-    if(n.type!=='eyedrop'){w.classList.add('pc');w.dataset.port='p:'+p.k;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port='p:'+p.k;dot.dataset.dir='in';dot.title='Conectá acá un color de un Cuentagotas';w.prepend(dot);
+    if(n.type!=='eyedrop'){w.classList.add('pc');const ci=colIn(n,'p:'+p.k),img=!!ci&&!!edgeInto(n.uid,ci.k),pk=img?ci.k:'p:'+p.k;w.dataset.port=pk;const dot=el('span','dot');dot.dataset.uid=n.uid;dot.dataset.port=pk;dot.dataset.dir='in';dot.title=ci?'Conectá acá un Degradado o un color de un Cuentagotas':'Conectá acá un color de un Cuentagotas';w.prepend(dot);
+      if(ci)w.classList.add('colimg');if(img){inp.hidden=true;w.appendChild(el('span','cimg',nodeLabel(byId(edgeInto(n.uid,ci.k).from))));}
       if(isLinked(n.uid,p.k)){w.classList.add('lk');inp.disabled=true;inp.title='Viene del Cuentagotas. Desconectá el cable para elegirlo a mano';}}}
-  else if(p.t==='s'){inp=el('select');const opt=i=>{const op=el('option',null,p.opts[i]);op.value=i;return op;};if(p.groups)p.groups.forEach(([gl,ix])=>{if(!gl){ix.forEach(i=>inp.appendChild(opt(i)));return;}const g=document.createElement('optgroup');g.label=gl;ix.forEach(i=>g.appendChild(opt(i)));inp.appendChild(g);});else p.opts.forEach((o,i)=>inp.appendChild(opt(i)));if(p.dis){const d=p.dis(n.params,n);[...inp.options].forEach(op=>op.disabled=d.includes(+op.value));if([...inp.options].filter(op=>!op.disabled).length<2){inp.disabled=true;inp.title='Este formato no tiene otras opciones';}}inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
+  else if(p.t==='s'){inp=el('select');const opt=i=>{const op=el('option',null,p.opts[i]);op.value=i;return op;};if(p.groups)p.groups.forEach(([gl,ix])=>{if(!gl){ix.forEach(i=>inp.appendChild(opt(i)));return;}const g=document.createElement('optgroup');g.label=gl;ix.forEach(i=>g.appendChild(opt(i)));inp.appendChild(g);});else p.opts.forEach((o,i)=>{if(!p.old||!p.old.includes(i)||+n.params[p.k]===i)inp.appendChild(opt(i));});if(p.dis){const d=p.dis(n.params,n);[...inp.options].forEach(op=>op.disabled=d.includes(+op.value));if([...inp.options].filter(op=>!op.disabled).length<2){inp.disabled=true;inp.title='Este formato no tiene otras opciones';}}inp.value=n.params[p.k];inp.onchange=()=>{n.params[p.k]=+inp.value;paramHook(n,p);if(NT[n.type].params.some(q=>q.gk===p.k||q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   else{inp=el('input');inp.type='checkbox';inp.setAttribute('role','switch');inp.checked=!!+n.params[p.k];inp.onchange=()=>{n.params[p.k]=inp.checked?1:0;paramHook(n,p);if(NT[n.type].params.some(q=>q.show))buildGraphDOM();scheduleRender();pushHistory();};w.appendChild(inp);}
   inp.id=id;inp.addEventListener('pointerdown',stop);
   /* Punto para enchufar un valor de Funciones (Número, Vuelta, Operación) */
@@ -3968,14 +4064,15 @@ graphEl.addEventListener('pointerup',e=>{
     document.querySelector('.app')&&document.querySelector('.app').classList.remove('dragcol');document.querySelectorAll('.hotrow').forEach(x=>x.classList.remove('hotrow'));
     const hit=document.elementFromPoint(e.clientX,e.clientY);let dot=hit&&hit.closest('.dot');
     if(!dot&&hit&&dg.from!=null&&dg.slot!=null){const row=hit.closest('.prm.pc,.swr.pc');if(row)dot=row.querySelector(':scope>.dot');else if(hit.closest('.node')&&!hit.closest('.node').querySelector('.prm.pc,.swr.pc'))toast('Ese nodo no tiene colores para enlazar');else if(hit.closest('.node'))toast('Soltalo sobre una fila de color (por ejemplo Fibra o Papel)');}
+    if(!dot&&hit&&dg.from!=null&&dg.slot==null){const row=hit.closest('.prm.colimg');if(row)dot=row.querySelector(':scope>.dot');}
     if(!dot)dot=nearestDot(e.clientX,e.clientY,dg.from!=null?'in':'out');let changed=!!dg.detached;
     if(dot){const uid=+dot.dataset.uid;
       if(dg.from!=null&&dot.dataset.dir==='in')changed=connect(dg.from,uid,dot.dataset.port,dg.slot,dg.os)||changed;
       else if(dg.to!=null&&dot.dataset.dir==='out')changed=connect(uid,dg.to,dg.port,dot.dataset.slot,dot.dataset.os)||changed;}
     else if(!hit||!hit.closest('.node')){const w=toWorld(e.clientX,e.clientY);
       if(dg.from!=null&&!dg.detached&&dg.slot==null)openQA(e.clientX,e.clientY,w,{from:dg.from,os:dg.os});
-      else if(dg.to!=null&&!String(dg.port).startsWith('p:'))openQA(e.clientX,e.clientY,w,{to:dg.to,port:dg.port});
-      else if(dg.to!=null)openColorQA(e.clientX,e.clientY,w,dg.to,dg.port);}
+      else if(dg.to!=null&&!String(dg.port).startsWith('p:')&&!colIn(byId(dg.to),dg.port))openQA(e.clientX,e.clientY,w,{to:dg.to,port:dg.port});
+      else if(dg.to!=null){const ci=colIn(byId(dg.to),dg.port);openColorQA(e.clientX,e.clientY,w,dg.to,ci?'p:'+ci.col:dg.port);}}
     removeTemp();if(changed){pushHistory();buildGraphDOM();scheduleRender();}else drawWires();
   }
 });
@@ -4124,6 +4221,7 @@ function openColorQA(cx,cy,w,to,port){const t=byId(to);if(!t)return;
     {type:'eyedrop',name:'Cuentagotas',sub:'tomar de la vista previa',go:()=>{const n=make('eyedrop',0,{c0:cur});startPick(n.uid,'c0');}},
     {type:'eyedrop',name:'Cuentagotas',sub:'con el color actual',go:()=>make('eyedrop',0,{c0:cur})},
     {type:'palette',name:'Paleta',sub:'armonía desde este color',go:()=>make('palette',2,{base:cur})}];
+  if(colIn(t,port))opts.unshift({type:'gradient',name:'Degradado',sub:'desde este color',go:()=>make('gradient',undefined,{c1:cur})});
   /* Colores que ya están en la mesa: conectar directo */
   G.nodes.filter(n=>n.type==='eyedrop'||n.type==='palette').forEach(n=>{const cnt=n.type==='palette'?5:Math.max(1,Math.min(10,Math.round(+n.params.count)||1));
     for(let i=0;i<cnt&&opts.length<10;i++){const c=n.params['c'+i];if(c)opts.push({sw:c,name:c.toUpperCase(),sub:pinName(n.uid),go:()=>{if(connect(n.uid,to,port,i)){closeQA();pushHistory();buildGraphDOM();scheduleRender();}}});}});
@@ -5161,7 +5259,7 @@ graphEl.addEventListener('dragover',e=>{if(!fvDrag)return;e.preventDefault();e.d
 graphEl.addEventListener('drop',e=>{if(!fvDrag)return;e.preventDefault();e.stopPropagation();const m=fvDrag;fvDrag=null;world.querySelectorAll('.node.fv-target').forEach(x=>x.classList.remove('fv-target'));
   const n=fvNodeAt(e.clientX,e.clientY);setFiles(false);useFile(m,n?{uid:n.uid}:{at:toWorld(e.clientX,e.clientY)});},true);
 /* Grafos viejos: Mezclar con escala/posición pasa a un Transformar antes del frente */
-function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type==='expand'&&n.params&&n.params.rel==null)n.params.rel=0;});/* Expandir viejo: sigue en px */g.nodes.forEach(n=>{if(n.type==='transform'&&n.params&&n.params.sy==null){n.params.sy=n.params.scale==null?1:n.params.scale;n.params.lock=1;}});let next=Math.max(0,...g.nodes.map(n=>n.uid))+1;g.edges=g.edges||[];
+function migrateGraph(g){if(!g||!g.nodes)return g;g.nodes.forEach(n=>{if(n.type==='border'&&n.params&&n.params.place==null)n.params.place=3;});/* Borde viejo sin Ubicación: era Automático */g.nodes.forEach(n=>{if(n.type==='expand'&&n.params&&n.params.rel==null)n.params.rel=0;});/* Expandir viejo: sigue en px */g.nodes.forEach(n=>{if(n.type==='transform'&&n.params&&n.params.sy==null){n.params.sy=n.params.scale==null?1:n.params.scale;n.params.lock=1;}});let next=Math.max(0,...g.nodes.map(n=>n.uid))+1;g.edges=g.edges||[];
   g.nodes.slice().forEach(n=>{if(n.type!=='blend'||!n.params)return;const P=n.params,sc=P.scale==null?1:+P.scale,tx=+P.tx||0,ty=+P.ty||0;if(sc===1&&!tx&&!ty)return;
     const e=g.edges.find(e=>e.to===n.uid&&e.port==='b');delete P.scale;delete P.tx;delete P.ty;if(!e)return;
     const t={uid:next++,type:'transform',x:(n.x||0)-240,y:(n.y||0)+200,params:{scale:sc,tx,ty}};g.nodes.push(t);g.edges.push({from:e.from,to:t.uid,port:'in'});e.from=t.uid;});
