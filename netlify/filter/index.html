@@ -7,7 +7,7 @@
 <link rel="canonical" href="https://ezpatterns.app/filter/">
 <link rel="icon" href="/lib/logos/favicon-filter.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Familjen+Grotesk:wght@500;600;700&family=Rubik:wght@400;500;600&family=Roboto+Flex:wght@400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Familjen+Grotesk:wght@500;600;700&family=Rubik:wght@400;500;600&family=Roboto+Flex:wght@400;500&display=swap">
 <style>
 /* Layout: biblioteca a la izquierda · mapa de nodos y vista previa en un panel dividido y redimensionable. Tema oscuro neutro a propósito, para no teñir la lectura del color. */
 :root{--hs:0 6px 0 rgba(7,7,5,.45);
@@ -16,6 +16,7 @@
   --stage:#0f0f0e;--graph:#121211;--grid:#1d1c1a;--gmin:#1b1a18;--gmaj:#272520;--node:#22211e;--node-h:#2b2a26;--wire:#6f675f;
   --f-display:"Familjen Grotesk","IBM Plex Sans",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-node:"Roboto Flex",Roboto,"IBM Plex Sans",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
   color-scheme:dark;
 }
@@ -371,7 +372,7 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .node.rpbody,.node.rpbody.sel{outline:2px dashed #5e87da;outline-offset:3px}
 .prm.pn>.dot{opacity:0;transition:opacity .12s}.node:hover .prm.pn>.dot,.app.dragcol .prm.pn>.dot,.prm.pn.lk>.dot{opacity:1}.prm.pn.lk>.dot{background:#5e87da;border-color:#5e87da}
 .prm.pn.lk input[type=range]{opacity:.45}.prm.pn.lk label::after{content:" · enlazado";color:var(--muted);font-size:11px}
-.swr.vout{display:flex;justify-content:flex-end;align-items:center;position:relative;min-height:18px}.swr.vout .vlab{font:500 8px var(--f-body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.swr.vout{display:flex;justify-content:flex-end;align-items:center;position:relative;min-height:18px}.swr.vout .vlab{font:500 8px var(--f-node);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 .prm.colimg .cimg{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .swr.vout>.dot{background:#5e87da!important;border-color:#5e87da}
 .node.tpnode.tpflash{animation:none}.node.tpnode.tpflash .tpb{animation:tpflash .9s ease-out}
@@ -422,7 +423,7 @@ svg.wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;p
 .node.collapsed .nh{border-radius:8px}
 .nh .tt{flex:1;min-width:0}
 .nh .nico{margin-left:-3px}
-.nh b{display:block;font-family:"Roboto Flex",Roboto,"IBM Plex Sans",sans-serif;font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nh b{display:block;font-family:var(--f-node);font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nh i{display:block;font:normal 400 9.5px var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .nh .cat-distorsion{color:#8fa8ff}.nh .cat-impreso{color:#e9a0c3}.nh .cat-pantalla{color:#8ad3df}.nh .cat-textil{color:#d8c27a}.nh .cat-analogico{color:#e0a27a}.nh .cat-general{color:#b9b3a6}.nh .cat-basicos{color:#9fd49a}.nh .cat-formas{color:#bdda1b}.nh .cat-patrones{color:#b7a6ec}.nh .cat-texturas{color:#d4b48c}
 .nh .ib{width:22px;height:22px}
@@ -464,8 +465,8 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 #loupe[hidden]{display:none}
 .dot:hover{transform:scale(1.4);border-color:var(--accent)}.dot.hot{transform:scale(1.8);border-color:var(--accent)}
 .thumb{display:block;width:calc(100% - 16px);margin:2px 8px 6px;border-radius:3px;background:#000;image-rendering:auto}
-/* cuerpo de la ficha en Rubik (las monoespaciadas quedan en Plex Mono) */
-.node .nb,.node .ports{--f-body:"Rubik","IBM Plex Sans",system-ui,sans-serif;font-family:var(--f-body)}
+/* cuerpo de la ficha en Rubik, título y conectores en Roboto Flex (las monoespaciadas quedan en Plex Mono) */
+.node .nb,.node .ports{--f-body:"Rubik","IBM Plex Sans",system-ui,sans-serif;font-family:var(--f-body)}.node .ports{font-family:var(--f-node)}
 .nb{padding:2px 10px 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;border-top:1px solid var(--line)}
 .node.collapsed .nb,.node.collapsed .ports,.node.collapsed .thumb,.node.collapsed .nerr{display:none!important}
 .node.collapsed{width:200px}
@@ -498,7 +499,7 @@ input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)
 input[type=checkbox]:checked::before{transform:translateX(12px);background:var(--accent-ink)}
 input[type=checkbox]:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:2px}
 input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
-.pico{display:inline-grid;place-items:center;width:12px;height:12px;color:#77736a;flex:none;transition:color .12s}.pico svg{width:11px;height:11px}.pico.txt{font:500 10px var(--f-mono);width:auto}.plab{display:inline-flex;align-items:center;gap:5px}.ptx{font:500 8px/1 "Rubik",var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:#8f8a7e;white-space:nowrap;transition:color .12s}.pin:hover .ptx,.pout:hover .ptx{color:#cfcabe}.pout .plab{flex-direction:row-reverse}
+.pico{display:inline-grid;place-items:center;width:12px;height:12px;color:#77736a;flex:none;transition:color .12s}.pico svg{width:11px;height:11px}.pico.txt{font:500 10px var(--f-mono);width:auto}.plab{display:inline-flex;align-items:center;gap:5px}.ptx{font:500 8px/1 var(--f-node);letter-spacing:.1em;text-transform:uppercase;color:#8f8a7e;white-space:nowrap;transition:color .12s}.pin:hover .ptx,.pout:hover .ptx{color:#cfcabe}.pout .plab{flex-direction:row-reverse}
 .pin:hover .pico,.pout:hover .pico{color:#cfcabe}
 .prm.strong label{color:var(--fg)}
 .imgrow{display:flex;gap:8px;align-items:center}
