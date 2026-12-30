@@ -14,7 +14,7 @@ const ROOT=path.resolve(__dirname,'../../netlify'),MIME={'.html':'text/html; cha
         {uid:8,type:'p_checker',x:560,y:420,params:{}},{uid:9,type:'gblur',x:830,y:480,params:{}}].filter(n=>NT[n.type]),edges:[{from:1,to:3,port:'p:size',slot:0},{from:2,to:3,port:'x_c1'},{from:3,to:4,port:'in'},{from:5,to:6,port:'in'},{from:6,to:7,port:'in'},{from:8,to:9,port:'in'}]});frameAll();});
     await p.click('#ghKeys');ok('Atajos abre los atajos',await p.evaluate(()=>$('#keysDlg').open));await p.evaluate(()=>$('#keysDlg').close());
     await p.click('#ghPerf');ok('Rendimiento abre el medidor',await p.evaluate(()=>flDiag.on));await p.evaluate(()=>flDiag.disable());
-    if(process.env.SHOT3)await p.screenshot({path:process.env.SHOT3});await p.click('#ghInfo');ok('Info abre el panel',await p.evaluate(()=>!$('#ginfo').hidden));
+    if(process.env.SHOT3)await p.screenshot({path:process.env.SHOT3});await p.click('#infoBtn');ok('el botón i abre el panel',await p.evaluate(()=>!$('#ginfo').hidden));
     const N=await p.evaluate(()=>G.nodes.length),fr=N-7;let t=await txt();ok('cuenta en uso, sin uso y salida',t===`7 en uso | ${fr} sin uso | 800×600 px · PNG`,t);
     await p.click('.gi-r[data-k=free]');const h=await hl();ok('el botón resalta solo los sueltos',h.split(',').length===fr&&h.includes('p_checker'),h);if(process.env.SHOT){await p.waitForTimeout(900);await p.screenshot({path:process.env.SHOT});}
     await p.click('.gi-r[data-k=free]');ok('apretar de nuevo vuelve a la vista normal',(await hl())===''&&!(await p.evaluate(()=>graphEl.classList.contains('marking'))));
