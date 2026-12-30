@@ -673,7 +673,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
         <div class="prd-body"><div class="fv-grid" id="fileGrid"></div></div>
       </section>
       <section class="libview" id="libview" aria-label="Mis proyectos">
-        <div class="lv-bar" id="lvBar"><span id="lvReload"></span><span class="muted" id="cfgCount"></span><button class="ib zipb" id="cfgNewG" type="button" title="Crear un grupo (o soltá un proyecto acá para crear uno con él)" hidden><b>+ GRUPO</b></button><span class="lv-vw" id="cfgView" role="group" aria-label="Vista" hidden></span>
+        <div class="lv-bar" id="lvBar"><span id="lvReload"></span><span class="muted" id="cfgCount"></span><button class="ib" id="projOpen" type="button" aria-label="Abrir proyecto JSON" title="Abrir proyecto JSON: un archivo .json guardado antes (también podés soltarlo acá o en el mapa de nodos)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.8H3.5v12.4h9V5.3z"/><path d="M9 1.8v3.5h3.5"/><path d="M8 12V7.6M6 9.4l2-2 2 2"/></svg></button><button class="ib" id="projSave" type="button" aria-label="Guardar proyecto JSON" title="Guardar proyecto JSON: descarga un archivo con todo lo que está en la mesa, imágenes incluidas"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.8H3.5v12.4h9V5.3z"/><path d="M9 1.8v3.5h3.5"/><path d="M8 7.4v4.4M6 10l2 2 2-2"/></svg></button><button class="ib zipb" id="cfgNewG" type="button" title="Crear un grupo (o soltá un proyecto acá para crear uno con él)" hidden><b>+ GRUPO</b></button><span class="lv-vw" id="cfgView" role="group" aria-label="Vista" hidden></span>
           <button class="ib" id="cfgSave" title="Guardar lo que está en la mesa (Ctrl+S)" aria-label="Guardar proyecto" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h8l2.5 2.5v8.5H2.5v-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button></div>
         <p class="lv-tip" id="lvTip" hidden></p>
         <div class="lv-mig" id="lvMig" hidden><span></span><button class="btn" type="button">Pasarlas a mi biblioteca</button></div>
@@ -697,6 +697,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
             <button role="menuitem" id="exportBtn" title="PNG de lo que se ve en la vista previa (sin las capas pineadas), en resolución completa. Con Shift: más formatos y opciones"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="m2.5 11 3.5-3.5 3 3 2-2 2.5 2.5"/></svg>Exportar PNG</button>
             <button role="menuitem" id="psdAllBtn" title="Un .psd con cada nodo como capa"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m8 2 6 3-6 3-6-3z"/><path d="m2 8 6 3 6-3M2 11l6 3 6-3"/></svg>Exportar lote PSD</button>
             <button role="menuitem" data-for="batchIn" title="Aplica el grafo a varias imágenes y las guarda en un .zip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4.5" y="2" width="9.5" height="9.5" rx="1"/><path d="M2 4.5v9.5h9.5"/></svg>Exportar lote ZIP…</button>
+            <button role="menuitem" id="projMenuBtn" title="Un .json con todo el proyecto, imágenes incluidas, para abrirlo después desde Proyectos"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3.5 1.8h6l3 3v9.4h-9z"/><path d="M9.5 1.8v3h3"/></svg>Guardar proyecto JSON</button>
             <button role="menuitem" id="sendMateriaBtn" title="Abre Materia con la salida como imagen base. Si la imagen vino de ezPatterns, viaja también su código" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m8 1.5-6 3.2 6 3.2 6-3.2z"/><path d="m2 8 6 3.2L14 8M2 11.3l6 3.2 6-3.2"/></svg>Enviar a Materia</button>
           </div>
         </div>
@@ -6205,16 +6206,55 @@ async function migrateLegacy(){const C=window.EzCloud,old=legacyCfgs();if(!C||!o
   for(const x of old){try{await C.add({name:x.name||'Config',kind:'filter',recipe:EzLab.recipe({filterlab:{graph:x.graph}}),thumb:x.thumb||null,needsInput:x.graph.nodes.some(n=>n.type==='image')});n++;}catch(e){console.error(e);}}
   if(n===old.length)try{localStorage.removeItem(CFG_KEY);}catch(_){}
   toast(n===1?'1 config pasada a tu biblioteca':n+' configs pasadas a tu biblioteca');buildCfgGrid();}
+/* Proyecto en un archivo .json: respaldo completo, sin la nube. Lleva la receta (grafo y de dónde vino la imagen) y las imágenes en base64
+   con su archivo original. images: cada imagen una sola vez; nodeImages: cuál usa cada nodo Imagen, en el orden del grafo (null: vacío). */
+const PROJ_APP='filterlab-proyecto';
+const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).replace(/^[^,]*,/,''));r.onerror=()=>rej(new Error('no se pudo leer una imagen'));r.readAsDataURL(b);});
+async function srcPng(r){const c=document.createElement('canvas');c.width=r.w;c.height=r.h;c.getContext('2d').drawImage(r.src,0,0,r.w,r.h);
+  const b=await new Promise(f=>c.toBlob(f,'image/png'));if(!b)throw new Error('no se pudo leer una imagen');return b;}
+async function projectBlob(){/* la foto de la mesa se toma antes de esperar nada, para que no se mezcle con cambios posteriores */
+  const recs=[],nodeImages=G.nodes.filter(n=>n.type==='image').map(n=>{const r=images.get(n.uid);if(!r)return null;let i=recs.indexOf(r);if(i<0)i=recs.push(r)-1;return i;});
+  const head=JSON.stringify({app:PROJ_APP,v:1,name:$('#cfgName').textContent.trim(),date:new Date().toISOString(),recipe:Object.assign({},CHAIN||{},{filterlab:{graph:serialize()}}),nodeImages});
+  const parts=[head.slice(0,-1),',"images":['];
+  for(let i=0;i<recs.length;i++){const r=recs[i];if(i)parts.push(',');
+    if(!r.file&&r.name==='ejemplo'){parts.push('{"name":"ejemplo","sample":true}');continue;}
+    const b=r.file||await srcPng(r);parts.push(JSON.stringify({name:r.name||'imagen',type:b.type||'image/png'}).slice(0,-1)+',"data":"',new Blob([await blobB64(b)]),'"}');}
+  parts.push(']}');return new Blob(parts,{type:'application/json'});}
+async function saveProjectFile(){busy(true,'Guardando el proyecto…');
+  try{const nm=($('#cfgName').textContent.trim()||'filterLab').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-'),b=await projectBlob();busy(false);
+    await saveFile(nm+'.json',b);if(!await dlPromise)toast(`Descargado: ${nm}.json (${b.size<1e6?Math.max(1,Math.round(b.size/1e3))+' KB':(b.size/1e6).toLocaleString('es-AR',{maximumFractionDigits:1})+' MB'})`);}
+  catch(e){busy(false);toast('No se pudo guardar el proyecto: '+(e&&e.message||e));}}
+/* Las imágenes del archivo, ya leídas: una por nodo Imagen (null si no tenía o no se pudo leer) */
+async function projectImages(d){const list=Array.isArray(d.images)?d.images:[],out=[];let bad=0;
+  for(const x of list){try{
+      if(x.sample){out.push({im:sampleImage(),name:'ejemplo'});continue;}
+      if(!/^image\//.test(x.type))throw 0;const s=atob(x.data),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+      const name=String(x.name||'imagen').slice(0,200),file=new File([u],name+'.'+(x.type.slice(6).replace(/\+.*/,'').replace('jpeg','jpg')||'png'),{type:x.type});
+      out.push({im:await loadImageFile(file),name,file});}catch(_){out.push(null);bad++;}}
+  return{of:(Array.isArray(d.nodeImages)?d.nodeImages:[]).map(i=>Number.isInteger(i)&&out[i]||null),bad};}
+/* Pone las imágenes del archivo en los nodos recién abiertos; un nodo que estaba vacío queda vacío y no con la imagen de la mesa anterior */
+function applyProjectImages(pics){const made=new Map(),old=new Set();
+  G.nodes.filter(n=>n.type==='image').forEach((n,i)=>{const x=pics[i],cur=images.get(n.uid);if(cur)old.add(cur);errs.delete(n.uid);if(!x){images.delete(n.uid);return;}
+    let r=made.get(x);if(!r){r=makeSourceTex(x.im);r.name=x.name;if(x.file){r.file=x.file;r.disk=diskHandle(x.file);}made.set(x,r);}images.set(n.uid,r);});
+  old.forEach(freeImageIfUnused);}
+$('#projSave').onclick=$('#projMenuBtn').onclick=saveProjectFile;$('#projOpen').onclick=()=>$('#graphIn').click();
+{const gp=$('#gpane'),isJ=f=>/\.json$/i.test(f.name)||f.type==='application/json';
+  gp.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault();});
+  gp.addEventListener('drop',e=>{const f=[...e.dataTransfer.files].filter(isJ);if(f.length){e.preventDefault();importFiles(f.slice(0,1));}});}
 /* Archivos .json / .png con grafo: se abren en la mesa (para guardarlos, Guardar) */
-async function importFiles(files){let g=null,nm='';
+async function importFiles(files){let g=null,nm='',proj=null;
   for(const f of files){try{
-      if(f.type==='image/png'||/\.png$/i.test(f.name)){g=await readGraphFromPNG(f);if(!g)throw 0;}
-      else{const d=JSON.parse(await f.text());const gr=d&&d.recipe&&d.recipe.filterlab?d.recipe.filterlab.graph:d&&d.filterlab?d.filterlab.graph:d;if(!gr||!Array.isArray(gr.nodes))throw 0;g=gr;}
-      nm=g.name||f.name.replace(/\.[^.]+$/,'');}catch(_){toast('“'+f.name+'” no es una config válida');}}
-  if(!g)return;const cur=G.nodes.filter(n=>n.type==='image').map(n=>images.get(n.uid)).filter(Boolean);
+      if(f.type==='image/png'||/\.png$/i.test(f.name)){g=await readGraphFromPNG(f);if(!g)throw 0;proj=null;}
+      else{const d=JSON.parse(await f.text());const gr=d&&d.recipe&&d.recipe.filterlab?d.recipe.filterlab.graph:d&&d.filterlab?d.filterlab.graph:d;if(!gr||!Array.isArray(gr.nodes))throw 0;g=gr;proj=d.app===PROJ_APP&&d.recipe?d:null;}
+      nm=(proj?typeof proj.name==='string'&&proj.name.slice(0,120):g.name)||f.name.replace(/\.[^.]+$/,'');}catch(_){toast('“'+f.name+'” no es una config válida');}}
+  if(!g)return;let pics=null;if(proj){busy(true,'Abriendo el proyecto…');try{pics=await projectImages(proj);}finally{busy(false);}}
+  const cur=G.nodes.filter(n=>n.type==='image').map(n=>images.get(n.uid)).filter(Boolean);
   if(!loadGraph(g))return;/* si falla, el proyecto abierto sigue abierto y la mesa igual */
-  if(window.EzCloud&&EzCloud.detach)EzCloud.detach();G.nodes.filter(n=>n.type==='image').forEach((n,i)=>{const r=cur[i]||cur[0];if(r)images.set(n.uid,r);});
-  hist=[];hi=-1;pushHistory();buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();setCfgName(nm);showView('mesa');toast('Config abierta: '+nm+'. Guardala para tenerla en tu biblioteca.');}
+  if(window.EzCloud&&EzCloud.detach)EzCloud.detach();
+  if(pics){applyProjectImages(pics.of);const r=proj.recipe;CHAIN=r.ezpatterns||r.materia?EzLab.recipe({ezpatterns:r.ezpatterns,materia:r.materia}):null;syncSend();}
+  else G.nodes.filter(n=>n.type==='image').forEach((n,i)=>{const r=cur[i]||cur[0];if(r)images.set(n.uid,r);});
+  hist=[];hi=-1;pushHistory();buildGraphDOM();pview.zoom='fit';setZoomSeg('fit');scheduleRender();setCfgName(nm);showView('mesa');
+  toast(pics?'Proyecto abierto: '+nm+(pics.bad?`. ${pics.bad===1?'Una imagen no se pudo leer':pics.bad+' imágenes no se pudieron leer'}: cargala${pics.bad===1?'':'s'} de nuevo.`:'. Guardalo para tenerlo en tu biblioteca.'):'Config abierta: '+nm+'. Guardala para tenerla en tu biblioteca.');}
 function saveProject(){if(window.EzCloud)EzCloud.saveDialog();}
 $('#cfgSave').onclick=saveProject;$('#saveBtn').onclick=saveProject;
 $('#lvMig button').onclick=migrateLegacy;
