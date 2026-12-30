@@ -510,7 +510,14 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 .gstat b{color:var(--fg);font-weight:600}.gstat[hidden],.gstat button[hidden]{display:none}
 .gstat button{pointer-events:auto;font:inherit;color:var(--suite);background:color-mix(in srgb,var(--suite) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--suite) 45%,var(--line));border-radius:999px;padding:1px 9px;cursor:pointer}
 .gstat button:hover{border-color:var(--suite)}.gstat button[aria-pressed=true]{background:var(--suite);border-color:var(--suite);color:#1d1403;font-weight:600}
-.graph.showfree .node:not(.nouse),.graph.showfree .wires{opacity:.25}.graph.showfree .node.nouse{outline:3px solid var(--suite);outline-offset:3px}
+.graph.marking .node:not(.mk),.graph.marking .wires{opacity:.25}.graph.marking .node.mk{outline:3px solid var(--suite);outline-offset:3px}.graph.marking .node.mk.mkon{outline-width:7px}
+.ginfo{position:absolute;right:10px;top:10px;z-index:30;width:270px;max-width:calc(100% - 20px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 36px rgba(0,0,0,.55);font-size:12.5px;cursor:default}
+.ginfo[hidden]{display:none}.ginfo header{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--line)}.ginfo header b{flex:1;font-weight:600}
+.gi-b{overflow:auto;padding:4px 6px 8px;min-height:0}.gi-b h4{margin:10px 6px 4px;font:500 10.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gi-s{display:flex;justify-content:space-between;gap:10px;padding:3px 6px;color:var(--muted)}.gi-s b{color:var(--fg);font:500 12px var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+.gi-r{display:flex;align-items:center;gap:8px;width:100%;padding:5px 6px;background:none;border:1px solid transparent;border-radius:7px;color:var(--fg);font:inherit;text-align:left;cursor:pointer}.gi-r span:not(.nico){flex:1;min-width:0}.gi-r b{font:500 12px var(--f-mono);color:var(--muted)}
+.gi-r small{display:block;color:var(--muted);font-size:11px;line-height:1.35}.gi-r:hover:not(:disabled){background:var(--panel-2)}.gi-r:disabled{opacity:.45;cursor:default}.gi-r[aria-pressed=true]{border-color:var(--suite);background:color-mix(in srgb,var(--suite) 14%,transparent)}.gi-r[aria-pressed=true] b{color:var(--suite)}
+.gi-n{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 12px;border-top:1px solid var(--line);color:var(--suite);font:500 12px var(--f-mono)}.gi-n[hidden]{display:none}.gi-n span{flex:1}
 .ghelp b{color:var(--fg);font-weight:600}.ghelp{position:absolute;left:10px;bottom:8px;font:400 11px/1.5 var(--f-mono);color:var(--muted);pointer-events:none;max-width:calc(100% - 20px)}
 /* Buscar nodos de la mesa (lupa / Ctrl+F): ventana centrada que filtra mientras se escribe */
 .findov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.12);display:flex;justify-content:center;align-items:flex-start;padding-top:9vh}
@@ -640,10 +647,13 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
         <button class="ib" id="foldBtn" title="Contraer" aria-label="Contraer"></button>
         <button class="ib" id="arrangeBtn" title="Organizar los nodos" aria-label="Organizar los nodos"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.5" y="2.5" width="4" height="3.4" rx=".8"/><rect x="1.5" y="10.1" width="4" height="3.4" rx=".8"/><rect x="10.5" y="6.3" width="4" height="3.4" rx=".8"/><path d="M5.5 4.2h1.7c.9 0 1.3.5 1.3 1.3v1.2c0 .8.4 1.3 1.3 1.3h.7M5.5 11.8h1.7c.9 0 1.3-.5 1.3-1.3V9.3c0-.8.4-1.3 1.3-1.3"/></svg></button>
         <button class="ib" id="thumbsBtn" title="Mostrar u ocultar miniaturas" aria-label="Miniaturas" aria-pressed="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="m2.5 11 3.5-3.5 3 3 2-2 2.5 2.5"/></svg></button>
+        <button class="ib" id="infoBtn" title="Info del proyecto: qué hay en la mesa, qué sobra y qué se repite" aria-label="Info del proyecto" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 7.4v3.4M8 5.1v.1"/></svg></button>
         <button class="ib" id="findBtn" title="Buscar un nodo en la mesa (Ctrl+F)" aria-label="Buscar nodo en la mesa"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.4 10.4 3.6 3.6"/></svg></button>
       </div>
       <div class="graph" id="graph" tabindex="0">
         <div class="world" id="world"><svg class="wires" id="wires"></svg></div>
+        <section class="ginfo" id="ginfo" aria-label="Info del proyecto" hidden><header><b>Info del proyecto</b><button class="ib" type="button" id="giClose" title="Cerrar (Esc)" aria-label="Cerrar info"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></header>
+          <div class="gi-b" id="giBody"></div><div class="gi-n" id="giNav" hidden><span></span><button class="ib" type="button" title="Ir al anterior" aria-label="Ir al anterior"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 4 6 8l4 4"/></svg></button><button class="ib" type="button" title="Ir al siguiente" aria-label="Ir al siguiente"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m6 4 4 4-4 4"/></svg></button></div></section>
         <div class="gstat" id="gstat"><span id="gsUse"></span><button type="button" id="gsFree" aria-pressed="false" hidden></button><span id="gsOut"></span></div>
         <div class="ghelp">Presioná <b>?</b> para ver los atajos</div>
         <nav class="gcrumb" id="gcrumb" aria-label="Ruta" hidden><button type="button" class="gcb" id="gcBack" title="Volver al mapa de nodos (Esc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 4 6 8l4 4"/></svg>Mapa de nodos</button><span class="gcs">›</span><span class="gcg"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="11" height="11" rx="2"/><path d="M6.5 4.5V4a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 4v8a1.5 1.5 0 0 1-1.5 1.5h-.5"/></svg><b class="gcn"></b><span class="gcc"></span></span><span class="gck">Esc para volver</span></nav>
@@ -3704,7 +3714,7 @@ function markSelection(){if(sel==null&&!dragBoxActive)selSet.clear();else if(sel
    world.querySelectorAll('.node[data-uid]').forEach(e=>{const u=+e.dataset.uid;e.classList.toggle('rpbody',lb.has(u));if(NT[(byId(u)||{}).type||'output'].loop)e.classList.toggle('tpeer',pr.has(u)&&!selSet.has(u));});}
   {const lk=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&m.link!=null)lk.add(m.link);});
    world.querySelectorAll('.node[data-uid]').forEach(e=>{const m=byId(+e.dataset.uid);e.classList.toggle('lksel',!!(m&&m.link!=null&&lk.has(m.link)));});lkLinks();}
-  hlWires();layoutGroupFrames();markViewing();if(typeof placeGradEdit==='function')placeGradEdit();}
+  hlWires();layoutGroupFrames();markViewing();schedStats();if(typeof placeGradEdit==='function')placeGradEdit();}
 /* Con nodos elegidos (no todos), sus cables se encienden, el resto se apaga y los nodos conectados llevan contorno verde al 50% */
 function hlWires(){if(foldReady)updFoldBtn();requestAnimationFrame(()=>drawMinimap());const on=selSet.size>0&&selSet.size<G.nodes.length;const nb=new Set();
   wiresSvg.classList.toggle('hl',on);
@@ -4158,22 +4168,60 @@ function portPos(uid,port,dir,slot,os){const cg=closedGrp(uid);
   const r=dot.getBoundingClientRect(),g=graphEl.getBoundingClientRect();return{x:(r.left+r.width/2-g.left-view.x)/view.z,y:(r.top+r.height/2-g.top-view.y)/view.z};}
 const curve=(a,b)=>{const dx=Math.max(40,Math.abs(b.x-a.x)*.5);return`M${a.x} ${a.y}C${a.x+dx} ${a.y},${b.x-dx} ${b.y},${b.x} ${b.y}`;};
 /* Info del proyecto: nodos en uso, sin uso y resolución de salida. En uso = lo que llega a la Salida o a una capa pineada (con lo que se conecta a sus ajustes) */
-let showFree=false,statRaf=0,freeSet=new Set();
-function freeNodes(){const into=new Map();for(const e of depEdges()){const l=into.get(e.to);l?l.push(e.from):into.set(e.to,[e.from]);}
-  const use=new Set(),st=G.nodes.filter(n=>n.type==='output'||isPinned(n.uid)).map(n=>n.uid);while(st.length){const u=st.pop();if(use.has(u))continue;use.add(u);(into.get(u)||[]).forEach(v=>st.push(v));}
-  return new Set(G.nodes.filter(n=>!use.has(n.uid)).map(n=>n.uid));}
-function schedStats(){if(!statRaf)statRaf=requestAnimationFrame(()=>{statRaf=0;updStats();});}
-function updStats(){freeSet=freeNodes();const f=freeSet.size,u=G.nodes.length-f,o=outputNode();if(!f)showFree=false;
-  $('#gsUse').innerHTML=`<b>${u}</b> ${u===1?'nodo':'nodos'} en uso`;
-  const b=$('#gsFree');b.hidden=!f;b.textContent=f+' sin uso';b.setAttribute('aria-pressed',showFree);b.title=showFree?'Volver a la vista normal':'Resaltar los nodos que no llegan a la Salida';
-  let t='';if(o&&edgeInto(o.uid,'in')){const S=exportSize(state.exportScale,o.uid);t=`Salida <b>${S.W}×${S.H}</b> px`;}$('#gsOut').innerHTML=t;
-  graphEl.classList.toggle('showfree',showFree);
-  world.querySelectorAll('.node').forEach(e=>{const g=e.dataset.gid&&grpById(+e.dataset.gid);e.classList.toggle('nouse',showFree&&(g?members(g).some(m=>freeSet.has(m.uid)):freeSet.has(+e.dataset.uid)));});}
-$('#gsFree').addEventListener('pointerdown',e=>e.stopPropagation());
-$('#gsFree').onclick=()=>{showFree=!showFree;updStats();if(!showFree)return;
+let mark=null,markL=[],markI=-1,statT=0,freeSet=new Set(),giSig='';/* mark: qué se resalta ('free','dup','chain','path' o 't:tipo'); markL: esos nodos, en el orden en que se recorren */
+const reach=(from,a,b)=>{const m=new Map();for(const e of depEdges()){const l=m.get(e[a]);l?l.push(e[b]):m.set(e[a],[e[b]]);}
+  const S=new Set(),st=[...from];while(st.length){const u=st.pop();if(S.has(u))continue;S.add(u);(m.get(u)||[]).forEach(v=>st.push(v));}return S;};
+function freeNodes(){const use=reach(G.nodes.filter(n=>n.type==='output'||isPinned(n.uid)).map(n=>n.uid),'to','from');return new Set(G.nodes.filter(n=>!use.has(n.uid)).map(n=>n.uid));}
+/* Repetidos: mismo tipo, mismos ajustes y las mismas entradas (también repetidas). Aleatorio, bucles, Enviar/Recibir y desvíos no cuentan */
+function dupGroups(){const into=new Map();for(const e of depEdges()){const l=into.get(e.to);l?l.push(e):into.set(e.to,[e]);}
+  const ids=new Map(),sigOf=new Map(),busy=new Set(),recId=new Map();
+  const own=n=>{const T=NT[n.type];return T.loop||T.tp||T.tiny||n.type==='output'||n.type==='start'||n.type==='rand'||n.type==='tpsend';};
+  const sig=u=>{if(sigOf.has(u))return sigOf.get(u);const n=byId(u);if(!n||own(n)||busy.has(u))return 'u'+u;busy.add(u);
+    const P=n.params,wired=(into.get(u)||[]),vis=Object.keys(P).filter(k=>k[0]!=='_'&&!wired.some(e=>e.port==='p:'+k)).sort().map(k=>[k,P[k]]);
+    let im=0;if(NT[n.type].image){const rc=images.get(u);if(!rc)im='u'+u;else{if(!recId.has(rc))recId.set(rc,recId.size+1);im=recId.get(rc);}}
+    const key=JSON.stringify([n.type,vis,!!n.bypass,im,n.pv||0,wired.map(e=>[e.port,e.slot??'',e.os??'',sig(e.from)].join()).sort()]);busy.delete(u);
+    if(!ids.has(key))ids.set(key,'s'+ids.size);const v=ids.get(key);sigOf.set(u,v);return v;};
+  const by=new Map();G.nodes.forEach(n=>{const T=NT[n.type];if(own(n)||T.val)return;const v=sig(n.uid);if(v[0]!=='s')return;const l=by.get(v);l?l.push(n.uid):by.set(v,[n.uid]);});return[...by.values()].filter(l=>l.length>1);}
+/* Transformar seguidos: uno directo detrás del otro, sin que el primero se use en otro lado */
+function chainNodes(){const out=new Set();G.nodes.forEach(n=>{if(n.type!=='transform')return;const e=edgeInto(n.uid,'in'),p=e&&byId(e.from);if(p&&p.type==='transform'&&G.edges.filter(x=>x.from===p.uid).length===1){out.add(p.uid);out.add(n.uid);}});return out;}
+const typeCount=()=>{const m=new Map();G.nodes.forEach(n=>{if(!NT[n.type].noLib&&n.type!=='start')m.set(n.type,(m.get(n.type)||0)+1);});return[...m].sort((a,b)=>b[1]-a[1]||NT[a[0]].name.localeCompare(NT[b[0]].name));};
+const byPos=l=>[...l].sort((a,b)=>{const A=byId(a),B=byId(b);return A.x-B.x||A.y-B.y;});
+function markList(k){if(!k)return[];if(k==='free')return byPos(freeSet);if(k==='dup')return dupGroups().flatMap(byPos);if(k==='chain')return byPos(chainNodes());
+  if(k==='path'){const s=[...selSet].filter(byId);return s.length?byPos(new Set([...reach(s,'to','from'),...reach(s,'from','to')])):[];}
+  return byPos(G.nodes.filter(n=>n.type===k.slice(2)).map(n=>n.uid));}
+function setMark(k){mark=mark===k?null:k;markI=-1;updStats();if(!mark||!markL.length)return;
   /* si ninguno está a la vista, se encuadra todo */
-  const seen=()=>{const r=graphEl.getBoundingClientRect();return[...world.querySelectorAll('.node.nouse')].some(e=>{const b=e.getBoundingClientRect();return b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom;});};
-  if(!seen()){if(inG!=null)exitGroup(false);updStats();if(!seen())frameAll();}drawMinimap();};
+  const seen=()=>{const r=graphEl.getBoundingClientRect();return[...world.querySelectorAll('.node.mk')].some(e=>{const b=e.getBoundingClientRect();return b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom;});};
+  if(!seen()){if(inG!=null)exitGroup(false);updStats();if(!seen())frameAll();}}
+function goMark(d){if(!markL.length)return;markI=markI<0?(d>0?0:markL.length-1):(markI+d+markL.length)%markL.length;updStats();centerOnNode(byId(markL[markI]),{flash:false});}
+function schedStats(){if(!statT)statT=setTimeout(()=>{statT=0;updStats();},120);}
+function updStats(){freeSet=freeNodes();const f=freeSet.size,u=G.nodes.length-f,o=outputNode(),open=!$('#ginfo').hidden;
+  $('#gsUse').innerHTML=`<b>${u}</b> ${u===1?'nodo':'nodos'} en uso`;
+  let S=null;if(o&&edgeInto(o.uid,'in'))S=exportSize(state.exportScale,o.uid);$('#gsOut').innerHTML=S?`Salida <b>${S.W}×${S.H}</b> px`:'';
+  const was=markI>=0?markL[markI]:null;markL=markList(mark);if(!markL.length&&mark!=='path')mark=null;markI=was!=null?markL.indexOf(was):-1;const M=new Set(markL),on=!!mark&&M.size>0;
+  const b=$('#gsFree');b.hidden=!f;b.textContent=f+' sin uso';b.setAttribute('aria-pressed',mark==='free');b.title=mark==='free'?'Volver a la vista normal':'Resaltar los nodos que no llegan a la Salida';
+  const ch=on||graphEl.classList.contains('marking');graphEl.classList.toggle('marking',on);
+  if(ch){const cur=markI>=0?markL[markI]:null;world.querySelectorAll('.node').forEach(e=>{const g=e.dataset.gid&&grpById(+e.dataset.gid),us=g?members(g).map(m=>m.uid):[+e.dataset.uid];e.classList.toggle('mk',on&&us.some(x=>M.has(x)));e.classList.toggle('mkon',on&&us.includes(cur));});drawMinimap();}
+  if(open)drawInfo(S,f,u);}
+function drawInfo(S,f,u){const D=dupGroups(),dn=D.reduce((a,l)=>a+l.length,0),ch=chainNodes().size,ty=typeCount(),o=outputNode(),ps=[...selSet].filter(byId),pn=ps.length===1?nodeLabel(byId(ps[0])):ps.length?ps.length+' nodos elegidos':'';
+  const imgs=G.nodes.filter(n=>n.type==='image').length,st=[['Nodos',G.nodes.length],['En uso',u],['Cables',G.edges.length],['Grupos',(G.groups||[]).length],['Imágenes',imgs],['Salida',S?`${S.W}×${S.H} px · ${OUT_FMT[+o.params.fmt]||'PNG'}`:'sin conectar']].filter(([l,v])=>v||l!=='Grupos'&&l!=='Imágenes');
+  /* debajo de la barra y arriba del minimapa */
+  {const g=graphEl.getBoundingClientRect(),bar=Math.max(0,...[...$('#gpane>.pbar').children].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().bottom-g.top)),mh=mm&&mm.offsetParent?mm.offsetHeight+10:0,p=$('#ginfo');p.style.top=bar+8+'px';p.style.maxHeight=Math.max(220,g.height-bar-mh-26)+'px';}
+  const rows=[['free','Sin uso','No llegan a la Salida',f],['dup','Repetidos iguales','Mismo nodo, mismos ajustes y misma entrada',dn],['chain','Transformar seguidos','Quizás alcanza con uno solo',ch]];
+  $('#giNav').hidden=!mark||!markL.length;$('#giNav span').textContent=markI<0?markL.length+(markL.length===1?' resaltado':' resaltados'):`${markI+1} de ${markL.length}`;
+  const sg=JSON.stringify([st,rows,ty,pn,mark]);if(sg===giSig)return;giSig=sg;const B=$('#giBody'),sc=B.scrollTop,foc=document.activeElement&&B.contains(document.activeElement)?document.activeElement.dataset.k:null;B.replaceChildren();
+  st.forEach(([l,v])=>{const d=el('div','gi-s',l);d.appendChild(el('b',null,String(v)));B.appendChild(d);});
+  const row=(k,l,sub,n,ic,off)=>{const b=el('button','gi-r');b.type='button';b.dataset.k=k;b.setAttribute('aria-pressed',mark===k);b.disabled=off;if(ic)b.appendChild(iconEl(ic,'nico'));const t=el('span',null,l);if(sub)t.appendChild(el('small',null,sub));b.append(t);if(n!=='')b.appendChild(el('b',null,String(n)));b.onclick=()=>setMark(k);B.appendChild(b);};
+  B.appendChild(el('h4',null,'Para ordenar'));rows.forEach(([k,l,sub,n])=>row(k,l,sub,n,null,!n));
+  B.appendChild(el('h4',null,'Seguir un nodo'));row('path','Camino del nodo elegido',pn?pn+': de dónde viene y a dónde va':'Elegí un nodo en la mesa','',null,!pn&&mark!=='path');
+  if(ty.length)B.appendChild(el('h4',null,'Todos los de un tipo'));ty.forEach(([t,n])=>row('t:'+t,NT[t].name,'',n,t,false));
+  B.scrollTop=sc;if(foc){const e=[...B.querySelectorAll('.gi-r')].find(x=>x.dataset.k===foc);if(e)e.focus({preventScroll:true});}}
+function setInfo(on){$('#ginfo').hidden=!on;$('#infoBtn').setAttribute('aria-expanded',on);giSig='';if(!on)mark=null;updStats();}
+$('#infoBtn').onclick=()=>setInfo($('#ginfo').hidden);$('#giClose').onclick=()=>setInfo(false);
+{const[p,n]=$('#giNav').querySelectorAll('button');p.onclick=()=>goMark(-1);n.onclick=()=>goMark(1);}
+['pointerdown','dblclick','contextmenu','wheel'].forEach(t=>{$('#ginfo').addEventListener(t,e=>e.stopPropagation());$('#gsFree').addEventListener(t,e=>e.stopPropagation());});
+$('#ginfo').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();setInfo(false);$('#infoBtn').focus();}});
+$('#gsFree').onclick=()=>setMark('free');
 function drawWires(){syncOutAlpha();drawMinimap();layoutGroupFrames();schedStats();
   const temp=wiresSvg.querySelector('.temp');wiresSvg.innerHTML='';
   G.edges.forEach((e,i)=>{{const ga=closedGrp(e.from);if(ga&&ga===closedGrp(e.to))return;}const a=portPos(e.from,null,'out',e.slot,e.os),b=portPos(e.to,e.port,'in');if(!a||!b)return;
@@ -6229,7 +6277,7 @@ function drawMinimap(){if(!mm||mm.offsetParent===null)return;const d=window.devi
   const r=graphEl.getBoundingClientRect();const vx0=-view.x/view.z,vy0=-view.y/view.z,vw=r.width/view.z,vh=r.height/view.z;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const rects=visBoxes().map(b=>{x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h);return[b,b.w,b.h,b.el];});
   x0-=40;y0-=40;x1+=40;y1+=40;const pad=8,k=Math.min((W-pad*2)/(x1-x0),(H-pad*2)/(y1-y0)),ox=pad+((W-pad*2)-(x1-x0)*k)/2-x0*k,oy=pad+((H-pad*2)-(y1-y0)*k)/2-y0*k;mmBox={k,ox,oy,x0,y0,x1,y1};
-  rects.sort((a,b)=>a[0].sel-b[0].sel).forEach(([n,w,h,el])=>{const fr=showFree&&el&&el.classList.contains('nouse');const c=fr?'#e0991c':el?getComputedStyle(el).getPropertyValue('--cc').trim():'';const rx=n.x*k+ox,ry=n.y*k+oy,rw=Math.max(2,w*k),rh=Math.max(2,h*k);
+  rects.sort((a,b)=>a[0].sel-b[0].sel).forEach(([n,w,h,el])=>{const fr=mark&&el&&el.classList.contains('mk');const c=fr?'#e0991c':el?getComputedStyle(el).getPropertyValue('--cc').trim():'';const rx=n.x*k+ox,ry=n.y*k+oy,rw=Math.max(2,w*k),rh=Math.max(2,h*k);
     x.fillStyle=n.sel?'#bdda1b':(c||'#8a867c');x.globalAlpha=n.sel?.9:fr?1:.28;x.fillRect(rx,ry,rw,rh);if(n.sel){x.globalAlpha=1;x.strokeStyle='#f4f1e8';x.lineWidth=1.5;x.strokeRect(rx-.75,ry-.75,rw+1.5,rh+1.5);}});
   x.globalAlpha=1;x.save();x.beginPath();x.rect(0,0,W,H);x.clip();x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1;x.strokeRect(vx0*k+ox+.5,vy0*k+oy+.5,vw*k-1,vh*k-1);x.restore();}
 function mmGo(e){if(!mmBox)return;const b=mm.getBoundingClientRect();const cl=(v,a,c)=>Math.min(c,Math.max(a,v));const wx=cl((e.clientX-b.left-mmBox.ox)/mmBox.k,mmBox.x0,mmBox.x1),wy=cl((e.clientY-b.top-mmBox.oy)/mmBox.k,mmBox.y0,mmBox.y1);const r=graphEl.getBoundingClientRect();view.x=r.width/2-wx*view.z;view.y=r.height/2-wy*view.z;applyView();}
