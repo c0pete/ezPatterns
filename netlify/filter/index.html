@@ -1943,8 +1943,8 @@ const NT={
   inputs:EACH_L.map((l,i)=>({k:'e'+i,l})),params:[],loop:'in',each:true,custom:'out',noThumb:true},
  eachout:{name:'Para cada —Fin',cat:'bucles',desc:'Cierra un Para cada: tiene una salida por cada elemento que entró (A, B, C…), ya procesado, y una salida Unidas con todos juntos. Juntar en Automático pone cada uno encima del anterior si tienen transparencia; si son opacos sobre fondo negro (máscaras, Bisel) usa Aclarar y sobre fondo blanco, Oscurecer, para que el fondo de uno no tape a los demás',
   inputs:[{k:'in',l:'Entrada'}],params:[S('acc','Juntar',['Automático','Normal','Aclarar','Oscurecer','Multiplicar','Pantalla','Diferencia','Sumar'],0)],loop:'out',each:true,custom:'out',noThumb:true},
- rand:{name:'Aleatorio',cat:'valores',desc:'Un número al azar entre Mínimo y Máximo que se repite igual con la misma semilla. En un bucle puede dar uno distinto en cada vuelta',inputs:[],noOut:true,val:'n',
-  params:[F('lo','Mínimo',0),F('hi','Máximo',1),N('seed','Semilla',1,0,99999),S('per','Cambia',['Nunca (fijo)','En cada vuelta del bucle'],1),B('int','Solo enteros')]},
+ rand:{name:'Aleatorio',cat:'valores',desc:'Un número al azar entre Mínimo y Máximo que se repite igual con la misma semilla. En un Bucle puede dar uno distinto en cada vuelta, y en un Para cada, uno distinto para cada elemento',inputs:[],noOut:true,val:'n',
+  params:[F('lo','Mínimo',0),F('hi','Máximo',1),N('seed','Semilla',1,0,99999),S('per','Cambia',['Nunca (fijo)','En cada vuelta'],1),B('int','Solo enteros')]},
  num:{name:'Número',cat:'valores',desc:'Un valor fijo para conectar a parámetros o a una Operación',inputs:[],noOut:true,val:'n',params:[F('v','Valor',1)]},
  prog:{name:'Progresión',cat:'valores',desc:'Da un valor que va de "Primera vuelta" a "Última vuelta" a lo largo del bucle, con la curva elegida: constante, lineal (pasos iguales), exponencial (cada paso multiplica), suave, ida y vuelta o alterna (una vuelta un valor, otra el otro). Con el Inicio en "La entrada original", conectala a la escala para repetir un patrón con pasos parejos',
   inputs:[],noOut:true,val:'n',params:[S('curve','Tipo',['Constante','Lineal','Exponencial','Suave','Ida y vuelta','Alterna'],1),F('a','Primera vuelta',1),F('b','Última vuelta',.2)]},
@@ -2349,7 +2349,21 @@ function loopStart(fin){const st=fin.type==='eachout'?'eachin':'loopin';const se
 function loopBody(fin,start){start=start||loopStart(fin);if(!start)return{start:null,body:[]};
   const up=new Set(),q=[fin.uid];while(q.length){const u=q.pop();for(const e of imgEdgesInto(u)){if(e.from===start.uid||up.has(e.from))continue;up.add(e.from);q.push(e.from);}}
   const down=new Set(),q2=[start.uid];while(q2.length){const u=q2.pop();for(const e of depEdges())if(e.from===u&&!down.has(e.to)&&!(typeof e.port==='string'&&e.port.startsWith('p:'))){down.add(e.to);q2.push(e.to);}}
-  return{start,body:[...up].filter(u=>down.has(u))};}
+  const own=fin.type==='eachout'?eachVarying(fin,start,down):null;
+  return{start,body:[...up].filter(u=>down.has(u)||(own&&own.has(u)))};}
+/* Un valor que da otro número en cada vuelta: Progresión, Aleatorio en "En cada vuelta" o una operación que use alguno */
+function valVaries(uid,depth=0){const n=byId(uid);if(!n||depth>40)return false;
+  return n.type==='prog'||(n.type==='rand'&&!!+n.params.per)||valEdges(uid).some(e=>valVaries(e.from,depth+1));}
+/* Para cada: nodos que no cuelgan del Inicio (un patrón, por ejemplo) pero tienen un ajuste que cambia en cada vuelta, y lo que sale
+   de ellos hacia el cuerpo. También se calculan una vez por elemento. Quedan afuera lo que alimenta al Inicio y los otros bucles
+   que terminan antes de entrar al cuerpo: esos tienen sus propias vueltas */
+function eachVarying(fin,start,down){
+  const anc=new Set([start.uid]),q=[start.uid];while(q.length)for(const e of imgEdgesInto(q.pop()))if(!anc.has(e.from)){anc.add(e.from);q.push(e.from);}
+  const side=new Set(),q2=[fin.uid];while(q2.length)for(const e of imgEdgesInto(q2.pop())){const u=e.from,m=byId(u);if(!m||anc.has(u)||side.has(u))continue;
+    if((m.type==='loopout'||m.type==='eachout')&&!m.bypass&&!down.has(u))continue;side.add(u);q2.push(u);}
+  const own=new Set([...side].filter(u=>valEdges(u).some(e=>valVaries(e.from)))),q3=[...own];
+  while(q3.length){const u=q3.pop();for(const e of depEdges())if(e.from===u&&side.has(e.to)&&!own.has(e.to)&&!(typeof e.port==='string'&&e.port.startsWith('p:'))){own.add(e.to);q3.push(e.to);}}
+  return own;}
 function loopEnds(start){const ft=start.type==='eachin'?'eachout':'loopout';return G.nodes.filter(m=>m.type===ft&&loopStart(m)===start);}
 /* Para cada: qué letras tiene conectadas el inicio (y las salidas del fin: esas letras más las que ya tengan cables) */
 function eachSlots(start){return start?EACH_L.map((l,i)=>i).filter(i=>edgeInto(start.uid,'e'+i)):[];}
