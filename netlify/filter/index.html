@@ -506,7 +506,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 .imgrow .nm{flex:1;min-width:0;text-align:right;font:400 11px var(--f-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .docinfo{font:400 11px var(--f-mono);color:var(--muted);padding-top:6px}
 /* Info del proyecto (panel) y resaltado de nodos */
-.graph.marking .node:not(.mk),.graph.marking .wires{opacity:.25}.graph.marking .node.mk{outline:3px solid var(--suite);outline-offset:3px}.graph.marking .node.mk.mkon{outline-width:7px}
+.graph.marking .node:not(.mk){opacity:.25}.graph.marking .wire:not(.mkw):not(.temp):not(.ins){opacity:.18}.graph.marking .wire.mkw{stroke:var(--suite)!important;stroke-opacity:1!important;stroke-width:3.4}.wiredir{fill:var(--suite);stroke:var(--gap);stroke-width:1.5;stroke-linejoin:round;pointer-events:none}.graph.marking .node.mk{outline:3px solid var(--suite);outline-offset:3px}.graph.marking .node.mk.mkon{outline-width:7px}
 .ginfo{position:absolute;right:10px;top:10px;z-index:30;width:270px;max-width:calc(100% - 20px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 36px rgba(0,0,0,.55);font-size:12.5px;cursor:default}
 .ginfo[hidden]{display:none}.ginfo header{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--line)}.ginfo header b{flex:1;font-weight:600}
 .gi-b{overflow:auto;padding:4px 6px 8px;min-height:0}.gi-b h4{margin:10px 6px 4px;font:500 10.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -4163,7 +4163,7 @@ function portPos(uid,port,dir,slot,os){const cg=closedGrp(uid);
   const r=dot.getBoundingClientRect(),g=graphEl.getBoundingClientRect();return{x:(r.left+r.width/2-g.left-view.x)/view.z,y:(r.top+r.height/2-g.top-view.y)/view.z};}
 const curve=(a,b)=>{const dx=Math.max(40,Math.abs(b.x-a.x)*.5);return`M${a.x} ${a.y}C${a.x+dx} ${a.y},${b.x-dx} ${b.y},${b.x} ${b.y}`;};
 /* Info del proyecto (botón i): datos de la mesa y nodos para resaltar. Con el panel cerrado no se calcula nada. En uso = lo que llega a la Salida o a una capa pineada (con lo que se conecta a sus ajustes) */
-let mark=null,markL=[],markI=-1,statT=0,freeSet=new Set(),giSig='';/* mark: qué se resalta ('free','dup','chain','path' o 't:tipo'); markL: esos nodos, en el orden en que se recorren */
+let mark=null,markL=[],markW=new Set(),markI=-1,statT=0,freeSet=new Set(),giSig='';/* mark: qué se resalta ('free','dup','chain','path' o 't:tipo'); markL: esos nodos, en el orden en que se recorren */
 const reach=(from,a,b)=>{const m=new Map();for(const e of depEdges()){const l=m.get(e[a]);l?l.push(e[b]):m.set(e[a],[e[b]]);}
   const S=new Set(),st=[...from];while(st.length){const u=st.pop();if(S.has(u))continue;S.add(u);(m.get(u)||[]).forEach(v=>st.push(v));}return S;};
 function freeNodes(){const use=reach(G.nodes.filter(n=>n.type==='output'||isPinned(n.uid)).map(n=>n.uid),'to','from');return new Set(G.nodes.filter(n=>!use.has(n.uid)).map(n=>n.uid));}
@@ -4182,8 +4182,20 @@ function chainNodes(){const out=new Set();G.nodes.forEach(n=>{if(n.type!=='trans
 const typeCount=()=>{const m=new Map();G.nodes.forEach(n=>{if(!NT[n.type].noLib&&n.type!=='start')m.set(n.type,(m.get(n.type)||0)+1);});return[...m].sort((a,b)=>b[1]-a[1]||NT[a[0]].name.localeCompare(NT[b[0]].name));};
 const byPos=l=>[...l].sort((a,b)=>{const A=byId(a),B=byId(b);return A.x-B.x||A.y-B.y;});
 function markList(k){if(!k)return[];if(k==='free')return byPos(freeSet);if(k==='dup')return dupGroups().flatMap(byPos);if(k==='chain')return byPos(chainNodes());
-  if(k==='path'){const s=[...selSet].filter(byId);return s.length?byPos(new Set([...reach(s,'to','from'),...reach(s,'from','to')])):[];}
+  if(k==='path'){const s=[...selSet].filter(byId);return s.length?byFlow(new Set([...reach(s,'to','from'),...reach(s,'from','to')])):[];}
   return byPos(G.nodes.filter(n=>n.type===k.slice(2)).map(n=>n.uid));}
+/* Cables que se resaltan: en el camino, los que van hacia el nodo elegido o salen de él; en el resto, los que unen dos nodos resaltados */
+function markEdges(){if(!mark||!markL.length)return new Set();const both=S=>depEdges().filter(e=>S.has(e.from)&&S.has(e.to));
+  if(mark!=='path')return new Set(both(new Set(markL)));const s=[...selSet].filter(byId);return new Set([...both(reach(s,'to','from')),...both(reach(s,'from','to'))]);}
+function paintMarkW(){wiresSvg.querySelectorAll('.wire[data-i]').forEach(p=>p.classList.toggle('mkw',markW.has(G.edges[+p.dataset.i])));
+  /* Enviar → Recibir del camino: su línea punteada */
+  wiresSvg.querySelectorAll('.tpm').forEach(p=>p.remove());markW.forEach(e=>{if(e.v&&byId(e.from)&&byId(e.to))tpLine(byId(e.from),byId(e.to),'wire tpl tpm mkw');});
+  /* una flecha en el medio de cada cable resaltado: para dónde va */
+  wiresSvg.querySelectorAll('.wiredir').forEach(p=>p.remove());wiresSvg.querySelectorAll('.wire.mkw').forEach(p=>{const L=p.getTotalLength();if(L<24)return;const a=p.getPointAtLength(L/2-2),b=p.getPointAtLength(L/2+2);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','path');t.setAttribute('class','wiredir');t.setAttribute('d','M-9 -10 11 0 -9 10z');t.setAttribute('transform',`translate(${(a.x+b.x)/2} ${(a.y+b.y)/2}) rotate(${Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI})`);wiresSvg.appendChild(t);});}
+/* En el orden en que viaja la imagen: cada nodo después de los que lo alimentan */
+function byFlow(S){const into=new Map(),done=new Set(),out=[];for(const e of depEdges())if(S.has(e.from)&&S.has(e.to)){const l=into.get(e.to);l?l.push(e.from):into.set(e.to,[e.from]);}
+  const go=u=>{if(done.has(u))return;done.add(u);byPos(new Set(into.get(u)||[])).forEach(go);out.push(u);};byPos(S).forEach(go);return out;}
 function setMark(k){mark=mark===k?null:k;markI=-1;updStats();if(!mark||!markL.length)return;
   /* si ninguno está a la vista, se encuadra todo */
   const seen=()=>{const r=graphEl.getBoundingClientRect();return[...world.querySelectorAll('.node.mk')].some(e=>{const b=e.getBoundingClientRect();return b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom;});};
@@ -4192,9 +4204,9 @@ function goMark(d){if(!markL.length)return;markI=markI<0?(d>0?0:markL.length-1):
 function schedStats(){if(!statT&&(mark||!$('#ginfo').hidden))statT=setTimeout(()=>{statT=0;updStats();},120);}
 function updStats(){freeSet=freeNodes();const f=freeSet.size,u=G.nodes.length-f,o=outputNode(),open=!$('#ginfo').hidden;
   let S=null;if(o&&edgeInto(o.uid,'in'))S=exportSize(state.exportScale,o.uid);
-  const was=markI>=0?markL[markI]:null;markL=markList(mark);if(!markL.length&&mark!=='path')mark=null;markI=was!=null?markL.indexOf(was):-1;const M=new Set(markL),on=!!mark&&M.size>0;
+  const was=markI>=0?markL[markI]:null;markL=markList(mark);if(!markL.length&&mark!=='path')mark=null;markI=was!=null?markL.indexOf(was):-1;markW=markEdges();const M=new Set(markL),on=!!mark&&M.size>0;
   const ch=on||graphEl.classList.contains('marking');graphEl.classList.toggle('marking',on);
-  if(ch){const cur=markI>=0?markL[markI]:null;world.querySelectorAll('.node').forEach(e=>{const g=e.dataset.gid&&grpById(+e.dataset.gid),us=g?members(g).map(m=>m.uid):[+e.dataset.uid];e.classList.toggle('mk',on&&us.some(x=>M.has(x)));e.classList.toggle('mkon',on&&us.includes(cur));});drawMinimap();}
+  if(ch){const cur=markI>=0?markL[markI]:null;world.querySelectorAll('.node').forEach(e=>{const g=e.dataset.gid&&grpById(+e.dataset.gid),us=g?members(g).map(m=>m.uid):[+e.dataset.uid];e.classList.toggle('mk',on&&us.some(x=>M.has(x)));e.classList.toggle('mkon',on&&us.includes(cur));});paintMarkW();drawMinimap();}
   if(open)drawInfo(S,f,u);}
 function drawInfo(S,f,u){const D=dupGroups(),dn=D.reduce((a,l)=>a+l.length,0),ch=chainNodes().size,ty=typeCount(),o=outputNode(),ps=[...selSet].filter(byId),pn=ps.length===1?nodeLabel(byId(ps[0])):ps.length?ps.length+' nodos elegidos':'';
   const imgs=G.nodes.filter(n=>n.type==='image').length,st=[['Nodos',G.nodes.length],['En uso',u],['Cables',G.edges.length],['Grupos',(G.groups||[]).length],['Imágenes',imgs],['Salida',S?`${S.W}×${S.H} px · ${OUT_FMT[+o.params.fmt]||'PNG'}`:'sin conectar']].filter(([l,v])=>v||l!=='Grupos'&&l!=='Imágenes');
@@ -4222,16 +4234,17 @@ function drawWires(){syncOutAlpha();drawMinimap();layoutGroupFrames();schedStats
     const d=curve(a,b);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','wire'+(isMask?' mask':'')+(isC?' col':'')+(e.port==='alpha'&&byId(e.to).type==='output'&&!outMode(byId(e.to)).alphaOk?' offalpha':'')+(i===selEdge?' sel':'')+(i===insEdge?' ins':''));if(isC&&i!==selEdge){const s=byId(e.from);if(s)p.style.stroke=isVal(s)?'#5e87da':s.params['c'+e.slot];}
     p.dataset.i=i;const h=document.createElementNS('http://www.w3.org/2000/svg','path');h.setAttribute('d',d);h.setAttribute('class','whit');h.dataset.i=i;
     wiresSvg.append(p,h);});
-  tpLinks();lkLinks();hlWires();markHeavy();grpTags();
+  tpLinks();lkLinks();hlWires();markHeavy();grpTags();if(markW.size)paintMarkW();
   if(temp)wiresSvg.appendChild(temp);
   world.querySelectorAll('.pin').forEach(p=>{const u=+(p.dataset.uid||p.closest('.node').dataset.uid);p.classList.toggle('on',!!edgeInto(u,p.dataset.port));});
   world.querySelectorAll('.swr').forEach(r=>{const u=+r.closest('.node').dataset.uid,s=byId(u);const d=r.querySelector('.dot');if(s&&d&&!isVal(s))d.style.background=s.params['c'+r.dataset.slot];});
 }
 /* Con un Enviar o Recibir elegido, una línea punteada muestra a dónde viaja la señal */
 function tpLinks(){const nm=new Set();selSet.forEach(u=>{const m=byId(u);if(m&&NT[m.type].tp&&tpName(m))nm.add(tpName(m));});if(!nm.size)return;
+  G.nodes.forEach(r=>{if(r.type!=='tprecv'||!nm.has(tpName(r)))return;const s=tpSender(r);if(s)tpLine(s,r,'wire tpl');});}
+function tpLine(s,r,cls){if(closedGrp(s.uid)&&closedGrp(s.uid)===closedGrp(r.uid))return;
   const anchor=(m,side)=>{const g=closedGrp(m.uid);if(g){const b=gboxEl(g);return b?{x:g.x+(side?b.offsetWidth:0),y:g.y+16}:null;}const e=nodeEl(m.uid);if(!e)return null;const pb=e.querySelector('.tpb');return{x:m.x+(side?(pb||e).offsetWidth:0),y:m.y+(pb?pb.offsetHeight/2:16)};};
-  G.nodes.forEach(r=>{if(r.type!=='tprecv'||!nm.has(tpName(r)))return;const s=tpSender(r);if(!s||(closedGrp(s.uid)&&closedGrp(s.uid)===closedGrp(r.uid)))return;const a=anchor(s,1),b=anchor(r,0);if(!a||!b)return;
-    const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',curve(a,b));p.setAttribute('class','wire tpl');wiresSvg.appendChild(p);});}
+  const a=anchor(s,1),b=anchor(r,0);if(!a||!b)return;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',curve(a,b));p.setAttribute('class',cls);wiresSvg.appendChild(p);}
 /* Doble clic en Enviar/Recibir: salta a su par (si un Enviar llega a varios, cada doble clic va al siguiente) */
 const tpJumpI=new Map();
 function tpPeers(n){if(n.type==='tprecv'){const s=tpSender(n);return s?[s]:[];}return tpRecvs(n).sort((a,b)=>a.x-b.x||a.y-b.y);}
